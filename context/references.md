@@ -56,7 +56,7 @@ The owner hasn't yet said what they like about each. These are Claude's observat
 ## Source videos
 - "Give Me 13 Minutes and I'll Make You Disgustingly Good With Claude" (Duncan Rogoff): working method, see `context/working-method.md`.
 
-**Current site menu, `assets/reference-sites/wix-current-menu.png`:** the hamburger opens a white drawer from the right with "✕ Close", then Home (highlighted lavender), Register, 2027 Packages, Renew Subscription, Join Our Team, Demo Video Submittion (sic), About Us, Terms & Conditions, Privacy Policy, Cancellation Policy, Refund Policy, with Instagram, YouTube and TikTok icons below. Adopted in the mock without the social icons and without Demo Video Submission (that moves into the tutor dashboard as step 2 of the tutor application; see `plan/requirements.md`).
+**Current site menu, `assets/reference-sites/wix-current-menu.png`:** the hamburger opens a white drawer from the right with "✕ Close", then Home (highlighted lavender), Register, 2027 Packages, Renew Subscription, Join Our Team, Demo Video Submittion (sic), About Us, Terms & Conditions, Privacy Policy, Cancellation Policy, Refund Policy, with Instagram, YouTube and TikTok icons below. Adopted in the mock without the social icons, Renew Subscription (renewals happen from the dashboard) and Demo Video Submission (that moves into the tutor dashboard as step 2 of the tutor application; see `plan/requirements.md`).
 
 **Fourthwall phone menu, `assets/reference-sites/fourthwall-mobile-menu.webp`:** full-screen menu with the logo and an X at the top, big menu items, and two full-width buttons pinned at the bottom (Log in, Start now). Adopted for the phone version of our menu with Log In and Register for 2027.
 
