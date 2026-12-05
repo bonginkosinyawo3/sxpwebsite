@@ -36,6 +36,8 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).
+- **Applicant view (owner, 5 Dec):** until approved, a tutor sees a stripped-down dashboard modelled on the Entsika Foundation bursary dashboard (`assets/reference-sites/entsika-applicant-dashboard.webp`): a greeting ("Hey, Name"), a vertical **timeline of application stages** with date and time per stage (done stages ticked, next stage pending), and an **"Awaiting Your Action"** panel listing what the applicant must do next (or "You're all caught up"). Once the application is approved, the full tutor dashboard (everything below) unlocks.
+- Proposed stages for the timeline (**TBD**, owner to confirm): Tutor profile created → Application submitted (step 1: details, subjects, Matric results) → Demo video submitted (step 2) → Demo video reviewed by a Subject Advisor → Interview / trial lesson → Tutor agreement signed → Application approved (dashboard unlocked). "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement".
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
 - Edit own module: details, links, classes (live lessons), resources.

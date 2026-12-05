@@ -25,6 +25,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
 
 ## Waiting on owner feedback
+- Tutor application timeline: confirm the stages (proposed list in `plan/requirements.md`, section 4).
 - Mock: show IEB prices as "from R500" or leave blank?
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
