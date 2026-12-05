@@ -147,8 +147,11 @@
   <div class="wrap center">
     <h2 class="deep">Subjects we offer</h2>
     <p class="lead" style="margin-top:16px">Live online classes for Grades 10 to 12. Pick the subjects you need when you choose your package.</p>
-    <div class="curric"><span class="tag">CAPS</span><span class="line"></span></div>
-    <div class="grades">
+    <div class="toggle" role="tablist" aria-label="Curriculum">
+      <button type="button" role="tab" aria-pressed="true" data-curric="caps">CAPS</button>
+      <button type="button" role="tab" aria-pressed="false" data-curric="ieb">IEB</button>
+    </div>
+    <div class="grades" data-curric="caps">
       <div class="gcard">
         <div class="blob b10"><span>10</span></div>
         <h3>Grade 10</h3>
@@ -165,8 +168,7 @@
         <ul><li>Mathematics</li><li>Physical Sciences</li><li>Life Sciences</li><li>Geography</li><li>Accounting</li><li>Economics</li></ul>
       </div>
     </div>
-    <div class="curric"><span class="tag">IEB</span><span class="line"></span></div>
-    <div class="grades">
+    <div class="grades" data-curric="ieb" hidden>
       <div class="gcard">
         <div class="blob b10"><span>10</span></div>
         <h3>Grade 10</h3>
@@ -253,6 +255,10 @@
   const s=document.getElementById('signin');
   s.querySelector('button').addEventListener('click',e=>{e.stopPropagation();s.classList.toggle('open');s.querySelector('button').setAttribute('aria-expanded',s.classList.contains('open'));});
   document.addEventListener('click',()=>s.classList.remove('open'));
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    document.querySelectorAll('.grades[data-curric]').forEach(g=>g.hidden=g.dataset.curric!==b.dataset.curric);
+  }));
 </script>
 </body>
 </html>
