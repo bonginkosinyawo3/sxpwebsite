@@ -56,6 +56,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 ## Mock progress
 - Home page mock (`mock/index.html`) published as a private artifact page; hero and header now match the Wix site closely (owner feedback rounds 1–8 applied, 5 Dec).
 - Teach Me 2 patterns added to the home page (5 Dec): "Subjects we offer" grade cards, closing "Secure your spot" band, and a link-column footer (contact form removed from the footer; see `context/references.md`).
+- Phone layout compacted (5 Dec): benefits and steps as rows, package cards side by side, compact subject cards, tighter spacing. The home page is about 7.5 phone screens long instead of 13.
 - Not started: Plans page, plan form + checkout, learner dashboard home, course page.
 
 ## Next steps (proposed)

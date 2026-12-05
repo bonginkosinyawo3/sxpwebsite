@@ -215,6 +215,7 @@ footer{background:
 
 @media (max-width:900px){
   body{font-size:18px}
+  section{padding:56px 0}
   .nav-mid,.nav .btn-reg{display:none}
   .nav.open .nav-mid{display:flex;position:absolute;left:0;right:0;top:100%;background:#f3f7fd;padding:16px var(--pad) 20px;box-shadow:0 8px 16px rgba(25,87,143,.1)}
   .signin>button{min-width:0;width:100%}
@@ -233,4 +234,95 @@ footer{background:
   .commit .box{padding:36px 28px 60px}
   .commit .ph{width:140px;height:140px;right:8px;bottom:-50px}
   .commit{margin-bottom:60px}
+}
+
+/* phones: tighter so several components fit on one screen */
+@media (max-width:640px){
+  body{font-size:17px;line-height:1.5}
+  section{padding:44px 0}
+  h2{font-size:28px}
+  h3{font-size:19px}
+  .lead{font-size:17px}
+  p{max-width:none}
+  /* hero */
+  .hero{min-height:0;padding:36px 0 36px}
+  .hero .welcome{font-size:20px;margin-bottom:12px}
+  .hero h1{font-size:34px}
+  .hero p{font-size:15px;max-width:none}
+  .hero p+p{margin-top:12px}
+  .hero .lead-in{margin-top:24px}
+  .hero .btn{margin-top:28px;min-height:44px}
+  /* benefits as compact rows */
+  .three{gap:18px;margin-top:28px}
+  .benefit{display:grid;grid-template-columns:92px 1fr;gap:4px 16px;align-items:center;text-align:left}
+  .benefit .ph{width:92px;height:92px;margin:0;border-width:4px;grid-row:1/3}
+  .benefit h3{align-self:end}
+  .benefit p{font-size:15px;margin-top:0;align-self:start}
+  /* members */
+  .members h2{margin-bottom:28px}
+  .split{gap:18px}
+  .split+.split{margin-top:40px}
+  .split h3{font-size:21px;margin-bottom:10px}
+  .split p{font-size:16px}
+  .split p+p{margin-top:8px}
+  .split .btn{margin-top:16px;min-height:48px;font-size:17px}
+  .media{max-width:320px;margin:0 auto}
+  .media.phone{max-width:220px}
+  /* steps as rows */
+  .steps{gap:18px;margin:28px 0}
+  .step{display:grid;grid-template-columns:60px 1fr;gap:0 16px;text-align:left;align-items:center}
+  .step .n{width:60px;height:60px;font-size:26px;margin:0;grid-row:1/3}
+  .step h3{font-size:18px}
+  .step p{font-size:15px;margin-top:4px}
+  .step .tick{width:40px;height:40px;top:-14px;left:36px}
+  .steps-cta .btn{min-height:52px;font-size:17px}
+  /* packages side by side */
+  .cards{grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}
+  .card{padding:22px 12px 18px}
+  .card h3{font-size:22px;min-width:0;padding-bottom:10px}
+  .card .from{margin-top:12px;font-size:14px}
+  .card .price{font-size:36px}
+  .card .price small{display:block;font-size:14px;margin:6px 0 0}
+  .card .btn{margin-top:16px;min-height:44px;font-size:15px;padding:0 10px}
+  .card .fine{font-size:13px;margin-top:10px}
+  .help{margin-top:28px;font-size:15px}
+  /* subjects: compact cards, two-column lists */
+  .toggle{margin-top:24px;gap:12px}
+  .toggle button{min-width:120px;min-height:48px;font-size:18px}
+  .grades{gap:14px;margin-top:20px}
+  .gcard{display:grid;grid-template-columns:72px 1fr;gap:4px 16px;align-items:center;padding:16px 18px}
+  .gcard .blob{height:56px;margin:0;font-size:26px;grid-row:1/3}
+  .gcard h3{text-align:left;margin:0;font-size:18px}
+  .gcard ul{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .gcard li{padding:5px 0;font-size:15px;border-bottom:0}
+  .under{margin-top:22px;font-size:13px}
+  /* commitment */
+  .commit .box{padding:26px 22px 50px}
+  .commit .label{font-size:15px;margin-bottom:10px}
+  .commit blockquote{font-size:19px}
+  .commit cite{margin-top:12px;font-size:15px}
+  .commit .btn{margin-top:16px;min-height:46px}
+  .commit .ph{width:110px;height:110px;bottom:-40px}
+  .commit{margin-bottom:44px}
+  /* closing band */
+  .band{padding:26px 22px;gap:18px}
+  .band h2{font-size:24px}
+  .band .lead{font-size:16px;margin-top:8px}
+  .band-cta .btn{min-height:48px;font-size:17px}
+  /* footer */
+  footer{padding:40px 0 28px}
+  .foot{gap:28px}
+  .foot .logo{height:52px;margin-bottom:12px}
+  .brand p{font-size:15px}
+  .brand .btn{margin-top:14px;min-height:44px;font-size:15px}
+  .social{margin-top:18px}
+  .tel{margin-top:16px;font-size:16px}
+  .cols{grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .cols>div:nth-child(3){margin-top:0}
+  .foot h4,.foot-list h4{font-size:16px;margin-bottom:8px}
+  .foot .cols a,.foot-list .links a{font-size:15px;padding:4px 0}
+  .foot-list{margin-top:28px;padding-top:24px;gap:12px}
+  .foot-list .links{grid-template-columns:1fr 1fr 1fr}
+  .copy{margin-top:28px;padding-top:18px;font-size:13px}
+  .copy .legal a{margin:0 14px 0 0}
 }
