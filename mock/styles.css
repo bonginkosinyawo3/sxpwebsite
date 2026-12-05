@@ -68,11 +68,11 @@ section{padding:clamp(72px,10vw,120px) 0}
 /* header */
 header{position:sticky;top:0;z-index:10;background:#f3f7fd;box-shadow:0 2px 8px rgba(25,87,143,.08)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:92px}
-.nav-mid{flex:1;display:flex;justify-content:center}
+.nav-mid{flex:1;display:flex;justify-content:flex-end;padding-right:48px}
 .logo{height:72px;width:auto}
-.nav-right{display:flex;align-items:center;gap:12px}
+.nav-right{display:flex;align-items:center;gap:28px}
 .signin{position:relative}
-.signin>button{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #c9d6e8;font:inherit;font-weight:700;font-size:15px;color:var(--ink);min-height:50px;min-width:270px;justify-content:center;padding:0 20px;border-radius:6px;cursor:pointer}
+.signin>button{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #c9d6e8;font:inherit;font-weight:700;font-size:15px;color:var(--ink);min-height:46px;min-width:270px;justify-content:center;padding:0 20px;border-radius:6px;cursor:pointer}
 .signin>button svg{width:22px;height:22px;color:var(--deep)}
 .signin>button:hover,.signin.open>button{background:var(--pale)}
 .menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 40px -20px rgba(25,87,143,.35);min-width:220px;padding:8px;display:none}
@@ -80,8 +80,8 @@ header{position:sticky;top:0;z-index:10;background:#f3f7fd;box-shadow:0 2px 8px 
 .menu a{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;color:var(--ink);font-weight:500;font-size:18px}
 .menu a:hover{background:var(--pale)}
 .menu svg{width:22px;height:22px;color:var(--blue)}
-.hamburger{display:grid;place-items:center;background:none;border:0;width:52px;height:52px;border-radius:10px;cursor:pointer;color:var(--deep)}
-.nav .btn-reg{background:var(--deep);color:#fff;min-height:40px;padding:0 26px;font-size:15px;font-weight:700;border-radius:20px;box-shadow:none}
+.hamburger{display:grid;place-items:center;background:none;border:0;width:60px;height:52px;border-radius:10px;cursor:pointer;color:var(--deep)}
+.nav .btn-reg{background:var(--deep);color:#fff;min-height:34px;padding:0 24px;font-size:14px;font-weight:700;border-radius:17px;box-shadow:none}
 .nav .btn-reg:hover{background:#134a7c}
 .cart{display:inline-flex;align-items:center;gap:6px;color:var(--deep);font-weight:700;font-size:15px}
 .cart svg{width:26px;height:26px}
@@ -89,17 +89,16 @@ header{position:sticky;top:0;z-index:10;background:#f3f7fd;box-shadow:0 2px 8px 
 .hamburger:hover{background:var(--pale)}
 
 /* hero: as on the existing site */
-.hero{position:relative;min-height:600px;display:grid;place-items:center;text-align:center;padding:64px 0 72px;color:#fff;isolation:isolate;overflow:hidden}
-.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 31%;z-index:-2;filter:saturate(.85)}
-.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(52,72,100,.42)}
-.hero .welcome{display:block;font-weight:700;font-size:clamp(20px,2.2vw,26px);margin-bottom:14px;text-shadow:1px 2px 3px rgba(0,0,0,.45)}
-h1{font-size:clamp(38px,4.2vw,56px);font-weight:700;color:#fff;line-height:1.15;text-shadow:1px 2px 3px rgba(0,0,0,.35)}
-.hero h1 .hl{display:inline-block;background:rgba(80,160,255,.78);padding:0 10px;line-height:1.2}
-.hero h1 .hl+.hl{margin-top:4px}
-.hero p{margin:0 auto;max-width:600px;font-weight:700;font-size:15.5px;line-height:1.5;color:#fff;text-shadow:1px 2px 3px rgba(0,0,0,.45)}
-.hero p+p{margin-top:20px}
-.hero .lead-in{margin-top:44px}
-.hero .btn{margin-top:44px;min-height:44px;padding:0 24px;font-size:15px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hero{position:relative;min-height:560px;display:grid;place-items:center;text-align:center;padding:52px 0 44px;color:#fff;isolation:isolate;overflow:hidden}
+.hero img.bg{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);object-fit:cover;object-position:53% 31%;z-index:-2;filter:blur(2px) brightness(.82)}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(20,24,34,.26),rgba(20,24,34,.34))}
+.hero .welcome{display:block;font-weight:700;font-size:clamp(22px,2.4vw,27px);margin-bottom:22px;text-shadow:2px 3px 4px rgba(0,0,0,.5)}
+h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;text-shadow:2px 3px 4px rgba(0,0,0,.35)}
+.hero h1 .hl{display:inline-block;background:#6D9EFB;padding:0 6px;line-height:1.14;margin:3px 0}
+.hero p{margin:0 auto;max-width:600px;font-weight:700;font-size:16.5px;line-height:1.5;color:#fff;text-shadow:2px 3px 4px rgba(0,0,0,.5)}
+.hero p+p{margin-top:24px}
+.hero .lead-in{margin-top:42px}
+.hero .btn{margin-top:50px;min-height:46px;padding:0 26px;font-size:16px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 
 /* three benefits */
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,48px);margin-top:clamp(48px,6vw,72px)}
@@ -178,7 +177,7 @@ footer{background:
 
 @media (max-width:900px){
   body{font-size:18px}
-  .nav-mid,.nav .btn-reg,.nav .cart{display:none}
+  .nav-mid,.nav .btn-reg{display:none}
   .nav.open .nav-mid{display:flex;position:absolute;left:0;right:0;top:100%;background:#f3f7fd;padding:16px var(--pad) 20px;box-shadow:0 8px 16px rgba(25,87,143,.1)}
   .signin>button{min-width:0;width:100%}
   .split,.three,.steps,.foot,.form{grid-template-columns:1fr}
