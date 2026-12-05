@@ -156,14 +156,6 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .commit .ph{position:absolute;right:-24px;bottom:-40px;width:200px;height:200px;border-radius:50%;overflow:hidden;border:6px solid #fff;box-shadow:0 6px 16px rgba(25,87,143,.25)}
 .commit .ph img{width:100%;height:100%;object-fit:cover}
 
-/* proof strip under the hero (pattern from Teach Me 2) */
-.proof{background:#f7f9fe;border-bottom:1px solid var(--line)}
-.proof ul{list-style:none;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:18px 0}
-.proof li{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--muted);white-space:nowrap}
-.proof li span{display:inline}
-.proof li strong{color:var(--ink);font-weight:700}
-.proof svg{width:22px;height:22px;fill:none;stroke:var(--bright);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-
 /* subjects we offer */
 .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,32px);margin-top:clamp(48px,6vw,72px);text-align:left}
 .gcard{background:#fff;border-radius:var(--r-card);padding:32px 32px 28px;box-shadow:0 6px 18px rgba(25,87,143,.1);border:1px solid #fff}
@@ -227,9 +219,6 @@ footer{background:
   .split,.three,.steps,.foot,.grades,.band,.foot-list{grid-template-columns:1fr}
   .cols{grid-template-columns:1fr 1fr}
   .foot-list .links{grid-template-columns:1fr 1fr}
-  .proof ul{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
-  .proof li{white-space:normal;font-size:15px;align-items:flex-start;line-height:1.35}
-  .proof svg{margin-top:1px}
   .cols>div:nth-child(3){margin-top:8px}
   .band-cta{text-align:left}
   .band-cta p{margin-left:0}
