@@ -9,7 +9,8 @@ Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD
 ## 2027 registration (open now)
 - Once-off fee: **R125** for new learners, **R75** for learners who were with us in 2026.
 - Payment: online, or by EFT.
-- Steps on the current site: 1) Register and pay the fee → 2) Choose a package (from 15 Dec 2026) → 3) Get access and start learning.
+- Steps on the current site: 1) Register and pay the fee → 2) Choose a package (from 15 Dec 2026) → 3) Get access and start learning. Button: "Start now" (changed 2026-12-05 from "Secure your spot / Spots are limited").
+- Register page now says "2027 Registrations Now Open: Fill in Registration form", with a link to view packages first (the "Pay online / Pay by EFT" choice is gone).
 
 ## 2027 group packages (on sale from 15 Dec 2026; not purchasable yet)
 Each class is 1h30, running through the week. Every package includes termly assessments with personalised feedback and access to recorded video lessons.
@@ -21,7 +22,8 @@ Each class is 1h30, running through the week. Every package includes termly asse
 | 3 subjects | R700 | **TBD** | 13h30 a week (54h a month) |
 | 4 subjects | R850 | not listed for IEB | 18h a week (72h a month) |
 
-The home page says "IEB from R500 per month".
+The home page cards: CAPS from R300 per month, IEB from R500 per month, both now labelled **"Cancel Anytime"** (changed 2026-12-05 from "Available from 15 Dec").
+- The packages widget currently shows **no prices at all** on either tab (the CAPS prices R300–R850 were visible on 2026-12-04).
 
 ## 2027 class catalogue (from the owner's sketch, `assets/sketches/01-classes-2027-tree.jpg`)
 Each class = curriculum + grade + subject. The plan form only offers the subjects that exist for the chosen grade.

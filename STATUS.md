@@ -21,6 +21,9 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 - Parent/learner/tutor sign-in; parent dashboard with payments (`plan/requirements.md` 2b).
 - Older Wix version received as screenshots: the home-page reference (`context/references.md`).
 
+## Live site re-read 2026-12-05
+- Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
+
 ## Waiting on owner feedback
 - Mock: show IEB prices as "from R500" or leave blank?
 - Build phases in `plan/site-map.md`.

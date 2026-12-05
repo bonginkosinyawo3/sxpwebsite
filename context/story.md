@@ -8,12 +8,11 @@ Source: the live site's About page, read 2026-12-04.
 - Tutors are mostly students who scored 90s and 100s in matric.
 - Approach: personalised sessions, interactive learning, practical application of concepts, continuous assessment.
 
-## Executive team (as listed on the site)
+## Executive team (as listed on the site; Nkanyiso Dlamini was removed from the page on 2026-12-05)
 | Name | Role | Background |
 |---|---|---|
 | Bonginkosi Nyawo | Co-Founder, Director, Mathematics Subject Advisor and Tutor | UCT medical student; former KwaZulu-Natal provincial top achiever |
 | Lebogang Selepe | Co-Founder, Director, Physical Sciences Subject Advisor and Tutor | UCT medical student; former Gauteng and Kutlwanong provincial top achiever |
-| Nkanyiso Dlamini | Director, Life Sciences Subject Advisor and Tutor | UCT medical student; former KwaZulu-Natal provincial top achiever |
 
 The full tutor list (13+ tutors with short bios) is on the current About page and moves to the new site's About / Tutors page.
 
