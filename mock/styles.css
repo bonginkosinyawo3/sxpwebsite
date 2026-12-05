@@ -227,10 +227,6 @@ footer{background:
 .drawer-nav a:hover{color:var(--blue)}
 .drawer-nav a.active{color:var(--lav)}
 .drawer-nav .legal a{font-size:17px;font-weight:600;color:var(--muted);padding:11px 0}
-.drawer-social{display:flex;gap:14px;margin-top:28px}
-.drawer-social a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff}
-.drawer-social svg{width:20px;height:20px;fill:currentColor}
-.drawer-social svg[fill="none"]{fill:none}
 .drawer-actions{display:none}
 .login-choices[hidden]{display:none}
 
@@ -248,10 +244,7 @@ footer{background:
   .drawer-nav a{font-size:26px;padding:9px 0;border-bottom:0}
   .drawer-nav .legal{margin-top:14px}
   .drawer-nav .legal a{font-size:16px;padding:7px 0}
-  .drawer-social{margin:18px 0 10px}
-  .drawer-social a{width:36px;height:36px}
-  .drawer-social svg{width:18px;height:18px}
-  .drawer-actions{display:grid;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line);flex:none}
+        .drawer-actions{display:grid;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line);flex:none}
   .drawer-actions .btn{width:100%;min-height:56px;border-radius:12px;font-size:19px}
   .btn-grey{background:#e6ebf5;color:var(--ink)}
   .btn-grey:hover{background:#dbe2ef}
