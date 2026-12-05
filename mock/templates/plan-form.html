@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your package — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+{{header}}
+
+<main class="flow-page">
+<div class="wrap flow">
+  <a class="back" href="plans.html">Back to packages</a>
+  <div class="plan-chip" id="plan-chip"></div>
+
+  <!-- 1: who -->
+  <section class="fstep" data-step="who">
+    <div class="panel">
+      <div class="stepbar">Step 1 of 4</div>
+      <h2>Who is filling in this form?</h2>
+      <p class="sub">Both the parent and the learner get access. Whoever pays is the account holder.</p>
+      <div class="who">
+        <button type="button" class="who-btn" data-who="parent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>I'm the parent</button>
+        <button type="button" class="who-btn" data-who="learner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>I'm the learner</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2: details -->
+  <section class="fstep" data-step="details" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 2 of 4</div>
+      <h2>Your details</h2>
+      <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
+      <div id="parent-fields">
+        <h3 class="group">Parent (account holder)</h3>
+        <div class="grid2">
+          <div class="field"><label for="pf-name">Full name</label><input id="pf-name" type="text"></div>
+          <div class="field"><label for="pf-email">Email</label><input id="pf-email" type="email"></div>
+        </div>
+      </div>
+      <h3 class="group">Learner</h3>
+      <div class="grid2">
+        <div class="field"><label for="lf-first">First name</label><input id="lf-first" type="text"></div>
+        <div class="field"><label for="lf-last">Last name</label><input id="lf-last" type="text"></div>
+        <div class="field full"><label for="lf-email">Email</label><input id="lf-email" type="email"></div>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="who">Back</button><button class="btn btn-blue" type="button" data-go="grade">Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- 3: grade -->
+  <section class="fstep" data-step="grade" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 3 of 4</div>
+      <h2>Which grade in 2027?</h2>
+      <p class="sub" id="grade-sub">Your package is for the CAPS curriculum.</p>
+      <div class="grades-pick">
+        <button type="button" class="grade-btn" data-grade="10">Grade 10</button>
+        <button type="button" class="grade-btn" data-grade="11">Grade 11</button>
+        <button type="button" class="grade-btn" data-grade="12">Grade 12</button>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="details">Back</button><span></span></div>
+    </div>
+  </section>
+
+  <!-- 4: subjects -->
+  <section class="fstep" data-step="subjects" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 4 of 4</div>
+      <h2 id="subj-title">Choose your subjects</h2>
+      <p class="sub" id="subj-sub"></p>
+      <div class="subjects" id="subjects"></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="grade">Back</button><button class="btn btn-blue" type="button" id="to-summary" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- 5: summary -->
+  <section class="fstep" data-step="summary" hidden>
+    <div class="panel">
+      <div class="stepbar">Summary</div>
+      <h2>You'll be enrolled in</h2>
+      <ul class="summary" id="summary"></ul>
+      <p class="sub" style="margin-top:18px">Billed monthly through PayFast. Cancel anytime.</p>
+      <div class="total"><span>Monthly total</span><strong id="total"></strong></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="subjects">Back</button><a class="btn btn-blue" id="checkout" href="checkout.html">Pay with PayFast<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
+    </div>
+  </section>
+</div>
+</main>
+
+{{footer}}
+{{scripts}}
+<script src="data.js"></script>
+<script>
+(function(){
+  const key=new URLSearchParams(location.search).get('plan')||'caps-1';
+  const plan=SXP.plans[key]||SXP.plans['caps-1'];
+  const priceTxt=plan.price===null?'price to be confirmed':'R'+plan.price+' per month';
+  document.getElementById('plan-chip').innerHTML=`<span class="chip">${plan.curric}</span><span class="chip">${plan.subjects} ${plan.subjects===1?'subject':'subjects'}</span><span class="chip">${priceTxt}</span>`;
+  document.getElementById('grade-sub').textContent=`Your package is for the ${plan.curric} curriculum.`;
+  const steps=[...document.querySelectorAll('.fstep')];
+  const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+  let who='parent',grade=null,chosen=[];
+  document.querySelectorAll('.who-btn').forEach(b=>b.addEventListener('click',()=>{who=b.dataset.who;document.getElementById('parent-fields').hidden=who!=='parent';go('details');}));
+  document.querySelectorAll('.grade-btn').forEach(b=>b.addEventListener('click',()=>{grade=b.dataset.grade;chosen=[];renderSubjects();go('subjects');}));
+  function renderSubjects(){
+    const list=SXP.catalogue[plan.curric][grade];
+    document.getElementById('subj-title').textContent=`Choose ${plan.subjects} ${plan.subjects===1?'subject':'subjects'}`;
+    const box=document.getElementById('subjects');box.innerHTML='';
+    list.forEach(s=>box.insertAdjacentHTML('beforeend',`<label class="opt"><input type="checkbox" value="${s}"><span class="t">${s}</span></label>`));
+    box.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{chosen=[...box.querySelectorAll('input:checked')].map(x=>x.value);update();}));
+    update();
+  }
+  function update(){
+    const box=document.getElementById('subjects');const full=chosen.length>=plan.subjects;
+    box.querySelectorAll('.opt').forEach(o=>{const i=o.querySelector('input');o.classList.toggle('sel',i.checked);o.classList.toggle('dis',full&&!i.checked);});
+    document.getElementById('subj-sub').textContent=`${plan.curric} Grade ${grade}. ${chosen.length} of ${plan.subjects} chosen.`;
+    const btn=document.getElementById('to-summary');btn.disabled=chosen.length!==plan.subjects;
+    btn.onclick=()=>{const ul=document.getElementById('summary');ul.innerHTML=chosen.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
+      document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
+      document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}`;go('summary');};
+  }
+})();
+</script>
+</body>
+</html>

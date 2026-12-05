@@ -26,7 +26,9 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 
 ## Waiting on owner feedback
 - Tutor application timeline: confirm the stages (proposed list in `plan/requirements.md`, section 4).
-- Mock: show IEB prices as "from R500" or leave blank?
+- IEB prices: the plans page shows 1 subject at R500 (as on the home page) and "price to be confirmed" for 2 and 3 subjects. Confirm all three.
+- EFT bank details for the registration fee (bank, account number) are shown as TBD on the payment step.
+- Registration form: are learner cellphone and parent details enough, or should it also ask school name or how they heard about us?
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
 - Palette v2 will be shown inside the home-page mock.
@@ -59,7 +61,10 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 - Teach Me 2 patterns added to the home page (5 Dec): "Subjects we offer" grade cards, closing "Secure your spot" band, and a link-column footer (contact form removed from the footer; see `context/references.md`).
 - Phone layout compacted (5 Dec): benefits and steps as rows, package cards side by side, compact subject cards, tighter spacing. The home page is about 7.5 phone screens long instead of 13.
 - Menu drawer added (5 Dec): same items as the current site; on phones it is full screen with Log In (Parent / Learner / Tutor) and Register pinned at the bottom, after the Fourthwall app menu.
-- Not started: Plans page, plan form + checkout, learner dashboard home, course page.
+- Registration flow built (5 Dec): "Have you registered with us yet?" → Yes: email + proof of payment → packages; No: short registration form → pay the fee online (PayFast) or by EFT with proof upload → confirmation (proof emailed) → packages. Pages: `mock/register.html`.
+- Plans page built in the style of the older Wix pricing cards, with a CAPS / IEB switch (`mock/plans.html`); plan form (parent or learner → details → grade → subjects limited by the plan size and the class catalogue → summary) in `mock/plan-form.html`; PayFast checkout mock in `mock/checkout.html`.
+- Pages are assembled from shared header/footer partials: edit `mock/templates/` and `mock/partials/`, then run `python3 mock/build.py`. Figures used by the flow live in `mock/data.js` (mirror of `context/offer.md`).
+- Not started: learner dashboard home, course page (`mock/dashboard.html` is a placeholder).
 
 ## Next steps (proposed)
 1. Owner approves the home page mock (or sends the next round of tweaks).

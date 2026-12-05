@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+{{header}}
+
+<main class="flow-page">
+<div class="wrap flow">
+  <section class="fstep" data-step="pay">
+    <div class="panel">
+      <div class="stepbar">Checkout</div>
+      <h2>Confirm and pay</h2>
+      <ul class="summary" id="summary"></ul>
+      <div class="total"><span>Monthly subscription</span><strong id="total"></strong></div>
+      <p class="sub" style="margin-top:14px">You'll be taken to PayFast to pay securely by card or instant EFT. Your subscription renews monthly and you can cancel anytime from your dashboard.</p>
+      <div class="actions"><a class="btn btn-ghost" href="plans.html">Change package</a><button class="btn btn-payfast" type="button" id="pay">Pay with <b>PayFast</b></button></div>
+      <p class="note center" style="margin-top:18px">This is a mock. No payment is taken.</p>
+    </div>
+  </section>
+  <section class="fstep" data-step="done" hidden>
+    <div class="panel done">
+      <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h2>Payment successful</h2>
+      <p class="sub">You're enrolled. We've emailed your receipt and a link for the learner to set a password. Your classes are ready in the dashboard.</p>
+      <a class="btn btn-blue" href="dashboard.html">Go to my dashboard<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+    </div>
+  </section>
+</div>
+</main>
+
+{{footer}}
+{{scripts}}
+<script src="data.js"></script>
+<script>
+(function(){
+  const q=new URLSearchParams(location.search);const plan=SXP.plans[q.get('plan')]||SXP.plans['caps-1'];const grade=q.get('grade')||'11';
+  const subs=(q.get('subjects')||SXP.catalogue[plan.curric][grade].slice(0,plan.subjects).join('|')).split('|');
+  document.getElementById('summary').innerHTML=subs.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
+  document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
+  document.getElementById('pay').addEventListener('click',()=>{document.querySelector('[data-step=pay]').hidden=true;document.querySelector('[data-step=done]').hidden=false;window.scrollTo({top:0});});
+})();
+</script>
+</body>
+</html>

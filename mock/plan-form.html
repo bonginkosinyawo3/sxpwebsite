@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your package — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav" id="nav">
+    <a href="index.html" aria-label="ScienceXperts eTutoring home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+    <div class="nav-mid">
+      <div class="signin" id="signin">
+        <button type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.5 3.8-7 8.5-7s8.5 2.5 8.5 7z"/></svg>Log In</button>
+        <div class="menu" role="menu">
+          <a href="#" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Parent</a>
+          <a href="#" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>Learner</a>
+          <a href="#" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Tutor</a>
+        </div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <a class="btn btn-reg" href="register.html">Register</a>
+      <button class="hamburger" type="button" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
+        <svg width="44" height="36" viewBox="0 0 44 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 4h40M2 18h40M2 32h40"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-bg"></div>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="drawer-top">
+      <img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring">
+      <button class="close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Close</span></button>
+    </div>
+    <nav class="drawer-nav">
+      <a href="index.html">Home</a>
+      <a href="register.html">Register</a>
+      <a href="plans.html">2027 Packages</a>
+      <a href="#">Join Our Team</a>
+      <a href="#">About Us</a>
+      <div class="legal">
+        <a href="#">Terms &amp; Conditions</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Cancellation Policy</a>
+        <a href="#">Refund Policy</a>
+      </div>
+    </nav>
+    <div class="drawer-actions">
+      <div class="login-choices" id="loginChoices" hidden>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Parent</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>Learner</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Tutor</a>
+      </div>
+      <button class="btn btn-grey" type="button" id="drawerLogin" aria-expanded="false" aria-controls="loginChoices">Log In</button>
+      <a class="btn btn-blue" href="register.html">Register for 2027</a>
+    </div>
+  </div>
+</div>
+
+
+<main class="flow-page">
+<div class="wrap flow">
+  <a class="back" href="plans.html">Back to packages</a>
+  <div class="plan-chip" id="plan-chip"></div>
+
+  <!-- 1: who -->
+  <section class="fstep" data-step="who">
+    <div class="panel">
+      <div class="stepbar">Step 1 of 4</div>
+      <h2>Who is filling in this form?</h2>
+      <p class="sub">Both the parent and the learner get access. Whoever pays is the account holder.</p>
+      <div class="who">
+        <button type="button" class="who-btn" data-who="parent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>I'm the parent</button>
+        <button type="button" class="who-btn" data-who="learner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>I'm the learner</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2: details -->
+  <section class="fstep" data-step="details" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 2 of 4</div>
+      <h2>Your details</h2>
+      <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
+      <div id="parent-fields">
+        <h3 class="group">Parent (account holder)</h3>
+        <div class="grid2">
+          <div class="field"><label for="pf-name">Full name</label><input id="pf-name" type="text"></div>
+          <div class="field"><label for="pf-email">Email</label><input id="pf-email" type="email"></div>
+        </div>
+      </div>
+      <h3 class="group">Learner</h3>
+      <div class="grid2">
+        <div class="field"><label for="lf-first">First name</label><input id="lf-first" type="text"></div>
+        <div class="field"><label for="lf-last">Last name</label><input id="lf-last" type="text"></div>
+        <div class="field full"><label for="lf-email">Email</label><input id="lf-email" type="email"></div>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="who">Back</button><button class="btn btn-blue" type="button" data-go="grade">Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- 3: grade -->
+  <section class="fstep" data-step="grade" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 3 of 4</div>
+      <h2>Which grade in 2027?</h2>
+      <p class="sub" id="grade-sub">Your package is for the CAPS curriculum.</p>
+      <div class="grades-pick">
+        <button type="button" class="grade-btn" data-grade="10">Grade 10</button>
+        <button type="button" class="grade-btn" data-grade="11">Grade 11</button>
+        <button type="button" class="grade-btn" data-grade="12">Grade 12</button>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="details">Back</button><span></span></div>
+    </div>
+  </section>
+
+  <!-- 4: subjects -->
+  <section class="fstep" data-step="subjects" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 4 of 4</div>
+      <h2 id="subj-title">Choose your subjects</h2>
+      <p class="sub" id="subj-sub"></p>
+      <div class="subjects" id="subjects"></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="grade">Back</button><button class="btn btn-blue" type="button" id="to-summary" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- 5: summary -->
+  <section class="fstep" data-step="summary" hidden>
+    <div class="panel">
+      <div class="stepbar">Summary</div>
+      <h2>You'll be enrolled in</h2>
+      <ul class="summary" id="summary"></ul>
+      <p class="sub" style="margin-top:18px">Billed monthly through PayFast. Cancel anytime.</p>
+      <div class="total"><span>Monthly total</span><strong id="total"></strong></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="subjects">Back</button><a class="btn btn-blue" id="checkout" href="checkout.html">Pay with PayFast<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div class="brand">
+        <img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring">
+        <p>Online tutoring for Grades 10 to 12, by Provincial Top Achievers studying medicine at UCT.</p>
+        <a class="btn btn-blue" href="register.html">Register for 2027<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+        <div class="social">
+          <a href="#" aria-label="Instagram"><svg class="ig" viewBox="0 0 24 24" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
+          <a href="https://www.youtube.com/@ScienceXperts" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M22 8.2c-.2-1.4-.9-2.3-2.3-2.5C17.6 5.4 12 5.4 12 5.4s-5.6 0-7.7.3C2.9 5.9 2.2 6.8 2 8.2 1.8 9.6 1.8 12 1.8 12s0 2.4.2 3.8c.2 1.4.9 2.3 2.3 2.5 2.1.3 7.7.3 7.7.3s5.6 0 7.7-.3c1.4-.2 2.1-1.1 2.3-2.5.2-1.4.2-3.8.2-3.8s0-2.4-.2-3.8zM10 15V9l5.2 3L10 15z"/></svg></a>
+          <a href="https://www.tiktok.com/@sciencexperts" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.5 3c.3 2.3 1.7 3.8 4 4v3.2c-1.5 0-2.9-.5-4-1.3v6.3a5.6 5.6 0 11-5.6-5.6c.3 0 .7 0 1 .1v3.3a2.4 2.4 0 102.4 2.4V3h2.2z"/></svg></a>
+          <a href="https://wa.me/27638818244" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 110 16 8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 0112 4zm-3 4.5c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.9-.9c-.3-.1-.4-.2-.6.1l-.9 1.1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5v-.5l-.9-2.1c-.2-.5-.4-.4-.6-.4z"/></svg></a>
+        </div>
+        <a class="tel" href="tel:+27672486493"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25c1.1.37 2.3.57 3.6.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg>067 248 6493</a>
+      </div>
+      <div class="cols">
+        <div>
+          <h4>Tutoring</h4>
+          <a href="plans.html">2027 Packages</a><a href="plans.html">CAPS</a><a href="plans.html">IEB</a><a href="#">Groups</a><a href="#">Become A Tutor</a>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <a href="index.html">Home</a><a href="#">About Us</a><a href="#">Our Team</a><a href="#">Contact Us</a>
+        </div>
+        <div>
+          <h4>Sign in</h4>
+          <a href="#">Parent</a><a href="#">Learner</a><a href="#">Tutor</a><a href="https://wa.me/27638818244">WhatsApp us</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-list">
+      <div>
+        <h4>Subjects we tutor</h4>
+        <p>Grades 10 to 12, CAPS and IEB.</p>
+      </div>
+      <div class="links">
+        <a href="#">Mathematics</a><a href="#">Physical Sciences</a><a href="#">Life Sciences</a><a href="#">Geography</a><a href="#">Accounting</a><a href="#">Economics</a>
+      </div>
+    </div>
+    <div class="copy">
+      <span>© 2026 ScienceXperts eTutoring. All rights reserved.</span>
+      <span class="legal"><a href="#">Privacy Policy</a><a href="#">Terms &amp; Conditions</a><a href="#">Refund Policy</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const s=document.getElementById('signin');
+  s.querySelector('button').addEventListener('click',e=>{e.stopPropagation();s.classList.toggle('open');s.querySelector('button').setAttribute('aria-expanded',s.classList.contains('open'));});
+  document.addEventListener('click',()=>s.classList.remove('open'));
+  const d=document.getElementById('drawer'),hb=document.querySelector('.hamburger');
+  const setDrawer=o=>{d.classList.toggle('open',o);d.setAttribute('aria-hidden',!o);hb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':'';};
+  hb.addEventListener('click',()=>setDrawer(true));
+  d.querySelector('.close').addEventListener('click',()=>setDrawer(false));
+  d.querySelector('.drawer-bg').addEventListener('click',()=>setDrawer(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false);});
+  const lb=document.getElementById('drawerLogin'),lc=document.getElementById('loginChoices');
+  lb.addEventListener('click',()=>{lc.hidden=!lc.hidden;lb.setAttribute('aria-expanded',!lc.hidden);});
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    document.querySelectorAll('.grades[data-curric]').forEach(g=>g.hidden=g.dataset.curric!==b.dataset.curric);
+  }));
+</script>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  const key=new URLSearchParams(location.search).get('plan')||'caps-1';
+  const plan=SXP.plans[key]||SXP.plans['caps-1'];
+  const priceTxt=plan.price===null?'price to be confirmed':'R'+plan.price+' per month';
+  document.getElementById('plan-chip').innerHTML=`<span class="chip">${plan.curric}</span><span class="chip">${plan.subjects} ${plan.subjects===1?'subject':'subjects'}</span><span class="chip">${priceTxt}</span>`;
+  document.getElementById('grade-sub').textContent=`Your package is for the ${plan.curric} curriculum.`;
+  const steps=[...document.querySelectorAll('.fstep')];
+  const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+  let who='parent',grade=null,chosen=[];
+  document.querySelectorAll('.who-btn').forEach(b=>b.addEventListener('click',()=>{who=b.dataset.who;document.getElementById('parent-fields').hidden=who!=='parent';go('details');}));
+  document.querySelectorAll('.grade-btn').forEach(b=>b.addEventListener('click',()=>{grade=b.dataset.grade;chosen=[];renderSubjects();go('subjects');}));
+  function renderSubjects(){
+    const list=SXP.catalogue[plan.curric][grade];
+    document.getElementById('subj-title').textContent=`Choose ${plan.subjects} ${plan.subjects===1?'subject':'subjects'}`;
+    const box=document.getElementById('subjects');box.innerHTML='';
+    list.forEach(s=>box.insertAdjacentHTML('beforeend',`<label class="opt"><input type="checkbox" value="${s}"><span class="t">${s}</span></label>`));
+    box.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{chosen=[...box.querySelectorAll('input:checked')].map(x=>x.value);update();}));
+    update();
+  }
+  function update(){
+    const box=document.getElementById('subjects');const full=chosen.length>=plan.subjects;
+    box.querySelectorAll('.opt').forEach(o=>{const i=o.querySelector('input');o.classList.toggle('sel',i.checked);o.classList.toggle('dis',full&&!i.checked);});
+    document.getElementById('subj-sub').textContent=`${plan.curric} Grade ${grade}. ${chosen.length} of ${plan.subjects} chosen.`;
+    const btn=document.getElementById('to-summary');btn.disabled=chosen.length!==plan.subjects;
+    btn.onclick=()=>{const ul=document.getElementById('summary');ul.innerHTML=chosen.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
+      document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
+      document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}`;go('summary');};
+  }
+})();
+</script>
+</body>
+</html>

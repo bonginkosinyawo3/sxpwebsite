@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+{{header}}
+
+<main class="flow-page">
+<div class="wrap flow">
+
+  <!-- Step A: registered or not -->
+  <section class="fstep" data-step="ask">
+    <a class="back" href="index.html">Back</a>
+    <h1 class="q">Have You Registered<br>With Us Yet?</h1>
+    <div class="choice">
+      <button class="btn btn-blue" type="button" data-go="proof">Yes</button>
+      <button class="btn btn-blue" type="button" data-go="form">No</button>
+    </div>
+    <p class="hint">If you want to see our Packages before you register, <a href="plans.html">click here</a>.</p>
+  </section>
+
+  <!-- Step B: already registered -->
+  <section class="fstep" data-step="proof" hidden>
+    <button class="back" type="button" data-go="ask">Back</button>
+    <div class="panel">
+      <div class="stepbar">Already registered</div>
+      <h2>Welcome back. Let's find your registration.</h2>
+      <p class="sub">Enter the email you registered with and attach your proof of payment of the registration fee. We'll match it to your record.</p>
+      <div class="field"><label for="p-email">Email used when you registered</label><input id="p-email" type="email" placeholder="name@example.com"></div>
+      <div class="field"><label>Proof of payment of the registration fee</label>
+        <label class="upload"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><span><strong>Upload proof of payment</strong><br>PDF, JPG or PNG</span></label>
+      </div>
+      <div class="actions"><span></span><a class="btn btn-blue" href="plans.html">Continue to packages<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
+    </div>
+  </section>
+
+  <!-- Step C: registration form -->
+  <section class="fstep" data-step="form" hidden>
+    <button class="back" type="button" data-go="ask">Back</button>
+    <div class="panel">
+      <div class="stepbar">Registration, step 1 of 2</div>
+      <h2>2027 Registration</h2>
+      <p class="sub">A few details to secure your spot. You'll choose your package and subjects after this.</p>
+
+      <div class="field"><label>Learner status</label>
+        <div class="opts">
+          <label class="opt sel"><input type="radio" name="status" value="new" checked><span><span class="t">New learner</span><br><span class="d">Registration fee R125, once off</span></span></label>
+          <label class="opt"><input type="radio" name="status" value="returning"><span><span class="t">Returning learner</span><br><span class="d">Was with us in 2026. Registration fee R75, once off</span></span></label>
+        </div>
+      </div>
+
+      <h3 class="group">Learner</h3>
+      <div class="grid2">
+        <div class="field"><label for="l-first">First name</label><input id="l-first" type="text"></div>
+        <div class="field"><label for="l-last">Last name</label><input id="l-last" type="text"></div>
+        <div class="field"><label for="l-email">Email</label><input id="l-email" type="email"></div>
+        <div class="field"><label for="l-cell">Cellphone</label><input id="l-cell" type="tel"></div>
+      </div>
+
+      <h3 class="group">Parent or guardian</h3>
+      <div class="grid2">
+        <div class="field"><label for="g-name">Full name</label><input id="g-name" type="text"></div>
+        <div class="field"><label for="g-cell">Cellphone</label><input id="g-cell" type="tel"></div>
+        <div class="field full"><label for="g-email">Email</label><input id="g-email" type="email"></div>
+      </div>
+
+      <label class="check"><input type="checkbox"><span>I accept the <a href="#">Terms &amp; Conditions</a> and <a href="#">Privacy Policy</a>.</span></label>
+
+      <div class="actions"><span></span><button class="btn btn-blue" type="button" data-go="pay">Continue to payment<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- Step D: pay the fee -->
+  <section class="fstep" data-step="pay" hidden>
+    <button class="back" type="button" data-go="form">Back</button>
+    <div class="panel">
+      <div class="stepbar">Registration, step 2 of 2</div>
+      <h2>Pay the registration fee</h2>
+      <p class="sub">Once-off <strong id="fee-amount">R125</strong>. Your registration is confirmed as soon as we receive it.</p>
+      <div class="opts">
+        <label class="opt sel"><input type="radio" name="paymethod" value="online" checked><span><span class="t">Pay online now</span><br><span class="d">Card or instant EFT through PayFast. Confirmed immediately.</span></span></label>
+        <label class="opt"><input type="radio" name="paymethod" value="eft"><span><span class="t">Pay by EFT and upload proof</span><br><span class="d">Use the bank details below, then upload your proof of payment.</span></span></label>
+      </div>
+      <div id="eft-box" class="eft" hidden>
+        <dl>
+          <div><dt>Bank</dt><dd>TBD</dd></div>
+          <div><dt>Account name</dt><dd>ScienceXperts eTutoring</dd></div>
+          <div><dt>Account number</dt><dd>TBD</dd></div>
+          <div><dt>Reference</dt><dd>Learner's name and surname</dd></div>
+        </dl>
+        <label class="upload"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><span><strong>Upload proof of payment</strong><br>PDF, JPG or PNG</span></label>
+      </div>
+      <div class="actions"><span></span><button class="btn btn-blue" type="button" data-go="done" id="pay-btn">Pay R125 with PayFast<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- Step E: done -->
+  <section class="fstep" data-step="done" hidden>
+    <div class="panel done">
+      <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h2>You're registered for 2027</h2>
+      <p class="sub">We've emailed your proof of registration and payment to <strong id="done-email">your email</strong>. Keep it: you'll need it if you come back to choose a package later.</p>
+      <a class="btn btn-blue" href="plans.html">Choose your package<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+      <p class="note">Packages go on sale on 15 Dec 2026.</p>
+    </div>
+  </section>
+
+</div>
+</main>
+
+{{footer}}
+{{scripts}}
+<script src="data.js"></script>
+<script>
+(function(){
+  const steps=[...document.querySelectorAll('.fstep')];
+  const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.go==='pay'){const st=document.querySelector('input[name=status]:checked').value;const fee='R'+SXP.fee[st];document.getElementById('fee-amount').textContent=fee;updatePay();}
+    if(b.dataset.go==='done'){document.getElementById('done-email').textContent=document.getElementById('g-email').value||document.getElementById('l-email').value||'your email';}
+    go(b.dataset.go);
+  }));
+  document.querySelectorAll('.opts').forEach(g=>g.addEventListener('change',()=>{g.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o.querySelector('input').checked));updatePay();}));
+  function updatePay(){const pm=document.querySelector('input[name=paymethod]:checked');if(!pm)return;const st=document.querySelector('input[name=status]:checked').value;const fee='R'+SXP.fee[st];
+    document.getElementById('eft-box').hidden=pm.value!=='eft';
+    document.getElementById('pay-btn').firstChild.textContent=pm.value==='eft'?'Upload proof and continue':'Pay '+fee+' with PayFast';}
+})();
+</script>
+</body>
+</html>

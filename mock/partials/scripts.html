@@ -1,0 +1,17 @@
+<script>
+  const s=document.getElementById('signin');
+  s.querySelector('button').addEventListener('click',e=>{e.stopPropagation();s.classList.toggle('open');s.querySelector('button').setAttribute('aria-expanded',s.classList.contains('open'));});
+  document.addEventListener('click',()=>s.classList.remove('open'));
+  const d=document.getElementById('drawer'),hb=document.querySelector('.hamburger');
+  const setDrawer=o=>{d.classList.toggle('open',o);d.setAttribute('aria-hidden',!o);hb.setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':'';};
+  hb.addEventListener('click',()=>setDrawer(true));
+  d.querySelector('.close').addEventListener('click',()=>setDrawer(false));
+  d.querySelector('.drawer-bg').addEventListener('click',()=>setDrawer(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false);});
+  const lb=document.getElementById('drawerLogin'),lc=document.getElementById('loginChoices');
+  lb.addEventListener('click',()=>{lc.hidden=!lc.hidden;lb.setAttribute('aria-expanded',!lc.hidden);});
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    document.querySelectorAll('.grades[data-curric]').forEach(g=>g.hidden=g.dataset.curric!==b.dataset.curric);
+  }));
+</script>

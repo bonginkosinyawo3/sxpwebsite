@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 Packages — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+{{header}}
+
+<main>
+<section class="plans-page">
+  <div class="wrap">
+    <a class="back" href="register.html">Back to start</a>
+    <div class="center">
+      <h1 class="plans-title">Choose Your Pricing Plan</h1>
+      <p class="lead" style="margin-top:12px">Find one that works for you. Available for CAPS and IEB.</p>
+      <div class="toggle" role="tablist" aria-label="Curriculum">
+        <button type="button" role="tab" aria-pressed="true" data-curric="CAPS">CAPS</button>
+        <button type="button" role="tab" aria-pressed="false" data-curric="IEB">IEB</button>
+      </div>
+    </div>
+    <div class="plans-grid" id="plans"></div>
+    <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at 063 881 8244 and we'll help you find a suitable package for you.</p>
+    <p class="note center">Packages go on sale on 15 Dec 2026. Cancel anytime.</p>
+  </div>
+</section>
+</main>
+
+{{footer}}
+{{scripts}}
+<script src="data.js"></script>
+<script>
+(function(){
+  const grid=document.getElementById('plans');
+  function render(curric){
+    grid.innerHTML='';
+    Object.entries(SXP.plans).filter(([k,p])=>p.curric===curric).forEach(([key,p])=>{
+      const price=p.price===null?'<div class="tbd">Price to be confirmed</div>':`<div class="price"><sup>R</sup>${p.price}</div>`;
+      grid.insertAdjacentHTML('beforeend',`
+      <div class="plan">
+        <div class="plan-head ${curric.toLowerCase()}"><b>${p.subjects}</b><span>${p.subjects===1?'subject':'subjects'}</span></div>
+        <div class="body">
+          <h3>${curric==='IEB'?'IEB ':''}Group Sessions: ${p.subjects} ${p.subjects===1?'Subject':'Subjects'}</h3>
+          ${price}
+          <p class="per">Per month. 1h30 classes, running through the week.</p>
+          <a class="btn" href="plan-form.html?plan=${key}">Select</a>
+          <ul>
+            <li>${p.week} of live classes a week (${p.month} a month)</li>
+            <li>Termly assessments with personalised feedback</li>
+            <li>Access to recorded video lessons</li>
+          </ul>
+        </div>
+      </div>`);
+    });
+    grid.classList.toggle('three',curric==='IEB');
+  }
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));render(b.dataset.curric);
+  }));
+  render('CAPS');
+})();
+</script>
+</body>
+</html>
