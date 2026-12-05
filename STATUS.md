@@ -52,7 +52,11 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 - Software stack: WordPress + Tutor LMS Pro recommended; payments via PayFast or Paystack (`plan/tech-stack.md`).
 - Long-term home for the project: a private GitHub repository. Connect GitHub and create an empty repo, so nothing is lost between sessions or devices.
 
+## Mock progress
+- Home page mock (`mock/index.html`) published as a private artifact page; hero and header now match the Wix site closely (owner feedback rounds 1–8 applied, 5 Dec).
+- Not started: Plans page, plan form + checkout, learner dashboard home, course page.
+
 ## Next steps (proposed)
-1. Build the clickable mock (phase 1) as plain web pages; publish for review on phone and laptop.
+1. Owner approves the home page mock (or sends the next round of tweaks).
 2. Then Plans, Checkout and Dashboard prototypes, one at a time, with feedback rounds.
 3. Stack chosen → set up WordPress + LMS → turn the approved prototype into the real theme.
