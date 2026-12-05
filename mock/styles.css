@@ -90,8 +90,8 @@ header{position:sticky;top:0;z-index:10;background:#f3f7fd;box-shadow:0 2px 8px 
 
 /* hero: as on the existing site */
 .hero{position:relative;min-height:560px;display:grid;place-items:center;text-align:center;padding:52px 0 44px;color:#fff;isolation:isolate;overflow:hidden}
-.hero img.bg{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);object-fit:cover;object-position:53% 31%;z-index:-2;filter:blur(2px) brightness(.94)}
-.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(40,50,70,.1),rgba(40,50,70,.16))}
+.hero img.bg{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);object-fit:cover;object-position:53% 31%;z-index:-2;filter:blur(2px) brightness(.92) contrast(.92)}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(110,116,128,.3),rgba(110,116,128,.36))}
 .hero .welcome{display:block;font-weight:700;font-size:clamp(22px,2.4vw,27px);margin-bottom:22px;text-shadow:0 2px 12px rgba(70,80,100,.22)}
 h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;text-shadow:0 2px 12px rgba(70,80,100,.18)}
 .hero h1 .hl{display:inline-block;background:#6D9EFB;padding:0 6px;line-height:1.14;margin:3px 0}
