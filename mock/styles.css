@@ -197,7 +197,8 @@ footer{background:
 .foot a:hover{color:var(--blue)}
 .foot .logo{height:64px;margin-bottom:18px}
 .brand p{color:var(--muted);max-width:34ch}
-.brand .btn{margin-top:22px;min-height:50px;padding:0 24px;border-radius:8px;font-size:17px}
+.brand .btn{margin-top:22px;min-height:50px;padding:0 24px;border-radius:8px;font-size:17px;color:#fff}
+.brand .btn:hover{color:#fff}
 .social{display:flex;gap:14px;margin-top:26px}
 .social a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--deep);box-shadow:0 2px 8px rgba(25,87,143,.12)}
 .social svg{width:20px;height:20px;fill:currentColor}
