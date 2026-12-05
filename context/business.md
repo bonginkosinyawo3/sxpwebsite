@@ -1,0 +1,11 @@
+# Business details
+
+Source: the live site, read 2026-12-04.
+
+- **Name:** ScienceXperts eTutoring
+- **Location:** Observatory, Cape Town, 7925, South Africa
+- **Email:** sciencexpertstutoring@gmail.com
+- **Phone:** 067 248 6493 (contact details) · 063 881 8244 (WhatsApp, for package advice). **TBD:** confirm which number is which.
+- **Domain:** www.sciencexpertstutoring.com (currently on Wix). **TBD:** where the domain is registered.
+- **Legal pages that exist:** Terms & Conditions, Privacy Policy, Refund Policy (to move to the new site).
+- **Other pages:** Become a Tutor (job applications).
