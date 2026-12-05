@@ -35,7 +35,7 @@ body{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;color:var(--ink);f
 img{display:block;max-width:100%}
 a{color:var(--blue);text-decoration:none}
 h1,h2,h3{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;line-height:1.12;letter-spacing:-.005em}
-h1{font-size:clamp(40px,6vw,64px);font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(70,80,100,.3)}
+h1{font-size:clamp(40px,6vw,64px);font-weight:700;color:#fff;text-shadow:0 2px 12px rgba(70,80,100,.18)}
 .hero h1 .hl{display:inline-block;background:rgba(0,138,252,.9);padding:2px 14px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone;line-height:1.25}
 h2{font-size:clamp(32px,4.4vw,48px);font-weight:700;color:var(--bright)}
 h2.deep{color:var(--deep)}
@@ -92,10 +92,10 @@ header{position:sticky;top:0;z-index:10;background:#f3f7fd;box-shadow:0 2px 8px 
 .hero{position:relative;min-height:560px;display:grid;place-items:center;text-align:center;padding:52px 0 44px;color:#fff;isolation:isolate;overflow:hidden}
 .hero img.bg{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);object-fit:cover;object-position:53% 31%;z-index:-2;filter:blur(2px) brightness(.9)}
 .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(40,50,70,.16),rgba(40,50,70,.22))}
-.hero .welcome{display:block;font-weight:700;font-size:clamp(22px,2.4vw,27px);margin-bottom:22px;text-shadow:0 2px 10px rgba(70,80,100,.35)}
-h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;text-shadow:0 2px 10px rgba(70,80,100,.3)}
+.hero .welcome{display:block;font-weight:700;font-size:clamp(22px,2.4vw,27px);margin-bottom:22px;text-shadow:0 2px 12px rgba(70,80,100,.22)}
+h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;text-shadow:0 2px 12px rgba(70,80,100,.18)}
 .hero h1 .hl{display:inline-block;background:#6D9EFB;padding:0 6px;line-height:1.14;margin:3px 0}
-.hero p{margin:0 auto;max-width:600px;font-weight:700;font-size:16.5px;line-height:1.5;color:#fff;text-shadow:0 2px 10px rgba(70,80,100,.35)}
+.hero p{margin:0 auto;max-width:600px;font-weight:700;font-size:16.5px;line-height:1.5;color:#fff;text-shadow:0 2px 12px rgba(70,80,100,.22)}
 .hero p+p{margin-top:24px}
 .hero .lead-in{margin-top:42px}
 .hero .btn{margin-top:50px;min-height:46px;padding:0 26px;font-size:16px;border-radius:4px;box-shadow:0 2px 10px rgba(70,80,100,.2)}
