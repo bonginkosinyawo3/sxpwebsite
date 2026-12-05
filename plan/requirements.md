@@ -35,7 +35,7 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 - **Progress tracking:** flag prolonged inactivity, missed live lessons, low engagement with the dashboard.
 
 ## 4. Tutor dashboard
-- Application portal: apply → shortlisting → approved = full access (view counts).
+- Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
 - Edit own module: details, links, classes (live lessons), resources.
