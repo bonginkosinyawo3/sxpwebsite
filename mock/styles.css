@@ -214,12 +214,50 @@ footer{background:
 .copy .legal a{color:var(--muted);margin-left:22px}
 .copy .legal a:hover{color:var(--blue)}
 
+/* menu drawer (as on the current site; full screen on phones, Fourthwall style) */
+.drawer{position:fixed;inset:0;z-index:50;display:none}
+.drawer.open{display:block}
+.drawer-bg{position:absolute;inset:0;background:rgba(55,57,81,.35)}
+.drawer-panel{position:absolute;top:0;right:0;bottom:0;width:min(540px,100%);background:#fff;padding:36px 44px 40px;display:flex;flex-direction:column;overflow:auto;box-shadow:-8px 0 30px rgba(25,87,143,.18)}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:40px}
+.drawer-top .logo{display:none;height:52px}
+.drawer .close{display:inline-flex;align-items:center;gap:10px;background:none;border:0;font:inherit;font-weight:700;font-size:17px;color:var(--ink);cursor:pointer;padding:6px 0}
+.drawer .close svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.drawer-nav a{display:block;font-size:24px;font-weight:700;color:var(--ink);padding:15px 0;border-bottom:1px solid var(--line)}
+.drawer-nav a:hover{color:var(--blue)}
+.drawer-nav a.active{color:var(--lav)}
+.drawer-nav .legal a{font-size:17px;font-weight:600;color:var(--muted);padding:11px 0}
+.drawer-social{display:flex;gap:14px;margin-top:28px}
+.drawer-social a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff}
+.drawer-social svg{width:20px;height:20px;fill:currentColor}
+.drawer-social svg[fill="none"]{fill:none}
+.drawer-actions{display:none}
+.login-choices[hidden]{display:none}
+
 @media (max-width:900px){
   body{font-size:18px}
   section{padding:56px 0}
   .nav-mid,.nav .btn-reg{display:none}
-  .nav.open .nav-mid{display:flex;position:absolute;left:0;right:0;top:100%;background:#f3f7fd;padding:16px var(--pad) 20px;box-shadow:0 8px 16px rgba(25,87,143,.1)}
-  .signin>button{min-width:0;width:100%}
+  .drawer-bg{display:none}
+  .drawer-panel{width:100%;padding:18px var(--pad) 20px;box-shadow:none;background:#f7f9fe;overflow:hidden}
+  .drawer-top{margin-bottom:28px}
+  .drawer-top .logo{display:block}
+  .drawer .close span{display:none}
+  .drawer .close svg{width:32px;height:32px}
+  .drawer-nav{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  .drawer-nav a{font-size:26px;padding:9px 0;border-bottom:0}
+  .drawer-nav .legal{margin-top:14px}
+  .drawer-nav .legal a{font-size:16px;padding:7px 0}
+  .drawer-social{margin:18px 0 10px}
+  .drawer-social a{width:36px;height:36px}
+  .drawer-social svg{width:18px;height:18px}
+  .drawer-actions{display:grid;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line);flex:none}
+  .drawer-actions .btn{width:100%;min-height:56px;border-radius:12px;font-size:19px}
+  .btn-grey{background:#e6ebf5;color:var(--ink)}
+  .btn-grey:hover{background:#dbe2ef}
+  .login-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .login-choices a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1.5px solid #c9d6e8;border-radius:12px;background:#fff;color:var(--deep);font-weight:700;font-size:16px}
+  .login-choices svg{width:24px;height:24px}
   .split,.three,.steps,.foot,.grades,.band,.foot-list{grid-template-columns:1fr}
   .cols{grid-template-columns:1fr 1fr}
   .foot-list .links{grid-template-columns:1fr 1fr}
