@@ -66,30 +66,40 @@ section{padding:clamp(72px,10vw,120px) 0}
 .fine{font-size:16px;color:var(--muted);margin-top:14px}
 
 /* header */
-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:88px}
+header{position:sticky;top:0;z-index:10;background:#f3f7fd;box-shadow:0 2px 8px rgba(25,87,143,.08)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:92px}
+.nav-mid{flex:1;display:flex;justify-content:center}
 .logo{height:72px;width:auto}
 .nav-right{display:flex;align-items:center;gap:12px}
 .signin{position:relative}
-.signin>button{background:#fff;border:1.5px solid var(--line);font:inherit;font-weight:600;color:var(--deep);min-height:54px;padding:0 20px;border-radius:var(--r-btn);cursor:pointer}
+.signin>button{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #c9d6e8;font:inherit;font-weight:700;font-size:15px;color:var(--ink);min-height:50px;min-width:270px;justify-content:center;padding:0 20px;border-radius:6px;cursor:pointer}
+.signin>button svg{width:22px;height:22px;color:var(--deep)}
 .signin>button:hover,.signin.open>button{background:var(--pale)}
 .menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 40px -20px rgba(25,87,143,.35);min-width:220px;padding:8px;display:none}
 .signin.open .menu{display:block}
 .menu a{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;color:var(--ink);font-weight:500;font-size:18px}
 .menu a:hover{background:var(--pale)}
 .menu svg{width:22px;height:22px;color:var(--blue)}
-.hamburger{display:none;background:none;border:0;width:52px;height:52px;border-radius:10px;cursor:pointer;color:var(--deep)}
+.hamburger{display:grid;place-items:center;background:none;border:0;width:52px;height:52px;border-radius:10px;cursor:pointer;color:var(--deep)}
+.nav .btn-reg{background:var(--deep);color:#fff;min-height:40px;padding:0 26px;font-size:15px;font-weight:700;border-radius:20px;box-shadow:none}
+.nav .btn-reg:hover{background:#134a7c}
+.cart{display:inline-flex;align-items:center;gap:6px;color:var(--deep);font-weight:700;font-size:15px}
+.cart svg{width:26px;height:26px}
+.cart span{background:var(--deep);color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:13px}
 .hamburger:hover{background:var(--pale)}
 
-/* hero: full-width photo, as on the existing site */
-.hero{position:relative;min-height:640px;display:grid;place-items:center;text-align:center;padding:clamp(72px,9vw,120px) 0;color:#fff;isolation:isolate;overflow:hidden}
-.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(25,87,143,.55),rgba(55,57,81,.62))}
-.hero .welcome{font-weight:700;text-shadow:2px 3px 4px rgba(0,0,0,.55);font-size:clamp(22px,2.6vw,30px);display:block;margin-bottom:10px}
-.hero p{margin:0 auto;max-width:720px;font-weight:700;text-shadow:1px 2px 3px rgba(0,0,0,.5);font-size:clamp(17px,1.7vw,20px);color:rgba(255,255,255,.95)}
-.hero p+p{margin-top:16px}
-.hero .lead-in{margin-top:28px}
-.hero .btn{margin-top:36px}
+/* hero: as on the existing site */
+.hero{position:relative;min-height:600px;display:grid;place-items:center;text-align:center;padding:64px 0 72px;color:#fff;isolation:isolate;overflow:hidden}
+.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 31%;z-index:-2;filter:saturate(.85)}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(52,72,100,.42)}
+.hero .welcome{display:block;font-weight:700;font-size:clamp(20px,2.2vw,26px);margin-bottom:14px;text-shadow:1px 2px 3px rgba(0,0,0,.45)}
+h1{font-size:clamp(38px,4.2vw,56px);font-weight:700;color:#fff;line-height:1.15;text-shadow:1px 2px 3px rgba(0,0,0,.35)}
+.hero h1 .hl{display:inline-block;background:rgba(80,160,255,.78);padding:0 10px;line-height:1.2}
+.hero h1 .hl+.hl{margin-top:4px}
+.hero p{margin:0 auto;max-width:600px;font-weight:700;font-size:15.5px;line-height:1.5;color:#fff;text-shadow:1px 2px 3px rgba(0,0,0,.45)}
+.hero p+p{margin-top:20px}
+.hero .lead-in{margin-top:44px}
+.hero .btn{margin-top:44px;min-height:44px;padding:0 24px;font-size:15px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 
 /* three benefits */
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,48px);margin-top:clamp(48px,6vw,72px)}
@@ -114,7 +124,7 @@ header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.9);backdrop
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,48px);margin:clamp(48px,6vw,72px) 0}
 .step{text-align:center;position:relative}
 .step+.step:before{content:"";position:absolute;top:50px;right:calc(50% + 62px);width:calc(100% - 124px);border-top:4px dashed rgba(109,158,251,.55)}
-.step .tick{position:absolute;top:-14px;left:calc(50% + 30px);width:64px;height:64px;color:#45b0e5;z-index:1;filter:drop-shadow(0 2px 3px rgba(25,87,143,.25))}
+.step .tick{position:absolute;top:-34px;left:calc(50% + 38px);width:76px;height:76px;z-index:1;filter:drop-shadow(0 2px 2px rgba(25,87,143,.25))}
 .step .tick svg{width:100%;height:100%;overflow:visible}
 .step .n{width:100px;height:100px;border-radius:50%;margin:0 auto 24px;display:grid;place-items:center;font-weight:700;box-shadow:0 6px 14px rgba(74,75,249,.25);font-size:40px;color:#fff;background:var(--indigo)}
 .step:nth-child(1) .n{background:var(--peri)}
@@ -168,9 +178,9 @@ footer{background:
 
 @media (max-width:900px){
   body{font-size:18px}
-  .hamburger{display:grid;place-items:center}
-  .nav .btn,.nav .signin{display:none}
-  .nav.open .signin,.nav.open .btn{display:inline-flex}
+  .nav-mid,.nav .btn-reg,.nav .cart{display:none}
+  .nav.open .nav-mid{display:flex;position:absolute;left:0;right:0;top:100%;background:#f3f7fd;padding:16px var(--pad) 20px;box-shadow:0 8px 16px rgba(25,87,143,.1)}
+  .signin>button{min-width:0;width:100%}
   .split,.three,.steps,.foot,.form{grid-template-columns:1fr}
   .step+.step:before{display:none}
   .split.flip>.media{order:0}
