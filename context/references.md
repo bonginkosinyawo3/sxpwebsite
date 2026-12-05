@@ -27,7 +27,13 @@ This is the version to draw the home page from. What it shows:
 - "Not sure what to choose? WhatsApp us at 067 248 6493."
 - Palette in use: indigo (#4A4BF9) for the Start button and step 3, periwinkle and lavender for the cards, bright blue for "Join Us", pale blue backgrounds. Lots of vertical space; one idea per section.
 
-**Teach Me 2 (https://teachme2.co.za), `assets/reference-sites/teachme2-sign-in-menu.webp`:** a "Sign in" menu with three choices: Parents, Students, Tutors. The owner wants the same.
+**Teach Me 2 (https://www.teachme2.co.za), `assets/reference-sites/teachme2-*.webp`:** the owner likes this site (except its AI-generated images) and shared four screenshots on 5 Dec: hero, "Subjects we offer", and the footer (top and bottom). Observations and what we adopt:
+- Sign-in menu with three choices (Parents, Students, Tutors). Adopted as Parent / Learner / Tutor.
+- Hero: trust pill ("Trusted since 2006"), one big left-aligned headline, one short sub-line, one yellow CTA with a chevron, a real photo fading in from the left. Our hero keeps the Wix layout the owner approved; we adopt the chevron on CTAs and the **proof strip** under the hero (Teach Me 2 shows Google rating, awards, Facebook likes; we show four real facts: top achievers as tutors, Grades 10 to 12 CAPS & IEB, recorded sessions, cancel anytime).
+- "Subjects we offer": three white cards, each with a coloured doodle blob, a title and a plain list of subjects, plus a small-caps line underneath. Adopted as Grade 12 / 11 / 10 cards with a gradient blob (our colours, no illustrations) and the class catalogue from `context/offer.md`.
+- Footer: brand column (logo, one-line description, CTA button, social icons, phone), three or four link columns with bold headings, extra rows of subject and location lists, then a bottom bar (copyright, region picker, Privacy, Terms). Adopted with our links; the contact form moved out of the footer (Contact Us page instead). Social links are placeholders until the owner confirms accounts.
+- Other patterns on their home page (not adopted yet): "Academic help for all ages" photo cards, a pain-points list, testimonials carousel with Trustpilot, "3 simple steps" with numbered circles and "Or call us" under the CTA, a guarantee box, and an "Avoid regret" closing band with a second CTA. We adopted only the closing band idea as "Secure your spot for 2027" before the footer.
+- Style: off-white background, near-black headings, white cards with 16px radius and a very soft shadow, generous spacing, system sans-serif. We keep our blue palette and Arial.
 
 ## Inspiration websites (owner's picks; observations by Claude, 2026-12-04)
 The owner hasn't yet said what they like about each. These are Claude's observations.

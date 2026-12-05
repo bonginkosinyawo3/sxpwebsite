@@ -26,6 +26,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 
 ## Waiting on owner feedback
 - Mock: show IEB prices as "from R500" or leave blank?
+- Footer: which social accounts exist (Facebook, Instagram, other)? Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
 - Palette v2 will be shown inside the home-page mock.
 
@@ -54,6 +55,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 
 ## Mock progress
 - Home page mock (`mock/index.html`) published as a private artifact page; hero and header now match the Wix site closely (owner feedback rounds 1–8 applied, 5 Dec).
+- Teach Me 2 patterns added to the home page (5 Dec): proof strip under the hero, "Subjects we offer" grade cards, closing "Secure your spot" band, and a link-column footer (contact form removed from the footer; see `context/references.md`).
 - Not started: Plans page, plan form + checkout, learner dashboard home, course page.
 
 ## Next steps (proposed)
