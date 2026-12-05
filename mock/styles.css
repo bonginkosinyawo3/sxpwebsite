@@ -176,6 +176,7 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .under{margin-top:clamp(36px,5vw,48px);color:var(--muted);font-size:15px;letter-spacing:.08em;text-transform:uppercase}
 
 /* closing call to action */
+.cta-band{padding:clamp(110px,14vw,180px) 0}
 .band{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(32px,5vw,64px);align-items:center;background:linear-gradient(180deg,#ffffff,#eef4ff);border:1px solid #fff;border-radius:var(--r-card);padding:clamp(36px,5vw,56px);box-shadow:0 8px 22px rgba(25,87,143,.14)}
 .band h2{font-size:clamp(26px,3vw,36px)}
 .band .lead{margin-top:12px;font-size:19px}
@@ -233,6 +234,7 @@ footer{background:
 @media (max-width:900px){
   body{font-size:18px}
   section{padding:56px 0}
+  .cta-band{padding:90px 0}
   .nav-mid,.nav .btn-reg{display:none}
   .drawer-bg{display:none}
   .drawer-panel{width:100%;padding:18px var(--pad) 20px;box-shadow:none;background:#f7f9fe;overflow:hidden}
@@ -272,6 +274,7 @@ footer{background:
 @media (max-width:640px){
   body{font-size:17px;line-height:1.5}
   section{padding:56px 0}
+  .cta-band{padding:84px 0}
   h2{font-size:28px}
   .lead{margin-top:14px}
   h3{font-size:19px}
