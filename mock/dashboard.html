@@ -110,6 +110,40 @@ window.DASH = (function(){
 })();
 </script>
 
+<!-- Class details: opens when a timetable slot or a lesson row is tapped -->
+<div class="sheet-bg" id="class-bg" hidden></div>
+<div class="sheet" id="class-sheet" role="dialog" aria-modal="true" aria-labelledby="class-title" hidden>
+  <button class="sheet-close" type="button" id="class-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="class-body"></div>
+</div>
+<script>
+(function(){
+  const bg=document.getElementById('class-bg'), sheet=document.getElementById('class-sheet'), body=document.getElementById('class-body');
+  function close(){bg.hidden=true;sheet.hidden=true;document.body.style.overflow='';}
+  bg.addEventListener('click',close); document.getElementById('class-close').addEventListener('click',close);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)close();});
+  // l = {subject, start (Date), end (Date), plan}
+  DASH.openClass=function(l){
+    const c=SXP.courses[l.subject], L=SXP.learner, p=l.plan||{}, now=DASH.now;
+    const ended=now>=l.end, live=DASH.joinable(l), open=DASH.opens(l);
+    const when=`${DASH.DAYS[l.start.getDay()]} ${l.start.getDate()} ${DASH.MONTHS[l.start.getMonth()]} · ${DASH.time(l.start)} to ${DASH.time(l.end)}`;
+    body.innerHTML=`
+      <div class="sheet-head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><div class="k">${ended?'Past class':now>=l.start?'Live now':'Upcoming class'}</div><h2 id="class-title">${L.curric} Grade ${L.grade} ${l.subject}</h2><p class="when">${when}</p></div></div>
+      <div class="posted">Posted by your tutor</div>
+      <h3 class="topic">${p.topic||'Topic to be confirmed'}</h3>
+      ${p.about?`<p class="about">${p.about}</p>`:''}
+      ${p.outline?`<h4>In this class</h4><ul class="outline">${p.outline.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+      ${p.prep?`<h4>Before class</h4><p class="about">${p.prep}</p>`:''}
+      ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(m=>`<li><a href="#"><span class="ft">${m.t}</span>${m.n}</a></li>`).join('')}</ul>`:''}
+      <div class="sheet-foot">
+        ${ended?`<span class="status">This class has ended. The recording is in your course page.</span><a class="btn btn-ghost" href="course.html?subject=${encodeURIComponent(l.subject)}">Open course</a>`
+              :`<span class="status">${live?'You can join now':`Join opens at ${DASH.time(open)} · in ${DASH.until(open)}`} · Microsoft Teams</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join on Teams</a>`}
+      </div>`;
+    bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('class-close').focus();
+  };
+})();
+</script>
+
 <script>
 (function(){
   const L=SXP.learner; const h=DASH.now.getHours();
@@ -135,11 +169,13 @@ window.DASH = (function(){
       <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">Continue</a></div>
     </article>`);
   });
-  const lg=document.getElementById('lessons');
+  const lg=document.getElementById('lessons'); const upIndex=[];
+  lg.addEventListener('click',e=>{if(e.target.closest('.btn:not([aria-disabled])'))return;const r=e.target.closest('.lesson');if(r)DASH.openClass(upIndex[r.dataset.i]);});
+  lg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('lesson'))DASH.openClass(upIndex[e.target.dataset.i]);});
   if(!up.length)lg.innerHTML='<div class="empty">No live lessons in the next 7 days.</div>';
   up.slice(0,6).forEach(u=>{const live=DASH.joinable(u);
-    lg.insertAdjacentHTML('beforeend',`<div class="lesson"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
-      <div><h3>${u.subject}</h3><p>${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p></div>
+    lg.insertAdjacentHTML('beforeend',`<div class="lesson" role="button" tabindex="0" data-i="${upIndex.push(u)-1}"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
+      <div><h3>${u.subject}</h3><p>${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p><span class="details">Class details</span></div>
       <a class="btn ${live?'soon':'later'}" href="#" ${live?'':'aria-disabled="true"'}>${live?'Join on Teams':'Join'}</a></div>`);
   });
 })();

@@ -34,6 +34,7 @@
 </div>
 {{dash-tabbar}}
 {{dash-scripts}}
+{{dash-class}}
 <script>
 (function(){
   const L=SXP.learner; const h=DASH.now.getHours();
@@ -59,11 +60,13 @@
       <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">Continue</a></div>
     </article>`);
   });
-  const lg=document.getElementById('lessons');
+  const lg=document.getElementById('lessons'); const upIndex=[];
+  lg.addEventListener('click',e=>{if(e.target.closest('.btn:not([aria-disabled])'))return;const r=e.target.closest('.lesson');if(r)DASH.openClass(upIndex[r.dataset.i]);});
+  lg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('lesson'))DASH.openClass(upIndex[e.target.dataset.i]);});
   if(!up.length)lg.innerHTML='<div class="empty">No live lessons in the next 7 days.</div>';
   up.slice(0,6).forEach(u=>{const live=DASH.joinable(u);
-    lg.insertAdjacentHTML('beforeend',`<div class="lesson"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
-      <div><h3>${u.subject}</h3><p>${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p></div>
+    lg.insertAdjacentHTML('beforeend',`<div class="lesson" role="button" tabindex="0" data-i="${upIndex.push(u)-1}"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
+      <div><h3>${u.subject}</h3><p>${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p><span class="details">Class details</span></div>
       <a class="btn ${live?'soon':'later'}" href="#" ${live?'':'aria-disabled="true"'}>${live?'Join on Teams':'Join'}</a></div>`);
   });
 })();

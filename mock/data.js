@@ -32,12 +32,30 @@ SXP.learner = { first:'Thabo', name:'Thabo Nkosi', curric:'CAPS', grade:11, plan
   subjects:['Mathematics','Life Sciences'], parent:'Nomsa Nkosi', email:'thabo@example.com' };
 // Weekly timetable (admin-editable in the real system). day: 1 = Monday … 6 = Saturday. 1h30 lessons.
 SXP.timetable = [
-  { subject:'Mathematics',   day:1, start:'16:00', tutor:'Sipho M.' },
-  { subject:'Life Sciences', day:2, start:'16:00', tutor:'Lerato K.' },
-  { subject:'Mathematics',   day:3, start:'16:00', tutor:'Sipho M.' },
-  { subject:'Life Sciences', day:4, start:'16:00', tutor:'Lerato K.' },
-  { subject:'Mathematics',   day:6, start:'09:00', tutor:'Sipho M.' },
-  { subject:'Life Sciences', day:6, start:'11:00', tutor:'Lerato K.' }
+  { subject:'Mathematics',   day:1, start:'16:00', tutor:'Sipho M.',
+    plan:{ topic:'Analytical geometry: gradient and parallel lines', about:'We finish the gradient formula and use it to test whether lines are parallel or perpendicular, then start the distance formula.',
+      outline:['Gradient between two points','Parallel and perpendicular lines','Introducing the distance formula'],
+      prep:'Have your Grade 10 straight-line notes ready.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 2 with memo'}] } },
+  { subject:'Life Sciences', day:2, start:'16:00', tutor:'Lerato K.',
+    plan:{ topic:'Biodiversity of animals: body plans and symmetry', about:'An overview of the six animal phyla in the CAPS syllabus, focusing on body plans, symmetry and how to compare them in exam questions.',
+      outline:['Why animals are grouped into phyla','Radial and bilateral symmetry','Body cavities and segmentation','Exam question: compare two phyla'],
+      prep:'Watch the Phyla overview recording and bring your textbook to page 112.', materials:[{t:'PDF',n:'Phyla comparison table'},{t:'PDF',n:'Past paper questions 2022 to 2024'}] } },
+  { subject:'Mathematics',   day:3, start:'16:00', tutor:'Sipho M.',
+    plan:{ topic:'Analytical geometry: distance and midpoint', about:'Distance and midpoint formulas with worked examples, ending with a short quiz to check you can apply both under time pressure.',
+      outline:['Distance between two points','Midpoint of a line segment','Worked examples from the 2024 paper','Five-minute quiz'],
+      prep:'Try worksheet 2, questions 1 to 4, before class.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 3'}] } },
+  { subject:'Life Sciences', day:4, start:'16:00', tutor:'Lerato K.',
+    plan:{ topic:'Biodiversity of animals: Porifera and Cnidaria', about:'A closer look at the first two phyla, with the diagrams you are expected to label in the exam.',
+      outline:['Porifera: structure and feeding','Cnidaria: polyp and medusa','Labelled diagrams for the exam'],
+      prep:'Print or open the diagram sheet so you can label along.', materials:[{t:'PDF',n:'Diagram sheet'},{t:'LINK',n:'Textbook chapter (Siyavula)'}] } },
+  { subject:'Mathematics',   day:6, start:'09:00', tutor:'Sipho M.',
+    plan:{ topic:'Analytical geometry: revision and problem solving', about:'Saturday revision class. We work through mixed problems that combine gradient, distance and midpoint, the way they appear in Paper 2.',
+      outline:['Mixed problems from past papers','Common mistakes and how to avoid them','Questions from the week'],
+      prep:'Bring the questions you got stuck on this week.', materials:[{t:'PDF',n:'Revision pack'}] } },
+  { subject:'Life Sciences', day:6, start:'11:00', tutor:'Lerato K.',
+    plan:{ topic:'Biodiversity of animals: Platyhelminthes and Annelida', about:'Flatworms and segmented worms, with a focus on the features examiners ask you to compare.',
+      outline:['Platyhelminthes: structure and parasites','Annelida: segmentation','Comparison table practice'],
+      prep:'Revise the body plan notes from Tuesday.', materials:[{t:'PDF',n:'Comparison table'},{t:'PDF',n:'Homework set 4'}] } }
 ];
 SXP.courses = {
   'Mathematics': { tutor:'Sipho M.', colour:'#6d6eff', grad:'linear-gradient(150deg,#6d6eff,#9293ff)', short:'M', topics:[

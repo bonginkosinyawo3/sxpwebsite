@@ -32,7 +32,7 @@
   </header>
   <div class="legend" id="legend"></div>
   <div class="week" id="week"></div>
-  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>All lessons are 1h30 and run on Microsoft Teams. Join links open 15 minutes before each lesson. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</p>
+  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>All lessons are 1h30 and run on Microsoft Teams. Tap a class to see what your tutor has planned. Join links open 15 minutes before each lesson. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</p>
 </main>
 </div>
 <nav class="tabbar" aria-label="Dashboard">
@@ -98,6 +98,40 @@ window.DASH = (function(){
 })();
 </script>
 
+<!-- Class details: opens when a timetable slot or a lesson row is tapped -->
+<div class="sheet-bg" id="class-bg" hidden></div>
+<div class="sheet" id="class-sheet" role="dialog" aria-modal="true" aria-labelledby="class-title" hidden>
+  <button class="sheet-close" type="button" id="class-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="class-body"></div>
+</div>
+<script>
+(function(){
+  const bg=document.getElementById('class-bg'), sheet=document.getElementById('class-sheet'), body=document.getElementById('class-body');
+  function close(){bg.hidden=true;sheet.hidden=true;document.body.style.overflow='';}
+  bg.addEventListener('click',close); document.getElementById('class-close').addEventListener('click',close);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)close();});
+  // l = {subject, start (Date), end (Date), plan}
+  DASH.openClass=function(l){
+    const c=SXP.courses[l.subject], L=SXP.learner, p=l.plan||{}, now=DASH.now;
+    const ended=now>=l.end, live=DASH.joinable(l), open=DASH.opens(l);
+    const when=`${DASH.DAYS[l.start.getDay()]} ${l.start.getDate()} ${DASH.MONTHS[l.start.getMonth()]} · ${DASH.time(l.start)} to ${DASH.time(l.end)}`;
+    body.innerHTML=`
+      <div class="sheet-head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><div class="k">${ended?'Past class':now>=l.start?'Live now':'Upcoming class'}</div><h2 id="class-title">${L.curric} Grade ${L.grade} ${l.subject}</h2><p class="when">${when}</p></div></div>
+      <div class="posted">Posted by your tutor</div>
+      <h3 class="topic">${p.topic||'Topic to be confirmed'}</h3>
+      ${p.about?`<p class="about">${p.about}</p>`:''}
+      ${p.outline?`<h4>In this class</h4><ul class="outline">${p.outline.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+      ${p.prep?`<h4>Before class</h4><p class="about">${p.prep}</p>`:''}
+      ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(m=>`<li><a href="#"><span class="ft">${m.t}</span>${m.n}</a></li>`).join('')}</ul>`:''}
+      <div class="sheet-foot">
+        ${ended?`<span class="status">This class has ended. The recording is in your course page.</span><a class="btn btn-ghost" href="course.html?subject=${encodeURIComponent(l.subject)}">Open course</a>`
+              :`<span class="status">${live?'You can join now':`Join opens at ${DASH.time(open)} · in ${DASH.until(open)}`} · Microsoft Teams</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join on Teams</a>`}
+      </div>`;
+    bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('class-close').focus();
+  };
+})();
+</script>
+
 <script>
 (function(){
   const L=SXP.learner; const now=DASH.now;
@@ -105,16 +139,18 @@ window.DASH = (function(){
   const sat=new Date(monday); sat.setDate(monday.getDate()+5);
   document.getElementById('weekchip').textContent=`Week of ${monday.getDate()} ${DASH.MONTHS[monday.getMonth()]} to ${sat.getDate()} ${DASH.MONTHS[sat.getMonth()]} ${sat.getFullYear()}`;
   document.getElementById('legend').innerHTML=L.subjects.map(s=>`<span><i style="background:${SXP.courses[s].colour}"></i>${s}</span>`).join('');
-  const wk=document.getElementById('week'); const todayDow=now.getDay();
+  const wk=document.getElementById('week'); const todayDow=now.getDay(); const all=[];
   for(let d=1;d<=6;d++){
     const date=new Date(monday); date.setDate(monday.getDate()+d-1);
     const slots=SXP.timetable.filter(s=>s.day===d&&L.subjects.includes(s.subject)).sort((a,b)=>a.start.localeCompare(b.start));
     let h=`<div class="card day${d===todayDow?' today':''}"><h3>${DASH.DAYS[d].slice(0,3)}<b>${date.getDate()} ${DASH.MONTHS[date.getMonth()]}</b></h3>`;
     if(!slots.length)h+='<div class="free">No lessons</div>';
     slots.forEach(s=>{const [hh,mm]=s.start.split(':').map(Number); const st=new Date(date);st.setHours(hh,mm,0,0); const en=new Date(st.getTime()+90*60000);
-      h+=`<div class="slot${en<now?' past':''}" style="background:${SXP.courses[s.subject].grad}"><b>${s.subject}</b><span>${s.start} to ${DASH.time(en)}</span></div>`;});
+      const i=all.push({subject:s.subject,start:st,end:en,plan:s.plan})-1;
+      h+=`<button type="button" class="slot${en<now?' past':''}" data-i="${i}" style="background:${SXP.courses[s.subject].grad}"><b>${s.subject}</b><span>${s.start} to ${DASH.time(en)}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`;});
     wk.insertAdjacentHTML('beforeend',h+'</div>');
   }
+  wk.addEventListener('click',e=>{const b=e.target.closest('.slot');if(b)DASH.openClass(all[b.dataset.i]);});
 })();
 </script>
 </body>
