@@ -14,6 +14,7 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 4. Checkout: PayFast, **recurring monthly** subscription. Simple and quick.
 5. Redirect to the learner dashboard with a first-time **guided tour** (pop-ups and arrows showing where things are).
 6. The choices automatically enrol the learner in the matching classes, e.g. CAPS + Grade 11 + Maths and Life Sciences → "CAPS Grade 11 Mathematics" and "CAPS Grade 11 Life Sciences".
+7. **One learner record (owner, 6 Dec).** The registration form creates the learner profile (status, learner and parent details, fee payment and proof). The plan form attaches to the same profile (matched by email, or pre-filled when logged in): plan, grade, subjects, class enrolments, subscription. A learner profile in the admin / Subject Advisor dashboards shows all of it in one place, plus billing history and later progress flags. Nothing is captured twice.
 
 ## 2b. Parent and learner accounts (2026-12-05)
 - Sign-in menu offers **Parent, Learner, Tutor** (like Teach Me 2).
