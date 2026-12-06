@@ -54,26 +54,26 @@
   function render(){
     const l=lessons[cur]; const isDone=done.has(l.i);
     document.getElementById('main').innerHTML=`
-      <h2>${l.title}</h2>
-      <p class="where">Lesson ${l.li+1} in Topic ${l.ti+1}: ${l.topic}</p>
+      <div class="lesson-head"><div><h2>${l.title}</h2><p class="where">Lesson ${l.li+1} in Topic ${l.ti+1}: ${l.topic}</p></div>
+        <button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?'✓ Completed':'Mark As Complete'}</button></div>
       <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, 1 h 28 min</div></div>
       ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join opens at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
       <h3>About This Lesson</h3>
       <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
       <h3>Resources</h3>
       <ul class="resources">
-        <li><a href="#"><span class="ft">PDF</span>Lesson notes: ${l.title}<small>1.2 MB</small></a></li>
-        <li><a href="#"><span class="ft">PDF</span>Worksheet with memo<small>640 KB</small></a></li>
-        <li><a href="#"><span class="ft">LINK</span>Textbook chapter (Everything Maths / Siyavula)<small>opens in a new tab</small></a></li>
+        <li><a href="#"><span class="ft">PDF</span>Lesson notes: ${l.title}</a></li>
+        <li><a href="#"><span class="ft">PDF</span>Worksheet with memo</a></li>
+        <li><a href="#"><span class="ft">LINK</span>Textbook chapter (Everything Maths / Siyavula)</a></li>
       </ul>
       <div class="lesson-nav">
         <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
-        <button class="btn done-btn${isDone?' is-done':''}" type="button" id="done">${isDone?'✓ Completed':'Mark As Complete'}</button>
+        <button class="btn done-btn phone${isDone?' is-done':''}" type="button" data-done>${isDone?'✓ Completed':'Mark As Complete'}</button>
         <button class="btn btn-blue" type="button" id="nextl" ${cur===lessons.length-1?'disabled':''}>Next ›</button>
       </div>`;
     document.getElementById('prev').onclick=()=>{cur--;render();renderTopics();window.scrollTo({top:0});};
     document.getElementById('nextl').onclick=()=>{cur++;render();renderTopics();window.scrollTo({top:0});};
-    document.getElementById('done').onclick=()=>{isDone?done.delete(l.i):done.add(l.i);render();renderTopics();};
+    document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{isDone?done.delete(l.i):done.add(l.i);render();renderTopics();});
     renderTopics();
   }
   render();
