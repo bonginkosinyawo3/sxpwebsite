@@ -100,13 +100,6 @@
       <h2>2027 Registration</h2>
       <p class="sub">A few details to secure your spot. You'll choose your package and subjects after this.</p>
 
-      <div class="field"><label>Learner status</label>
-        <div class="opts">
-          <label class="opt sel"><input type="radio" name="status" value="new" checked><span><span class="t">New learner</span><br><span class="d">Registration fee R125, once off</span></span></label>
-          <label class="opt"><input type="radio" name="status" value="returning"><span><span class="t">Returning learner</span><br><span class="d">Was with us in 2026. Registration fee R75, once off</span></span></label>
-        </div>
-      </div>
-
       <h3 class="group">Learner</h3>
       <div class="grid2">
         <div class="field"><label for="l-first">First name</label><input id="l-first" type="text"></div>
@@ -238,12 +231,12 @@
   const steps=[...document.querySelectorAll('.fstep')];
   const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
-    if(b.dataset.go==='pay'){const st=document.querySelector('input[name=status]:checked').value;const fee='R'+SXP.fee[st];document.getElementById('fee-amount').textContent=fee;updatePay();}
+    if(b.dataset.go==='pay'){document.getElementById('fee-amount').textContent='R'+SXP.fee;updatePay();}
     if(b.dataset.go==='done'){document.getElementById('done-email').textContent=document.getElementById('g-email').value||document.getElementById('l-email').value||'your email';}
     go(b.dataset.go);
   }));
   document.querySelectorAll('.opts').forEach(g=>g.addEventListener('change',()=>{g.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o.querySelector('input').checked));updatePay();}));
-  function updatePay(){const pm=document.querySelector('input[name=paymethod]:checked');if(!pm)return;const st=document.querySelector('input[name=status]:checked').value;const fee='R'+SXP.fee[st];
+  function updatePay(){const pm=document.querySelector('input[name=paymethod]:checked');if(!pm)return;const fee='R'+SXP.fee;
     document.getElementById('eft-box').hidden=pm.value!=='eft';
     document.getElementById('pay-btn').firstChild.textContent=pm.value==='eft'?'Upload proof and continue':'Pay '+fee+' with PayFast';}
 })();

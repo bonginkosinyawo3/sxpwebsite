@@ -1,7 +1,7 @@
 // Mock data for the registration and plan flow.
 // Source of truth for these figures: context/offer.md (keep the two in step).
 const SXP = {
-  fee: { new: 125, returning: 75 },
+  fee: 125,
   saleDate: '15 Dec 2026',
   catalogue: {
     CAPS: { 10: ['Mathematics','Physical Sciences','Life Sciences','Accounting'],

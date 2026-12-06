@@ -10,7 +10,7 @@ Goal: as few steps and decisions as possible between landing and learning.
 | Page | Status | Purpose |
 |---|---|---|
 | Home | Confirmed | Similar to the current Wix home page: simple, intentional, one clear call to action (see plans / register). |
-| Register | Confirmed | First asks "Have you registered with us yet?". Yes: email + proof of payment of the fee → Plans. No: short registration form (new or returning learner, learner and parent details, T&Cs) → pay the fee online via PayFast or by EFT with proof upload → confirmation emailed → Plans. Mock: `mock/register.html`. |
+| Register | Confirmed | First asks "Have you registered with us yet?". Yes: email + proof of payment of the fee → Plans. No: short registration form (learner and parent details, T&Cs) → pay the fee online via PayFast or by EFT with proof upload → confirmation emailed → Plans. Mock: `mock/register.html`. |
 | Plans | Confirmed | Compare plans at a glance; one "Select" button each, CAPS / IEB switch at the top, cards like the older Wix pricing page. Plan details live in `context/offer.md`. Mock: `mock/plans.html`. |
 | Checkout | Confirmed | Plan form (curriculum comes from the chosen plan): parent or learner? → minimal details (parent and learner name and email, to link to the registration) → grade → subjects (limited by grade and plan size) → summary → PayFast. Mock: `mock/plan-form.html`, `mock/checkout.html`. |
 | Learner dashboard | Confirmed | The learner's home after logging in. |

@@ -36,7 +36,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 ## What we still need from the owner
 **Next:**
 1. **Launch timing:** packages go on sale 15 Dec 2026. Keep Wix for that launch and switch afterwards, or aim to launch the new site by a set date?
-2. Which figures are current: registration fee R100 or R125/R75; group from R250 or R300; is 1-on-1 offered in 2027? (`context/offer.md`)
+2. Which figures are current: group from R250 or R300; is 1-on-1 offered in 2027? (`context/offer.md`; registration fee confirmed at R125 for everyone)
 3. Your vision notes from earlier prompts (rough notes or a ramble are fine).
 4. Confirm or correct the facts on the current site: IEB prices; 1-on-1 tutoring and its price; weekends vs throughout the week; subjects offered per curriculum; which phone number is WhatsApp.
 

@@ -7,7 +7,7 @@ Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD
 - CAPS and IEB, Grades 10–12.
 
 ## 2027 registration (open now)
-- Once-off fee: **R125** for new learners, **R75** for learners who were with us in 2026.
+- Once-off fee: **R125** for every learner, new or returning (confirmed 2026-12-06; the R75 returning rate is gone).
 - Payment: online, or by EFT.
 - Steps on the current site: 1) Register and pay the fee → 2) Choose a package (from 15 Dec 2026) → 3) Get access and start learning. Button: "Start now" (changed 2026-12-05 from "Secure your spot / Spots are limited").
 - Register page now says "2027 Registrations Now Open: Fill in Registration form", with a link to view packages first (the "Pay online / Pay by EFT" choice is gone).
@@ -44,7 +44,7 @@ Payment: **PayFast**, recurring monthly (owner is setting up the merchant accoun
 - Community groups (currently Wix Groups) for questions and announcements.
 
 ## Older site version (29 Nov 2026) showed different figures: TBD which are current
-- Registration fee R100 (non-refundable) vs R125 / R75 now.
+- Registration fee R100 (non-refundable) vs R125 now.
 - "Group Sessions from R250 per month, cancel anytime" vs CAPS from R300 now.
 - "1-on-1 Private Sessions from R300 per session: currently not available."
 
