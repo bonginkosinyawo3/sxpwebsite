@@ -13,6 +13,7 @@
 <main class="flow-page">
 <div class="wrap flow">
   <section class="fstep" data-step="pay">
+    <button class="back" type="button" id="back">Back</button>
     <div class="panel">
       <div class="stepbar">Checkout</div>
       <h2>Confirm and pay</h2>
@@ -43,6 +44,7 @@
   const subs=(q.get('subjects')||SXP.catalogue[plan.curric][grade].slice(0,plan.subjects).join('|')).split('|');
   document.getElementById('summary').innerHTML=subs.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
   document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
+  document.getElementById('back').addEventListener('click',()=>{if(history.length>1)history.back();else location.href='plan-form.html?plan='+(new URLSearchParams(location.search).get('plan')||'caps-1');});
   document.getElementById('pay').addEventListener('click',()=>{document.querySelector('[data-step=pay]').hidden=true;document.querySelector('[data-step=done]').hidden=false;window.scrollTo({top:0});});
 })();
 </script>
