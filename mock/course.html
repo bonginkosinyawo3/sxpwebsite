@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="dash.css">
 </head>
-<body class="dash course">
+<body class="dash cpage">
 <div class="app">
   <aside class="rail" id="topics">
     <div class="rail-top"><a class="back" href="courses.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
@@ -161,7 +161,7 @@ window.DASH = (function(){
   }
   render();
   tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
-  const menu=on=>document.body.classList.toggle('menu',on);
+  const menu=on=>document.body.classList.toggle('nav-open',on);
   document.getElementById('menu-btn').addEventListener('click',()=>menu(true));
   document.getElementById('menu-bg').addEventListener('click',()=>menu(false));
   document.querySelector('.side-close').addEventListener('click',()=>menu(false));
