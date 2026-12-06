@@ -60,7 +60,7 @@
   function render(){
     const l=lessons[cur]; const isDone=done.has(l.i);
     document.getElementById('main').innerHTML=`
-      <div class="lesson-head"><div><h2>${l.title}</h2><p class="where">Lesson ${l.li+1} in Topic ${l.ti+1}: ${l.topic}</p></div></div>
+      <div class="lesson-head"><div><h2>${l.title}</h2><p class="where">Lesson ${l.li+1} in ${l.topic}</p></div></div>
       <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, 1 h 28 min</div></div>
       ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
       <h3>About This Lesson</h3>
