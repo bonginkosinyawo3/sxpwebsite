@@ -88,7 +88,24 @@ body.dash .lesson .btn{min-height:44px;padding:0 20px;font-size:15px;box-shadow:
 .empty{padding:30px;text-align:center;color:var(--muted)}
 .tabbar{display:none}
 /* ---------- course page ---------- */
-.course-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:30px;flex-wrap:wrap}
+body.course .app{grid-template-columns:300px 1fr}
+body.course .content{max-width:1320px;padding:40px clamp(28px,4vw,60px) 120px}
+.rail{position:sticky;top:0;height:100vh;overflow:auto;background:#fff;border-right:1px solid #eef2f8;padding:32px 18px 28px}
+.rail-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 22px 6px}
+.rail .back{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:600;font-size:15px}
+.menu-btn{width:38px;height:38px;border-radius:12px;border:1.5px solid #e3e9f3;background:#fff;display:grid;place-items:center;color:var(--deep);cursor:pointer;transition:background .2s var(--ease)}
+.menu-btn:hover{background:var(--pale)}
+.menu-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.side-close{display:none}
+body.course .side{position:fixed;left:0;top:0;z-index:60;width:280px;transform:translateX(-102%);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+body.course.menu .side{transform:none;box-shadow:0 24px 60px -24px rgba(25,87,143,.4)}
+body.course .side-close{display:grid;place-items:center;position:absolute;top:16px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:#f3f6fb;color:var(--deep);cursor:pointer}
+.side-close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.menu-bg{position:fixed;inset:0;background:rgba(27,34,60,.28);opacity:0;pointer-events:none;transition:opacity .3s var(--ease);z-index:55}
+body.menu .menu-bg{opacity:1;pointer-events:auto}
+.rail .back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rail h1{font-size:21px;color:var(--deep);line-height:1.25;margin:0 10px 24px;text-shadow:none}
+.course-top{display:none;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:30px;flex-wrap:wrap}
 .course-top .crumb{font-size:15px;color:var(--muted);margin-bottom:8px}
 .course-top .crumb a{color:var(--blue);font-weight:600}
 .course-top h1{font-size:clamp(28px,2.8vw,38px);color:var(--deep);text-shadow:none;line-height:1.15}
@@ -98,10 +115,8 @@ body.dash .lesson .btn{min-height:44px;padding:0 20px;font-size:15px;box-shadow:
 .icon-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #d5dfee;background:#fff;color:var(--deep);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s var(--ease)}
 .icon-btn:hover{background:var(--pale)}
 .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.course-page{display:grid;grid-template-columns:324px 1fr;gap:28px;align-items:start}
-.topics{padding:18px 14px;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}
-.topics .prog{padding:12px 14px 22px;border-bottom:1px solid #edf1f8;margin-bottom:10px}
-.topics .prog span{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}
+.rail .prog{padding:0 10px 22px;border-bottom:1px solid #edf1f8;margin-bottom:10px}
+.rail .prog span{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}
 .topic>button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;font:inherit;font-weight:700;font-size:16px;color:var(--ink);padding:13px 14px;border-radius:12px;cursor:pointer;transition:background .2s var(--ease)}
 .topic>button:hover{background:#f5f8fe}
 .topic>button .n{width:28px;height:28px;border-radius:50%;background:#eef2fa;color:var(--deep);display:grid;place-items:center;font-size:13px;flex:none}
@@ -119,7 +134,9 @@ body.dash .lesson-main .done-btn .tick{margin-right:8px}
 .topic li a .dot{width:9px;height:9px;border-radius:50%;background:#d3dbeb;flex:none}
 .topic li a .tick{width:14px;height:14px;color:var(--blue);stroke-width:3;margin:0 -3px 0 -2px}
 .topic li a.current .dot{background:var(--bright)}
-body.dash section.lesson-main{padding:40px clamp(24px,3.2vw,44px) 40px;min-width:0}
+body.dash section.lesson-main{padding:40px clamp(24px,3.2vw,44px) 40px;min-width:0;position:relative}
+.lesson-main .focus-btn.desk{position:absolute;top:36px;right:clamp(24px,3.2vw,44px)}
+.lesson-head{padding-right:170px}
 .lesson-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:30px}
 .lesson-main h2{font-size:clamp(24px,2.6vw,32px);color:var(--ink);margin:0 0 8px;line-height:1.2}
 .lesson-main .where{color:var(--muted);font-size:15px;margin:0}
@@ -148,10 +165,9 @@ body.dash .lesson-nav .btn{min-height:48px;padding:0 22px;font-size:16px;box-sha
 body.dash .lesson-nav .btn-blue{background:var(--blue)}
 body.dash .lesson-nav .btn-blue:hover{background:var(--deep)}
 /* focus (full-screen) mode */
-body.focus .side,body.focus .tabbar,body.focus .topics,body.focus .course-top .crumb{display:none}
-body.focus .app{grid-template-columns:1fr}
-body.focus .course-page{grid-template-columns:1fr}
-body.focus .content{max-width:1000px;margin:0 auto;padding-top:24px}
+body.focus .rail,body.focus .tabbar,body.focus .course-top .crumb{display:none}
+body.focus .app,body.focus.course .app{grid-template-columns:1fr}
+body.focus .content{max-width:1040px;margin:0 auto;padding-top:24px}
 body.focus .lesson-main p{font-size:19px}
 /* ---------- timetable ---------- */
 .week{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
@@ -213,9 +229,20 @@ body.focus .lesson-main p{font-size:19px}
   .tabbar a.active{color:var(--bright)}
   .tabbar .nav-ic{width:24px;height:24px}
   .course-page{grid-template-columns:1fr;gap:18px}
+  body.course .app{display:flex;flex-direction:column;padding:28px 20px 120px}
+  body.course .content{display:contents}
+  body.course .course-top{order:1}
+  body.course .rail{order:2}
+  body.course .lesson-main{order:3}
+  .course-top{display:flex}
   .icon-btn.topics-btn{display:inline-flex}
-  .topics{position:static;max-height:none;display:none}
-  .topics.open{display:block}
+  .rail{display:none;position:static;height:auto;overflow:visible;border:0;border-radius:var(--r-dash);box-shadow:var(--shadow);padding:18px 14px;margin-bottom:18px}
+  .rail.open{display:block}
+  .rail .rail-top,.rail h1{display:none}
+  body.course .side{display:none}
+  .rail .prog{padding:12px 14px 22px}
+  .lesson-main .focus-btn.desk{display:none}
+  .lesson-head{padding-right:0}
   body.dash section.lesson-main{padding:26px 20px 28px}
   .lesson-head{margin-bottom:22px}
   .lesson-nav .nav-right{display:contents}

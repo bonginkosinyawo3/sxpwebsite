@@ -7,26 +7,32 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="dash.css">
 </head>
-<body class="dash">
+<body class="dash course">
 <div class="app">
-{{dash-side}}
-<main class="content">
-  <div class="course-top">
-    <div>
-      <div class="crumb"><a href="dashboard.html">Dashboard</a> › <a href="courses.html">My Courses</a></div>
-      <h1 id="ctitle">Course</h1>
+  <aside class="rail" id="topics">
+    <div class="rail-top"><a class="back" href="courses.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+    <h1 class="ctitle">Course</h1>
+    <div id="topic-list"></div>
+  </aside>
+  <main class="content">
+    <div class="course-top">
+      <div>
+        <div class="crumb"><a href="dashboard.html">Dashboard</a> › <a href="courses.html">My Courses</a></div>
+        <h1 class="ctitle">Course</h1>
+      </div>
+      <div class="tools">
+        <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
+        <button class="icon-btn focus-btn" type="button"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full Screen</span></button>
+      </div>
     </div>
-    <div class="tools">
-      <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
-      <button class="icon-btn" type="button" id="focus-btn"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full Screen</span></button>
-    </div>
-  </div>
-  <div class="course-page">
-    <aside class="card topics" id="topics"></aside>
-    <section class="card lesson-main" id="main"></section>
-  </div>
-</main>
+    <section class="card lesson-main">
+      <button class="icon-btn focus-btn desk" type="button"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full Screen</span></button>
+      <div id="main"></div>
+    </section>
+  </main>
 </div>
+<div class="menu-bg" id="menu-bg"></div>
+{{dash-side}}
 {{dash-tabbar}}
 {{dash-scripts}}
 <script>
@@ -36,8 +42,8 @@
   const lessons=DASH.courseLessons(subject); let cur=Number(q.get('l')); if(!(cur>=0&&cur<lessons.length))cur=lessons.findIndex(l=>l.status==='current'); if(cur<0)cur=0;
   const done=new Set(lessons.filter(l=>l.status==='done').map(l=>l.i));
   document.title=`${subject} — ScienceXperts eTutoring (mock)`;
-  document.getElementById('ctitle').textContent=`${L.curric} Grade ${L.grade} ${subject}`;
-  const nl=DASH.upcoming(7).find(u=>u.subject===subject);
+  document.querySelectorAll('.ctitle').forEach(e=>e.textContent=`${L.curric} Grade ${L.grade} ${subject}`);
+  const nl=DASH.upcoming(7).find(u=>u.subject===subject); const tb=document.getElementById('topics-btn');
   function renderTopics(){
     const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
     let h=`<div class="prog"><span>${done.size} of ${lessons.length} lessons done</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
@@ -47,9 +53,9 @@
       items.forEach(l=>{h+=`<li><a href="?subject=${encodeURIComponent(subject)}&l=${l.i}" class="${l.i===cur?'current':''}${done.has(l.i)?' done':''}" data-l="${l.i}">${done.has(l.i)&&l.i!==cur?'<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<span class="dot"></span>'}${l.title}</a></li>`;});
       h+='</ul></div>';
     });
-    const box=document.getElementById('topics'); box.innerHTML=h;
+    const box=document.getElementById('topic-list'); box.innerHTML=h;
     box.querySelectorAll('.topic>button').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
-    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);if(innerWidth<=900)box.classList.remove('open');window.scrollTo({top:0});}));
+    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);if(innerWidth<=900){document.getElementById('topics').classList.remove('open');tb.setAttribute('aria-expanded',false);tb.lastChild.textContent='Topics';}window.scrollTo({top:0});}));
   }
   function render(){
     const l=lessons[cur]; const isDone=done.has(l.i);
@@ -76,12 +82,16 @@
     renderTopics();
   }
   render();
-  const tb=document.getElementById('topics-btn');
   tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
-  const fb=document.getElementById('focus-btn');
-  fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');fb.querySelector('span').textContent=on?'Exit Full Screen':'Full Screen';
-    if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();});
-  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')){document.body.classList.remove('focus');fb.querySelector('span').textContent='Full Screen';}});
+  const menu=on=>document.body.classList.toggle('menu',on);
+  document.getElementById('menu-btn').addEventListener('click',()=>menu(true));
+  document.getElementById('menu-bg').addEventListener('click',()=>menu(false));
+  document.querySelector('.side-close').addEventListener('click',()=>menu(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);});
+  const fbs=[...document.querySelectorAll('.focus-btn')]; const setFb=on=>fbs.forEach(b=>b.querySelector('span').textContent=on?'Exit Full Screen':'Full Screen');
+  fbs.forEach(fb=>fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');setFb(on);
+    if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();}));
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')){document.body.classList.remove('focus');setFb(false);}});
 })();
 </script>
 </body>
