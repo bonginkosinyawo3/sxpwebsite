@@ -142,6 +142,8 @@ body.dash .lesson-main .live .btn{min-height:46px;padding:0 22px;font-size:16px;
 .resources small{margin-left:auto;color:var(--muted);font-weight:400;font-size:14px;white-space:nowrap}
 .lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:40px;padding-top:28px;border-top:1px solid #edf1f8;flex-wrap:wrap}
 body.dash .lesson-nav .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:none;border-radius:12px}
+body.dash .lesson-nav .btn-blue{background:var(--blue)}
+body.dash .lesson-nav .btn-blue:hover{background:var(--deep)}
 /* focus (full-screen) mode */
 body.focus .side,body.focus .tabbar,body.focus .topics,body.focus .course-top .crumb{display:none}
 body.focus .app{grid-template-columns:1fr}
