@@ -38,7 +38,7 @@
 (function(){
   const L=SXP.learner; const h=DASH.now.getHours();
   document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+L.first;
-  document.getElementById('who').textContent=`${L.curric} Grade ${L.grade} · ${L.subjects.join(' and ')}`;
+  document.getElementById('who').textContent=`${L.curric} Grade ${L.grade}`;
   const up=DASH.upcoming(7); const next=up[0]; const box=document.getElementById('next');
   if(next){
     const live=DASH.joinable(next), started=DASH.now>=next.start, open=DASH.opens(next);
