@@ -124,6 +124,15 @@
       document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
       document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}`;go('summary');};
   }
+  // Coming back from checkout: restore the choices and reopen the summary
+  const q=new URLSearchParams(location.search);
+  if(q.get('grade')&&q.get('subjects')&&SXP.catalogue[plan.curric][q.get('grade')]){
+    grade=q.get('grade');renderSubjects();
+    const want=q.get('subjects').split('|');
+    document.querySelectorAll('#subjects input').forEach(i=>{i.checked=want.includes(i.value);});
+    chosen=[...document.querySelectorAll('#subjects input:checked')].map(x=>x.value);update();
+    if(chosen.length===plan.subjects)document.getElementById('to-summary').onclick();
+  }
 })();
 </script>
 </body>
