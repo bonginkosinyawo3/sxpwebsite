@@ -54,7 +54,7 @@
     const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
     cg.insertAdjacentHTML('beforeend',`<article class="card course">
       <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></div>
-      <div class="nextl">Up next: <b>${cur.title}</b></div>
+      <div class="nextl">Current topic: <b>${cur.topic}</b></div>
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
       <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">Continue</a></div>
     </article>`);
