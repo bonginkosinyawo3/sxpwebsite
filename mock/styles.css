@@ -452,7 +452,8 @@ footer{background:
 .plan .btn{margin-top:16px;width:100%;min-height:50px;font-size:17px;border-radius:6px;background:var(--blue);color:#fff}
 .plan .btn:hover{background:var(--deep)}
 .plan ul{list-style:none;margin-top:18px}
-.plan li{padding:12px 0;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+.plan li{padding:16px 6px;border-top:1px solid var(--line);font-size:16px;line-height:1.5;color:var(--muted)}
+.plan li:first-child{border-top:0}
 @media (max-width:1100px){.plans-grid{grid-template-columns:repeat(2,1fr)}.plans-grid.three{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){
   .plans-grid,.plans-grid.three{grid-template-columns:1fr}

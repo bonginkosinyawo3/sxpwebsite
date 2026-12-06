@@ -15,12 +15,15 @@ Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD
 ## 2027 group packages (on sale from 15 Dec 2026; not purchasable yet)
 Each class is 1h30, running through the week. Every package includes termly assessments with personalised feedback and access to recorded video lessons.
 
-| Package | CAPS / month | IEB / month | Live classes |
+Card wording (owner's new version, 2026-12-06), three lines per package, scaled by subject count:
+"Get 12x Online Tutoring Lessons Every Month" / "12 Live lessons (3 per week)" / "Includes additional access to Recorded Video Lessons".
+
+| Package | CAPS / month | IEB / month | Live lessons |
 |---|---|---|---|
-| 1 subject | R300 | **TBD** (blank on site) | 4h30 a week (18h a month) |
-| 2 subjects | R500 | **TBD** | 9h a week (36h a month) |
-| 3 subjects | R700 | **TBD** | 13h30 a week (54h a month) |
-| 4 subjects | R850 | not listed for IEB | 18h a week (72h a month) |
+| 1 subject | R300 | **TBD** (blank on site) | 3 a week, 12 a month (4h30 a week) |
+| 2 subjects | R500 | **TBD** | 6 a week, 24 a month (9h a week) |
+| 3 subjects | R700 | **TBD** | 9 a week, 36 a month (13h30 a week) |
+| 4 subjects | R850 | not listed for IEB | 12 a week, 48 a month (18h a week) |
 
 The home page cards: CAPS from R300 per month, IEB from R500 per month, both now labelled **"Cancel Anytime"** (changed 2026-12-05 from "Available from 15 Dec").
 - The packages widget currently shows **no prices at all** on either tab (the CAPS prices R300–R850 were visible on 2026-12-04).

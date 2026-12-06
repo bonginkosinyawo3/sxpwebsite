@@ -38,6 +38,7 @@
   function render(curric){
     grid.innerHTML='';
     Object.entries(SXP.plans).filter(([k,p])=>p.curric===curric).forEach(([key,p])=>{
+      const week=SXP.lessonsPerWeek*p.subjects, month=week*4;
       const price=p.price===null?'<div class="tbd">Price to be confirmed</div>':`<div class="price"><sup>R</sup>${p.price}</div>`;
       grid.insertAdjacentHTML('beforeend',`
       <div class="plan">
@@ -48,9 +49,9 @@
           <p class="per">Per month. 1h30 classes, running through the week.</p>
           <a class="btn" href="plan-form.html?plan=${key}">Select</a>
           <ul>
-            <li>${p.week} of live classes a week (${p.month} a month)</li>
-            <li>Termly assessments with personalised feedback</li>
-            <li>Access to recorded video lessons</li>
+            <li>Get ${month}x Online Tutoring Lessons Every Month</li>
+            <li>${month} Live lessons (${week} per week)</li>
+            <li>Includes additional access to Recorded Video Lessons</li>
           </ul>
         </div>
       </div>`);
