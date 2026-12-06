@@ -177,7 +177,6 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .gcard ul{list-style:none}
 .gcard li{padding:9px 0;border-bottom:1px solid #eef2f9;font-size:18px;color:var(--ink)}
 .gcard li:last-child{border-bottom:0}
-.under{margin-top:clamp(36px,5vw,48px);color:var(--muted);font-size:15px;letter-spacing:.08em;text-transform:uppercase}
 
 /* closing call to action */
 .cta-band{padding:clamp(110px,14vw,180px) 0}
@@ -343,7 +342,6 @@ footer{background:
   .gcard h3{text-align:left;margin:0;font-size:18px}
   .gcard ul{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
   .gcard li{padding:6px 0;font-size:15px;border-bottom:0}
-  .under{margin-top:30px;font-size:13px;line-height:1.6}
   /* commitment */
   .commit .box{padding:30px 24px 56px}
   .commit .label{font-size:15px;margin-bottom:14px}
