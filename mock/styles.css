@@ -523,7 +523,8 @@ footer{background:
 .login .actions{margin-top:36px}
 .login .actions .btn{width:100%;min-height:58px;gap:12px}
 .login .btn.disabled{opacity:.45;cursor:not-allowed}
-.login .alt{text-align:center;margin-top:30px;color:var(--muted);font-size:16px}
+.login .field input::placeholder{color:#b3bccd;opacity:1}
+.login .alt{text-align:center;margin-top:30px;color:#8b94a9;font-size:16px}
 .login .alt a{color:var(--blue);font-weight:700;margin-left:4px}
 .login .done .ok{width:80px;height:80px;margin-bottom:26px}
 .login .done h2{margin-bottom:14px}
