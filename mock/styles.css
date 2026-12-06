@@ -474,6 +474,7 @@ footer{background:
   .choice{gap:14px} .choice .btn{min-width:0;flex:1}
   .panel{padding:22px 18px}
   .grid2,.pair,.subjects,.who{grid-template-columns:1fr}
+  .pair>div+div .group,.grid2+.group,#parent-fields+.group,.panel.compact .pair>div+div .group{margin-top:38px}
   .grades-pick{grid-template-columns:repeat(3,1fr);gap:10px}
   .grade-btn{padding:18px 8px;font-size:16px}
   .actions .btn{flex:1;justify-content:center}
