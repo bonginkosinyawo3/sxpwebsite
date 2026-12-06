@@ -6,8 +6,10 @@ body.dash section.next{padding:40px 44px}
 body.dash .card{text-align:left;color:var(--ink);background:#fff;border-radius:var(--r-dash);box-shadow:var(--shadow);border:1px solid #fff}
 body.dash .card .btn{margin-top:0;width:auto;background:var(--bright);color:#fff}
 body.dash .card .btn-blue:hover{background:#0074d6}
-body.dash .card .btn-ghost,body.dash .card .btn.later{background:#fff;color:var(--deep);border-color:#d5dfee}
-body.dash .card .btn-ghost:hover,body.dash .card .btn.later:hover{background:var(--pale)}
+body.dash .card .btn-ghost{background:#fff;color:var(--deep);border-color:#d5dfee}
+body.dash .card .btn-ghost:hover{background:var(--pale)}
+/* Join before the lesson opens: shaded and untappable */
+body.dash .card .btn[aria-disabled="true"],body.dash .card .btn.later{background:#e6ebf4;color:#9aa3b8;border-color:transparent;box-shadow:none;pointer-events:none;cursor:not-allowed}
 body.dash .card .done-btn{background:#1f8a4c;color:#fff}
 body.dash .card .done-btn.is-done{background:#e6f7ee;color:#1f8a4c}
 /* shell */
@@ -37,7 +39,7 @@ body.dash .card .done-btn.is-done{background:#e6f7ee;color:#1f8a4c}
 .next h2{color:#fff;font-size:clamp(26px,2.8vw,34px);margin-top:10px;line-height:1.2;text-shadow:none}
 .next p{opacity:.92;margin-top:8px;font-size:17px}
 .next .btn{background:#fff;color:var(--indigo);min-height:54px;padding:0 28px;font-size:17px;border-radius:14px;box-shadow:0 6px 16px -10px rgba(0,0,0,.25);white-space:nowrap}
-.next .btn[aria-disabled]{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;border-color:rgba(255,255,255,.5)}
+.next .btn[aria-disabled]{background:rgba(255,255,255,.14);color:rgba(255,255,255,.75);box-shadow:none;border-color:rgba(255,255,255,.4);pointer-events:none;cursor:not-allowed}
 .next .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .next.none{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
 .next.none .k{color:var(--muted);opacity:1}.next.none h2{color:var(--deep)}.next.none p{color:var(--muted);opacity:1}

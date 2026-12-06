@@ -43,6 +43,8 @@
 <script src="data.js"></script>
 <script>
 // Shared helpers for the dashboard mock
+// Buttons marked aria-disabled (Join before the lesson opens) do nothing
+document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
 window.DASH = (function(){
   const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

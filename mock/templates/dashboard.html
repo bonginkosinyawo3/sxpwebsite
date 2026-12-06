@@ -64,7 +64,7 @@
   up.slice(0,6).forEach(u=>{const live=DASH.joinable(u);
     lg.insertAdjacentHTML('beforeend',`<div class="lesson"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
       <div><h3>${u.subject}</h3><p>${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p></div>
-      <a class="btn ${live?'soon':'later'}" href="#">${live?'Join on Teams':'Join'}</a></div>`);
+      <a class="btn ${live?'soon':'later'}" href="#" ${live?'':'aria-disabled="true"'}>${live?'Join on Teams':'Join'}</a></div>`);
   });
 })();
 </script>
