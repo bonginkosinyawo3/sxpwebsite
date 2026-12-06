@@ -383,6 +383,10 @@ footer{background:
 .stepbar{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:700}
 .panel h2{font-size:clamp(26px,3vw,34px);color:var(--deep);margin-bottom:8px;line-height:1.2}
 .panel .sub{color:var(--muted);font-size:17px}
+.panel.fee h2{margin-bottom:30px}
+.panel.fee .sub{color:var(--ink);font-weight:600;font-size:18px;line-height:1.7}
+.panel.fee .sub a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.panel.fee .opts{margin-top:34px}
 .panel .group{font-size:18px;color:var(--ink);margin-top:28px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .field{margin-top:16px}
 .field label{display:block;font-weight:600;font-size:16px;margin-bottom:8px;color:var(--ink)}
