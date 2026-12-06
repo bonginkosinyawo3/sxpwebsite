@@ -106,6 +106,9 @@ body.dash .lesson .btn{min-height:44px;padding:0 20px;font-size:15px;box-shadow:
 .topic>button:hover{background:#f5f8fe}
 .topic>button .n{width:28px;height:28px;border-radius:50%;background:#eef2fa;color:var(--deep);display:grid;place-items:center;font-size:13px;flex:none}
 .topic>button .n.done{background:#e6f7ee;color:#1f8a4c}
+.tick{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.topic>button .n .tick{width:15px;height:15px}
+body.dash .lesson-main .done-btn .tick{margin-right:8px}
 .topic>button .chev{margin-left:auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--ease);color:#aab3c8}
 .topic.open>button .chev{transform:rotate(180deg)}
 .topic ul{list-style:none;display:none;padding:2px 0 10px 34px}
