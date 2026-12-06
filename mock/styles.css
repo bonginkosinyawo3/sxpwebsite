@@ -162,6 +162,8 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .toggle[data-active="ieb"]:before{transform:translateX(100%)}
 .toggle button{position:relative;z-index:1;flex:1 1 0;min-width:150px;min-height:54px;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:20px;letter-spacing:.02em;cursor:pointer;border-radius:10px;transition:color .25s}
 .toggle button:hover{color:var(--deep)}
+.toggle button:focus{outline:none}
+.toggle button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .toggle button[aria-pressed="true"]{color:#fff}
 .grades[hidden]{display:none}
 .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,32px);margin-top:clamp(32px,4vw,48px);text-align:left}
@@ -436,7 +438,7 @@ footer{background:
 .who-btn,.grade-btn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 16px;border:1.5px solid #c9d6e8;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:18px;color:var(--deep);cursor:pointer}
 .who-btn:hover,.grade-btn:hover{background:var(--pale);border-color:var(--bright)}
 .who-btn svg{width:40px;height:40px}
-.subjects{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.subject-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .summary{list-style:none;margin-top:12px}
 .summary li{padding:12px 0;border-bottom:1px solid var(--line);font-weight:700;color:var(--ink)}
 .total{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:16px 18px;background:var(--pale);border-radius:12px;font-size:17px;color:var(--muted)}
@@ -473,7 +475,7 @@ footer{background:
   .flow h1.q{font-size:32px;margin:32px 0 36px}
   .choice{gap:14px} .choice .btn{min-width:0;flex:1}
   .panel{padding:22px 18px}
-  .grid2,.pair,.subjects,.who{grid-template-columns:1fr}
+  .grid2,.pair,.subject-list,.who{grid-template-columns:1fr}
   .pair>div+div .group,.grid2+.group,#parent-fields+.group,.panel.compact .pair>div+div .group{margin-top:38px}
   .grades-pick{grid-template-columns:repeat(3,1fr);gap:10px}
   .grade-btn{padding:18px 8px;font-size:16px}
