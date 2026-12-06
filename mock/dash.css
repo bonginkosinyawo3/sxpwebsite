@@ -1,6 +1,6 @@
 /* ---------- Learner dashboard (mock) ---------- */
 :root{--r-dash:22px;--shadow:0 10px 30px -14px rgba(25,87,143,.22);--ease:cubic-bezier(.4,0,.2,1)}
-body.dash{background:#f5f8fd;font-size:18px}
+body.dash{background:#f9fbfe linear-gradient(180deg,#fbfcff 0%,#f5f8fd 100%) fixed;font-size:18px}
 body.dash section{padding:0;text-align:left}
 body.dash section.next{padding:36px 40px}
 body.dash .card{text-align:left;color:var(--ink);background:#fff;border-radius:var(--r-dash);box-shadow:var(--shadow);border:1px solid #fff}
@@ -12,7 +12,7 @@ body.dash .card .done-btn{background:#1f8a4c;color:#fff}
 body.dash .card .done-btn.is-done{background:#e6f7ee;color:#1f8a4c}
 /* shell */
 .app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
-.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px solid #e9eef7;padding:36px 22px 28px;display:flex;flex-direction:column;gap:36px}
+.side{position:sticky;top:0;height:100vh;background:#fff;border-right:1px solid #eef2f8;padding:36px 22px 28px;display:flex;flex-direction:column;gap:36px}
 .side .logo{height:60px;display:block;margin-left:10px}
 .side nav,.side .side-foot{display:grid;gap:6px}
 .side nav a,.side .side-foot a{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:14px;color:var(--ink);font-weight:600;font-size:17px;line-height:1.2;transition:background .2s var(--ease),color .2s var(--ease)}
