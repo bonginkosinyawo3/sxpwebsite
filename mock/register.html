@@ -150,8 +150,8 @@
   <section class="fstep" data-step="done" hidden>
     <div class="panel done">
       <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
-      <h2>You're registered for 2027</h2>
-      <p class="sub">We've emailed your proof of registration and payment to <strong id="done-email">your email</strong>. Keep it: you'll need it if you come back to choose a package later.</p>
+      <h2>Registration Successful, Proceed to Choose Plan</h2>
+      <p class="sub">You are registered for 2027 enrolment at ScienceXperts eTutoring. We've sent your proof of registration and payment via email.</p>
       <a class="btn btn-blue" href="plans.html">Continue to Choose Your Plan<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
       <p class="note">Packages go on sale on 15 Dec 2026.</p>
     </div>
@@ -233,7 +233,6 @@
   const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
     if(b.dataset.go==='pay'){document.getElementById('fee-amount').textContent='R'+SXP.fee;updatePay();}
-    if(b.dataset.go==='done'){document.getElementById('done-email').textContent=document.getElementById('g-email').value||document.getElementById('l-email').value||'your email';}
     go(b.dataset.go);
   }));
   document.querySelectorAll('.opts').forEach(g=>g.addEventListener('change',()=>{g.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o.querySelector('input').checked));updatePay();}));
