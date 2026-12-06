@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upcoming Live Lessons — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Upcoming Live Lessons</h1></div>
+    <div class="right"><a class="tour-link" href="timetable.html">Full Timetable</a><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div id="days"></div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+{{dash-class}}
+<script>
+(function(){
+  const L=SXP.learner; const up=DASH.upcoming(14); const box=document.getElementById('days'); const idx=[];
+  if(!up.length){box.innerHTML='<div class="card empty">No Live Lessons In The Next Two Weeks</div>';return;}
+  const groups={}; up.forEach(u=>{const k=u.start.toDateString();(groups[k]=groups[k]||[]).push(u);});
+  Object.values(groups).forEach(list=>{
+    const d=list[0].start; const label=DASH.dayLabel(d); const full=`${DASH.DAYS[d.getDay()]} ${d.getDate()} ${DASH.MONTHS[d.getMonth()]}`;
+    let h=`<section class="sec"><div class="sec-head"><h2>${label==='Today'||label==='Tomorrow'?label:DASH.DAYS[d.getDay()]}</h2><span class="date">${full}</span></div><div class="card lessons">`;
+    list.forEach(u=>{const live=DASH.joinable(u); const i=idx.push(u)-1;
+      h+=`<div class="lesson" role="button" tabindex="0" data-i="${i}"><div class="when"><b>${DASH.time(u.start)}</b><span>to ${DASH.time(u.end)}</span></div>
+        <div><h3>${L.curric} Grade ${L.grade} ${u.subject}</h3><p>${u.plan?u.plan.topic:'Topic to be posted by your tutor'}</p><span class="details">Class Details</span></div>
+        <a class="btn ${live?'soon':'later'}" href="#" ${live?'':'aria-disabled="true"'}>${live?'Join On Teams':'Join'}</a></div>`;});
+    box.insertAdjacentHTML('beforeend',h+'</div></section>');
+  });
+  box.addEventListener('click',e=>{if(e.target.closest('.btn:not([aria-disabled])'))return;const r=e.target.closest('.lesson');if(r)DASH.openClass(idx[r.dataset.i]);});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('lesson'))DASH.openClass(idx[e.target.dataset.i]);});
+})();
+</script>
+</body>
+</html>

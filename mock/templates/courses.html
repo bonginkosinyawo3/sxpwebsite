@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My courses — ScienceXperts eTutoring (mock)</title>
+<title>My Courses — ScienceXperts eTutoring (mock)</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="dash.css">
 </head>
@@ -12,7 +12,7 @@
 {{dash-side}}
 <main class="content">
   <header class="topbar">
-    <div><h1>My courses</h1></div>
+    <div><h1>My Courses</h1></div>
     <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
   </header>
   <div class="courses big" id="courses"></div>
@@ -29,10 +29,10 @@
     const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1]; const nl=up.find(u=>u.subject===s);
     cg.insertAdjacentHTML('beforeend',`<article class="card course">
       <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></div>
-      <div class="nextl">Current topic: <b>${cur.topic}</b></div>
-      ${nl?`<div class="nextl">Next live lesson: <b>${DASH.dayLabel(nl.start)}, ${DASH.time(nl.start)}</b></div>`:''}
+      <div class="nextl">Current Topic: <b>${cur.topic}</b></div>
+      ${nl?`<div class="nextl">Next Live Lesson: <b>${DASH.dayLabel(nl.start)}, ${DASH.time(nl.start)}</b></div>`:''}
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
-      <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View course</a></div>
+      <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
     </article>`);
   });
 })();

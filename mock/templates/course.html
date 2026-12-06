@@ -13,12 +13,12 @@
 <main class="content">
   <div class="course-top">
     <div>
-      <div class="crumb"><a href="dashboard.html">Dashboard</a> › <a href="courses.html">My courses</a></div>
+      <div class="crumb"><a href="dashboard.html">Dashboard</a> › <a href="courses.html">My Courses</a></div>
       <h1 id="ctitle">Course</h1>
     </div>
     <div class="tools">
       <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
-      <button class="icon-btn" type="button" id="focus-btn"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full screen</span></button>
+      <button class="icon-btn" type="button" id="focus-btn"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full Screen</span></button>
     </div>
   </div>
   <div class="course-page">
@@ -57,8 +57,8 @@
       <div class="k">Topic ${l.ti+1}: ${l.topic} · Lesson ${l.li+1}</div>
       <h2>${l.title}</h2>
       <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording · 1h28</div></div>
-      ${nl?`<div class="live"><div><b>Next live lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now':`Join opens at ${DASH.time(DASH.opens(nl))} · in ${DASH.until(DASH.opens(nl))}`} · Microsoft Teams</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join on Teams':'Join'}</a></div>`:''}
-      <h3>About this lesson</h3>
+      ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now':`Join opens at ${DASH.time(DASH.opens(nl))} · in ${DASH.until(DASH.opens(nl))}`} · Microsoft Teams</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
+      <h3>About This Lesson</h3>
       <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
       <h3>Resources</h3>
       <ul class="resources">
@@ -68,7 +68,7 @@
       </ul>
       <div class="lesson-nav">
         <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
-        <button class="btn done-btn${isDone?' is-done':''}" type="button" id="done">${isDone?'✓ Completed':'Mark as complete'}</button>
+        <button class="btn done-btn${isDone?' is-done':''}" type="button" id="done">${isDone?'✓ Completed':'Mark As Complete'}</button>
         <button class="btn btn-blue" type="button" id="nextl" ${cur===lessons.length-1?'disabled':''}>Next ›</button>
       </div>`;
     document.getElementById('prev').onclick=()=>{cur--;render();renderTopics();window.scrollTo({top:0});};
@@ -78,11 +78,11 @@
   }
   render();
   const tb=document.getElementById('topics-btn');
-  tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide topics':'Topics';});
+  tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
   const fb=document.getElementById('focus-btn');
-  fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');fb.querySelector('span').textContent=on?'Exit full screen':'Full screen';
+  fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');fb.querySelector('span').textContent=on?'Exit Full Screen':'Full Screen';
     if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();});
-  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')){document.body.classList.remove('focus');fb.querySelector('span').textContent='Full screen';}});
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')){document.body.classList.remove('focus');fb.querySelector('span').textContent='Full Screen';}});
 })();
 </script>
 </body>
