@@ -366,7 +366,7 @@ footer{background:
 }
 
 /* ---------- registration, plans and plan form ---------- */
-.flow-page{padding:clamp(28px,4vw,48px) 0 clamp(64px,8vw,110px)}
+.flow-page{padding:clamp(20px,2.5vw,32px) 0 clamp(64px,8vw,110px)}
 .fstep{padding:0}
 .flow{max-width:720px}
 .back{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:15px;color:var(--deep);border:1.5px solid #c9d6e8;border-radius:8px;padding:8px 16px;background:#fff;cursor:pointer}
@@ -376,7 +376,7 @@ footer{background:
 .choice .btn{min-width:160px;min-height:52px;border-radius:6px;font-size:18px}
 .hint{text-align:center;color:#6d6eff;font-weight:700;margin:clamp(36px,5vw,56px) auto 0;max-width:34ch;font-size:17px}
 .hint a{color:inherit;text-decoration:underline}
-.panel{background:#fff;border-radius:var(--r-card);padding:clamp(28px,4vw,44px);box-shadow:0 8px 22px rgba(25,87,143,.12);border:1px solid #fff;margin-top:24px}
+.panel{background:#fff;border-radius:var(--r-card);padding:clamp(28px,4vw,44px);box-shadow:0 8px 22px rgba(25,87,143,.12);border:1px solid #fff;margin-top:16px}
 .stepbar{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:700}
 .panel h2{font-size:clamp(26px,3vw,34px);color:var(--deep);margin-bottom:8px;line-height:1.2}
 .panel .sub{color:var(--muted);font-size:17px}
@@ -387,6 +387,18 @@ footer{background:
 .field input:focus,.field select:focus{outline:none;border-color:#3b84c7;box-shadow:0 0 0 1px #3b84c7}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .grid2 .full{grid-column:1/-1}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.panel.compact{padding:clamp(22px,3vw,30px) clamp(22px,3.5vw,38px)}
+.panel.compact h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:4px}
+.panel.compact .sub{font-size:15px}
+.panel.compact .group{margin-top:16px;font-size:17px;padding-bottom:6px}
+.panel.compact .field{margin-top:11px}
+.panel.compact .field label{font-size:15px;margin-bottom:5px}
+.panel.compact .field input{padding:10px 12px;font-size:16px}
+.panel.compact .check{margin-top:16px;font-size:15px}
+.panel.compact .actions{margin-top:16px}
+.panel.compact .actions .btn{min-height:48px}
+@media (max-height:820px){.flow-page{padding-top:16px}.panel{margin-top:12px}.panel.compact{padding:18px 30px}.panel.compact .sub{display:none}.panel.compact .group{margin-top:12px}.panel.compact .field{margin-top:8px}.panel.compact .check,.panel.compact .actions{margin-top:12px}}
 .opts{display:grid;gap:12px;margin-top:6px}
 .opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;color:var(--ink)}
 .opt input{width:20px;height:20px;accent-color:var(--bright);flex:none;margin:0}
@@ -461,7 +473,7 @@ footer{background:
   .flow h1.q{font-size:32px;margin:32px 0 36px}
   .choice{gap:14px} .choice .btn{min-width:0;flex:1}
   .panel{padding:22px 18px}
-  .grid2,.subjects,.who{grid-template-columns:1fr}
+  .grid2,.pair,.subjects,.who{grid-template-columns:1fr}
   .grades-pick{grid-template-columns:repeat(3,1fr);gap:10px}
   .grade-btn{padding:18px 8px;font-size:16px}
   .actions .btn{flex:1;justify-content:center}

@@ -42,24 +42,25 @@
   <!-- Step C: registration form -->
   <section class="fstep" data-step="form" hidden>
     <button class="back" type="button" data-go="ask">Back</button>
-    <div class="panel">
+    <div class="panel compact">
       <div class="stepbar">Registration, step 1 of 2</div>
       <h2>2027 Registration</h2>
       <p class="sub">A few details to secure your spot. You'll choose your package and subjects after this.</p>
 
-      <h3 class="group">Learner</h3>
-      <div class="grid2">
-        <div class="field"><label for="l-first">Learner first name</label><input id="l-first" type="text"></div>
-        <div class="field"><label for="l-last">Learner last name</label><input id="l-last" type="text"></div>
-        <div class="field"><label for="l-email">Learner email</label><input id="l-email" type="email"></div>
-        <div class="field"><label for="l-cell">Learner WhatsApp number</label><input id="l-cell" type="tel"></div>
-      </div>
-
-      <h3 class="group">Parent or guardian</h3>
-      <div class="grid2">
-        <div class="field"><label for="g-name">Parent full name</label><input id="g-name" type="text"></div>
-        <div class="field"><label for="g-cell">Parent WhatsApp number</label><input id="g-cell" type="tel"></div>
-        <div class="field full"><label for="g-email">Parent email</label><input id="g-email" type="email"></div>
+      <div class="pair">
+        <div>
+          <h3 class="group">Learner</h3>
+          <div class="field"><label for="l-first">Learner first name</label><input id="l-first" type="text"></div>
+          <div class="field"><label for="l-last">Learner last name</label><input id="l-last" type="text"></div>
+          <div class="field"><label for="l-email">Learner email</label><input id="l-email" type="email"></div>
+          <div class="field"><label for="l-cell">Learner WhatsApp number</label><input id="l-cell" type="tel"></div>
+        </div>
+        <div>
+          <h3 class="group">Parent or guardian</h3>
+          <div class="field"><label for="g-name">Parent full name</label><input id="g-name" type="text"></div>
+          <div class="field"><label for="g-cell">Parent WhatsApp number</label><input id="g-cell" type="tel"></div>
+          <div class="field"><label for="g-email">Parent email</label><input id="g-email" type="email"></div>
+        </div>
       </div>
 
       <label class="check"><input type="checkbox"><span>I accept the <a href="#">Terms &amp; Conditions</a> and <a href="#">Privacy Policy</a>.</span></label>
