@@ -496,3 +496,22 @@ footer{background:
   .done .btn{width:100%;justify-content:center;padding:0 14px;font-size:16px;white-space:normal;text-align:center}
   .actions span{display:none}
 }
+
+/* ---------- log in ---------- */
+.login .roles{display:flex;gap:6px;margin-top:22px;padding:5px;background:#e9eef7;border-radius:14px}
+.login .roles button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font:inherit;font-weight:700;font-size:16px;color:var(--muted);cursor:pointer;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+.login .roles button[aria-selected="true"]{background:#fff;color:var(--deep);box-shadow:0 2px 8px rgba(25,87,143,.14)}
+.login .note{margin-top:14px;font-size:15px;color:var(--muted);line-height:1.5}
+.login .note[hidden]{display:none}
+.login .pw{position:relative}
+.login .pw input{padding-right:76px}
+.login .pw .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;font:inherit;font-size:14px;font-weight:700;color:var(--blue);cursor:pointer;padding:8px 10px;border-radius:8px}
+.login .pw .eye:hover{background:var(--pale)}
+.login .row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;flex-wrap:wrap}
+.login .row .check{margin-top:16px;align-items:center}
+.login .link{background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:var(--blue);cursor:pointer;padding:0;margin-top:16px}
+.login .actions .btn{width:100%}
+.login .btn.disabled{opacity:.45;cursor:not-allowed}
+.login .alt{text-align:center;margin-top:22px;color:var(--muted);font-size:16px}
+.login .alt a{color:var(--blue);font-weight:700}
+.login .done .btn{min-height:50px}

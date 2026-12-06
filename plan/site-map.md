@@ -16,7 +16,7 @@ Goal: as few steps and decisions as possible between landing and learning.
 | Learner dashboard | Confirmed | The learner's home after logging in. Mock: `mock/dashboard.html` (home), `mock/course.html` (course page), `mock/timetable.html` (weekly timetable). |
 | Member area | Confirmed | Everything a paying learner can use (components below). |
 | About / Tutors | Proposed | Exists today with strong trust content (founders, 13+ tutor bios). Keep it, with real photos. |
-| Log in / reset password | Proposed | Needed for returning learners. |
+| Log in / reset password | Proposed | Needed for returning learners. Log In in the header, menu drawer and footer opens it with the role preselected (Parent / Learner / Tutor); learner log in opens the dashboard; forgot password → reset link → check your email. Mock: `mock/login.html`. |
 | Contact / FAQ | Proposed | Short; answers the questions that stop people from signing up. |
 | Terms, Privacy, Refund policy | Exist today | Move from the current site. |
 | Become a Tutor | Exists today | Footer link. |
