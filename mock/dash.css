@@ -60,12 +60,14 @@ body.dash .card.course{border-radius:16px}
 .course .ic{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;flex:none}
 .course h3{font-size:21px;color:var(--ink);line-height:1.25}
 .course .meta{color:var(--muted);font-size:15px;margin-top:3px}
-.course .nextl{font-size:15px;color:var(--muted)}
-.course .nextl b{color:var(--ink);font-weight:600}
+.course .facts{display:grid;gap:12px}
+.course .fact{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--muted)}
+.course .fact svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.course .fact b{color:var(--ink);font-weight:600}
 .bar{height:8px;background:#eaeffa;border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#6d6eff,#9293ff);border-radius:99px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#19578f,#2a72b2);border-radius:99px}
 .course .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:12px}
-.course .foot span{font-size:15px;color:var(--muted)}
+.course .foot span{font-size:15px;color:var(--muted);opacity:.7}
 body.dash .course .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:none;border-radius:12px}
 .course .btn svg{display:none}
 /* my courses page */
