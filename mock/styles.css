@@ -172,7 +172,7 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .gcard .blob span{transform:rotate(2deg)}
 .gcard .b12{background:linear-gradient(150deg,#6d6eff,#9293ff)}
 .gcard .b11{background:linear-gradient(150deg,#4f86f0,#6d9efb)}
-.gcard .b10{background:linear-gradient(150deg,#008afc,#45b0e5)}
+.gcard .b10{background:linear-gradient(150deg,#4aa6f2,#6dbdf2)}
 .gcard h3{text-align:center;font-size:24px;margin-bottom:18px}
 .gcard ul{list-style:none}
 .gcard li{padding:9px 0;border-bottom:1px solid #eef2f9;font-size:18px;color:var(--ink)}
