@@ -4,8 +4,10 @@ body.dash{background:#f9fbfe linear-gradient(180deg,#fbfcff 0%,#f5f8fd 100%) fix
 body.dash section{padding:0;text-align:left}
 body.dash section.next{padding:40px 44px}
 body.dash .card{text-align:left;color:var(--ink);background:#fff;border-radius:var(--r-dash);box-shadow:var(--shadow);border:1px solid #fff}
-body.dash .card .btn{margin-top:0;width:auto;background:var(--bright);color:#fff}
-body.dash .card .btn-blue:hover{background:#0074d6}
+body.dash .card .btn{margin-top:0;width:auto;background:var(--blue);color:#fff}
+body.dash .card .btn:hover,body.dash .card .btn-blue:hover{background:var(--deep)}
+body.dash .sheet .btn-blue,body.dash .tour-pop .btn-blue{background:var(--blue)}
+body.dash .sheet .btn-blue:hover,body.dash .tour-pop .btn-blue:hover{background:var(--deep)}
 body.dash .card .btn-ghost{background:#fff;color:var(--deep);border-color:#d5dfee}
 body.dash .card .btn-ghost:hover{background:var(--pale)}
 /* Join before the lesson opens: shaded and untappable */
@@ -162,8 +164,6 @@ body.dash .lesson-main .live .btn{min-height:46px;padding:0 22px;font-size:16px;
 .resources small{margin-left:auto;color:var(--muted);font-weight:400;font-size:14px;white-space:nowrap}
 .lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:40px;padding-top:28px;border-top:1px solid #edf1f8;flex-wrap:wrap}
 body.dash .lesson-nav .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:none;border-radius:12px}
-body.dash .lesson-nav .btn-blue{background:var(--blue)}
-body.dash .lesson-nav .btn-blue:hover{background:var(--deep)}
 /* focus (full-screen) mode */
 body.focus .rail,body.focus .tabbar,body.focus .course-top .crumb{display:none}
 body.focus .app,body.focus.cpage .app{grid-template-columns:1fr}
