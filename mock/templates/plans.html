@@ -57,10 +57,9 @@
     });
     grid.classList.toggle('three',curric==='IEB');
   }
-  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));render(b.dataset.curric);
-  }));
-  render('CAPS');
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>render(b.dataset.curric)));
+  const want=(new URLSearchParams(location.search).get('curric')||'CAPS').toUpperCase();
+  (document.querySelector(`.toggle button[data-curric="${want}"]`)||document.querySelector('.toggle button')).click();
 })();
 </script>
 </body>

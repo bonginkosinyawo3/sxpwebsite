@@ -100,7 +100,7 @@
       <div class="cols">
         <div>
           <h4>Tutoring</h4>
-          <a href="plans.html">2027 Packages</a><a href="plans.html">CAPS</a><a href="plans.html">IEB</a><a href="#">Groups</a><a href="#">Become A Tutor</a>
+          <a href="plans.html">2027 Packages</a><a href="plans.html?curric=CAPS">CAPS</a><a href="plans.html?curric=IEB">IEB</a><a href="#">Groups</a><a href="#">Become A Tutor</a>
         </div>
         <div>
           <h4>Company</h4>
@@ -140,10 +140,12 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false);});
   const lb=document.getElementById('drawerLogin'),lc=document.getElementById('loginChoices');
   lb.addEventListener('click',()=>{lc.hidden=!lc.hidden;lb.setAttribute('aria-expanded',!lc.hidden);});
-  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    document.querySelectorAll('.grades[data-curric]').forEach(g=>g.hidden=g.dataset.curric!==b.dataset.curric);
-  }));
+  document.querySelectorAll('.toggle').forEach(t=>{
+    const set=b=>{t.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));t.dataset.active=(b.dataset.curric||'').toLowerCase();
+      document.querySelectorAll('.grades[data-curric]').forEach(g=>g.hidden=g.dataset.curric!==b.dataset.curric);};
+    t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>set(b)));
+    const on=t.querySelector('button[aria-pressed="true"]');if(on)t.dataset.active=(on.dataset.curric||'').toLowerCase();
+  });
 </script>
 
 <script src="data.js"></script>
@@ -172,10 +174,9 @@
     });
     grid.classList.toggle('three',curric==='IEB');
   }
-  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.toggle button').forEach(x=>x.setAttribute('aria-pressed',x===b));render(b.dataset.curric);
-  }));
-  render('CAPS');
+  document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>render(b.dataset.curric)));
+  const want=(new URLSearchParams(location.search).get('curric')||'CAPS').toUpperCase();
+  (document.querySelector(`.toggle button[data-curric="${want}"]`)||document.querySelector('.toggle button')).click();
 })();
 </script>
 </body>
