@@ -206,8 +206,8 @@ footer{background:
 .brand .btn:hover{color:#fff}
 .social{display:flex;gap:14px;margin-top:26px}
 .social a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--deep);box-shadow:0 2px 8px rgba(25,87,143,.12)}
-.social svg{width:20px;height:20px;fill:currentColor}
-.social svg.ig{fill:none;stroke:currentColor}
+.social svg{width:21px;height:21px;fill:currentColor}
+.social svg.yt{width:24px;height:24px}
 .tel{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-weight:600}
 .tel svg{width:18px;height:18px;fill:var(--deep)}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
@@ -355,7 +355,8 @@ footer{background:
   .foot .logo{height:52px;margin-bottom:12px}
   .brand p{font-size:15px;line-height:1.55}
   .brand .btn{margin-top:18px;min-height:44px;font-size:15px}
-  .social{margin-top:18px}
+  .social{margin-top:18px;gap:12px}
+  .social a{width:42px;height:42px}
   .tel{margin-top:16px;font-size:16px}
   .cols{grid-template-columns:1fr 1fr 1fr;gap:12px}
   .cols>div:nth-child(3){margin-top:0}
