@@ -382,8 +382,8 @@ footer{background:
 .panel .group{font-size:18px;color:var(--ink);margin-top:28px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .field{margin-top:16px}
 .field label{display:block;font-weight:600;font-size:16px;margin-bottom:8px;color:var(--ink)}
-.field input,.field select{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(42,114,178,.16)}
+.field input,.field select{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);transition:border-color .28s ease,box-shadow .28s ease}
+.field input:focus,.field select:focus{outline:none;border-color:#3b84c7;box-shadow:0 0 0 1px #3b84c7}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .grid2 .full{grid-column:1/-1}
 .opts{display:grid;gap:12px;margin-top:6px}
