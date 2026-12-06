@@ -14,62 +14,56 @@
   <header class="topbar">
     <div>
       <h1 id="greet">Hi, Thabo</h1>
-      <div class="chips" id="chips"></div>
+      <p class="sub" id="who"></p>
     </div>
     <div class="right"><button class="tour-link" type="button"><span class="full">Show me around</span><span class="short">Tour</span></button><button class="avatar" type="button" aria-label="Account">T</button></div>
   </header>
 
   <section class="next" id="next" data-tour-title="Your next live lesson" data-tour="Your next class is always at the top. When it is about to start, tap Join to open it in Microsoft Teams."></section>
 
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-pane="courses" id="tab-courses">My courses</button>
-    <button role="tab" aria-selected="false" data-pane="live" id="tab-live">Upcoming live lessons</button>
-  </div>
-  <section class="pane courses" id="courses" data-tour-title="Your courses" data-tour="Each subject you chose is a course. Open one to watch recordings, download notes and track your progress."></section>
-  <section class="pane lessons" id="live" hidden></section>
+  <section class="sec" data-tour-title="Your courses" data-tour="Each subject you chose is a course. Open one to watch recordings, download notes and track your progress.">
+    <div class="sec-head"><h2>My courses</h2></div>
+    <div class="courses" id="courses"></div>
+  </section>
+
+  <section class="sec" id="live">
+    <div class="sec-head"><h2>Live lessons this week</h2><a href="timetable.html">Full timetable</a></div>
+    <div class="card lessons" id="lessons"></div>
+  </section>
 </main>
 </div>
 {{dash-tabbar}}
 {{dash-scripts}}
 <script>
 (function(){
-  const L=SXP.learner;
-  document.getElementById('greet').textContent='Hi, '+L.first;
-  document.getElementById('chips').innerHTML=`<span class="chip">${L.curric} Grade ${L.grade}</span><span class="chip">${L.subjects.length} ${L.subjects.length===1?'subject':'subjects'}</span>`;
+  const L=SXP.learner; const h=DASH.now.getHours();
+  document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+L.first;
+  document.getElementById('who').textContent=`${L.curric} Grade ${L.grade} · ${L.subjects.join(' and ')}`;
   const up=DASH.upcoming(7); const next=up[0]; const box=document.getElementById('next');
   if(next){
     const live=DASH.joinable(next);
-    box.innerHTML=`<div><div class="k">${live?'Live now':'Next live lesson'}</div><h2>${next.subject} with ${next.tutor}</h2><p>${DASH.dayLabel(next.start)}, ${DASH.time(next.start)} to ${DASH.time(next.end)} · ${DASH.relative(next.start)}</p></div>
-      <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>${live?'Join on Teams':'Join opens 30 min before'}</a>`;
+    box.innerHTML=`<div><div class="k">${live?'Live now':'Next live lesson'}</div><h2>${next.subject}</h2><p>with ${next.tutor} · ${DASH.dayLabel(next.start)}, ${DASH.time(next.start)} to ${DASH.time(next.end)} · ${live?'happening now':DASH.relative(next.start)}${live?'':' · Join opens 30 min before'}</p></div>
+      <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Join on Teams</a>`;
   } else {
     box.className='next none'; box.innerHTML='<div><div class="k">Live lessons</div><h2>No live lessons in the next 7 days</h2><p>Check your timetable for the full term.</p></div>';
   }
-  // tabs
-  document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
-    document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.pane);
-  }));
-  if(location.hash==='#live')document.getElementById('tab-live').click();
-  // courses
   const cg=document.getElementById('courses');
   L.subjects.forEach(s=>{
     const c=SXP.courses[s]; const lessons=DASH.courseLessons(s); const done=lessons.filter(l=>l.status==='done').length; const pct=Math.round(done/lessons.length*100);
-    const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1]; const nl=up.find(u=>u.subject===s);
+    const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
     cg.insertAdjacentHTML('beforeend',`<article class="card course">
-      <div class="head"><div class="ic" style="background:${c.colour}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3><div class="meta">Tutor: ${c.tutor} · ${c.topics.length} topics</div></div></div>
-      <div class="nextl">Up next: <b>${cur.title}</b> (${cur.topic})</div>
-      ${nl?`<div class="nextl">Next live lesson: <b>${DASH.dayLabel(nl.start)} ${DASH.time(nl.start)}</b></div>`:''}
+      <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${s}</h3><div class="meta">${L.curric} Grade ${L.grade} · Tutor ${c.tutor}</div></div></div>
+      <div class="nextl">Up next: <b>${cur.title}</b></div>
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
       <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">Continue</a></div>
     </article>`);
   });
-  // upcoming live lessons
-  const lg=document.getElementById('live');
-  if(!up.length)lg.innerHTML='<div class="card empty">No live lessons in the next 7 days.</div>';
-  up.forEach(u=>{const live=DASH.joinable(u);
-    lg.insertAdjacentHTML('beforeend',`<article class="card lesson"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
+  const lg=document.getElementById('lessons');
+  if(!up.length)lg.innerHTML='<div class="empty">No live lessons in the next 7 days.</div>';
+  up.slice(0,6).forEach(u=>{const live=DASH.joinable(u);
+    lg.insertAdjacentHTML('beforeend',`<div class="lesson"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
       <div><h3>${u.subject}</h3><p>${u.tutor} · ${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p></div>
-      <a class="btn ${live?'soon':'later'}" href="#">${live?'Join on Teams':'Join'}</a></article>`);
+      <a class="btn ${live?'soon':'later'}" href="#">${live?'Join on Teams':'Join'}</a></div>`);
   });
 })();
 </script>
