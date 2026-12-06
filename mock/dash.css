@@ -44,7 +44,7 @@ body.dash .card .done-btn.is-done{background:#e6f7ee;color:#1f8a4c}
 /* sections */
 .sec{margin-bottom:56px}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:22px}
-.sec h2{font-size:24px;color:var(--deep)}
+.sec h2{font-size:28px;color:var(--deep)}
 .sec-head a{font-size:15px;color:var(--blue);font-weight:600}
 /* course cards */
 .courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
@@ -61,6 +61,14 @@ body.dash .card .done-btn.is-done{background:#e6f7ee;color:#1f8a4c}
 .course .foot span{font-size:15px;color:var(--muted)}
 body.dash .course .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:none;border-radius:12px}
 .course .btn svg{display:none}
+/* my courses page */
+.courses.big{grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:28px}
+.courses.big .course{padding:34px;gap:20px}
+.courses.big .course .ic{width:64px;height:64px;border-radius:18px;font-size:26px}
+.courses.big .course h3{font-size:24px}
+.course .stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:var(--muted)}
+.course .stats b{color:var(--ink);font-weight:600}
+.course .divider{border-top:1px solid #edf1f8}
 /* live lessons list */
 .lessons{padding:8px 32px}
 .lesson{display:grid;grid-template-columns:120px 1fr auto;gap:20px;align-items:center;padding:20px 0;border-bottom:1px solid #edf1f8}
@@ -173,7 +181,7 @@ body.focus .lesson-main p{font-size:19px}
   body.dash section.next{grid-template-columns:1fr;padding:28px 24px;gap:22px;margin-bottom:44px}
   .next .btn{width:100%}
   .sec{margin-bottom:44px}
-  .sec h2{font-size:22px}
+  .sec h2{font-size:24px}
   .courses{grid-template-columns:1fr;gap:16px}
   .course{padding:24px}
   .lessons{padding:4px 22px}
