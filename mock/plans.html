@@ -159,7 +159,7 @@
       const price=p.price===null?'<div class="tbd">Price to be confirmed</div>':`<div class="price"><sup>R</sup>${p.price}</div>`;
       grid.insertAdjacentHTML('beforeend',`
       <div class="plan">
-        <div class="plan-head ${curric.toLowerCase()}"><b>${p.subjects}</b><span>${p.subjects===1?'subject':'subjects'}</span></div>
+        <div class="plan-head ${curric.toLowerCase()}" style="background-image:url('img/plan-${key}.jpg')"><b>${p.subjects}</b><span>${p.subjects===1?'subject':'subjects'}</span></div>
         <div class="body">
           <h3>${curric==='IEB'?'IEB ':''}Group Sessions: ${p.subjects} ${p.subjects===1?'Subject':'Subjects'}</h3>
           ${price}
