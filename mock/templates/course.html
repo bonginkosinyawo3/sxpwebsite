@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <div class="course-top">
+    <div>
+      <div class="crumb"><a href="dashboard.html">Dashboard</a> › My courses</div>
+      <h1 id="ctitle">Course</h1>
+      <p class="sub" id="csub"></p>
+    </div>
+    <div class="tools">
+      <button class="icon-btn topics-btn" type="button" id="topics-btn"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
+      <button class="icon-btn" type="button" id="focus-btn"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full screen</span></button>
+    </div>
+  </div>
+  <div class="course-page">
+    <aside class="card topics" id="topics"></aside>
+    <section class="card lesson-main" id="main"></section>
+  </div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+<script>
+(function(){
+  const q=new URLSearchParams(location.search); const L=SXP.learner;
+  const subject=SXP.courses[q.get('subject')]?q.get('subject'):L.subjects[0]; const c=SXP.courses[subject];
+  const lessons=DASH.courseLessons(subject); let cur=Number(q.get('l')); if(!(cur>=0&&cur<lessons.length))cur=lessons.findIndex(l=>l.status==='current'); if(cur<0)cur=0;
+  const done=new Set(lessons.filter(l=>l.status==='done').map(l=>l.i));
+  document.title=`${subject} — ScienceXperts eTutoring (mock)`;
+  document.getElementById('ctitle').textContent=`${L.curric} Grade ${L.grade} ${subject}`;
+  document.getElementById('csub').textContent=`Tutor: ${c.tutor} · 3 live lessons a week · recordings and notes after each lesson`;
+  const nl=DASH.upcoming(7).find(u=>u.subject===subject);
+  function renderTopics(){
+    const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
+    let h=`<div class="prog"><span>${done.size} of ${lessons.length} lessons done · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    c.topics.forEach((t,ti)=>{
+      const items=lessons.filter(l=>l.ti===ti); const allDone=items.every(l=>done.has(l.i)); const open=ti===curL.ti;
+      h+=`<div class="topic${open?' open':''}"><button type="button"><span class="n${allDone?' done':''}">${allDone?'✓':ti+1}</span>${t.t}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>`;
+      items.forEach(l=>{h+=`<li><a href="?subject=${encodeURIComponent(subject)}&l=${l.i}" class="${l.i===cur?'current':''}${done.has(l.i)?' done':''}" data-l="${l.i}"><span class="dot"></span>${l.title}</a></li>`;});
+      h+='</ul></div>';
+    });
+    const box=document.getElementById('topics'); box.innerHTML=h;
+    box.querySelectorAll('.topic>button').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
+    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);if(innerWidth<=900)box.classList.remove('open');window.scrollTo({top:0});}));
+  }
+  function render(){
+    const l=lessons[cur]; const isDone=done.has(l.i);
+    document.getElementById('main').innerHTML=`
+      <div class="k">Topic ${l.ti+1}: ${l.topic} · Lesson ${l.li+1}</div>
+      <h2>${l.title}</h2>
+      <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording · 1h28</div></div>
+      ${nl?`<div class="live"><div><b>Next live lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${nl.tutor} · ${DASH.relative(nl.start)} · opens in Microsoft Teams</span></div><a class="btn" href="#">${DASH.joinable(nl)?'Join on Teams':'Join'}</a></div>`:''}
+      <h3>About this lesson</h3>
+      <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
+      <h3>Resources</h3>
+      <ul class="resources">
+        <li><a href="#"><span class="ft">PDF</span>Lesson notes: ${l.title}<small>1.2 MB</small></a></li>
+        <li><a href="#"><span class="ft">PDF</span>Worksheet with memo<small>640 KB</small></a></li>
+        <li><a href="#"><span class="ft">LINK</span>Textbook chapter (Everything Maths / Siyavula)<small>opens in a new tab</small></a></li>
+      </ul>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
+        <button class="btn done-btn${isDone?' is-done':''}" type="button" id="done">${isDone?'✓ Completed':'Mark as complete'}</button>
+        <button class="btn btn-blue" type="button" id="nextl" ${cur===lessons.length-1?'disabled':''}>Next ›</button>
+      </div>`;
+    document.getElementById('prev').onclick=()=>{cur--;render();renderTopics();window.scrollTo({top:0});};
+    document.getElementById('nextl').onclick=()=>{cur++;render();renderTopics();window.scrollTo({top:0});};
+    document.getElementById('done').onclick=()=>{isDone?done.delete(l.i):done.add(l.i);render();renderTopics();};
+    renderTopics();
+  }
+  render();
+  document.getElementById('topics-btn').addEventListener('click',()=>document.getElementById('topics').classList.toggle('open'));
+  const fb=document.getElementById('focus-btn');
+  fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');fb.querySelector('span').textContent=on?'Exit full screen':'Full screen';
+    if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();});
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('focus')){document.body.classList.remove('focus');fb.querySelector('span').textContent='Full screen';}});
+})();
+</script>
+</body>
+</html>

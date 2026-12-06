@@ -1,0 +1,45 @@
+<script src="data.js"></script>
+<script>
+// Shared helpers for the dashboard mock
+window.DASH = (function(){
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const now=SXP.now;
+  // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
+  function upcoming(days){
+    const out=[];
+    for(let d=0;d<(days||7);d++){
+      const date=new Date(now); date.setDate(now.getDate()+d);
+      SXP.timetable.filter(s=>SXP.learner.subjects.includes(s.subject)&&s.day===date.getDay()).forEach(s=>{
+        const [h,m]=s.start.split(':').map(Number); const start=new Date(date); start.setHours(h,m,0,0);
+        const end=new Date(start.getTime()+90*60000);
+        if(end<now) return;
+        out.push({...s,start,end});
+      });
+    }
+    return out.sort((a,b)=>a.start-b.start);
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+  function dayLabel(d){
+    const a=new Date(now);a.setHours(0,0,0,0); const b=new Date(d);b.setHours(0,0,0,0);
+    const diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Today'; if(diff===1)return 'Tomorrow';
+    return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+  }
+  function relative(d){
+    const mins=Math.round((d-now)/60000);
+    if(mins<=0&&now<new Date(d.getTime()+90*60000))return 'Happening now';
+    if(mins<60)return 'in '+mins+' min';
+    if(mins<60*24)return 'in '+Math.round(mins/60)+' hours';
+    return 'in '+Math.round(mins/1440)+' days';
+  }
+  const joinable=l=>l.start-now<30*60000&&now<l.end;
+  function courseLessons(subject){ // flat list of lessons with status
+    const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
+    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    return list;
+  }
+  return {now,upcoming,time,dayLabel,relative,joinable,courseLessons,DAYS,MONTHS};
+})();
+</script>

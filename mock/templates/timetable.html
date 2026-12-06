@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timetable — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Timetable</h1><div class="chips"><span class="chip" id="weekchip"></span></div></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="legend" id="legend"></div>
+  <div class="week" id="week"></div>
+  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>All lessons are 1h30 and run on Microsoft Teams. Join links open 30 minutes before each lesson. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</p>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+<script>
+(function(){
+  const L=SXP.learner; const now=DASH.now;
+  const monday=new Date(now); monday.setDate(now.getDate()-((now.getDay()+6)%7)); monday.setHours(0,0,0,0);
+  const sat=new Date(monday); sat.setDate(monday.getDate()+5);
+  document.getElementById('weekchip').textContent=`Week of ${monday.getDate()} ${DASH.MONTHS[monday.getMonth()]} to ${sat.getDate()} ${DASH.MONTHS[sat.getMonth()]} ${sat.getFullYear()}`;
+  document.getElementById('legend').innerHTML=L.subjects.map(s=>`<span><i style="background:${SXP.courses[s].colour}"></i>${s}</span>`).join('');
+  const wk=document.getElementById('week'); const todayDow=now.getDay();
+  for(let d=1;d<=6;d++){
+    const date=new Date(monday); date.setDate(monday.getDate()+d-1);
+    const slots=SXP.timetable.filter(s=>s.day===d&&L.subjects.includes(s.subject)).sort((a,b)=>a.start.localeCompare(b.start));
+    let h=`<div class="card day${d===todayDow?' today':''}"><h3>${DASH.DAYS[d].slice(0,3)}<b>${date.getDate()} ${DASH.MONTHS[date.getMonth()]}</b></h3>`;
+    if(!slots.length)h+='<div class="free">No lessons</div>';
+    slots.forEach(s=>{const [hh,mm]=s.start.split(':').map(Number); const st=new Date(date);st.setHours(hh,mm,0,0); const en=new Date(st.getTime()+90*60000);
+      h+=`<div class="slot${en<now?' past':''}" style="background:${SXP.courses[s.subject].colour}"><b>${s.subject}</b><span>${s.start} to ${DASH.time(en)} · ${s.tutor}</span></div>`;});
+    wk.insertAdjacentHTML('beforeend',h+'</div>');
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-05. Facts live in the linked files; this page tracks progress.
+Last updated: 2026-12-06. Facts live in the linked files; this page tracks progress.
 
 ## What we know
 - Goal and core flow: Home → Plans → Checkout → Dashboard → Classes (`plan/site-map.md`).
@@ -53,7 +53,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 12. Tone of voice: confirm the proposed direction (`context/tone-of-voice.md`).
 
 ## Decisions pending
-- Software stack: WordPress + Tutor LMS Pro recommended; payments via PayFast or Paystack (`plan/tech-stack.md`).
+- Software stack: WordPress + Tutor LMS Pro recommended; payments via PayFast or Paystack (`plan/tech-stack.md`). Paystack recurring billing checked against the official docs on 6 Dec: it works, both through WooCommerce Subscriptions and through Tutor LMS's own checkout (details in `plan/tech-stack.md`).
 - Long-term home for the project: a private GitHub repository. Connect GitHub and create an empty repo, so nothing is lost between sessions or devices.
 
 ## Mock progress
@@ -64,7 +64,7 @@ Last updated: 2026-12-05. Facts live in the linked files; this page tracks progr
 - Registration flow built (5 Dec): "Have you registered with us yet?" → Yes: email + proof of payment → packages; No: short registration form → pay the fee online (PayFast) or by EFT with proof upload → confirmation (proof emailed) → packages. Pages: `mock/register.html`.
 - Plans page built in the style of the older Wix pricing cards, with a CAPS / IEB switch (`mock/plans.html`); plan form (parent or learner → details → grade → subjects limited by the plan size and the class catalogue → summary) in `mock/plan-form.html`; PayFast checkout mock in `mock/checkout.html`.
 - Pages are assembled from shared header/footer partials: edit `mock/templates/` and `mock/partials/`, then run `python3 mock/build.py`. Figures used by the flow live in `mock/data.js` (mirror of `context/offer.md`).
-- Not started: learner dashboard home, course page (`mock/dashboard.html` is a placeholder).
+- Learner dashboard mock built (6 Dec): home with next live lesson, My courses and Upcoming live lessons (`mock/dashboard.html`); a course page with topics, recording, resources and progress (`mock/course.html`); a weekly timetable (`mock/timetable.html`); and a two-step first-visit tour. Desktop and phone. Sample data in `mock/data.js`.
 
 ## Next steps (proposed)
 1. Owner approves the home page mock (or sends the next round of tweaks).

@@ -13,7 +13,7 @@ Goal: as few steps and decisions as possible between landing and learning.
 | Register | Confirmed | First asks "Have you registered with us yet?". Yes: email + proof of payment of the fee → Plans. No: short registration form (learner and parent details, T&Cs) → pay the fee online via PayFast or by EFT with proof upload → confirmation emailed → Plans. Mock: `mock/register.html`. |
 | Plans | Confirmed | Compare plans at a glance; one "Select" button each, CAPS / IEB switch at the top, cards like the older Wix pricing page. Plan details live in `context/offer.md`. Mock: `mock/plans.html`. |
 | Checkout | Confirmed | Plan form (curriculum comes from the chosen plan): parent or learner? → minimal details (parent and learner name and email, to link to the registration) → grade → subjects (limited by grade and plan size) → summary → PayFast. Mock: `mock/plan-form.html`, `mock/checkout.html`. |
-| Learner dashboard | Confirmed | The learner's home after logging in. |
+| Learner dashboard | Confirmed | The learner's home after logging in. Mock: `mock/dashboard.html` (home), `mock/course.html` (course page), `mock/timetable.html` (weekly timetable). |
 | Member area | Confirmed | Everything a paying learner can use (components below). |
 | About / Tutors | Proposed | Exists today with strong trust content (founders, 13+ tutor bios). Keep it, with real photos. |
 | Log in / reset password | Proposed | Needed for returning learners. |
@@ -23,7 +23,7 @@ Goal: as few steps and decisions as possible between landing and learning.
 
 ## Member area components (proposed: owner to confirm which apply)
 - **Dashboard home:** welcome, next live class with a *Join* button, progress at a glance, announcements.
-- **My timetable:** upcoming live classes (Zoom / Google Meet links), recordings afterwards.
+- **My timetable:** upcoming live classes (Microsoft Teams links), recordings afterwards. The timetable is set by the admin team; learners only see it.
 - **My courses:** lessons, notes and videos, with progress tracking.
 - **Assignments and quizzes:** submit work, see marks and tutor feedback.
 - **Resource library:** worksheets, past papers, downloads.
