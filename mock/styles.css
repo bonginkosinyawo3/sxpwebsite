@@ -164,6 +164,9 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .toggle button:hover{color:var(--deep)}
 .toggle button:focus{outline:none}
 .toggle button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+/* no orange tap ring on phones; a soft blue ring only for keyboard users */
+a:focus,button:focus,label:focus{outline:none}
+a:focus-visible,button:focus-visible{outline:2px solid #3b84c7;outline-offset:3px;border-radius:8px}
 .toggle button[aria-pressed="true"]{color:#fff}
 .grades[hidden]{display:none}
 .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,32px);margin-top:clamp(32px,4vw,48px);text-align:left}
