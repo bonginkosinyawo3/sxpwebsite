@@ -42,7 +42,7 @@
   const up=DASH.upcoming(7); const next=up[0]; const box=document.getElementById('next');
   if(next){
     const live=DASH.joinable(next), started=DASH.now>=next.start, open=DASH.opens(next);
-    box.innerHTML=`<div><div class="k">${started?'Live now':live?'Starting soon':'Next live lesson'} · ${next.tutor}</div><h2>${next.subject}</h2>
+    box.innerHTML=`<div><div class="k">${started?'Live now':live?'Starting soon':'Next live lesson'}</div><h2>${next.subject}</h2>
       <p>${DASH.dayLabel(next.start)}, ${DASH.time(next.start)} to ${DASH.time(next.end)}<br>${live?'You can join now':`Join opens at ${DASH.time(open)} · in ${DASH.until(open)}`}</p></div>
       <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Join on Teams</a>`;
   } else {
@@ -53,7 +53,7 @@
     const c=SXP.courses[s]; const lessons=DASH.courseLessons(s); const done=lessons.filter(l=>l.status==='done').length; const pct=Math.round(done/lessons.length*100);
     const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
     cg.insertAdjacentHTML('beforeend',`<article class="card course">
-      <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${s}</h3><div class="meta">${L.curric} Grade ${L.grade} · Tutor ${c.tutor}</div></div></div>
+      <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${s}</h3><div class="meta">${L.curric} Grade ${L.grade}</div></div></div>
       <div class="nextl">Up next: <b>${cur.title}</b></div>
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
       <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">Continue</a></div>
@@ -63,7 +63,7 @@
   if(!up.length)lg.innerHTML='<div class="empty">No live lessons in the next 7 days.</div>';
   up.slice(0,6).forEach(u=>{const live=DASH.joinable(u);
     lg.insertAdjacentHTML('beforeend',`<div class="lesson"><div class="when"><b>${DASH.time(u.start)}</b><span>${DASH.dayLabel(u.start)}</span></div>
-      <div><h3>${u.subject}</h3><p>${u.tutor} · ${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p></div>
+      <div><h3>${u.subject}</h3><p>${DASH.time(u.start)} to ${DASH.time(u.end)} · ${DASH.relative(u.start)}</p></div>
       <a class="btn ${live?'soon':'later'}" href="#">${live?'Join on Teams':'Join'}</a></div>`);
   });
 })();

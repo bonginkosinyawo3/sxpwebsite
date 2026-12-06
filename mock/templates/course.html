@@ -38,7 +38,7 @@
   const done=new Set(lessons.filter(l=>l.status==='done').map(l=>l.i));
   document.title=`${subject} — ScienceXperts eTutoring (mock)`;
   document.getElementById('ctitle').textContent=`${L.curric} Grade ${L.grade} ${subject}`;
-  document.getElementById('csub').textContent=`Tutor: ${c.tutor} · 3 live lessons a week · recordings and notes after each lesson`;
+  document.getElementById('csub').textContent=`3 live lessons a week · recordings and notes after each lesson`;
   const nl=DASH.upcoming(7).find(u=>u.subject===subject);
   function renderTopics(){
     const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
@@ -59,7 +59,7 @@
       <div class="k">Topic ${l.ti+1}: ${l.topic} · Lesson ${l.li+1}</div>
       <h2>${l.title}</h2>
       <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording · 1h28</div></div>
-      ${nl?`<div class="live"><div><b>Next live lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${nl.tutor} · ${DASH.joinable(nl)?'You can join now':`Join opens at ${DASH.time(DASH.opens(nl))} · in ${DASH.until(DASH.opens(nl))}`} · Microsoft Teams</span></div><a class="btn" href="#">${DASH.joinable(nl)?'Join on Teams':'Join'}</a></div>`:''}
+      ${nl?`<div class="live"><div><b>Next live lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now':`Join opens at ${DASH.time(DASH.opens(nl))} · in ${DASH.until(DASH.opens(nl))}`} · Microsoft Teams</span></div><a class="btn" href="#">${DASH.joinable(nl)?'Join on Teams':'Join'}</a></div>`:''}
       <h3>About this lesson</h3>
       <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
       <h3>Resources</h3>
