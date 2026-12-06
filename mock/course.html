@@ -30,10 +30,9 @@
     <div>
       <div class="crumb"><a href="dashboard.html">Dashboard</a> › <a href="courses.html">My courses</a></div>
       <h1 id="ctitle">Course</h1>
-      <p class="sub" id="csub"></p>
     </div>
     <div class="tools">
-      <button class="icon-btn topics-btn" type="button" id="topics-btn"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
+      <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
       <button class="icon-btn" type="button" id="focus-btn"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full screen</span></button>
     </div>
   </div>
@@ -112,7 +111,6 @@ window.DASH = (function(){
   const done=new Set(lessons.filter(l=>l.status==='done').map(l=>l.i));
   document.title=`${subject} — ScienceXperts eTutoring (mock)`;
   document.getElementById('ctitle').textContent=`${L.curric} Grade ${L.grade} ${subject}`;
-  document.getElementById('csub').textContent=`3 live lessons a week · recordings and notes after each lesson`;
   const nl=DASH.upcoming(7).find(u=>u.subject===subject);
   function renderTopics(){
     const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
@@ -153,7 +151,8 @@ window.DASH = (function(){
     renderTopics();
   }
   render();
-  document.getElementById('topics-btn').addEventListener('click',()=>document.getElementById('topics').classList.toggle('open'));
+  const tb=document.getElementById('topics-btn');
+  tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide topics':'Topics';});
   const fb=document.getElementById('focus-btn');
   fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');fb.querySelector('span').textContent=on?'Exit full screen':'Full screen';
     if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();});

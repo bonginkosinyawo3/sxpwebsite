@@ -87,6 +87,7 @@ body.dash .lesson .btn{min-height:44px;padding:0 20px;font-size:15px;box-shadow:
 .course-top h1{font-size:clamp(28px,2.8vw,38px);color:var(--deep);text-shadow:none;line-height:1.15}
 .course-top .sub{color:var(--muted);font-size:16px;margin-top:8px}
 .course-top .tools{display:flex;gap:10px;align-items:center}
+.topics-btn{display:none} /* phones only: the topic list is always visible on desktop */
 .icon-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #d5dfee;background:#fff;color:var(--deep);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s var(--ease)}
 .icon-btn:hover{background:var(--pale)}
 .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -195,6 +196,7 @@ body.focus .lesson-main p{font-size:19px}
   .tabbar a.active{color:var(--bright)}
   .tabbar .nav-ic{width:24px;height:24px}
   .course-page{grid-template-columns:1fr;gap:18px}
+  .topics-btn{display:inline-flex}
   .topics{position:static;max-height:none;display:none}
   .topics.open{display:block}
   .lesson-main{padding:24px 20px 28px}
