@@ -504,9 +504,10 @@ footer{background:
 .login .panel{padding:clamp(32px,4.5vw,52px)}
 .login .panel h2{margin-bottom:12px}
 .login .roles{display:flex;gap:8px;margin-top:32px;padding:6px;background:#e9eef7;border-radius:16px}
-.login .roles button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:12px;background:none;font:inherit;font-weight:700;font-size:16px;color:var(--muted);cursor:pointer;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+.login .roles button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:12px;background:none;font:inherit;font-weight:600;font-size:16px;color:#a2abbf;cursor:pointer;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
+.login .roles button:hover{color:#7d879d}
 .login .roles button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.login .roles button[aria-selected="true"]{background:#fff;color:var(--deep);box-shadow:0 2px 8px rgba(25,87,143,.14)}
+.login .roles button[aria-selected="true"]{background:#fff;color:var(--deep);font-weight:700;box-shadow:0 2px 8px rgba(25,87,143,.14)}
 .login .note{margin-top:18px;font-size:15px;color:var(--muted);line-height:1.55}
 .login .note[hidden]{display:none}
 .login .field{margin-top:24px}
