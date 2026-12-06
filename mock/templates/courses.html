@@ -29,7 +29,7 @@
     const c=SXP.courses[s]; const lessons=DASH.courseLessons(s); const done=lessons.filter(l=>l.status==='done').length; const pct=Math.round(done/lessons.length*100);
     const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1]; const nl=up.find(u=>u.subject===s);
     cg.insertAdjacentHTML('beforeend',`<article class="card course">
-      <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${s}</h3><div class="meta">${L.curric} Grade ${L.grade}</div></div></div>
+      <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></div>
       <div class="stats"><span><b>${c.topics.length}</b> topics</span><span><b>${lessons.length}</b> lessons</span><span><b>3</b> live lessons a week</span></div>
       <div class="divider"></div>
       <div class="nextl">Up next: <b>${cur.title}</b> · ${cur.topic}</div>
