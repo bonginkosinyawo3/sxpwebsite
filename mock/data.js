@@ -58,7 +58,7 @@ SXP.timetable = [
       prep:'Revise the body plan notes from Tuesday.', materials:[{t:'PDF',n:'Comparison table'},{t:'PDF',n:'Homework set 4'}] } }
 ];
 SXP.courses = {
-  'Mathematics': { tutor:'Sipho M.', colour:'#6d6eff', grad:'linear-gradient(150deg,#6d6eff,#9293ff)', short:'M', topics:[
+  'Mathematics': { tutor:'Sipho M.', colour:'#6d6eff', grad:'linear-gradient(150deg,#7374fb,#8183fd)', short:'M', topics:[
     { t:'Exponents and surds', lessons:['Laws of exponents','Rational exponents','Simplifying surds','Practice set 1'] },
     { t:'Equations and inequalities', lessons:['Quadratic equations','Completing the square','Nature of roots','Quadratic inequalities','Simultaneous equations'] },
     { t:'Number patterns', lessons:['Quadratic sequences','Practice set 2'] },
@@ -68,7 +68,7 @@ SXP.courses = {
     { t:'Euclidean geometry', lessons:['Circle theorems 1 to 3','Circle theorems 4 to 7','Proofs practice'] },
     { t:'Finance, growth and decay', lessons:['Simple and compound growth','Depreciation','Timelines'] }
   ]},
-  'Life Sciences': { tutor:'Lerato K.', colour:'#3399f2', grad:'linear-gradient(150deg,#3399f2,#4aa8f2)', short:'L', topics:[
+  'Life Sciences': { tutor:'Lerato K.', colour:'#3399f2', grad:'linear-gradient(150deg,#3a9cf2,#43a2f2)', short:'L', topics:[
     { t:'Biodiversity of microorganisms', lessons:['Viruses and bacteria','Protists and fungi','Diseases and immunity'] },
     { t:'Biodiversity of plants', lessons:['Bryophytes to angiosperms','Plant reproduction'] },
     { t:'Biodiversity of animals', lessons:['Body plans','Phyla overview'] },
