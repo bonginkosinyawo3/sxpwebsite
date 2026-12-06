@@ -134,7 +134,7 @@ window.DASH = (function(){
       <div class="lesson-head"><div><h2>${l.title}</h2><p class="where">Lesson ${l.li+1} in Topic ${l.ti+1}: ${l.topic}</p></div>
         <button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?'✓ Completed':'Mark As Complete'}</button></div>
       <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, 1 h 28 min</div></div>
-      ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join opens at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
+      ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
       <h3>About This Lesson</h3>
       <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
       <h3>Resources</h3>

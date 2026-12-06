@@ -124,7 +124,7 @@ window.DASH = (function(){
       ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(m=>`<li><a href="#"><span class="ft">${m.t}</span>${m.n}</a></li>`).join('')}</ul>`:''}
       <div class="sheet-foot">
         ${ended?`<span class="status">This class has ended. The recording is in your course page.</span><a class="btn btn-ghost" href="course.html?subject=${encodeURIComponent(l.subject)}">Open Course</a>`
-              :`<span class="status">${live?'You can join now on Microsoft Teams':`Join opens at ${DASH.time(open)}, in ${DASH.until(open)}`}</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
+              :`<span class="status">${live?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(open)}, in ${DASH.until(open)}`}</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
       </div>`;
     bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('class-close').focus();
   };
