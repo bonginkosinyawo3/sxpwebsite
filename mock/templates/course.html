@@ -40,7 +40,7 @@
   const nl=DASH.upcoming(7).find(u=>u.subject===subject);
   function renderTopics(){
     const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
-    let h=`<div class="prog"><span>${done.size} of ${lessons.length} lessons done · ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    let h=`<div class="prog"><span>${done.size} of ${lessons.length} lessons done</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
     c.topics.forEach((t,ti)=>{
       const items=lessons.filter(l=>l.ti===ti); const allDone=items.every(l=>done.has(l.i)); const open=ti===curL.ti;
       h+=`<div class="topic${open?' open':''}"><button type="button"><span class="n${allDone?' done':''}">${allDone?'✓':ti+1}</span>${t.t}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>`;
@@ -54,10 +54,10 @@
   function render(){
     const l=lessons[cur]; const isDone=done.has(l.i);
     document.getElementById('main').innerHTML=`
-      <div class="k">Topic ${l.ti+1}: ${l.topic} · Lesson ${l.li+1}</div>
       <h2>${l.title}</h2>
-      <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording · 1h28</div></div>
-      ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now':`Join opens at ${DASH.time(DASH.opens(nl))} · in ${DASH.until(DASH.opens(nl))}`} · Microsoft Teams</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
+      <p class="where">Lesson ${l.li+1} in Topic ${l.ti+1}: ${l.topic}</p>
+      <div class="player"><img src="img/recording.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, 1 h 28 min</div></div>
+      ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join opens at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
       <h3>About This Lesson</h3>
       <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
       <h3>Resources</h3>

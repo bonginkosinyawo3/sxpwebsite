@@ -14,18 +14,18 @@
   DASH.openClass=function(l){
     const c=SXP.courses[l.subject], L=SXP.learner, p=l.plan||{}, now=DASH.now;
     const ended=now>=l.end, live=DASH.joinable(l), open=DASH.opens(l);
-    const when=`${DASH.DAYS[l.start.getDay()]} ${l.start.getDate()} ${DASH.MONTHS[l.start.getMonth()]} · ${DASH.time(l.start)} to ${DASH.time(l.end)}`;
+    const when=`${DASH.DAYS[l.start.getDay()]} ${l.start.getDate()} ${DASH.MONTHS_LONG[l.start.getMonth()]}, ${DASH.time(l.start)} to ${DASH.time(l.end)}`;
     body.innerHTML=`
-      <div class="sheet-head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><div class="k">${ended?'Past Class':now>=l.start?'Live Now':'Upcoming Class'}</div><h2 id="class-title">${L.curric} Grade ${L.grade} ${l.subject}</h2><p class="when">${when}</p></div></div>
-      <div class="posted">Posted By Your Tutor</div>
+      <div class="sheet-head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h2 id="class-title">${L.curric} Grade ${L.grade} ${l.subject}</h2><p class="when">${when}${now>=l.start&&!ended?'<span class="live-chip">Live now</span>':''}</p></div></div>
       <h3 class="topic">${p.topic||'Topic To Be Confirmed'}</h3>
+      <p class="posted">Posted by your tutor</p>
       ${p.about?`<p class="about">${p.about}</p>`:''}
       ${p.outline?`<h4>In This Class</h4><ul class="outline">${p.outline.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
       ${p.prep?`<h4>Before Class</h4><p class="about">${p.prep}</p>`:''}
       ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(m=>`<li><a href="#"><span class="ft">${m.t}</span>${m.n}</a></li>`).join('')}</ul>`:''}
       <div class="sheet-foot">
         ${ended?`<span class="status">This class has ended. The recording is in your course page.</span><a class="btn btn-ghost" href="course.html?subject=${encodeURIComponent(l.subject)}">Open Course</a>`
-              :`<span class="status">${live?'You can join now':`Join opens at ${DASH.time(open)} · in ${DASH.until(open)}`} · Microsoft Teams</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
+              :`<span class="status">${live?'You can join now on Microsoft Teams':`Join opens at ${DASH.time(open)}, in ${DASH.until(open)}`}</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
       </div>`;
     bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('class-close').focus();
   };

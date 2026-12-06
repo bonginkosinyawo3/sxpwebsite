@@ -27,6 +27,6 @@ A new website to replace the current Wix site. The flow must be simple: a visito
 - One fact, one place. Link to it; never copy it (for example, prices live only in `context/offer.md`).
 - Label anything the owner has not confirmed as **Proposed** or **TBD**.
 - Plan before building, then build one page at a time.
-- Minimalism and intent: every element on a page must earn its place.
+- Minimalism and intent: every element on a page must earn its place. Check the **Do not use** list in `context/brand.md` before styling anything.
 - The owner works across an iPhone and a laptop: keep updates short and easy to scan.
 - When the owner shares new information, file it in the right file above and update `STATUS.md`.

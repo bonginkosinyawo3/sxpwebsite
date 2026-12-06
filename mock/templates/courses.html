@@ -32,7 +32,7 @@
       <div class="nextl">Current Topic: <b>${cur.topic}</b></div>
       ${nl?`<div class="nextl">Next Live Lesson: <b>${DASH.dayLabel(nl.start)}, ${DASH.time(nl.start)}</b></div>`:''}
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
-      <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
+      <div class="foot"><span>${done} of ${lessons.length} lessons done</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
     </article>`);
   });
 })();

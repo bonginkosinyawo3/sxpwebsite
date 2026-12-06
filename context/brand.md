@@ -11,6 +11,11 @@
 - Appreciates simplicity down to the buttons (MKBHD).
 - Natural, soft speaking tone, like the current home page.
 
+## Do not use (owner's call, 2026-12-06)
+- **No small uppercase, letter-spaced labels above headings** (the "eyebrow" pattern such as UPCOMING CLASS or NEXT LIVE LESSON). The owner says it looks like AI. Say it in the heading, or in a plain sentence under the heading.
+- **No middle-dot separators (·) in text.** Use a comma or a new line: "Thursday 11 February, 16:00 to 17:30".
+- Headings use a capital on every word (Have You Registered With Us Yet?). Body text stays in sentence case.
+
 ## Design principles (proposed, drawn from the inspiration sites in `context/references.md`)
 - One message and one action per section.
 - Neutral base (white, pale blue, navy) with one strong action colour.

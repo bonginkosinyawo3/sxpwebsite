@@ -48,6 +48,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"
 window.DASH = (function(){
   const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
   const now=SXP.now;
   // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
   function upcoming(days){
@@ -92,7 +93,7 @@ window.DASH = (function(){
     c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
     return list;
   }
-  return {now,upcoming,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS};
+  return {now,upcoming,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG};
 })();
 </script>
 
@@ -108,7 +109,7 @@ window.DASH = (function(){
       <div class="nextl">Current Topic: <b>${cur.topic}</b></div>
       ${nl?`<div class="nextl">Next Live Lesson: <b>${DASH.dayLabel(nl.start)}, ${DASH.time(nl.start)}</b></div>`:''}
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
-      <div class="foot"><span>${done} of ${lessons.length} lessons · ${pct}%</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
+      <div class="foot"><span>${done} of ${lessons.length} lessons done</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
     </article>`);
   });
 })();

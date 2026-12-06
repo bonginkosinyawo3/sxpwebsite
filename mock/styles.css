@@ -144,7 +144,7 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .card .btn:hover{background:var(--pale)}
 .card .fine{color:#fff;opacity:.9}
 .help{text-align:center;margin-top:clamp(40px,5vw,56px);color:var(--muted)}
-.help strong{color:var(--blue);letter-spacing:.04em;text-transform:uppercase;font-size:17px}
+.help strong{color:var(--blue);font-size:18px}
 
 /* commitment (as on the existing site) */
 .commit{max-width:820px;margin:0 auto;position:relative}
@@ -389,7 +389,7 @@ footer{background:
 .hint{text-align:center;color:#6d6eff;font-weight:700;margin:clamp(36px,5vw,56px) auto 0;max-width:34ch;font-size:17px}
 .hint a{color:inherit;text-decoration:underline}
 .panel{background:#fff;border-radius:var(--r-card);padding:clamp(28px,4vw,44px);box-shadow:0 8px 22px rgba(25,87,143,.12);border:1px solid #fff;margin-top:16px}
-.stepbar{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:700}
+.stepbar{font-size:15px;color:var(--muted);margin-bottom:10px;font-weight:600}
 .panel h2{font-size:clamp(26px,3vw,34px);color:var(--deep);margin-bottom:8px;line-height:1.2}
 .panel .sub{color:var(--muted);font-size:17px}
 .panel.fee h2{margin-bottom:30px}
@@ -473,7 +473,7 @@ footer{background:
 .plan-head.ieb:before{background:linear-gradient(180deg,rgba(0,90,200,.1),rgba(16,40,92,.44))}
 .plan-head b,.plan-head span{position:relative;text-shadow:0 2px 10px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.25)}
 .plan-head b{font-size:46px;line-height:1}
-.plan-head span{font-size:14px;letter-spacing:.08em;text-transform:uppercase;opacity:.95}
+.plan-head span{font-size:16px;opacity:.95}
 .plan .body{padding:22px 20px 24px;display:flex;flex-direction:column;flex:1}
 .plan h3{font-size:19px;color:var(--ink);min-height:48px}
 .plan .price{font-weight:700;font-size:54px;color:var(--ink);line-height:1;margin-top:10px;min-height:52px}
