@@ -54,9 +54,10 @@ body.dash .card .done-btn.is-done{background:#e9f1fb;color:var(--blue);border-co
 a.tour-link{text-decoration:none}
 /* course cards */
 .courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+body.dash .card.course{border-radius:16px}
 .course{padding:32px;display:flex;flex-direction:column;gap:18px}
 .course .head{display:flex;gap:16px;align-items:center}
-.course .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;flex:none}
+.course .ic{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;flex:none}
 .course h3{font-size:21px;color:var(--ink);line-height:1.25}
 .course .meta{color:var(--muted);font-size:15px;margin-top:3px}
 .course .nextl{font-size:15px;color:var(--muted)}
@@ -70,7 +71,7 @@ body.dash .course .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:
 /* my courses page */
 .courses.big{grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:28px}
 .courses.big .course{padding:34px;gap:20px}
-.courses.big .course .ic{width:64px;height:64px;border-radius:18px;font-size:26px}
+.courses.big .course .ic{width:64px;height:64px;border-radius:14px;font-size:26px}
 .courses.big .course h3{font-size:24px}
 .course .stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:var(--muted)}
 .course .stats b{color:var(--ink);font-weight:600}
