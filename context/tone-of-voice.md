@@ -24,6 +24,7 @@ Last consolidated: 2026-12-07, from every owner instruction to date. Read this b
 
 ## Sentence patterns
 - One idea per sentence. Short. A fact the reader can act on.
+- Buttons and step titles are as short as they can be. Drop filler words such as "now": "Register", "Start".
 - Prefer a sentence to a label: "Your next live lesson is today, 16:00 to 17:30."
 - Times use the 24-hour clock with the word "to": 16:00 to 17:30.
 - Dates are written out: Thursday 11 February. The short form (11 Feb) is only for tight spaces such as timetable cards.
@@ -62,7 +63,8 @@ Do not reword these without asking.
 - Hero: "Welcome To" above "ScienceXperts eTutoring".
 - Registration question: "Have You Registered With Us Yet?"
 - Payment choices: "Pay Online"; "Use our banking details to pay, then come back to upload your Proof of Payment."
-- Buttons: "Continue", "Proceed to Payment", "Continue to Choose Your Plan", "Register".
+- Buttons: "Continue", "Proceed to Payment", "Continue to Choose Your Plan", "Register", "Start".
+- How To Join steps: "Register" (not "Register now"), "Then Choose Your Package", "Gain Access & Start Learning!". The button under them says "Start" (not "Start now").
 - Confirmation heading: "Registration Successful, Proceed to Choose Plan".
 - Confirmation text: "You are registered for 2027 enrolment at ScienceXperts eTutoring. We've sent your proof of registration and payment via email."
 - Dashboard: "Timetable For The Week", "Join starts at …", "Lesson 2 in <topic name>".

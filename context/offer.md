@@ -9,7 +9,7 @@ Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD
 ## 2027 registration (open now)
 - Once-off fee: **R125** for every learner, new or returning (confirmed 2026-12-06; the R75 returning rate is gone).
 - Payment: online, or by EFT.
-- Steps on the current site: 1) Register and pay the fee → 2) Choose a package (from 15 Dec 2026) → 3) Get access and start learning. Button: "Start now" (changed 2026-12-05 from "Secure your spot / Spots are limited").
+- Steps on the current site: 1) Register and pay the fee → 2) Choose a package (from 15 Dec 2026) → 3) Get access and start learning. Button: "Start now" (changed 2026-12-05 from "Secure your spot / Spots are limited"). On the new site the owner shortened these on 2026-12-07: step 1 is titled "Register" and the button says "Start".
 - Register page now says "2027 Registrations Now Open: Fill in Registration form", with a link to view packages first (the "Pay online / Pay by EFT" choice is gone).
 
 ## 2027 group packages (on sale from 15 Dec 2026; not purchasable yet)

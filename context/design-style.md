@@ -70,6 +70,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Icons and images
 - Clean line icons with rounded ends, in one style and size. Ticks are drawn icons, not text characters.
+- How To Join, step 3: a small tick sits on the top right shoulder of the circle, and the three splash lines sit close above the circle with a clear gap from the tick. Both are tied to the circle so they sit the same on phone and laptop. Keep decorations like this small and close to what they decorate.
 - Decorative marks must look clean, cute and organised, never scattered. When the owner sends a sketch, match its colours and opacity.
 - Photos come from the current site. Plan cards carry them with the subject count over the photo and a subtle shadow.
 - Outdated details inside images are painted out (the old phone number).
@@ -80,7 +81,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Phone
 - No long pages where one component fills each scroll. Use compact rows and cards side by side.
-- But never crammed: keep breathing room between text and elements, and extra space between form groups.
+- But never crammed: keep breathing room between text and elements, and extra space between form groups. Stacked steps (How To Join) sit about 40px apart.
 - Full-screen menu with Log In (Parent / Learner / Tutor) and Register pinned at the bottom.
 - When the owner sends a screenshot or sketch of the phone order for a block, follow it exactly.
 
