@@ -15,7 +15,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `register.html` | Registration flow |
 | `plans.html` | Packages with the CAPS / IEB switch |
 | `plan-form.html`, `checkout.html` | Plan form and payment mock |
-| `login.html` | Log in with the role switch and forgot-password steps |
+| `login.html` | Log in with the role switch and forgot-password steps. Stands alone: `body.auth`, no header, footer or `{{scripts}}` partial (that script needs the header) |
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page |
 | `live.html`, `timetable.html` | Upcoming Live Lessons, and Timetable For The Week |

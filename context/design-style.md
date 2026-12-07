@@ -25,7 +25,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Nothing touches the edge of its card.
 - Content starts high on the screen, not low.
 - A form step, the log in box and similar panels fit on one laptop screen without scrolling. Use two columns if needed.
-- On the registration, plan form, checkout and log in pages the footer never shows on the first screen, on phone or laptop. The page is at least one full screen tall, with the content kept at the top.
+- On the registration, plan form and checkout pages the footer never shows on the first screen, on phone or laptop. The page is at least one full screen tall, with the content kept at the top. (The log in page has no footer at all, see below.)
 - Sections that should stand alone (the closing "Secure Your Spot" band) get clear space above and below.
 - Give the content the learner came for the full width (video, resources). Do not leave it in a small floating card.
 
@@ -96,6 +96,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Public pages: decisions so far
 - Menu bar the same as the current site. Log In opens Parent / Learner / Tutor and leads to the log in page with that role chosen.
+- Log in page: its own full screen, like modern log in pages. No site header or footer. Our logo sits at the top with the name of the dashboard under it (Learner Dashboard, Parent Dashboard, Tutor Dashboard, following the role switch), then the same simple form as before. A small "Back to Website" link sits in the top left. Phone: one white screen. Laptop: the form on the left and a pale panel on the right holding the home page picture and one line. The forgot-password steps use the same screen.
 - Home order: hero ("Welcome To" with the highlighted name), Get Tutored By The Best, Members Only Exclusives with the community block, How To Join Our Classes (with its graphics), Choosing Your Package, Subjects we offer (CAPS / IEB switch, no caption) just above About Us, the closing "Secure your spot" band, then the link-column footer.
 - "Learn more" opens the packages page on the matching curriculum.
 - Packages: cards like the older Wix pricing cards, with photos; descriptions given as lesson counts.

@@ -504,10 +504,33 @@ footer{background:
 }
 
 /* ---------- log in ---------- */
-.login .panel{padding:clamp(28px,3.5vw,40px) clamp(28px,4vw,46px);margin-top:12px}
-.login .panel h2{margin-bottom:8px;font-size:clamp(26px,2.8vw,32px)}
-.login .panel .sub{font-size:16px}
-.login .roles{display:flex;gap:8px;margin-top:24px;padding:5px;background:#e9eef7;border-radius:14px}
+/* its own full screen: no site header or footer; the form on the left, a picture on the right (laptop only) */
+body.auth{background:#fff}
+.auth-page{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(480px,46%) 1fr}
+.auth-main{display:flex;flex-direction:column;min-width:0;padding:28px clamp(24px,4vw,56px) 36px}
+.auth-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;color:var(--muted);transition:color .2s ease}
+.auth-back:hover{color:var(--deep)}
+.auth-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.auth-box{width:100%;max-width:420px;margin:auto;padding:28px 0 12px}
+.auth-logo{display:block;width:fit-content;margin:0 auto 26px}
+.auth-logo img{display:block;height:88px;width:auto}
+.auth-head{text-align:center}
+.auth-head h1{font-size:clamp(28px,2.6vw,34px);color:var(--deep);line-height:1.2;text-shadow:none}
+.auth-head .sub{color:var(--muted);font-size:16px;margin-top:8px}
+.auth-art{margin:16px 16px 16px 0;border-radius:24px;background:linear-gradient(160deg,#f4f8fe,#e9f1fb);display:grid;place-items:center;padding:clamp(28px,4vw,64px)}
+.auth-art figure{width:100%;max-width:600px;margin:0}
+.auth-art img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:60% 50%;border-radius:18px;box-shadow:0 14px 34px -18px rgba(25,87,143,.35)}
+.auth-art figcaption{margin-top:26px;text-align:center;color:var(--deep);font-weight:600;font-size:clamp(18px,1.5vw,21px)}
+.login .alt .link{margin-top:0;font-size:16px}
+@media (max-width:900px){
+  .auth-page{grid-template-columns:1fr}
+  .auth-art{display:none}
+  .auth-main{padding:18px 24px 28px}
+  .auth-box{padding-top:20px}
+  .auth-logo{margin-bottom:22px}
+  .auth-logo img{height:76px}
+}
+.login .roles{display:flex;gap:8px;margin-top:28px;padding:5px;background:#e9eef7;border-radius:14px}
 .login .roles button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:16px;color:#a2abbf;cursor:pointer;transition:background .25s ease,color .25s ease,box-shadow .25s ease}
 .login .roles button:hover{color:#7d879d}
 .login .roles button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -530,7 +553,10 @@ footer{background:
 .login .field input::placeholder{color:#b3bccd;opacity:1}
 .login .alt{text-align:center;margin-top:22px;color:#8b94a9;font-size:16px}
 @media (max-height:820px) and (min-width:641px){
-  .login .panel{padding:24px 40px 26px;margin-top:10px}
+  .auth-main{padding-top:20px;padding-bottom:20px}
+  .auth-box{padding:12px 0 0}
+  .auth-logo{margin-bottom:16px}
+  .auth-logo img{height:68px}
   .login .roles{margin-top:18px}
   .login .field{margin-top:14px}
   .login .field input{padding:11px 14px}
