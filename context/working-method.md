@@ -1,6 +1,6 @@
 # How we work with Claude
 
-Taken from the video in `context/references.md` and applied to this project.
+Sections 1 to 6 come from the video in `context/references.md`. Sections 7 and 8 were learned from working with the owner (2 to 7 Dec 2026).
 
 1. **Two kinds of instructions.** Use a step-by-step procedure when there is a set way to do something (e.g. new enquiry → log student → match subject and grade → send the right email). Use a goal when only the outcome is known.
 2. **Context files.** `CLAUDE.md` is a slim index; each topic has its own file; each fact lives in one place.
@@ -21,3 +21,35 @@ Taken from the video in `context/references.md` and applied to this project.
    - What's missing?
    - How would a learner or parent actually use this?
    - What end result do we really want?
+
+## 7. How the owner gives feedback, and how to respond
+- **The usual message is a cropped screenshot with one line.** The screenshot shows the element; the line says the change. Change that element. Apply it to every matching place when the owner says "overall", "throughout" or "do the same in other places".
+- **Small steps.** "A bit", "just a bit" and "a tiny bit" each mean one small notch. Do not overshoot. If the owner says it looks worse, go back and try a smaller step or the other direction.
+- **One alternative, built.** "Find a better way and let's see if it's acceptable" means: choose one option, build it, show it. Do not offer a menu.
+- **Give an opinion when asked.** "Let me know if that is a good choice" gets a clear yes or no with the trade-off, after the change is made.
+- **Feasibility questions** (payments, the learning platform) are answered from current official sources and filed in `plan/tech-stack.md`.
+- **Read for intent.** Messages are typed fast, often on a phone. Never comment on typos.
+- **Every round ends the same way:** build, check on desktop and phone, commit, push, publish the mock, then reply.
+- **Replies are short and plain:** the link first, what changed in everyday words, what still needs the owner. No code talk.
+
+The owner's vocabulary:
+| Word | Meaning |
+|---|---|
+| soften | lower the contrast, opacity or saturation |
+| flatten | less shadow depth; a smaller difference between gradient stops |
+| smoothen | closer gradient stops, gentler transitions |
+| whiten, grey out | move toward pure white, or toward a lighter grey |
+| square up | reduce the corner radius a little |
+| remove this | delete it; do not replace it |
+| polished, posh, cute, beautiful | a cleaner drawn icon, consistent strokes, tidy alignment |
+| clean, etiquette | even spacing, nothing touching edges, fewer elements |
+| immersive | hide the navigation and give the content the space |
+| overpowering | too saturated or too much shadow |
+| looks like AI | a generic template pattern; replace it with something plain and human |
+| blurb, box | a card or panel |
+
+## 8. Keeping preferences current
+- A new preference is written into the right file in the same turn it appears: wording in `context/tone-of-voice.md`, look and feel in `context/design-style.md`, colour and type values in `context/brand.md`, working habits here.
+- "Remove this from your memory" means add the pattern to **Do not use** in `context/design-style.md`.
+- A decision the owner reverses replaces the old line; it is not added beside it.
+- Wording or design that Claude proposed and the owner has not yet commented on is marked as such, not as confirmed.

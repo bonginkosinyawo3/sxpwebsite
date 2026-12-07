@@ -1,9 +1,9 @@
 # Project status
 
-Last updated: 2026-12-06. Facts live in the linked files; this page tracks progress.
+Last updated: 2026-12-07. Facts live in the linked files; this page tracks progress.
 
 ## What we know
-- Goal and core flow: Home → Plans → Checkout → Dashboard → Classes (`plan/site-map.md`).
+- Goal and core flow: Home → Register → Packages → Plan form → Checkout → Learner dashboard → Classes (`plan/site-map.md`).
 - Business: South Africa, Cape Town; founded 2023 by UCT medical students who were provincial top achievers (`context/story.md`, `context/business.md`).
 - Learners: Grades 10–12, CAPS and IEB (`context/audience.md`).
 - Registration fee and 2027 group packages with CAPS prices (`context/offer.md`).
@@ -11,7 +11,8 @@ Last updated: 2026-12-06. Facts live in the linked files; this page tracks progr
 - Current-site accents measured and sorted into keep / glow only / retire (`context/brand.md`).
 - Inspiration sites reviewed: Zoom, Fourthwall, MKBHD (`context/references.md`).
 - Current site reviewed: what to keep and what to fix (`context/references.md`).
-- Working method from the video (`context/working-method.md`).
+- Working method from the video, plus how the owner gives feedback (`context/working-method.md`).
+- **Owner preferences consolidated on 7 Dec** from every instruction so far: wording in `context/tone-of-voice.md`, look and feel in `context/design-style.md`, colour and type values in `context/brand.md`. A short always-on version sits in `CLAUDE.md`.
 
 ## Decided by the owner (2026-12-05)
 - Keep indigo and bright blue; website colours lead over logo accents (`context/brand.md`).
@@ -20,6 +21,14 @@ Last updated: 2026-12-06. Facts live in the linked files; this page tracks progr
 - Full requirements captured in `plan/requirements.md`; class catalogue in `context/offer.md`.
 - Parent/learner/tutor sign-in; parent dashboard with payments (`plan/requirements.md` 2b).
 - Older Wix version received as screenshots: the home-page reference (`context/references.md`).
+
+## Decided by the owner (2026-12-06)
+- One registration fee for everyone; no new or returning option (`context/offer.md`).
+- Arial type; dashboard buttons in the main blue; blue ticks for done states (`context/brand.md`).
+- No small labels above headings and no middle dots; headings, labels and buttons capitalised (`context/design-style.md`, `context/tone-of-voice.md`).
+- Joining a live lesson starts 15 minutes before it begins; Join stays disabled until then.
+- The course page is immersive: the topics rail replaces the dashboard sidebar (`context/design-style.md`).
+- Paystack is being considered beside PayFast; both can take recurring payments (`plan/tech-stack.md`).
 
 ## Live site re-read 2026-12-05
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
@@ -31,30 +40,27 @@ Last updated: 2026-12-06. Facts live in the linked files; this page tracks progr
 - Registration form: are learner cellphone and parent details enough, or should it also ask school name or how they heard about us?
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
-- Palette v2 will be shown inside the home-page mock.
+- Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
+- Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
+- Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).
 
 ## What we still need from the owner
 **Next:**
 1. **Launch timing:** packages go on sale 15 Dec 2026. Keep Wix for that launch and switch afterwards, or aim to launch the new site by a set date?
 2. Which figures are current: group from R250 or R300; is 1-on-1 offered in 2027? (`context/offer.md`; registration fee confirmed at R125 for everyone)
-3. Your vision notes from earlier prompts (rough notes or a ramble are fine).
-4. Confirm or correct the facts on the current site: IEB prices; 1-on-1 tutoring and its price; weekends vs throughout the week; subjects offered per curriculum; which phone number is WhatsApp.
+3. Confirm or correct the facts on the current site: IEB prices; 1-on-1 tutoring and its price; weekends vs throughout the week; subjects offered per curriculum; which phone number is WhatsApp.
 
 **Soon:**
-5. Class tool used today (Zoom, Google Meet, other).
-6. Who checks out: learner, parent, or both?
-7. Combine the registration fee and first month into one checkout? (`plan/site-map.md`)
-8. Domain: where it is registered.
-9. Rough budget for software and hosting; who updates content day to day.
-10. Existing members, recordings and resources to move over (how many learners, roughly).
-11. Real photos of tutors and classes; any results or testimonials.
+4. Combine the registration fee and first month into one checkout? (`plan/site-map.md`)
+5. Domain: where it is registered.
+6. Rough budget for software and hosting; who updates content day to day.
+7. Existing members, recordings and resources to move over (how many learners, roughly).
+8. Real photos of tutors and classes; any results or testimonials.
 
-**Later:**
-12. Tone of voice: confirm the proposed direction (`context/tone-of-voice.md`).
 
 ## Decisions pending
 - Software stack: WordPress + Tutor LMS Pro recommended; payments via PayFast or Paystack (`plan/tech-stack.md`). Paystack recurring billing checked against the official docs on 6 Dec: it works, both through WooCommerce Subscriptions and through Tutor LMS's own checkout (details in `plan/tech-stack.md`).
-- Long-term home for the project: a private GitHub repository. Connect GitHub and create an empty repo, so nothing is lost between sessions or devices.
+- The project lives in the GitHub repository `bonginkosinyawo3/sxpwebsite`, which is currently **public**. The earlier plan was a private repository. Switch it to private in the repository's GitHub settings if these notes and the mock should not be visible to others.
 
 ## Mock progress
 - Home page mock (`mock/index.html`) published as a private artifact page; hero and header now match the Wix site closely (owner feedback rounds 1–8 applied, 5 Dec).
@@ -68,6 +74,7 @@ Last updated: 2026-12-06. Facts live in the linked files; this page tracks progr
 - Learner dashboard mock built (6 Dec): home with next live lesson, My courses and this week's live lessons (`mock/dashboard.html`); a My Courses page listing enrolled courses with View Course buttons (`mock/courses.html`); an Upcoming Live Lessons page grouped by day (`mock/live.html`); an immersive course page where the dashboard sidebar steps aside for a topics rail with a My Courses link and a menu button that slides the dashboard menu in on demand (`mock/course.html`); a weekly timetable where each class opens the tutor's class plan with a Join button (`mock/timetable.html`); and a two-step first-visit tour. Desktop and phone. Sample data in `mock/data.js`.
 
 ## Next steps (proposed)
-1. Owner approves the home page mock (or sends the next round of tweaks).
-2. Then Plans, Checkout and Dashboard prototypes, one at a time, with feedback rounds.
-3. Stack chosen → set up WordPress + LMS → turn the approved prototype into the real theme.
+1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
+2. Parent dashboard: the learner view plus payments (`plan/requirements.md`, 2b).
+3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval.
+4. Choose the stack and the payment provider, then turn the approved mock into the real site (`plan/tech-stack.md`).

@@ -1,0 +1,113 @@
+# Design style: how the site should look and feel
+
+The owner's visual preferences, consolidated on 2026-12-07 from every feedback round.
+Colour values, logo and fonts are in `context/brand.md`. Wording is in `context/tone-of-voice.md`.
+Read this before styling anything. When a new preference appears, add it here in the same turn.
+
+## The feel
+- Minimal, intentional, spacious. "Low stimulating." Modern but simple, and professional.
+- **Never AI-looking.** No busy or moving graphics, nothing happening all at once, no AI-generated images.
+- One message and one action per section.
+- Smooth and soft everywhere: gradients, shadows, edges, transitions.
+- The current Wix home page is the reference for the public site. Keep its character and flow; raise the craft. The hero stays close to the Wix hero because it makes the site look unique.
+
+## Do not use (owner's call)
+- **No small uppercase, letter-spaced labels above headings** (UPCOMING CLASS, NEXT LIVE LESSON). The owner says it looks like AI.
+- **No middle-dot separators (·)** anywhere in text.
+- No AI-generated images. Real photos only.
+- No pill-shaped buttons, no heavy drop shadows, no vivid or high-contrast gradients, no glow rings on focus or tap.
+- No green for "done" states; use blue.
+- No clutter: tutor names on lessons, sub-text that repeats a heading, file sizes on resource rows, percentages beside progress bars.
+- Removed from the public site: the cart, the "renew subscription" menu item, the demo video submission page (it belongs in the tutor application, step 2).
+
+## Space and layout
+- Generous padding inside cards and between sections. When unsure, add space, not elements.
+- Nothing touches the edge of its card.
+- Content starts high on the screen, not low.
+- A form step, the log in box and similar panels fit on one laptop screen without scrolling. Use two columns if needed.
+- Sections that should stand alone (the closing "Secure Your Spot" band) get clear space above and below.
+- Give the content the learner came for the full width (video, resources). Do not leave it in a small floating card.
+
+## Type
+- Arial throughout, like the current site. One family, used consistently.
+- Big and clearly readable: body 18 to 19px, large bold headings.
+- Headings in deep blue. Body in ink. Secondary text in muted grey. The least important text is lighter still (lesson counts at about 70% strength).
+
+## Colour in use
+- The website blues lead. Logo teal and sky blue are used sparingly or not at all.
+- **Dashboard buttons are the main blue**, deeper blue on hover. The owner asked for darker buttons there twice. Public pages still use the bright blue for buttons and the owner has not asked to change them; whether they should match is an open question in `STATUS.md`.
+- Progress bars: a dark blue fade from deep blue to main blue.
+- Done states: a blue tick on a pale blue pill.
+- One calm highlighted box per page (the next live lesson) in soft periwinkle. "Too overpowering" was the note when it was vivid.
+- Decorative shapes (grade blobs) in pastel, lighter blues. No saturated fills.
+- Dark sections use softened blues. Closing sections are light blue or white.
+- Selected options are clear; unselected options are clearly greyed. Placeholder text is a lighter grey. Option boxes and cards are pure white.
+- Disabled buttons look disabled: grey fill, grey text, not tappable.
+
+## Gradients
+- Page backgrounds are never flat white: always a very subtle gradient, like the current site.
+- Every gradient is smooth and nearly flat: two close stops of one hue. The owner has asked to lessen, flatten or smoothen gradients in at least six rounds, so start subtle.
+- Progress bars are the one exception and keep a visible fade.
+
+## Shadows
+- Soft, flat, barely visible. "The shading mustn't be too visible, make things look smooth."
+- The larger the surface, the flatter the shadow. A full work surface (the course page) has none.
+- Hero text shadow: soft light grey, never dark. Hero photo overlay: soft grey, neither too dark nor too bright.
+- Text over photos gets a subtle shadow so it stays readable.
+
+## Corners and edges
+- Soft edges. Buttons are rounded rectangles with squarish corners (12px), never pills.
+- Cards 16 to 22px. Course cards are slightly squarer (16px) than other dashboard cards (22px).
+- Icon tiles and menu boxes have softened corners.
+
+## Buttons and controls
+- Flat, simple, short labels. One primary button per card or panel.
+- A choice between two or three options is a sliding switch with a smooth gradient, placed at the top (CAPS / IEB; Parent / Learner / Tutor).
+- Focus: no glow. The outline gets slightly thicker and a lighter blue, with a quick smooth transition (0.2s).
+- A tap must never leave a coloured ring.
+- Every button does something visible. A button that is not ready is shaded and untappable.
+
+## Icons and images
+- Clean line icons with rounded ends, in one style and size. Ticks are drawn icons, not text characters.
+- Decorative marks must look clean, cute and organised, never scattered. When the owner sends a sketch, match its colours and opacity.
+- Photos come from the current site. Plan cards carry them with the subject count over the photo and a subtle shadow.
+- Outdated details inside images are painted out (the old phone number).
+
+## Motion
+- Smooth and quick (about 0.2 to 0.3s). Nothing loops or moves on its own.
+
+## Phone
+- No long pages where one component fills each scroll. Use compact rows and cards side by side.
+- But never crammed: keep breathing room between text and elements, and extra space between form groups.
+- Full-screen menu with Log In (Parent / Learner / Tutor) and Register pinned at the bottom.
+- When the owner sends a screenshot or sketch of the phone order for a block, follow it exactly.
+
+## Forms
+- Registration asks each question once so the plan form does not repeat it. The plan form asks only what is critical: who is filling it in (parent or learner), a minimal repeat of names and emails, and the choices that decide enrolment (grade, then subjects limited by the grade and the package size).
+- Flow: "Have You Registered With Us Yet?" Yes: email and proof of payment, then packages. No: short form, pay online or by EFT with proof upload, confirmation, then packages.
+- One registration fee for everyone (amount in `context/offer.md`). No new or returning option.
+- Labels say whose detail it is, and use WhatsApp Number (wording in `context/tone-of-voice.md`).
+- The Back button sits above the panel, returns to the previous page and keeps the choices already made. No "Change package" button.
+- A step fits one laptop screen. On phones, add space between groups (learner details, then parent or guardian).
+- One learner record across both forms; learner and parent details stay linked (`plan/requirements.md`).
+
+## Public pages: decisions so far
+- Menu bar the same as the current site. Log In opens Parent / Learner / Tutor and leads to the log in page with that role chosen.
+- Home order: hero ("Welcome To" with the highlighted name), Get Tutored By The Best, Members Only Exclusives with the community block, How To Join Our Classes (with its graphics), Choosing Your Package, Subjects we offer (CAPS / IEB switch, no caption) just above About Us, the closing "Secure your spot" band, then the link-column footer.
+- "Learn more" opens the packages page on the matching curriculum.
+- Packages: cards like the older Wix pricing cards, with photos; descriptions given as lesson counts.
+- Footer: current WhatsApp number, uniform icons, white "Register for 2027" link.
+
+## Learner dashboard: decisions so far
+- Home is simple and never clustered: greeting, the next live lesson box, My Courses, Live Lessons This Week. Nothing else.
+- Under the learner's name: curriculum and grade only.
+- Next live lesson box: subject, date and time, when joining starts and how long until then.
+- Join buttons stay shaded and untappable until 15 minutes before the lesson.
+- My Courses page: the enrolled courses, each with View Course, leading to the course page.
+- Live Lessons page: upcoming lessons grouped by day; each opens the class details.
+- Timetable For The Week: tap a class to see what the tutor posted (topic, outline, preparation, materials) and the Join button.
+- Course page is immersive: the dashboard sidebar steps aside, the topics rail takes its place, and rail and lesson form one connected white surface. A "My Courses" link and a menu button (which slides the dashboard menu in) sit at the top of the rail. Full Screen hides the rail.
+- Lesson controls: Previous on the left; Mark As Complete beside Next on desktop; on phones Completed sits full width under them.
+- No tutor names on lessons and classes. Course names start with the curriculum.
+- First visit: a guided tour with pointers, replayable from "Show Me Around".
+- Sidebar: Home, My Courses, Live Lessons, Timetable, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar.

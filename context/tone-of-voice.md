@@ -1,17 +1,73 @@
-# Tone of voice
+# Tone of voice and wording
 
-## Known (confirmed)
-- Minimal and intentional: say what matters, then stop. (Mirrors the design principle in `context/brand.md`.)
+How ScienceXperts sounds and how text is written on the site. Visual style is in `context/design-style.md`.
+Last consolidated: 2026-12-07, from every owner instruction to date. Read this before writing or changing any text.
 
-## Current site copy (observed)
-- Warm, encouraging, community-minded ("close-knit family of tutors", "everyone can lend a hand").
-- Leans on credibility (top achievers, UCT medicine, 90s and 100s in matric).
-- Uses Title Case headings and some long paragraphs.
+## The voice (confirmed)
+- **Natural and soft, like the current home page.** Warm, encouraging, community-minded ("close-knit family of tutors"). It leans on real credibility: top achievers, UCT medicine, 90s and 100s in matric.
+- **Keep the existing wording.** Adopt the current site's text first and make minor tweaks only. The About Us text stays as it is.
+- **Nothing that reads as written by AI.** If a line sounds like a slogan or a template, say it plainly or remove it.
+- **Say what matters, then stop.** Captions and sub-text that add nothing are removed.
+- Speak to the learner as "you". Address parents where they make the decision (registration, payment).
 
-## Proposed direction (owner to confirm)
-- Confident, warm, concise. Lead with proof, not adjectives.
-- Short headlines in sentence case; one idea per sentence.
-- Speak to the learner ("you"); address parents where they make the decision.
+## What the owner has rejected
+| Rejected | Use instead |
+|---|---|
+| Keyword taglines ("Grade 10–12 CAPS and IEB online"): "clearly written by AI" | The current site's own sentence |
+| The middle dot between phrases (·) | A full stop, a comma, or a new line |
+| A small label sitting above a heading (UPCOMING CLASS) | Say it in the heading, or in a plain sentence under it |
+| The registration fee mentioned at the top of the home page | Mention it at the registration step |
+| "Label: value" lines on cards (Current Topic: …) | A short sentence: "Working through Analytical geometry" |
+| Numbers for things the reader knows by name (Topic 8) | The name: "Lesson 2 in Finance, growth and decay" |
+| Sub-text under a heading, a name or a section title that only repeats it | Nothing |
+| Long labels where a short one works ("Register for 2027" on the log in page) | "Register" |
 
-## TBD
-- Words or phrases to avoid; any copy the owner especially likes.
+## Sentence patterns
+- One idea per sentence. Short. A fact the reader can act on.
+- Prefer a sentence to a label: "Your next live lesson is today, 16:00 to 17:30."
+- Times use the 24-hour clock with the word "to": 16:00 to 17:30.
+- Dates are written out: Thursday 11 February. The short form (11 Feb) is only for tight spaces such as timetable cards.
+- Days are relative when close: Today, Tomorrow, then the weekday.
+- Durations: 1 h 35 min, in 1 day, in 2 days. Singular and plural must be right.
+- Joining a lesson: "Join starts at 15:45, in 1 h 35 min." Joining starts 15 minutes before the lesson.
+- Progress: "11 of 28 lessons done". No percentage.
+- Course names start with the curriculum: CAPS Grade 11 Mathematics.
+- Money: R125. No decimals, no space.
+
+## Capital letters
+- Headings, sub-headings, form titles, field labels, buttons and menu items take a capital on each word: Have You Registered With Us Yet?, Parent Full Name, Pay Online, Upcoming Live Lessons.
+- Body text, sentences under headings, and topic and lesson names stay in sentence case.
+- The home page keeps the current site's own casing where it differs (Subjects we offer; Secure your spot for 2027.), because the owner asked to keep that wording. Do not recase it without asking.
+- **Open point:** small joining words. The public forms keep them lowercase (Proceed to Payment, Parent or Guardian, Proof of Payment). The dashboard capitalises every word (Join On Teams, Mark As Complete, Timetable For The Week). The owner approved both; ask which is the standard before changing either.
+
+## Words we use
+| Use | Not |
+|---|---|
+| learner | student, pupil |
+| tutor | teacher |
+| parent or guardian | caregiver |
+| live lesson, class | session, webinar |
+| course (one subject for one grade and curriculum), topic, lesson | module, unit |
+| packages (public pages: "2027 Packages"), plan | subscription tier |
+| WhatsApp Number | Cellphone No. |
+| Proof of Payment | POP, receipt |
+| Log In, Register | Sign in, Sign up |
+| CAPS, IEB, Grade 11 | lowercase forms |
+| ScienceXperts eTutoring (exact casing) | Science Experts, Sciencexperts |
+- South African English spelling: enrolment, programme, colour.
+- Form labels say whose detail it is: Learner Email, Learner WhatsApp Number, Parent Full Name, Parent WhatsApp Number.
+
+## Wording the owner chose, word for word
+Do not reword these without asking.
+- Hero: "Welcome To" above "ScienceXperts eTutoring".
+- Registration question: "Have You Registered With Us Yet?"
+- Payment choices: "Pay Online"; "Use our banking details to pay, then come back to upload your Proof of Payment."
+- Buttons: "Continue", "Proceed to Payment", "Continue to Choose Your Plan", "Register".
+- Confirmation heading: "Registration Successful, Proceed to Choose Plan".
+- Confirmation text: "You are registered for 2027 enrolment at ScienceXperts eTutoring. We've sent your proof of registration and payment via email."
+- Dashboard: "Timetable For The Week", "Join starts at …", "Lesson 2 in <topic name>".
+
+## Wording proposed by Claude, shown to the owner, not yet commented on
+- "Working through <topic>" and "Next live lesson tomorrow at 16:00" on course cards.
+- "Your next live lesson is today, 16:00 to 17:30" in the home box.
+- "Posted by your tutor" as a byline under the class topic.

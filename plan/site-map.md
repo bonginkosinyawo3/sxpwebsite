@@ -1,7 +1,7 @@
 # Site map and user flow
 
 ## Core flow (confirmed)
-**Home → Plans → Checkout → Learner dashboard → Classes**
+**Home → Register → Plans → Plan form and checkout → Learner dashboard → Classes**
 
 Returning learners: **Home → Log in → Learner dashboard**.
 Goal: as few steps and decisions as possible between landing and learning.

@@ -1,5 +1,8 @@
 # Brand and visual identity
 
+The logo, the colours and the fonts. How they are applied (space, gradients, shadows, corners, components) is in `context/design-style.md`.
+Last consolidated: 2026-12-07.
+
 ## Design principles (confirmed)
 - **Minimalism and intent.** Every element must have a clear purpose. Nothing decorative for its own sake.
 - Keep the simplicity and flow of the current Wix home page; raise the craft (Wix limits made it crude).
@@ -10,18 +13,6 @@
 - Each section says one thing (the older Zoom site did this well).
 - Appreciates simplicity down to the buttons (MKBHD).
 - Natural, soft speaking tone, like the current home page.
-
-## Do not use (owner's call, 2026-12-06)
-- **No small uppercase, letter-spaced labels above headings** (the "eyebrow" pattern such as UPCOMING CLASS or NEXT LIVE LESSON). The owner says it looks like AI. Say it in the heading, or in a plain sentence under the heading.
-- **No middle-dot separators (·) in text.** Use a comma or a new line: "Thursday 11 February, 16:00 to 17:30".
-- Headings use a capital on every word (Have You Registered With Us Yet?). Body text stays in sentence case.
-
-## Design principles (proposed, drawn from the inspiration sites in `context/references.md`)
-- One message and one action per section.
-- Neutral base (white, pale blue, navy) with one strong action colour.
-- Real photos of our tutors and learners, not stock images.
-- Generous whitespace; big confident headlines with short sub-text.
-- Light and dark bands alternate to give the page rhythm.
 
 ## Logo (confirmed)
 - Vector file taken from the live site: `assets/logo-from-wix.svg` (graduation cap over an open book, "ScienceXperts" wordmark, "eTutoring Programme" tagline).
@@ -35,36 +26,62 @@
 | Teal | #25BDBE | Right page |
 | Sky blue | #45B0E5 | Cap highlight |
 
-## Accent colours on the current site (exact, measured)
-| Name | Hex | Verdict |
+## Owner's direction on colour (confirmed)
+- The **website's colours lead over the logo accents**. The logo's teal and sky blue are used sparingly or not at all.
+- Indigo and bright blue are kept (owner's call).
+- Dashboard buttons moved to the darker main blue on 6 Dec, at the owner's request. Public-page buttons still use the bright blue; the owner has not asked to change them.
+
+## Colours in use (as built in the mock, confirmed through feedback)
+| Name | Hex | Role |
 |---|---|---|
-| Wix blue | #2A72B2 | Keep: near-twin of logo blue, and readable with white text |
-| Deep blue | #19578F | Keep: hover / pressed states |
-| Pale blue | #F2F7FF | Keep: section backgrounds |
-| Periwinkle | #6D9EFB | Decorative glow only (fails as a text background) |
-| Lavender | #9293FF | Decorative glow only (fails as a text background) |
-| Indigo | #4A4BF9 | **Keep (owner's call)**: white text on it passes (5.7:1), so it can be a button colour |
-| Bright blue | #008AFC | **Keep (owner's call)**: white text passes only at large sizes (3.5:1), so use for big headings, icons and large buttons |
+| Ink | #373951 | Body text, dark headings |
+| Muted | #5F617A | Secondary text |
+| Deep blue | #19578F | Page headings, button hover, start of progress bars |
+| Main blue | #2A72B2 | Dashboard buttons, links, ticks, line icons, end of progress bars |
+| Bright blue | #008AFC | Buttons on the public pages (Register, Continue, Select); on the dashboard, small highlights only: active tab, current-lesson dot, today on the timetable |
+| Indigo | #4A4BF9 | Accents: play button, text on the white hero button |
+| Periwinkle | #6D9EFB | Background glow only |
+| Lavender | #9293FF | Background glow only |
+| Pale blue | #F2F7FF | Soft panels, selected rows |
+| Line | #DFE6F2 | Borders and dividers |
+| Focus blue | #3B84C7 | Field outline when focused |
 
-## Owner's direction (2026-12-05)
-The owner prefers the **website's colours over the logo accents**. So: the blues and indigo from the current site lead; the logo's teal and sky blue are used sparingly (ticks, small highlights) or not at all. Version 1 below is superseded on that point; v2 to be shown in the home-page mock.
+Dashboard surfaces:
+| Use | Colours |
+|---|---|
+| Page background | #FBFCFF fading to #F5F8FD |
+| Next live lesson box | #7274EF fading to #7B85F1, white text |
+| Mathematics tile and timetable block | #7374FB fading to #8183FD |
+| Life Sciences tile and timetable block | #3A9CF2 fading to #43A2F2 |
+| Progress bar | #19578F fading to #2A72B2 on a #EAEFFA track |
+| Done pill | #E9F1FB with main blue text and tick |
+| Disabled button | #E6EBF4 with #9AA3B8 text |
 
-## Proposed colour system v1 (superseded in part; preview: `assets/palette-proposal-v1.png`)
-| Role | Hex | Use |
+The first colour proposal (`assets/palette-proposal-v1.png`) is kept as history only.
+
+## Readability (contrast measured for white text)
+| Background | Contrast | Verdict |
 |---|---|---|
-| Ink | #373951 | Text, dark sections |
-| Primary | #2A72B2 | Buttons, links |
-| Primary dark | #19578F | Hover / pressed |
-| Brand blue | #3084B5 | Icons, large headings |
-| Accent | #25BDBE | Ticks, progress bars, highlights |
-| Surface | #FFFFFF / #F2F7FF | Backgrounds, alternating sections |
-| Glow | #6D9EFB → #9293FF | Soft background gradient only |
+| Main blue #2A72B2 | 5.1:1 | Passes for all text. The dashboard button colour. |
+| Deep blue #19578F | 7.5:1 | Passes for all text |
+| Bright blue #008AFC | 3.5:1 | Large text only. Public buttons use large bold labels, which qualifies. |
+| Next live lesson box | 3.3 to 3.9:1 | Fine for its large heading; a little low for the two small lines under it. Darken the box slightly if anyone finds them hard to read. |
+| Life Sciences tile | 2.9:1 | Only acceptable for the single large letter and short bold labels |
+- Logo blue #3084B5 fails with white text (4.1:1), so it is not a button colour.
+- Teal and sky blue are never used for text on white (2.3 to 2.4:1).
+- Never put body text on periwinkle or lavender glow (about 2.7:1).
 
-## Readability rules (contrast measured)
-- White text on Primary #2A72B2 passes (5.1:1). White on logo blue #3084B5 does not (4.1:1), so buttons use Primary.
-- Teal and sky blue are never used for text on white (2.3–2.4:1). Teal works with navy text on it, or as text on navy (4.9:1).
-- Never put text on periwinkle or lavender (about 2.7:1). The current CAPS/IEB price cards do this.
+## Typography (confirmed)
+- **Arial** for everything, matching the current site: `Arial, Helvetica, "Liberation Sans", sans-serif`.
+- Body 19px on public pages, 18px on the dashboard; line height 1.6.
+- Headings bold, tight line height (about 1.12 to 1.25).
+- League Spartan and Inter were the first proposal and are not used.
 
-## Typography (proposed)
-- Headings: **League Spartan**: close to the logo lettering and already used on the current site. Free.
-- Body: **Inter**: clean and very readable on phones. Free.
+## Shape values (as built)
+| Element | Corner radius |
+|---|---|
+| Buttons, small controls | 12px |
+| Public cards and form panels | 18px |
+| Dashboard cards | 22px |
+| Course cards | 16px |
+| Form fields | 10px |
