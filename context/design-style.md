@@ -76,6 +76,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Motion
 - Smooth and quick (about 0.2 to 0.3s). Nothing loops or moves on its own.
+- Public header: solid at the top of the page. Once the page is scrolled it turns slightly see-through. It fades and slides away while scrolling down and comes back while scrolling up, so the menu is always one small scroll away. It stays put while the phone menu is open.
 
 ## Phone
 - No long pages where one component fills each scroll. Use compact rows and cards side by side.

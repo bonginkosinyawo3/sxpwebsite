@@ -146,6 +146,21 @@
     t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>set(b)));
     const on=t.querySelector('button[aria-pressed="true"]');if(on)t.dataset.active=(on.dataset.curric||'').toLowerCase();
   });
+  // header: slightly see-through once scrolled, fades away scrolling down, returns scrolling up
+  (function(){
+    const h=document.querySelector('body>header'); if(!h)return;
+    let last=Math.max(0,window.scrollY), busy=false;
+    const upd=()=>{
+      const y=Math.max(0,window.scrollY); busy=false;
+      h.classList.toggle('scrolled',y>8);
+      if(y<=8||y<last-6)h.classList.remove('hide');
+      else if(y>last+6&&y>h.offsetHeight&&!s.classList.contains('open'))h.classList.add('hide');
+      if(Math.abs(y-last)>6||y<=8)last=y;
+    };
+    window.addEventListener('scroll',()=>{if(!busy){busy=true;requestAnimationFrame(upd);}},{passive:true});
+    h.addEventListener('focusin',()=>h.classList.remove('hide'));
+    upd();
+  })();
 </script>
 
 <script src="data.js"></script>
