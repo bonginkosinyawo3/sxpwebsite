@@ -73,4 +73,4 @@ Do not reword these without asking.
 - "Working through <topic>" and "Next live lesson tomorrow at 16:00" on course cards.
 - "Your next live lesson is today, 16:00 to 17:30" in the home box.
 - "Posted by your tutor" as a byline under the class topic.
-- Log in page: "Learner Dashboard" / "Parent Dashboard" / "Tutor Dashboard" as the title, "Log In", "Keep Me Logged In", "Forgot Password?", "Back to Website", "Forgot Your Password?", "Send Reset Link", "Back to Log In", "Check Your Email". The line beside the picture reuses the home page sentence "Live online classes for Grades 10 to 12."
+- Log in page: "Learner Dashboard" / "Parent Dashboard" / "Tutor Dashboard" as the title, "Log In", "Keep Me Logged In", "Forgot Password?", "Back to Website", "Forgot Your Password?", "Send Reset Link", "Back to Log In", "Check Your Email".
