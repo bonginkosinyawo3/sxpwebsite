@@ -25,6 +25,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Nothing touches the edge of its card.
 - Content starts high on the screen, not low.
 - A form step, the log in box and similar panels fit on one laptop screen without scrolling. Use two columns if needed.
+- On the registration, plan form, checkout and log in pages the footer never shows on the first screen, on phone or laptop. The page is at least one full screen tall, with the content kept at the top.
 - Sections that should stand alone (the closing "Secure Your Spot" band) get clear space above and below.
 - Give the content the learner came for the full width (video, resources). Do not leave it in a small floating card.
 

@@ -378,7 +378,7 @@ footer{background:
 }
 
 /* ---------- registration, plans and plan form ---------- */
-.flow-page{padding:clamp(20px,2.5vw,32px) 0 clamp(64px,8vw,110px)}
+.flow-page{padding:clamp(20px,2.5vw,32px) 0 clamp(64px,8vw,110px);min-height:100vh;min-height:100svh}
 .fstep{padding:0}
 .flow{max-width:720px}
 .back{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:15px;color:var(--deep);border:1.5px solid #c9d6e8;border-radius:8px;padding:8px 16px;background:#fff;cursor:pointer}
