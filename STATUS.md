@@ -40,6 +40,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Registration form: are learner cellphone and parent details enough, or should it also ask school name or how they heard about us?
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
+- Bottom bar on phones: five designs (A floating with a soft highlight, B frosted glass with a marker line, C icons only with the open tab named, D floating deep blue, E flat with a blue icon tile) are in the mock behind a temporary "Bar Design" chooser. Owner to pick one; then remove the chooser and the unused designs.
 - Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
 - Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
 - Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).

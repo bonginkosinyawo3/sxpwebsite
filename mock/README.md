@@ -25,7 +25,11 @@ A clickable static mock of the new site, used to agree the design with the owner
 2. Commit and push to `main`.
 3. Republish the changed files to the owner's private artifact page, titled "ScienceXperts eTutoring — website mock". Read its live version first. Partials are inlined, so a changed partial means republishing every page that includes it.
 
+## Temporary pieces
+- `partials/dash-tabbar.html` holds a "Bar Design" chooser (phone only) that sets `body[data-bar]` to `now`, `a`, `b`, `c`, `d` or `e` and remembers it. The designs are at the end of `dash.css`. Once the owner picks one, make it the default bar and delete the chooser, its script and the other designs.
+
 ## Traps already hit
+- `.courses.big` out-ranks `.courses`, so any phone rule for the grid must name both.
 - **`styles.css` leaks into the dashboard.** Its rules for `section`, `.card`, `.card h3`, `.card .btn`, `.back` and `.menu` have all caused odd spacing or hidden content. Scope dashboard rules with `body.dash …` and check the computed style when something looks off.
 - **Do not reuse a component class as a page or state class on `body`.** `.course` and `.menu` on `body` both broke the course page. The course page uses `cpage`; states are `nav-open` and `focus`.
 - **Unused fonts.** The League Spartan and Inter files in `fonts/`, and their `@font-face` rules in `styles.css`, are left over from the first proposal. The site uses Arial. They can be removed.

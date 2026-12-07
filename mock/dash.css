@@ -35,7 +35,7 @@ body.dash .card .done-btn.is-done{background:#e9f1fb;color:var(--blue);border-co
 .topbar .right{display:flex;align-items:center;gap:18px}
 .tour-link{font-size:15px;color:var(--blue);font-weight:600;background:none;border:0;cursor:pointer;font-family:inherit;white-space:nowrap}
 .tour-link .short{display:none}
-.avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(150deg,#7374fb,#8183fd);color:#fff;font-weight:700;display:grid;place-items:center;border:0;font-size:18px;font-family:inherit;cursor:pointer;box-shadow:0 6px 14px -8px rgba(74,75,249,.4)}
+.avatar{width:48px;height:48px;border-radius:50%;background:#7a7bfc;color:#fff;font-weight:700;display:grid;place-items:center;border:0;font-size:18px;font-family:inherit;cursor:pointer;box-shadow:none}
 /* next live lesson */
 .next{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:36px 40px;background:linear-gradient(135deg,#7274ef 0%,#7b85f1 100%);color:#fff;border-radius:var(--r-dash);margin-bottom:64px;box-shadow:0 8px 20px -16px rgba(74,75,249,.26)}
 .next h2{color:#fff;font-size:clamp(26px,2.8vw,34px);line-height:1.2;text-shadow:none}
@@ -54,11 +54,13 @@ body.dash .card .done-btn.is-done{background:#e9f1fb;color:var(--blue);border-co
 a.tour-link{text-decoration:none}
 /* course cards */
 .courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
-body.dash .card.course{border-radius:16px}
+body.dash .card.course{border-radius:16px;box-shadow:0 8px 24px -14px rgba(25,87,143,.16)}
 .course{padding:32px;display:flex;flex-direction:column;gap:18px}
-.course .head{display:flex;gap:16px;align-items:center}
+.course .head{display:flex;gap:16px;align-items:center;color:inherit;text-decoration:none;border-radius:12px}
+.course a.head:hover h3{color:var(--blue)}
+.course a.head:focus-visible{outline:2px solid var(--blue);outline-offset:6px}
 .course .ic{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;flex:none}
-.course h3{font-size:21px;color:var(--ink);line-height:1.25}
+.course h3{font-size:21px;color:var(--ink);line-height:1.25;transition:color .2s ease}
 .course .meta{color:var(--muted);font-size:15px;margin-top:3px}
 .course .facts{display:grid;gap:12px}
 .course .fact{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--muted)}
@@ -222,7 +224,8 @@ body.focus .lesson-main p{font-size:19px}
   .next .btn{width:100%}
   .sec{margin-bottom:44px}
   .sec h2{font-size:24px}
-  .courses{grid-template-columns:1fr;gap:16px}
+  .courses,.courses.big{grid-template-columns:1fr}
+  .courses{gap:16px}
   .course{padding:24px}
   .lessons{padding:4px 22px}
   .lesson{grid-template-columns:74px 1fr auto;gap:14px;padding:16px 0}
@@ -292,4 +295,50 @@ body.focus .lesson-main p{font-size:19px}
   .sheet-foot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:#fff;margin:26px -20px 0;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
   .sheet-foot .btn{width:100%}
   .slot{padding-right:40px}
+}
+
+/* ---------- Bottom bar designs to choose from (phone). "now" is the bar as it was. ---------- */
+.barpick{display:none}
+@media (max-width:900px){
+  .tabbar a{position:relative;transition:color .2s ease,background-color .2s ease}
+  .tabbar a span{display:block}
+
+  /* A: floating bar, pale highlight behind the open tab */
+  body[data-bar="a"] .tabbar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;gap:4px;border:1px solid #eef2f8;border-radius:20px;box-shadow:0 12px 28px -14px rgba(25,87,143,.3)}
+  body[data-bar="a"] .tabbar a{padding:8px 0 7px;border-radius:14px;color:#797d96}
+  body[data-bar="a"] .tabbar a.active{color:var(--blue);background:#eaf2fb}
+  body[data-bar="a"] .tabbar a.active .nav-ic{fill:rgba(42,114,178,.14)}
+
+  /* B: frosted glass, a short line marks the open tab */
+  body[data-bar="b"] .tabbar{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid rgba(223,230,242,.9);padding:0 8px calc(6px + env(safe-area-inset-bottom))}
+  body[data-bar="b"] .tabbar a{padding:13px 0 6px;color:#797d96}
+  body[data-bar="b"] .tabbar a.active{color:var(--deep)}
+  body[data-bar="b"] .tabbar a.active:before{content:"";position:absolute;top:0;left:50%;width:30px;height:3px;margin-left:-15px;border-radius:0 0 3px 3px;background:var(--blue)}
+  body[data-bar="b"] .tabbar a.active .nav-ic{fill:rgba(25,87,143,.12)}
+
+  /* C: floating bar, icons only, the open tab opens out to show its name */
+  body[data-bar="c"] .tabbar{display:flex;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:7px;gap:6px;border:1px solid #eef2f8;border-radius:20px;box-shadow:0 12px 28px -14px rgba(25,87,143,.3)}
+  body[data-bar="c"] .tabbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0;border-radius:14px;color:#797d96;font-size:15px}
+  body[data-bar="c"] .tabbar a.active{flex:2.1;background:var(--blue);color:#fff}
+  body[data-bar="c"] .tabbar a:not(.active) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* D: floating deep blue bar */
+  body[data-bar="d"] .tabbar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;gap:4px;border:0;border-radius:20px;background:var(--deep);box-shadow:0 14px 28px -14px rgba(25,87,143,.6)}
+  body[data-bar="d"] .tabbar a{padding:8px 0 7px;border-radius:14px;color:rgba(255,255,255,.74)}
+  body[data-bar="d"] .tabbar a.active{color:#fff;background:rgba(255,255,255,.15)}
+
+  /* E: flat bar, the open tab's icon sits on a blue tile */
+  body[data-bar="e"] .tabbar{border-top:0;box-shadow:0 -10px 26px -20px rgba(25,87,143,.35);padding:10px 4px calc(8px + env(safe-area-inset-bottom))}
+  body[data-bar="e"] .tabbar a{gap:5px;padding:0;color:#797d96}
+  body[data-bar="e"] .tabbar .nav-ic{box-sizing:content-box;width:22px;height:22px;padding:6px 17px;border-radius:12px;transition:background-color .2s ease}
+  body[data-bar="e"] .tabbar a.active{color:var(--blue)}
+  body[data-bar="e"] .tabbar a.active .nav-ic{background:var(--blue);stroke:#fff}
+
+  /* the temporary chooser */
+  .barpick{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:31;display:flex;align-items:center;gap:5px;padding:5px 5px 5px 14px;background:#fff;border:1px solid #eef2f8;border-radius:14px;box-shadow:0 8px 24px -14px rgba(25,87,143,.35);font-size:13px;color:var(--muted);white-space:nowrap}
+  .barpick b{margin-right:5px;font-weight:600}
+  .barpick button{min-width:34px;height:34px;padding:0 9px;border:0;border-radius:9px;background:#f1f5fb;color:var(--deep);font:700 13px/1 Arial,Helvetica,sans-serif;cursor:pointer}
+  .barpick button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  body.cpage .barpick,body.focus .barpick{display:none}
+  body.dash:not(.cpage) .content{padding-bottom:170px}
 }

@@ -55,7 +55,7 @@
     const c=SXP.courses[s]; const lessons=DASH.courseLessons(s); const done=lessons.filter(l=>l.status==='done').length; const pct=Math.round(done/lessons.length*100);
     const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
     cg.insertAdjacentHTML('beforeend',`<article class="card course">
-      <div class="head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></div>
+      <a class="head" href="course.html?subject=${encodeURIComponent(s)}"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></a>
       <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b>${cur.topic}</b></span></div></div>
       <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
       <div class="foot"><span>${done} of ${lessons.length} lessons done</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">Continue</a></div>

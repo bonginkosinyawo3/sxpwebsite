@@ -106,11 +106,12 @@ Read this before styling anything. When a new preference appears, add it here in
 - Under the learner's name: curriculum and grade only.
 - Next live lesson box: subject, date and time, when joining starts and how long until then.
 - Join buttons stay shaded and untappable until 15 minutes before the lesson.
-- My Courses page: the enrolled courses, each with View Course, leading to the course page.
+- My Courses page: the enrolled courses, each with View Course, leading to the course page. The course name and its picture open the course too, not only the button.
+- Course cards carry a slightly lighter shadow than other cards. The profile circle in the top right is flat: one solid colour, no shadow.
 - Live Lessons page: upcoming lessons grouped by day; each opens the class details.
 - Timetable For The Week: tap a class to see what the tutor posted (topic, outline, preparation, materials) and the Join button.
 - Course page is immersive: the dashboard sidebar steps aside, the topics rail takes its place, and rail and lesson form one connected white surface. A "My Courses" link and a menu button (which slides the dashboard menu in) sit at the top of the rail. Full Screen hides the rail.
 - Lesson controls: Previous on the left; Mark As Complete beside Next on desktop; on phones Completed sits full width under them.
 - No tutor names on lessons and classes. Course names start with the curriculum.
 - First visit: a guided tour with pointers, replayable from "Show Me Around".
-- Sidebar: Home, My Courses, Live Lessons, Timetable, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar.
+- Sidebar: Home, My Courses, Live Lessons, Timetable, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
