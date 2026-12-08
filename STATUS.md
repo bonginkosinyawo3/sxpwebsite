@@ -34,6 +34,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 ## Decided by the owner (2026-12-08)
 - Demo video review moves into the dashboards: the Subject Advisor for the subject is notified when a shortlisted applicant submits a demo video, gets a task with a 5 day deadline, and reviews on a page that shows the video beside ratings and comments. Admin and the directors are notified when the review is complete and make the final outcome. This replaces forwarding videos from Wix and the separate Google Form (`plan/requirements.md`, 4b).
 - The demo video is the final stage of tutor selection, submitted by shortlisted applicants only.
+- Parent dashboard: a Subscription page to manage the subscription, retry payments that failed or are pending, cancel, and update the package (number of subjects, or swap a subject). The courses and dashboards must follow the change. The learner gets the payments section too, but only behind the profile picture, inside user settings with edit profile. Keep it polished, spacious, clean and light (`plan/requirements.md`, 2b).
 
 ## Live site re-read 2026-12-05
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
@@ -47,6 +48,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
 - Bottom bar on phones: five designs (A floating with a soft highlight, B frosted glass with a marker line, C icons only with the open tab named, D floating deep blue, E flat with a blue icon tile) are in the mock behind a temporary "Bar Design" chooser. Owner to pick one; then remove the chooser and the unused designs.
+- Parent dashboard and subscriptions: four questions on package changes, who may change them, failed payments and subject swaps (`plan/requirements.md`, 2b). The mock's rules are Claude's proposals until answered.
 - Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
 - Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
 - Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).
@@ -77,12 +79,14 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Registration flow built (5 Dec): "Have you registered with us yet?" → Yes: email + proof of payment → packages; No: short registration form → pay the fee online (PayFast) or by EFT with proof upload → confirmation (proof emailed) → packages. Pages: `mock/register.html`.
 - Plans page built in the style of the older Wix pricing cards, with a CAPS / IEB switch (`mock/plans.html`); plan form (parent or learner → details → grade → subjects limited by the plan size and the class catalogue → summary) in `mock/plan-form.html`; PayFast checkout mock in `mock/checkout.html`.
 - Pages are assembled from shared header/footer partials: edit `mock/templates/` and `mock/partials/`, then run `python3 mock/build.py`. Figures used by the flow live in `mock/data.js` (mirror of `context/offer.md`).
-- Log in page built (6 Dec): reached from every Log In button with the role preselected; learner log in opens the dashboard; forgot-password and check-your-email steps (`mock/login.html`). Parent and tutor dashboards are still to come.
+- Log in page built (6 Dec): reached from every Log In button with the role preselected; learner log in opens the dashboard; forgot-password and check-your-email steps (`mock/login.html`). The parent dashboard followed on 8 Dec; the tutor dashboard is still to come.
 - Learner dashboard mock built (6 Dec): home with next live lesson, My courses and this week's live lessons (`mock/dashboard.html`); a My Courses page listing enrolled courses with View Course buttons (`mock/courses.html`); an Upcoming Live Lessons page grouped by day (`mock/live.html`); an immersive course page where the dashboard sidebar steps aside for a topics rail with a My Courses link and a menu button that slides the dashboard menu in on demand (`mock/course.html`); a weekly timetable where each class opens the tutor's class plan with a Join button (`mock/timetable.html`); and a two-step first-visit tour. Desktop and phone. Sample data in `mock/data.js`.
+
+- Parent dashboard built (8 Dec): Parent Home (`mock/parent.html`), Subscription (`mock/subscription.html`) and Account Settings with Profile and Subscription (`mock/account.html`), plus an account menu under the profile circle on every dashboard page. Log in as Parent opens it. Retry, change package, cancel, resume, update card and receipts all work in the mock; a package change shows on the courses, the timetable and both dashboards. Physical Sciences, Accounting and Geography were added to the Grade 11 mock data so there are subjects to switch to. Whether this can be built for real, and how, is in `plan/tech-stack.md` (yes; changing the package is custom work, simpler with PayFast).
 
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
-2. Parent dashboard: the learner view plus payments (`plan/requirements.md`, 2b).
+2. Owner reviews the parent dashboard and answers the four subscription questions (`plan/requirements.md`, 2b).
 3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval. Include the demo video upload step.
 4. Subject Advisor dashboard, including the demo video review task and review page (`plan/requirements.md`, 4b).
 5. Choose the stack and the payment provider, then turn the approved mock into the real site (`plan/tech-stack.md`).

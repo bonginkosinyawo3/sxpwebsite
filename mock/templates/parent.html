@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parent Dashboard — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="parent">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1 id="greet">Hi, Nomsa</h1>
+      <p class="sub" id="who"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">N</button></div>
+  </header>
+
+  <div id="pay-notice"></div>
+
+  <section class="next" id="next"></section>
+
+  <section class="sec">
+    <div class="sec-head"><h2 id="courses-title">Courses</h2></div>
+    <div class="courses" id="courses"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><h2>Subscription</h2></div>
+    <div class="card sub-sum" id="sub-sum"></div>
+  </section>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+{{dash-class}}
+{{dash-sub}}
+<script>
+(function(){
+  const L=SXP.learner, P=SXP.parent, A=SXP.account, B=SXP.billing; const h=DASH.now.getHours();
+  document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+P.first;
+  document.getElementById('who').textContent=`Parent of ${L.name}, ${L.curric} Grade ${L.grade}`;
+  document.getElementById('courses-title').textContent=`${L.first}'s Courses`;
+  const near=d=>{const l=DASH.dayLabel(d);return l==='Today'||l==='Tomorrow'?l.toLowerCase():'on '+l;};
+  function draw(){
+    const up=DASH.upcoming(7), next=up[0], box=document.getElementById('next');
+    if(next){
+      const started=DASH.now>=next.start;
+      box.className='next';
+      box.innerHTML=`<div><h2>${next.subject}</h2>
+        <p>${started?`${L.first}'s live lesson is on now, until ${DASH.time(next.end)}`:`${L.first}'s next live lesson is ${near(next.start)}, ${DASH.time(next.start)} to ${DASH.time(next.end)}`}${next.plan&&next.plan.topic?'<br>'+next.plan.topic:''}</p></div>
+        <button class="btn" type="button" id="next-details">Class Details</button>`;
+      document.getElementById('next-details').addEventListener('click',()=>DASH.openClass(next));
+    } else {
+      box.className='next none'; box.innerHTML='<div><h2>No Live Lessons In The Next 7 Days</h2><p>The timetable shows the full term.</p></div>';
+    }
+    const cg=document.getElementById('courses'); cg.innerHTML='';
+    L.subjects.forEach(s=>{
+      const c=SXP.courses[s], lessons=DASH.courseLessons(s), done=lessons.filter(l=>l.status==='done').length, pct=Math.round(done/lessons.length*100);
+      const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1], nl=up.find(u=>u.subject===s);
+      cg.insertAdjacentHTML('beforeend',`<article class="card course">
+        <a class="head" href="course.html?subject=${encodeURIComponent(s)}"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></a>
+        <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b>${cur.topic}</b></span></div>
+        ${nl?`<div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b>${near(nl.start)} at ${DASH.time(nl.start)}</b></span></div>`:''}</div>
+        <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
+        <div class="foot"><span>${done} of ${lessons.length} lessons done</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
+      </article>`);
+    });
+    const st=A.state, n=st.subjects.length, plan=A.plan, price=DASH.money(plan&&plan.price), month=B.due.what.split(' ')[0];
+    const line=st.cancelled?(st.pay==='paid'?`Cancelled. ${L.first} keeps access until ${DASH.longDate(B.periodEnd)}.`:'Cancelled.')
+      :st.pay==='paid'?`${price} per month. The next payment is on ${DASH.longDate(B.next)}.`
+      :st.pay==='pending'?`${price} per month. ${month}'s payment is being confirmed by the bank.`
+      :`${price} per month. ${month}'s payment is still to be paid.`;
+    document.getElementById('sub-sum').innerHTML=`<div><h3>${L.curric} ${n} ${n===1?'Subject':'Subjects'}</h3><p>${line}</p></div><a class="btn btn-blue" href="subscription.html">Manage Subscription</a>`;
+  }
+  draw(); document.addEventListener('sxp:account',draw);
+})();
+</script>
+</body>
+</html>

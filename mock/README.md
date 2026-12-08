@@ -19,6 +19,15 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page |
 | `live.html`, `timetable.html` | Upcoming Live Lessons, and Timetable For The Week |
+| `parent.html` | Parent home. Forces the parent role |
+| `subscription.html` | The parent's Subscription page |
+| `account.html` | Account Settings for either role: Profile and Subscription (`?tab=subscription` opens the second) |
+
+## Roles and the account
+- `body[data-role]` is `learner` or `parent`. It comes from `<body data-force-role="…">` when the page has one (`dashboard.html`, `parent.html`, `subscription.html`), otherwise from `localStorage` `sxp-role`. Menu links carry `data-for="learner|parent"`; text that changes for a parent carries `data-parent="…"`.
+- `SXP.account` in `data.js` holds the subscription (subjects, payment state, cancelled) in `localStorage` `sxp-account-v1`. Saving it rewrites `SXP.learner.subjects`, so every page follows a package change. It fires the `sxp:account` event.
+- `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
+- The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
 
 ## Check, then publish
 1. Open each changed page in a headless browser at 1440×900 and 390×844, look at the screenshot, and confirm there are no script errors.
@@ -32,4 +41,5 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `.courses.big` out-ranks `.courses`, so any phone rule for the grid must name both.
 - **`styles.css` leaks into the dashboard.** Its rules for `section`, `.card`, `.card h3`, `.card .btn`, `.back` and `.menu` have all caused odd spacing or hidden content. Scope dashboard rules with `body.dash …` and check the computed style when something looks off.
 - **Do not reuse a component class as a page or state class on `body`.** `.course` and `.menu` on `body` both broke the course page. The course page uses `cpage`; states are `nav-open` and `focus`.
+- `.who` and `.price` already exist with their own layout. The account menu uses `.acct-who` and the package card uses `.cost`.
 - **Unused fonts.** The League Spartan and Inter files in `fonts/`, and their `@font-face` rules in `styles.css`, are left over from the first proposal. The site uses Arial. They can be removed.

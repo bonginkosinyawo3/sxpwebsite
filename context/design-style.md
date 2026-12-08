@@ -116,3 +116,15 @@ Read this before styling anything. When a new preference appears, add it here in
 - No tutor names on lessons and classes. Course names start with the curriculum.
 - First visit: a guided tour with pointers, replayable from "Show Me Around".
 - Sidebar: Home, My Courses, Live Lessons, Timetable, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
+
+## Parent dashboard and subscriptions: decisions so far
+- Owner's brief (8 Dec): polished, spacious, clean and light.
+- Same shell as the learner dashboard. Parent menu: Home, Courses, Timetable, Subscription. Phones use the same bottom bar with those four.
+- Parent Home: greeting, a payment notice only when something needs attention, the learner's next live lesson, the learner's courses, a one-line subscription summary with Manage Subscription. Nothing else.
+- Subscription page, one narrow column: Package (name, price, subject tiles, a few facts, Change Package, a quiet Cancel Subscription), Payment Method, Payments list with receipts.
+- Money states are small rounded chips with an icon and a word: Active, Payment Pending, Payment Failed, Cancelled. A failed payment gets one soft red-tinted notice with Retry Payment. No red anywhere else.
+- Changing the package, cancelling, updating the card and receipts open in a sheet (centred box on desktop, bottom sheet on phones), never a new page.
+- Cancel Subscription is quiet grey text, not a button. In the confirm sheet, Keep Subscription is the main button.
+- The profile circle opens a small account menu: name, email, Account Settings, Subscription, Log Out.
+- Account Settings: a two-part switch (Profile, Subscription). The learner reaches payments only here, never from the menu.
+

@@ -55,7 +55,43 @@ SXP.timetable = [
   { subject:'Life Sciences', day:6, start:'11:00', tutor:'Lerato K.',
     plan:{ topic:'Biodiversity of animals: Platyhelminthes and Annelida', about:'Flatworms and segmented worms, with a focus on the features examiners ask you to compare.',
       outline:['Platyhelminthes: structure and parasites','Annelida: segmentation','Comparison table practice'],
-      prep:'Revise the body plan notes from Tuesday.', materials:[{t:'PDF',n:'Comparison table'},{t:'PDF',n:'Homework set 4'}] } }
+      prep:'Revise the body plan notes from Tuesday.', materials:[{t:'PDF',n:'Comparison table'},{t:'PDF',n:'Homework set 4'}] } },
+  { subject:'Physical Sciences', day:1, start:'18:00', tutor:'Ayanda D.',
+    plan:{ topic:'Vectors in two dimensions: resultants', about:'We draw perpendicular vectors on the Cartesian plane and find their resultant by construction and by calculation.',
+      outline:['Vectors on the Cartesian plane','Resultant using the tail-to-head method','Resultant using Pythagoras'],
+      prep:'Bring a ruler, a protractor and a calculator.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 1'}] } },
+  { subject:'Physical Sciences', day:3, start:'18:00', tutor:'Ayanda D.',
+    plan:{ topic:'Vectors in two dimensions: components', about:'Resolving a vector into its horizontal and vertical components, and using components to add vectors that are not perpendicular.',
+      outline:['Horizontal and vertical components','Adding vectors by components','Exam-style questions'],
+      prep:'Finish worksheet 1 before class.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 2 with memo'}] } },
+  { subject:'Physical Sciences', day:5, start:'16:00', tutor:'Ayanda D.',
+    plan:{ topic:"Newton's laws: different kinds of forces", about:'Normal force, friction, tension and weight, and how to show them in a force diagram.',
+      outline:['Contact and non-contact forces','Static and kinetic friction','Drawing force diagrams'],
+      prep:'Revise your Grade 10 notes on forces.', materials:[{t:'PDF',n:'Class slides'}] } },
+  { subject:'Accounting', day:2, start:'18:00', tutor:'Kagiso R.',
+    plan:{ topic:'Reconciliations: the bank reconciliation statement', about:'Comparing the cash journals with the bank statement and drawing up the reconciliation statement.',
+      outline:['Why the two balances differ','Updating the cash journals','Drawing up the statement'],
+      prep:'Have your Grade 10 cash journal notes ready.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Activity 1'}] } },
+  { subject:'Accounting', day:4, start:'18:00', tutor:'Kagiso R.',
+    plan:{ topic:'Reconciliations: debtors and creditors', about:'Reconciling the control accounts with the lists, and checking a creditor statement against our records.',
+      outline:['Debtors control and the debtors list','Creditors reconciliation statement','Internal control questions'],
+      prep:'Complete activity 1 before class.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Activity 2 with memo'}] } },
+  { subject:'Accounting', day:6, start:'13:00', tutor:'Kagiso R.',
+    plan:{ topic:'Reconciliations: revision', about:'Saturday revision class with mixed reconciliation questions from past papers.',
+      outline:['Past paper questions','Common mistakes','Questions from the week'],
+      prep:'Bring the questions you got stuck on.', materials:[{t:'PDF',n:'Revision pack'}] } },
+  { subject:'Geography', day:4, start:'14:00', tutor:'Zanele P.',
+    plan:{ topic:"The atmosphere: the Earth's energy balance", about:'How the Earth is heated, why temperature differs from place to place, and how heat moves between the tropics and the poles.',
+      outline:['Insolation and the angle of the sun','Heat transfer by winds and ocean currents','Reading isotherm maps'],
+      prep:'Bring your atlas or open the map pack.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Map pack'}] } },
+  { subject:'Geography', day:5, start:'18:00', tutor:'Zanele P.',
+    plan:{ topic:'The atmosphere: global air circulation', about:'Pressure belts, the tri-cellular model and the winds that result from them.',
+      outline:['World pressure belts','The tri-cellular model','Planetary winds'],
+      prep:'Revise the energy balance notes.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 1'}] } },
+  { subject:'Geography', day:6, start:'15:00', tutor:'Zanele P.',
+    plan:{ topic:'Mapwork skills: revision', about:'Saturday mapwork class: scale, distance, gradient and bearing on a 1:50 000 topographic map.',
+      outline:['Scale and distance','Gradient','True and magnetic bearing'],
+      prep:'Print the topographic map extract or open it on a second screen.', materials:[{t:'PDF',n:'Topographic map extract'},{t:'PDF',n:'Mapwork worksheet'}] } }
 ];
 SXP.courses = {
   'Mathematics': { tutor:'Sipho M.', colour:'#6d6eff', grad:'linear-gradient(150deg,#7374fb,#8183fd)', short:'M', topics:[
@@ -79,7 +115,76 @@ SXP.courses = {
     { t:'Excretion', lessons:['The kidney','Homeostasis'] },
     { t:'Population ecology', lessons:['Population size','Interactions'] },
     { t:'Human impact on the environment', lessons:['Atmosphere and climate','Water and food security','Solid waste'] }
+  ]},
+  'Physical Sciences': { tutor:'Ayanda D.', colour:'#2f7dbf', grad:'linear-gradient(150deg,#2f7dbf,#3a86c6)', short:'P', topics:[
+    { t:'Vectors in two dimensions', lessons:['Resultant of perpendicular vectors','Resolving a vector into components','Practice set 1'] },
+    { t:"Newton's laws", lessons:['Different kinds of forces','Force diagrams and free body diagrams',"Newton's first and second laws","Newton's third law",'Universal gravitation'] },
+    { t:'Atomic combinations', lessons:['Chemical bonds','Molecular shape','Electronegativity and polarity'] },
+    { t:'Intermolecular forces', lessons:['Types of intermolecular forces','The chemistry of water'] },
+    { t:'Geometrical optics', lessons:['Refraction',"Snell's law",'Critical angle and total internal reflection'] },
+    { t:'Ideal gases', lessons:['Motion of particles',"Boyle's and Charles' laws",'The ideal gas equation'] },
+    { t:'Quantitative aspects of chemical change', lessons:['Molar volume of gases','Concentration of solutions','Stoichiometric calculations'] },
+    { t:'Electrostatics', lessons:["Coulomb's law",'Electric fields'] },
+    { t:'Electric circuits', lessons:["Ohm's law",'Power and energy'] },
+    { t:'Types of reactions', lessons:['Acids and bases','Redox reactions'] }
+  ]},
+  'Geography': { tutor:'Zanele P.', colour:'#3fb0ad', grad:'linear-gradient(150deg,#3fb0ad,#4bb8b5)', short:'G', topics:[
+    { t:'The atmosphere', lessons:["The Earth's energy balance",'Global air circulation',"Africa's weather and climate",'Droughts and desertification'] },
+    { t:'Geomorphology', lessons:['Horizontally layered rocks','Inclined strata','Massive igneous rocks','Slopes','Mass movements'] },
+    { t:'Development geography', lessons:['The concept of development','Frameworks for development','Trade and development','Development aid'] },
+    { t:'Resources and sustainability', lessons:['Using resources','Soil and soil erosion','Conventional energy sources','Non-conventional energy sources'] },
+    { t:'Geographical skills and techniques', lessons:['Mapwork skills','Topographic maps','Aerial photographs','Introducing GIS'] }
+  ]},
+  'Accounting': { tutor:'Kagiso R.', colour:'#9685f3', grad:'linear-gradient(150deg,#9685f3,#a092f5)', short:'A', topics:[
+    { t:'Reconciliations', lessons:['Bank reconciliation','Debtors reconciliation','Creditors reconciliation'] },
+    { t:'Fixed assets', lessons:['Buying and depreciating assets','Asset disposal','The fixed asset note'] },
+    { t:'Partnerships', lessons:['Year-end adjustments','Final accounts','Income statement','Balance sheet and notes','Analysis and interpretation'] },
+    { t:'Clubs', lessons:['Receipts and payments','Income and expenditure'] },
+    { t:'Cost accounting', lessons:['Manufacturing costs','Production cost statement'] },
+    { t:'Budgeting', lessons:['Cash budgets','Projected income statement'] },
+    { t:'Inventory systems', lessons:['Periodic and perpetual systems'] },
+    { t:'Value added tax', lessons:['VAT concepts','VAT calculations'] }
   ]}
 };
 // Progress: how many lessons are done per course (flat count across topics, in order)
 SXP.progress = { 'Mathematics': 11, 'Life Sciences': 6 };
+
+// ---- Parent, billing and subscription (mock) ----
+SXP.learner.phone = '071 555 0199';
+SXP.parent = { first:'Nomsa', name:'Nomsa Nkosi', email:'nomsa@example.com', phone:'082 555 0142' };
+// Payments are taken on the 1st of each month. Newest first.
+SXP.billing = {
+  card: { brand:'Visa', last4:'4521' },
+  day: 1,
+  due: { id:'2027-02', date:new Date(2027,1,1), what:'February 2027', amount:500 },   // this month's payment: its status lives in the account state
+  next: new Date(2027,2,1),
+  periodEnd: new Date(2027,1,28),
+  history: [
+    { date:new Date(2027,0,1),   what:'January 2027',     amount:500, status:'paid' },
+    { date:new Date(2026,11,15), what:'Registration fee', amount:125, status:'paid' }
+  ]
+};
+// Account state. Changes made on the Subscription page are kept in the browser, so every
+// dashboard page (parent and learner) shows the same package, courses and timetable.
+SXP.account = (function(){
+  const KEY='sxp-account-v1';
+  const start={ subjects:SXP.learner.subjects.slice(), pay:'failed', cancelled:false };   // pay: 'paid' | 'pending' | 'failed'
+  let state=Object.assign({},start);
+  try{ const saved=JSON.parse(localStorage.getItem(KEY)); if(saved&&Array.isArray(saved.subjects)&&saved.subjects.length) state=Object.assign(state,saved); }catch(e){}
+  const all=()=>SXP.catalogue[SXP.learner.curric][SXP.learner.grade];
+  function apply(){
+    state.subjects=all().filter(x=>state.subjects.includes(x));          // keep catalogue order
+    SXP.learner.subjects=state.subjects.slice();
+    SXP.learner.plan=SXP.learner.curric.toLowerCase()+'-'+state.subjects.length;
+  }
+  apply();
+  return {
+    get state(){ return state; },
+    start,
+    options: all,
+    planFor(n){ return SXP.plans[SXP.learner.curric.toLowerCase()+'-'+n]; },
+    get plan(){ return this.planFor(state.subjects.length); },
+    save(patch){ Object.assign(state,patch); apply(); try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} },
+    reset(){ state=Object.assign({},start,{subjects:start.subjects.slice()}); apply(); try{ localStorage.removeItem(KEY); }catch(e){} }
+  };
+})();

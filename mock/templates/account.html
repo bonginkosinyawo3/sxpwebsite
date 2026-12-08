@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account Settings — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Account Settings</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+
+  <div class="narrow">
+    <div class="seg" id="tabs" role="tablist" data-on="profile">
+      <button type="button" role="tab" data-tab="profile" aria-selected="true">Profile</button>
+      <button type="button" role="tab" data-tab="subscription" aria-selected="false">Subscription</button>
+    </div>
+
+    <div data-panel="profile">
+      <section class="sec">
+        <div class="sec-head"><h2>Your Details</h2></div>
+        <form class="card form-card" id="details" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="a-name">Full Name</label><input id="a-name" type="text" autocomplete="name"></div>
+            <div class="field"><label for="a-phone">WhatsApp Number</label><input id="a-phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email"></div>
+          </div>
+          <div class="form-foot"><button class="btn" type="submit">Save Changes</button></div>
+        </form>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h2>Password</h2></div>
+        <form class="card form-card" id="password" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="a-old">Current Password</label><input id="a-old" type="password" autocomplete="current-password"></div>
+            <div class="field"><label for="a-new">New Password</label><input id="a-new" type="password" autocomplete="new-password"></div>
+          </div>
+          <div class="form-foot"><button class="btn" type="submit">Change Password</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div data-panel="subscription" hidden>
+      <div id="sub"></div>
+    </div>
+  </div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+{{dash-sub}}
+<script>
+(function(){
+  const me=DASH.me, tabs=document.getElementById('tabs');
+  document.getElementById('a-name').value=me.name; document.getElementById('a-email').value=me.email; document.getElementById('a-phone').value=me.phone||'';
+  function show(t){
+    tabs.dataset.on=t; tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+    document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==t);
+  }
+  tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.tab);history.replaceState(null,'',b.dataset.tab==='subscription'?'?tab=subscription':location.pathname);}});
+  show(new URLSearchParams(location.search).get('tab')==='subscription'?'subscription':'profile');
+  document.getElementById('details').addEventListener('submit',e=>{e.preventDefault();DASH.toast('Changes saved.');});
+  document.getElementById('password').addEventListener('submit',e=>{e.preventDefault();
+    const o=document.getElementById('a-old'), n=document.getElementById('a-new');
+    if(!o.value||!n.value){DASH.toast('Enter your current password and a new one.');return;}
+    o.value='';n.value='';DASH.toast('Password changed.');});
+})();
+</script>
+</body>
+</html>

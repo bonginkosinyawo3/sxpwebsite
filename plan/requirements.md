@@ -23,6 +23,25 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 - The buyer is the account holder.
 - **Parent dashboard:** the learner dashboard's view of courses and lessons, plus **Payments** (plan, billing, invoices, change or cancel). Preferred: only the account-holding parent sees payments. Acceptable fallback: everyone on the account can see payments.
 
+### Subscriptions and account settings (owner, 2026-12-08)
+- The parent dashboard has a **Subscription** page (its own tab) to: see the package and its subjects, **retry** a payment that failed or is pending, **cancel**, and **update the package** (change the number of subjects or swap a subject).
+- A package change must show everywhere: the courses, the timetable and both the parent's and the learner's dashboards.
+- The learner dashboard also has the payments section, but **only** behind the profile picture: profile picture → account menu → Account Settings, which holds edit profile, password and Subscription. No Subscription tab in the learner's menu.
+- Feel: polished, spacious, clean and light.
+
+Built in the mock on 8 Dec (`mock/parent.html`, `mock/subscription.html`, `mock/account.html`). Choices Claude made that the owner has not confirmed:
+- Parent menu: Home, Courses, Timetable, Subscription. The parent sees the learner's courses and timetable but cannot join a class or mark lessons complete.
+- A package change takes effect the same day; the new price starts with the next monthly payment (no part-month adjustment).
+- Subjects are limited to the largest package for the curriculum (4 for CAPS).
+- Cancelling keeps access until the end of the paid month, and can be undone with Resume Subscription.
+- Anyone on the account can manage the subscription (the fallback in the bullet above). Restricting it to the account holder is still preferred for the real site.
+
+Questions for the owner:
+1. When a package changes mid-month, does the price change at once (with a part-month charge or credit) or from the next payment?
+2. May a learner whose parent pays change or cancel the package, or only view it?
+3. After a failed payment, how many days of access remain before classes are locked, and how many automatic retries?
+4. May a subject be swapped at any time, or only at the start of a month or term?
+
 ## 3. Learner dashboard
 - Home: only the enrolled courses and a tab for upcoming live lessons. Not cluttered.
 - Timetable tab (editable by admin).

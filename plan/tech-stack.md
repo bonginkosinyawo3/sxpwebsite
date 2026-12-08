@@ -73,6 +73,27 @@ Sources: [Tutor LMS payment gateways](https://tutorlms.com/docs/native-ecommerce
 
 **Recommendation (proposed):** route B (Tutor LMS native checkout + Paystack) for launch: fewer plugins, one place to manage plans, and the mock's checkout maps onto it. Keep route A as the fallback if testing shows native Paystack renewals are not automatic, or if PayFast is chosen instead (PayFast has a WooCommerce Subscriptions plugin but no Tutor LMS native gateway).
 
+## Managing a subscription from the dashboard (checked 8 Dec 2026)
+The owner asked whether parents can retry a payment, cancel, and change the package (number of subjects, or swap a subject) from the dashboard, with the courses following. **Yes, it is possible.** Retry, cancel and card update are standard. Changing the package from the dashboard is custom work on any of the routes.
+
+| Action | PayFast | Paystack | Tutor LMS ready-made |
+|---|---|---|---|
+| Retry a failed payment | Charge the saved card again through the API, or send the customer to pay | Charge the saved authorisation again | A failed renewal puts the subscription on hold until the customer pays |
+| Cancel | API or merchant dashboard | Disable the subscription through the API, or by the customer's emailed link | Customer can cancel from their dashboard |
+| Change the amount (package) | An existing subscription can be updated: amount, frequency, next run date, cycles | Plans cannot be edited for one customer. End the old subscription and start a new one on the new plan. No built-in part-month adjustment | No automatic upgrade or downgrade with adjusted billing (per a support forum reply) |
+| Update the card | Customer follows a PayFast link | Customer follows a Paystack hosted link | Depends on the gateway |
+| Enrolment follows the package | Custom: enrol and unenrol the courses when the change is confirmed | Same | Same |
+
+What this means for the build:
+- Subject swaps at the same package size touch no money: only the enrolments change. This is the easy half.
+- Changing the number of subjects changes the monthly amount. PayFast is the simpler fit because the amount on a running subscription can be edited. With Paystack the old subscription is ended and a new one started, and any part-month credit must be worked out by our own code.
+- The simplest rule to build and to explain: the change takes effect today and the new price starts with the next payment. The mock shows this rule.
+- This is a point in favour of PayFast when the provider is chosen.
+
+These findings come from provider pages and third-party write-ups read on 8 Dec. Confirm against the providers' API documentation before building.
+
+Sources: [PayFast subscriptions](https://payfast.io/subscriptions/), [PayFast Subscriptions API listing](https://apis.io/apis/payfast/payfast-subscriptions-api/), [Paystack subscriptions docs](https://paystack.com/docs/payments/subscriptions/), [Paystack support: subscriptions and plans](https://support.paystack.com/en/articles/2130306), [Proration and plan upgrades with Paystack (third party)](https://mctaba.com/learn/paystack/proration-and-plan-upgrades-with-paystack), [Tutor LMS support forum topic](https://wordpress.org/support/topic/one-serious-issue/).
+
 ## The dashboard mock and Tutor LMS's dashboard
 Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discussions, calendar, account). The mock is not a second dashboard next to it. It is the design the real one should have: the Tutor LMS dashboard is built from theme templates that a custom theme can override, so the launch site shows the mock's layout, menu and course page while Tutor LMS supplies the data (enrolments, lessons, progress, recordings, resources).
 

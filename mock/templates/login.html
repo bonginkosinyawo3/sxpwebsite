@@ -61,7 +61,7 @@
   const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
   // role switch (parent / learner / tutor), preselected from the menu: login.html?as=learner
-  const notes={parent:'The parent view is the next page in the mock. For now, logging in as a parent opens the learner dashboard.',tutor:'The tutor dashboard comes in a later phase of the mock.'};
+  const notes={tutor:'The tutor dashboard comes in a later phase of the mock.'};
   const btn=document.getElementById('go'), note=document.getElementById('note');
   const dn=document.getElementById('dash-name');
   function setRole(r){
@@ -69,7 +69,7 @@
     dn.textContent=r[0].toUpperCase()+r.slice(1)+' Dashboard';
     note.hidden=!notes[r]; note.textContent=notes[r]||'';
     btn.classList.toggle('disabled',r==='tutor'); btn.setAttribute('aria-disabled',r==='tutor');
-    btn.href=r==='tutor'?'#':'dashboard.html';
+    btn.href=r==='tutor'?'#':r==='parent'?'parent.html':'dashboard.html';
   }
   document.querySelectorAll('.roles button').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.role)));
   const as=new URLSearchParams(location.search).get('as'); setRole(['parent','learner','tutor'].includes(as)?as:'learner');
