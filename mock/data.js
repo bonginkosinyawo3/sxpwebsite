@@ -14,6 +14,7 @@ const SXP = {
   // price null = not confirmed yet (shown as "price to be confirmed")
   // Live lessons: 3 a week per subject (1h30 each), 12 a month per subject.
   lessonsPerWeek: 3,
+  lessonMins: 90,
   plans: {
     'caps-1': { curric:'CAPS', subjects:1, price:300 },
     'caps-2': { curric:'CAPS', subjects:2, price:500 },

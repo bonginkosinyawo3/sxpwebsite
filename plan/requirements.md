@@ -66,6 +66,11 @@ Still open:
 - **Exam room** for quarterly tests: learner's camera on while writing on paper; the question paper visible on screen at the same time; then scan and upload the script; await results.
 - **Marking:** tutor views scripts, marks them, returns the marked script and mark. Option to return all at once or individually.
 - **Progress tracking:** flag prolonged inactivity, missed live lessons, low engagement with the dashboard.
+- **Timetable as a table, with a PDF (owner, 8 Dec).** The owner sent the 2026 "Group Sessions Timetable" (a Word document saved as PDF on 14 Jan 2026) and asked for the full timetable to be an actual timetable like it, with the option to download a PDF onto the device. Built: a table of Day, Time, Subject & Type for the learner's own subjects, and a Download PDF button that makes a one-page A4 PDF of the same table.
+  - The 2026 document has two kinds of session per subject each week, a Live one of 2 hours and a Facilitated one of 1 hour the next evening, all between 19:00 and 22:10, Monday to Sunday. The 2027 packages say 3 live lessons a week of 1h30. The mock keeps the 2027 model and sample times, and the Type column says "Live" on every row.
+  - The 2026 document lists Economics and Geography for Grade 10 and 11 together; the 2027 class sketch has Economics for Grade 12 only and no Geography for Grade 10.
+  - Questions for the owner: the real 2027 timetable (days and times per class); whether 2027 still has Facilitated sessions, and what a Facilitated session is in a sentence; whether the page should list only the learner's subjects (as now) or every subject in the grade.
+  - On the real site the PDF should be produced by the server whenever admin changes the timetable, or made in the browser as the mock does.
 
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).

@@ -31,6 +31,11 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
 
+## Timetable PDF
+- `timetable.html` makes the PDF in the browser with jsPDF (`vendor/jspdf.umd.min.js`, version 2.5.2, MIT licence) and the logo picture in `vendor/logo-print.js` (made from `img/logo.svg`). Both load only when Download PDF is pressed.
+- The published preview page cannot start a download by itself. There the page asks the preview for its `downloads` capability (`claude.use('downloads')`), which must be declared on the artifact. Anywhere else it uses an ordinary download link.
+- To test locally, serve the folder (`python3 -m http.server`) so the scripts load, then check the saved file with `pdftoppm`.
+
 ## Check, then publish
 1. Open each changed page in a headless browser at 1440×900 and 390×844, look at the screenshot, and confirm there are no script errors.
 2. Commit and push to `main`.

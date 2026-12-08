@@ -110,7 +110,8 @@ Read this before styling anything. When a new preference appears, add it here in
 - My Courses page: the enrolled courses, each with View Course, leading to the course page. The course name and its picture open the course too, not only the button.
 - Course cards carry a slightly lighter shadow than other cards. The profile circle in the top right is flat: one solid colour, no shadow.
 - Live Lessons page: upcoming lessons grouped by day; each opens the class details.
-- Timetable For The Week: tap a class to see what the tutor posted (topic, outline, preparation, materials) and the Join button.
+- Timetable For The Week is an actual timetable (owner, 8 Dec, after the 2026 "Group Sessions Timetable" document): one table with a deep blue title band ("CAPS Grade 11 Timetable"), then Day, Time, Subject & Type. Monday to Sunday, the day cell spans that day's lessons, empty days say "No lessons", today is marked in blue, past lessons are dimmed. Tap a row to see what the tutor posted (topic, outline, preparation, materials) and the Join button. It lists the learner's own subjects.
+- A "Download PDF" outlined button sits above the table (owner, 8 Dec). The PDF is one A4 page in the same layout, with the logo, the learner's name and subjects, and the date it was downloaded.
 - Course page is immersive: the dashboard sidebar steps aside, the topics rail takes its place, and rail and lesson form one connected white surface. A "My Courses" link and a menu button (which slides the dashboard menu in) sit at the top of the rail. Full Screen hides the rail.
 - Lesson controls: Previous on the left; Mark As Complete beside Next on desktop; on phones Completed sits full width under them.
 - No tutor names on lessons and classes. Course names start with the curriculum.
