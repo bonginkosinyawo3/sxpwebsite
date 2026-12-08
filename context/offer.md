@@ -13,7 +13,7 @@ Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD
 - Register page now says "2027 Registrations Now Open: Fill in Registration form", with a link to view packages first (the "Pay online / Pay by EFT" choice is gone).
 
 ## 2027 group packages (on sale from 15 Dec 2026; not purchasable yet)
-Each class is 1h30, running through the week. Every package includes termly assessments with personalised feedback and access to recorded video lessons.
+Each class is 1h30, running through the week. (Open point, 8 Dec: the draft 2027 timetable has lessons of different lengths and 2 lessons a week for Economics and Geography, see `assets/reference-docs/timetable-drafts-2027.md`.) Every package includes termly assessments with personalised feedback and access to recorded video lessons.
 
 Card wording (owner's new version, 2026-12-06), three lines per package, scaled by subject count:
 "Get 12x Online Tutoring Lessons Every Month" / "12 Live lessons (3 per week)" / "Includes additional access to Recorded Video Lessons".

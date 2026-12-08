@@ -12,7 +12,8 @@ const SXP = {
             12: ['Mathematics','Physical Sciences','Accounting'] }
   },
   // price null = not confirmed yet (shown as "price to be confirmed")
-  // Live lessons: 3 a week per subject (1h30 each), 12 a month per subject.
+  // Live lessons: 3 a week per subject (1h30 each), 12 a month per subject (the packages as sold).
+  // lessonMins is only the length used for a timetable slot that has no end time.
   lessonsPerWeek: 3,
   lessonMins: 90,
   plans: {
@@ -31,68 +32,67 @@ const SXP = {
 SXP.now = new Date(2027, 1, 9, 14, 10);
 SXP.learner = { first:'Thabo', name:'Thabo Nkosi', curric:'CAPS', grade:11, plan:'caps-2',
   subjects:['Mathematics','Life Sciences'], parent:'Nomsa Nkosi', email:'thabo@example.com' };
-// Weekly timetable (admin-editable in the real system). day: 1 = Monday … 6 = Saturday. 1h30 lessons.
+// Weekly timetable (admin-editable in the real system). day: 0 = Sunday, 1 = Monday … 6 = Saturday.
+// start and end are the lesson times; join is when learners can start joining (15 minutes before start when it is not given).
+// The days and times follow the owner's DRAFT 2027 CAPS Grade 12 timetable (8 Dec 2026, not final): there is no Grade 11
+// timetable yet, so the Grade 11 mock borrows it. Economics is left out because Grade 11 does not offer it. See plan/requirements.md, section 3.
 SXP.timetable = [
-  { subject:'Mathematics',   day:1, start:'16:00', tutor:'Sipho M.',
+  { subject:'Mathematics',   day:1, start:'18:00', end:'19:30', join:'17:45', tutor:'Sipho M.',
     plan:{ topic:'Analytical geometry: gradient and parallel lines', about:'We finish the gradient formula and use it to test whether lines are parallel or perpendicular, then start the distance formula.',
       outline:['Gradient between two points','Parallel and perpendicular lines','Introducing the distance formula'],
       prep:'Have your Grade 10 straight-line notes ready.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 2 with memo'}] } },
-  { subject:'Life Sciences', day:2, start:'16:00', tutor:'Lerato K.',
+  { subject:'Life Sciences', day:2, start:'18:00', end:'19:30', join:'17:45', tutor:'Lerato K.',
     plan:{ topic:'Biodiversity of animals: body plans and symmetry', about:'An overview of the six animal phyla in the CAPS syllabus, focusing on body plans, symmetry and how to compare them in exam questions.',
       outline:['Why animals are grouped into phyla','Radial and bilateral symmetry','Body cavities and segmentation','Exam question: compare two phyla'],
       prep:'Watch the Phyla overview recording and bring your textbook to page 112.', materials:[{t:'PDF',n:'Phyla comparison table'},{t:'PDF',n:'Past paper questions 2022 to 2024'}] } },
-  { subject:'Mathematics',   day:3, start:'16:00', tutor:'Sipho M.',
+  { subject:'Mathematics',   day:5, start:'19:50', end:'21:30', join:'19:30', tutor:'Sipho M.',
     plan:{ topic:'Analytical geometry: distance and midpoint', about:'Distance and midpoint formulas with worked examples, ending with a short quiz to check you can apply both under time pressure.',
       outline:['Distance between two points','Midpoint of a line segment','Worked examples from the 2024 paper','Five-minute quiz'],
       prep:'Try worksheet 2, questions 1 to 4, before class.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 3'}] } },
-  { subject:'Life Sciences', day:4, start:'16:00', tutor:'Lerato K.',
+  { subject:'Life Sciences', day:6, start:'16:45', end:'18:15', tutor:'Lerato K.',
     plan:{ topic:'Biodiversity of animals: Porifera and Cnidaria', about:'A closer look at the first two phyla, with the diagrams you are expected to label in the exam.',
       outline:['Porifera: structure and feeding','Cnidaria: polyp and medusa','Labelled diagrams for the exam'],
       prep:'Print or open the diagram sheet so you can label along.', materials:[{t:'PDF',n:'Diagram sheet'},{t:'LINK',n:'Textbook chapter (Siyavula)'}] } },
-  { subject:'Mathematics',   day:6, start:'09:00', tutor:'Sipho M.',
+  { subject:'Mathematics',   day:6, start:'20:30', end:'22:30', tutor:'Sipho M.',
     plan:{ topic:'Analytical geometry: revision and problem solving', about:'Saturday revision class. We work through mixed problems that combine gradient, distance and midpoint, the way they appear in Paper 2.',
       outline:['Mixed problems from past papers','Common mistakes and how to avoid them','Questions from the week'],
       prep:'Bring the questions you got stuck on this week.', materials:[{t:'PDF',n:'Revision pack'}] } },
-  { subject:'Life Sciences', day:6, start:'11:00', tutor:'Lerato K.',
+  { subject:'Life Sciences', day:1, start:'19:50', end:'21:30', join:'19:30', tutor:'Lerato K.',
     plan:{ topic:'Biodiversity of animals: Platyhelminthes and Annelida', about:'Flatworms and segmented worms, with a focus on the features examiners ask you to compare.',
       outline:['Platyhelminthes: structure and parasites','Annelida: segmentation','Comparison table practice'],
       prep:'Revise the body plan notes from Tuesday.', materials:[{t:'PDF',n:'Comparison table'},{t:'PDF',n:'Homework set 4'}] } },
-  { subject:'Physical Sciences', day:1, start:'18:00', tutor:'Ayanda D.',
+  { subject:'Physical Sciences', day:2, start:'19:50', end:'21:30', join:'19:30', tutor:'Ayanda D.',
     plan:{ topic:'Vectors in two dimensions: resultants', about:'We draw perpendicular vectors on the Cartesian plane and find their resultant by construction and by calculation.',
       outline:['Vectors on the Cartesian plane','Resultant using the tail-to-head method','Resultant using Pythagoras'],
       prep:'Bring a ruler, a protractor and a calculator.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 1'}] } },
-  { subject:'Physical Sciences', day:3, start:'18:00', tutor:'Ayanda D.',
+  { subject:'Physical Sciences', day:3, start:'19:50', end:'22:00', join:'19:30', tutor:'Ayanda D.',
     plan:{ topic:'Vectors in two dimensions: components', about:'Resolving a vector into its horizontal and vertical components, and using components to add vectors that are not perpendicular.',
       outline:['Horizontal and vertical components','Adding vectors by components','Exam-style questions'],
       prep:'Finish worksheet 1 before class.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 2 with memo'}] } },
-  { subject:'Physical Sciences', day:5, start:'16:00', tutor:'Ayanda D.',
+  { subject:'Physical Sciences', day:0, start:'20:30', end:'22:30', tutor:'Ayanda D.',
     plan:{ topic:"Newton's laws: different kinds of forces", about:'Normal force, friction, tension and weight, and how to show them in a force diagram.',
       outline:['Contact and non-contact forces','Static and kinetic friction','Drawing force diagrams'],
       prep:'Revise your Grade 10 notes on forces.', materials:[{t:'PDF',n:'Class slides'}] } },
-  { subject:'Accounting', day:2, start:'18:00', tutor:'Kagiso R.',
+  { subject:'Accounting', day:4, start:'19:50', end:'22:00', join:'19:30', tutor:'Kagiso R.',
     plan:{ topic:'Reconciliations: the bank reconciliation statement', about:'Comparing the cash journals with the bank statement and drawing up the reconciliation statement.',
       outline:['Why the two balances differ','Updating the cash journals','Drawing up the statement'],
       prep:'Have your Grade 10 cash journal notes ready.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Activity 1'}] } },
-  { subject:'Accounting', day:4, start:'18:00', tutor:'Kagiso R.',
+  { subject:'Accounting', day:5, start:'18:00', end:'19:30', join:'17:45', tutor:'Kagiso R.',
     plan:{ topic:'Reconciliations: debtors and creditors', about:'Reconciling the control accounts with the lists, and checking a creditor statement against our records.',
       outline:['Debtors control and the debtors list','Creditors reconciliation statement','Internal control questions'],
       prep:'Complete activity 1 before class.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Activity 2 with memo'}] } },
-  { subject:'Accounting', day:6, start:'13:00', tutor:'Kagiso R.',
-    plan:{ topic:'Reconciliations: revision', about:'Saturday revision class with mixed reconciliation questions from past papers.',
+  { subject:'Accounting', day:0, start:'16:45', end:'18:15', tutor:'Kagiso R.',
+    plan:{ topic:'Reconciliations: revision', about:'Sunday revision class with mixed reconciliation questions from past papers.',
       outline:['Past paper questions','Common mistakes','Questions from the week'],
       prep:'Bring the questions you got stuck on.', materials:[{t:'PDF',n:'Revision pack'}] } },
-  { subject:'Geography', day:4, start:'14:00', tutor:'Zanele P.',
+  { subject:'Geography', day:4, start:'18:00', end:'19:45', join:'17:45', tutor:'Zanele P.',
     plan:{ topic:"The atmosphere: the Earth's energy balance", about:'How the Earth is heated, why temperature differs from place to place, and how heat moves between the tropics and the poles.',
       outline:['Insolation and the angle of the sun','Heat transfer by winds and ocean currents','Reading isotherm maps'],
       prep:'Bring your atlas or open the map pack.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Map pack'}] } },
-  { subject:'Geography', day:5, start:'18:00', tutor:'Zanele P.',
+  { subject:'Geography', day:0, start:'18:15', end:'20:15', tutor:'Zanele P.',
     plan:{ topic:'The atmosphere: global air circulation', about:'Pressure belts, the tri-cellular model and the winds that result from them.',
       outline:['World pressure belts','The tri-cellular model','Planetary winds'],
-      prep:'Revise the energy balance notes.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 1'}] } },
-  { subject:'Geography', day:6, start:'15:00', tutor:'Zanele P.',
-    plan:{ topic:'Mapwork skills: revision', about:'Saturday mapwork class: scale, distance, gradient and bearing on a 1:50 000 topographic map.',
-      outline:['Scale and distance','Gradient','True and magnetic bearing'],
-      prep:'Print the topographic map extract or open it on a second screen.', materials:[{t:'PDF',n:'Topographic map extract'},{t:'PDF',n:'Mapwork worksheet'}] } }
+      prep:'Revise the energy balance notes.', materials:[{t:'PDF',n:'Class slides'},{t:'PDF',n:'Worksheet 1'}] } }
 ];
 SXP.courses = {
   'Mathematics': { tutor:'Sipho M.', colour:'#6d6eff', grad:'linear-gradient(150deg,#7374fb,#8183fd)', short:'M', topics:[

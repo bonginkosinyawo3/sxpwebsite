@@ -79,16 +79,20 @@ window.DASH = (function(){
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
   const now=SXP.now;
+  const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
+  const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
+  // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  function lessonOn(s,date){
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000);
+    return {...s,start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+  }
   // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
   function upcoming(days){
     const out=[];
     for(let d=0;d<(days||7);d++){
       const date=new Date(now); date.setDate(now.getDate()+d);
       SXP.timetable.filter(s=>SXP.learner.subjects.includes(s.subject)&&s.day===date.getDay()).forEach(s=>{
-        const [h,m]=s.start.split(':').map(Number); const start=new Date(date); start.setHours(h,m,0,0);
-        const end=new Date(start.getTime()+90*60000);
-        if(end<now) return;
-        out.push({...s,start,end});
+        const l=lessonOn(s,date); if(l.end>=now) out.push(l);
       });
     }
     return out.sort((a,b)=>a.start-b.start);
@@ -101,15 +105,14 @@ window.DASH = (function(){
     if(diff===0)return 'Today'; if(diff===1)return 'Tomorrow';
     return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()];
   }
-  function relative(d){
+  function relative(d,end){
     const mins=Math.round((d-now)/60000);
-    if(mins<=0&&now<new Date(d.getTime()+90*60000))return 'Happening now';
+    if(mins<=0&&now<(end||new Date(d.getTime()+90*60000)))return 'Happening now';
     if(mins<60)return 'in '+mins+' min';
     if(mins<60*24){const h=Math.round(mins/60);return 'in '+h+(h===1?' hour':' hours');}
     const days=Math.round(mins/1440);return 'in '+days+(days===1?' day':' days');
   }
-  const JOIN_MIN=15; // join opens this many minutes before a lesson
-  const opens=l=>new Date(l.start.getTime()-JOIN_MIN*60000);
+  const opens=l=>l.opens||new Date(l.start.getTime()-JOIN_MIN*60000);
   const joinable=l=>now>=opens(l)&&now<l.end;
   function until(d){ // '35 min', '1 h 35 min', '2 days'
     const mins=Math.max(0,Math.round((d-now)/60000));
@@ -134,7 +137,7 @@ window.DASH = (function(){
     if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
     t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
   }
-  return {now,upcoming,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast};
+  return {now,upcoming,lessonOn,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording

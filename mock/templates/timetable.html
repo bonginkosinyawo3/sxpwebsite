@@ -15,9 +15,9 @@
     <div><h1>Timetable For The Week</h1><div class="chips"><span class="chip" id="weekchip"></span></div></div>
     <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
   </header>
-  <div class="tt-tools"><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
+  <div class="tt-tools"><p data-parent="{first}'s subjects are in bold. Tap one to see the class details.">Your subjects are in bold. Tap one to see the class details.</p><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
   <div class="card tt-card"><table class="tt" id="tt"></table></div>
-  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>All lessons are 1h30 and run on Microsoft Teams. Tap a class to see what your tutor has planned. Joining starts 15 minutes before each lesson. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</p>
+  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-parent="This is the timetable for every subject in {first}'s grade. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.">This is the timetable for every subject in your grade. Lessons run on Microsoft Teams, and you can join 15 to 20 minutes before a lesson starts. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</span></p>
 </main>
 </div>
 {{dash-tabbar}}
@@ -25,27 +25,29 @@
 {{dash-class}}
 <script>
 (function(){
-  const L=SXP.learner, now=DASH.now, MINS=SXP.lessonMins||90;
+  const L=SXP.learner, now=DASH.now, parent=DASH.role==='parent';
   const monday=new Date(now); monday.setDate(now.getDate()-((now.getDay()+6)%7)); monday.setHours(0,0,0,0);
   const sunday=new Date(monday); sunday.setDate(monday.getDate()+6);
   document.getElementById('weekchip').textContent=`Week of ${monday.getDate()} ${DASH.MONTHS[monday.getMonth()]} to ${sunday.getDate()} ${DASH.MONTHS[sunday.getMonth()]} ${sunday.getFullYear()}`;
   const title=`${L.curric} Grade ${L.grade} Timetable`;
-  const endOf=s=>{const [h,m]=s.start.split(':').map(Number), t=h*60+m+(s.mins||MINS); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');};
-  // The week as rows: Monday to Sunday, each day with its lessons in time order
+  // The week as rows: Monday to Sunday, every subject in the grade, each day in time order.
+  // The learner's own subjects are marked (mine) and open the class details.
+  const grade=SXP.catalogue[L.curric][L.grade];
   const week=[1,2,3,4,5,6,0].map((dow,i)=>{
     const date=new Date(monday); date.setDate(monday.getDate()+i);
-    const slots=SXP.timetable.filter(s=>s.day===dow&&L.subjects.includes(s.subject)).sort((a,b)=>a.start.localeCompare(b.start))
-      .map(s=>{const [hh,mm]=s.start.split(':').map(Number); const st=new Date(date); st.setHours(hh,mm,0,0);
-        return {subject:s.subject,type:s.type||'Live',from:s.start,to:endOf(s),start:st,end:new Date(st.getTime()+(s.mins||MINS)*60000),plan:s.plan};});
+    const slots=SXP.timetable.filter(s=>s.day===dow&&grade.includes(s.subject)).sort((a,b)=>a.start.localeCompare(b.start))
+      .map(s=>{const l=DASH.lessonOn(s,date); l.mine=L.subjects.includes(s.subject); l.times=`${DASH.time(l.start)} to ${DASH.time(l.end)}`; return l;});
     return {name:DASH.DAYS[dow],date,today:dow===now.getDay(),slots};
   });
-  const all=[]; let h=`<caption>${title}</caption><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Subject &amp; Type</th></tr></thead><tbody>`;
+  const all=[], whose=parent?`${L.first}'s subject`:'Your subject';
+  let h=`<caption>${title}</caption><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Subject</th></tr></thead><tbody>`;
   week.forEach(d=>{
     const day=`<th scope="row" class="d${d.today?' today':''}" rowspan="${Math.max(d.slots.length,1)}"><b>${d.name}</b><span>${d.today?'Today, ':''}${d.date.getDate()} ${DASH.MONTHS[d.date.getMonth()]}</span></th>`;
     if(!d.slots.length){h+=`<tr class="first">${day}<td class="none" colspan="2">No lessons</td></tr>`;return;}
-    d.slots.forEach((s,i)=>{const n=all.push(s)-1;
-      h+=`<tr class="${i?'':'first '}go${s.end<now?' past':''}" data-i="${n}">${i?'':day}<td class="t">${s.from} to ${s.to}</td>
-        <td class="s"><button type="button"><i style="background:${SXP.courses[s.subject].colour}"></i><b>${s.subject}</b><span>${s.type}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></td></tr>`;});
+    d.slots.forEach((s,i)=>{
+      const dot=`<i style="background:${SXP.courses[s.subject].colour}"></i>`;
+      h+=`<tr class="${i?'':'first '}${s.mine?'go mine':'other'}${s.end<now?' past':''}"${s.mine?` data-i="${all.push(s)-1}"`:''}>${i?'':day}<td class="t"><span>${DASH.time(s.start)} to</span> <span>${DASH.time(s.end)}</span></td>
+        <td class="s">${s.mine?`<button type="button">${dot}<b>${s.subject}</b><span class="sr">${whose}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`:`<div>${dot}<b>${s.subject}</b></div>`}</td></tr>`;});
   });
   const tt=document.getElementById('tt'); tt.innerHTML=h+'</tbody>';
   tt.addEventListener('click',e=>{const r=e.target.closest('tr.go');if(r)DASH.openClass(all[r.dataset.i]);});
@@ -70,24 +72,27 @@
     // column heads
     const C=[M,M+150,M+300,M+TW], mid=i=>(C[i]+C[i+1])/2, RH=27;
     doc.setFillColor(226,236,248); doc.rect(M,y,TW,RH,'F'); doc.setFontSize(10.5); doc.setTextColor(...ink);
-    ['Day','Time','Subject & Type'].forEach((t,i)=>text(t,mid(i),y+17.5,{align:'center'})); y+=RH;
-    const top=y;
+    ['Day','Time','Subject'].forEach((t,i)=>text(t,mid(i),y+17.5,{align:'center'})); y+=RH;
+    const top=y, rules=[];
     week.forEach(d=>{
       const rows=Math.max(d.slots.length,1), hgt=rows*RH;
       doc.setFillColor(242,247,255); doc.rect(C[0],y,C[1]-C[0],hgt,'F');
       doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(...ink); text(d.name,mid(0),y+hgt/2+3.6,{align:'center'});
       doc.setFont('helvetica','normal');
       if(!d.slots.length){doc.setTextColor(150,157,176); text('No lessons',(C[1]+C[3])/2,y+17.5,{align:'center'});}
-      d.slots.forEach((s,i)=>{doc.setTextColor(...ink); text(`${s.from} to ${s.to}`,mid(1),y+i*RH+17.5,{align:'center'}); text(`${s.subject} (${s.type})`,mid(2),y+i*RH+17.5,{align:'center'});});
-      doc.setDrawColor(...line); doc.setLineWidth(.7); if(d.slots.length)doc.line(C[2],y,C[2],y+hgt);
-      y+=hgt; doc.line(M,y,M+TW,y);
+      d.slots.forEach((s,i)=>{doc.setTextColor(...ink); doc.setFont('helvetica',s.mine?'bold':'normal'); text(s.times,mid(1),y+i*RH+17.5,{align:'center'}); text(s.subject,mid(2),y+i*RH+17.5,{align:'center'});});
+      doc.setFont('helvetica','normal');
+      if(d.slots.length)rules.push([C[2],y,C[2],y+hgt]);
+      y+=hgt; rules.push([M,y,M+TW,y]);
     });
-    doc.setDrawColor(...line); doc.setLineWidth(.7); doc.line(C[1],top-RH,C[1],y); doc.line(C[2],top-RH,C[2],top); doc.rect(M,104,TW,y-104,'S');
+    // the lines go on last, so the shaded day cells do not cover them
+    doc.setDrawColor(...line); doc.setLineWidth(.7); rules.forEach(r=>doc.line(...r));
+    doc.line(C[1],top-RH,C[1],y); doc.line(C[2],top-RH,C[2],top); doc.rect(M,104,TW,y-104,'S');
     // notes
     const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
     doc.setFontSize(10); doc.setTextColor(...muted); y+=30;
-    [`For ${L.name}: ${list(L.subjects)}.`,
-     'All lessons are 1h30 and run on Microsoft Teams. Joining starts 15 minutes before each lesson.',
+    [`${L.name}'s subjects are in bold: ${list(L.subjects)}.`,
+     'Lessons run on Microsoft Teams. Learners can join 15 to 20 minutes before a lesson starts.',
      `Downloaded on ${DASH.longDate(now)}. The latest timetable is always on your dashboard.`].forEach(t=>{text(t,M,y);y+=17;});
     return doc.output('blob');
   }

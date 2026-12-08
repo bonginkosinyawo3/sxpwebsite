@@ -23,7 +23,7 @@ Goal: as few steps and decisions as possible between landing and learning.
 
 ## Member area components (proposed: owner to confirm which apply)
 - **Dashboard home:** welcome, next live class with a *Join* button, progress at a glance, announcements.
-- **My timetable:** upcoming live classes (Microsoft Teams links), recordings afterwards. The timetable is set by the admin team; learners only see it. Tapping a class opens its details, posted by the tutor: topic, what the class covers, what to prepare, materials, and the Join button (active from 15 minutes before). Mock: `mock/timetable.html`.
+- **My timetable:** upcoming live classes (Microsoft Teams links), recordings afterwards. The timetable is set by the admin team; learners only see it. Tapping a class opens its details, posted by the tutor: topic, what the class covers, what to prepare, materials, and the Join button (active from the lesson's joining time, 15 to 20 minutes before the start in the 2027 draft). The timetable page lists every subject in the grade; only the learner's own open. Mock: `mock/timetable.html`.
 - **My courses:** lessons, notes and videos, with progress tracking.
 - **Assignments and quizzes:** submit work, see marks and tutor feedback.
 - **Resource library:** worksheets, past papers, downloads.

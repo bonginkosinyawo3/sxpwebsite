@@ -31,6 +31,10 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
 
+## Timetable
+- `SXP.timetable` in `data.js` is one week of lessons: `{subject, day (0 = Sunday), start, end, join, tutor, plan}`. `end` and `join` are optional (1h30 and 15 minutes before the start when missing). The days and times follow the owner's draft 2027 CAPS Grade 12 timetable, which is not final (`assets/reference-docs/timetable-drafts-2027.md`).
+- `DASH.lessonOn(slot, date)` turns a slot into a lesson with `start`, `end` and `opens` (when joining opens). `DASH.upcoming()` gives the learner's own lessons; `timetable.html` shows every subject in the grade and marks the learner's own (`tr.mine`, which opens the class details; `tr.other` does not).
+
 ## Timetable PDF
 - `timetable.html` makes the PDF in the browser with jsPDF (`vendor/jspdf.umd.min.js`, version 2.5.2, MIT licence) and the logo picture in `vendor/logo-print.js` (made from `img/logo.svg`). Both load only when Download PDF is pressed.
 - The published preview page cannot start a download by itself. There the page asks the preview for its `downloads` capability (`claude.use('downloads')`), which must be declared on the artifact. Anywhere else it uses an ordinary download link.
