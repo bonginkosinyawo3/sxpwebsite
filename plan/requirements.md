@@ -57,7 +57,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 - The video must be taken from the applicant's submission and passed along so it is **already there when the SA opens the review**. Nobody sends files by hand.
 - The review page must let the SA **watch the video and, on the same page, write comments and give ratings** on a set of criteria (the owner's words: "a subset of interests").
 - When a review is complete, **admin and the directors are notified** so they can check the results and **make the final outcome** on the application.
-- The existing Google Form holds the current review questions. Its link was given in the chat on 8 Dec. The link is not written here because this repo is public. The form could not be read from the build environment (the host is blocked), so **the criteria below are still to be filled in from the form**.
+- The existing Google Form holds the current review questions. It was read on 8 Dec and is copied word for word in `assets/reference-docs/demo-video-assessment-form.md`. Its link is not written in this repo because the repo is public.
 
 **Flow (Claude's reading of the above, owner to confirm)**
 1. Shortlisted applicant uploads the demo video in the applicant dashboard ("Awaiting Your Action": "Upload Your Demo Video"). The timeline shows it as submitted, with date and time.
@@ -69,10 +69,21 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 
 **Review page (to design)**
 - Video and form together: on a laptop the video stays in view on one side while the criteria scroll on the other; on a phone the video sits on top and stays visible while rating.
-- One block per criterion: the criterion in plain words, a rating, and an optional comment. Then an overall comment and an overall recommendation.
+- One block per criterion: the question, the five described levels to pick from, and an Observations box. Then the final recommendation and a final comment.
 - Applicant summary at the top: name, subject, grades applied for, date submitted, due date.
 - Follows the dashboard style in `context/design-style.md`: spacious, plain sentences, no small labels above headings.
-- Criteria and rating scale: **TBD, copy from the Google Form** (question wording, scale, which are required).
+- **Criteria, from the owner's form** (full wording in `assets/reference-docs/demo-video-assessment-form.md`). Five ratings, each 1 to 5 where every level has its own description, each with a required Observations box:
+  1. Teaching methodology (which devices the tutor uses, from laptop only up to iPad with digital pen)
+  2. Communication skills (clear, confident, suited to the grade)
+  3. Subject knowledge (accurate and suited to the curriculum)
+  4. Learner-centred approach (supports learner understanding)
+  5. Overall professional judgement (how suitable the tutor is for the programme)
+  Then **Final Recommendation** (Recommend candidate; Recommend with support/conditions; Do not recommend) and a final comment. Everything is required.
+- **The form's first four questions disappear**, because the dashboard already knows them: who the reviewer is, the subject, the applicant's unique ID, and the role applied for (for example Tutor, Grade 10, IEB).
+- The form identifies the applicant by a unique ID and a Drive folder name, not by name and surname. In the dashboard every application gets its ID automatically and the video is attached to it, so no folders are made by hand.
+- The form's own advice, to keep on the page as a short line: watch the whole video first, then fill in the review.
+- Claude's proposal: show admin and the directors the five ratings with a total out of 25 beside the recommendation.
+- Subjects with reviews today, from the form: Mathematics, Geography, Life Sciences, Economics, Accounting, Physical Sciences.
 
 **Tasks, deadlines and notices**
 - The task shows on the SA's dashboard home and in a "Demo Reviews" list: To review, Draft saved, Submitted, Overdue.
@@ -83,7 +94,8 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 - The video and the review are visible to the assigned SA, admin and the directors only. Other tutors and other applicants never see them.
 
 **Questions for the owner**
-- 5 calendar days or 5 working days?
+- 5 calendar days or 5 working days? (The Google Form says 3 working days; on 8 Dec the owner said 5 days.)
+- Should the Subject Advisor see the applicant's name, or only the applicant ID? The form asks for an ID and says "its not their name and surname".
 - A subject with more than one SA: does one SA get the task, or do all of them review?
 - An applicant who applies for more than one subject: one video per subject, each going to its own SA?
 - Does the applicant see the SA's ratings and comments, or only the final outcome?

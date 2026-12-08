@@ -6,6 +6,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Goal and core flow: Home → Register → Packages → Plan form → Checkout → Learner dashboard → Classes (`plan/site-map.md`).
 - Business: South Africa, Cape Town; founded 2023 by UCT medical students who were provincial top achievers (`context/story.md`, `context/business.md`).
 - Learners: Grades 10–12, CAPS and IEB (`context/audience.md`).
+- Cloud sessions for this repo run in their own environment, named `sxpwebsite` (created 8 Dec with the owner's approval). It can reach the live Wix site and Google Forms; other outside hosts need a new approval.
 - Registration fee and 2027 group packages with CAPS prices (`context/offer.md`).
 - Logo: vector file saved, exact colours extracted (`context/brand.md`, `assets/`).
 - Current-site accents measured and sorted into keep / glow only / retire (`context/brand.md`).
@@ -39,7 +40,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 
 ## Waiting on owner feedback
 - Tutor application timeline: confirm the stages (working list in `plan/requirements.md`, section 4).
-- Demo video review: the review criteria and rating scale must be copied from the owner's Google Form, which could not be opened from the build environment. Seven questions for the owner are listed at the end of `plan/requirements.md`, 4b.
+- Demo video review: the owner's Google Form has been read and copied (`assets/reference-docs/demo-video-assessment-form.md`). Eight questions for the owner are listed at the end of `plan/requirements.md`, 4b.
 - IEB prices: the plans page shows 1 subject at R500 (as on the home page) and "price to be confirmed" for 2 and 3 subjects. Confirm all three.
 - EFT bank details for the registration fee (bank, account number) are shown as TBD on the payment step.
 - Registration form: are learner cellphone and parent details enough, or should it also ask school name or how they heard about us?

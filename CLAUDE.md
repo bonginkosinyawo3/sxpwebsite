@@ -18,7 +18,7 @@ A new website to replace the current Wix site. The flow must be simple: a visito
 | Existing site and inspiration sites | `context/references.md` |
 | Pages, user flow, member-area features, build phases | `plan/site-map.md` |
 | Full feature requirements by role (learner, tutor, SA, admin, director) | `plan/requirements.md` |
-| Owner's sketches and reference spreadsheets | `assets/sketches/`, `assets/reference-docs/` |
+| Owner's sketches, reference spreadsheets and the demo video assessment form | `assets/sketches/`, `assets/reference-docs/` |
 | Software and integrations | `plan/tech-stack.md` |
 | What we know / what we still need | `STATUS.md` |
 | How we work with Claude, and how the owner gives feedback | `context/working-method.md` |
