@@ -32,6 +32,7 @@
 </aside>
 
 <main class="content">
+  <a class="backlink" href="dashboard.html" data-home><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to Dashboard</a>
   <header class="topbar">
     <div><h1>Account Settings</h1></div>
     <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
@@ -43,29 +44,7 @@
       <button type="button" role="tab" data-tab="subscription" aria-selected="false">Subscription</button>
     </div>
 
-    <div data-panel="profile">
-      <section class="sec">
-        <div class="sec-head"><h2>Your Details</h2></div>
-        <form class="card form-card" id="details" novalidate>
-          <div class="form-grid">
-            <div class="field"><label for="a-name">Full Name</label><input id="a-name" type="text" autocomplete="name"></div>
-            <div class="field"><label for="a-phone">WhatsApp Number</label><input id="a-phone" type="tel" autocomplete="tel"></div>
-            <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email"></div>
-          </div>
-          <div class="form-foot"><button class="btn" type="submit">Save Changes</button></div>
-        </form>
-      </section>
-      <section class="sec">
-        <div class="sec-head"><h2>Password</h2></div>
-        <form class="card form-card" id="password" novalidate>
-          <div class="form-grid">
-            <div class="field"><label for="a-old">Current Password</label><input id="a-old" type="password" autocomplete="current-password"></div>
-            <div class="field"><label for="a-new">New Password</label><input id="a-new" type="password" autocomplete="new-password"></div>
-          </div>
-          <div class="form-foot"><button class="btn" type="submit">Change Password</button></div>
-        </form>
-      </section>
-    </div>
+    <div data-panel="profile" id="profile"></div>
 
     <div data-panel="subscription" hidden>
       <div id="sub"></div>
@@ -315,7 +294,8 @@ window.DASH = (function(){
   const A=SXP.account, B=SXP.billing, L=SXP.learner, parent=DASH.role==='parent';
   const canManage=DASH.role===A.holder, holder=SXP.parent.name;     // only the account holder changes, pays or cancels
   const whose=parent?L.first+"'s":'your', keeps=parent?L.first+' keeps':'You keep', takes=parent?L.first+' takes':'you take';
-  const month=B.due.what.split(' ')[0], card=`${B.card.brand} ending ${B.card.last4}`, cardShort=`card ending ${B.card.last4}`;
+  const month=B.due.what.split(' ')[0];
+  const nameOf=c=>`${c.brand} ending ${c.last4}`, cardName=()=>nameOf(B.card), cardShort=()=>`card ending ${B.card.last4}`;
   const planName=n=>`${L.curric} ${n} ${n===1?'Subject':'Subjects'}`;
   const svg=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
   const IC={
@@ -327,7 +307,8 @@ window.DASH = (function(){
     user:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
     video:svg('<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>'),
     cal:svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-    card:svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>')
+    card:svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'),
+    lock:svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>')
   };
   const STATE={ paid:['ok','Paid'], pending:['wait','Pending'], failed:['bad','Failed'] };
   const chip=(k,label)=>`<span class="state ${k}">${k==='ok'?IC.tick:''}${label}</span>`;
@@ -337,13 +318,13 @@ window.DASH = (function(){
     const st=A.state, amt=DASH.money(B.due.amount), on=DASH.dayMonth(B.due.date);
     const box=(k,ic,h,p,btn)=>`<div class="card notice ${k}"><div class="n-ic">${ic}</div><div class="n-txt"><h3>${h}</h3><p>${p}</p></div>${btn||''}</div>`;
     const btn=(act,label)=>canManage?`<button class="btn" type="button" data-act="${act}">${label}</button>`:'';
-    if(flash==='paid')return box('ok',IC.ok,`${month}'s Payment Was Received`,`Thank you. ${amt} was paid with your ${cardShort}.`);
+    if(flash==='paid')return box('ok',IC.ok,`${month}'s Payment Was Received`,`Thank you. ${amt} was paid with your ${cardShort()}.`);
     if(st.cancelled)return box('off',IC.stop,'Your Subscription Is Cancelled',
       (st.pay==='paid'?`${keeps} access to classes and recordings until ${DASH.longDate(B.periodEnd)}. No more payments will be taken.`:`No more payments will be taken, and ${whose} classes are closed.`)
       +(canManage?'':` ${holder} can resume it from the parent dashboard.`), btn('resume','Resume Subscription'));
     if(st.pay==='failed')return box('bad',IC.alert,`${month}'s Payment Did Not Go Through`,
-      canManage?`We could not take ${amt} from your ${cardShort} on ${on}. Retry the payment to keep ${whose} classes open.`
-        :`We could not take ${amt} from the ${cardShort} on ${on}. ${holder} can retry the payment from the parent dashboard to keep your classes open.`, btn('retry','Retry Payment'));
+      canManage?(st.card?`We could not take ${amt} on ${on}. Retry the payment with the new card to keep ${whose} classes open.`:`We could not take ${amt} from your ${cardShort()} on ${on}. Retry the payment to keep ${whose} classes open.`)
+        :`We could not take ${amt} ${st.card?'':`from the ${cardShort()} `}on ${on}. ${holder} can retry the payment from the parent dashboard to keep your classes open.`, btn('retry','Retry Payment'));
     if(st.pay==='pending')return box('wait',IC.clock,`${month}'s Payment Is Pending`,
       canManage?`We are waiting for your bank to confirm the ${amt} payment from ${on}. If it has not gone through, you can retry it.`
         :`We are waiting for the bank to confirm the ${amt} payment from ${on}.`, btn('retry','Retry Payment'));
@@ -353,8 +334,8 @@ window.DASH = (function(){
   // every payment, newest first: once-off payments for a bigger package, this month, then the earlier ones
   function payRows(){
     const st=A.state;
-    const extras=st.extras.map(x=>({date:new Date(x.t),what:x.what,amount:x.amount,status:'paid',extra:true,ref:x.ref})).reverse();
-    return [...extras,{id:B.due.id,date:B.due.date,what:B.due.what,amount:B.due.amount,status:st.pay,due:true},...B.history];
+    const extras=st.extras.map(x=>({date:new Date(x.t),what:x.what,amount:x.amount,status:'paid',extra:true,ref:x.ref,card:x.card})).reverse();
+    return [...extras,{id:B.due.id,date:B.due.date,what:B.due.what,amount:B.due.amount,status:st.pay,due:true,card:st.monthCard},...B.history];
   }
 
   // ----- the full section -----
@@ -386,14 +367,14 @@ window.DASH = (function(){
             <div class="fact">${IC.video}<span><b>${n*SXP.lessonsPerWeek} live lessons</b> a week</span></div>
             <div class="fact">${IC.cal}<span>${nextLine}</span></div>
           </div>
-          ${!canManage?'<p class="pkg-note">Only the account holder can change the package, update the card or cancel.</p>'
+          ${!canManage?'<p class="pkg-note">Only the account holder can change the package or cancel.</p>'
             :`<div class="pkg-actions">${st.cancelled?'<button class="btn" type="button" data-act="resume">Resume Subscription</button>'
             :'<button class="btn" type="button" data-act="change">Change Package</button><button class="quiet warn" type="button" data-act="cancel">Cancel Subscription</button>'}</div>`}
         </div>
       </section>
       <section class="sec">
         <div class="sec-head"><h2>Payment Method</h2></div>
-        <div class="card method"><div class="m-ic">${IC.card}</div><div class="m-txt"><h3>${card}</h3><p>Paid on the 1st of each month</p></div>${canManage?'<button class="btn btn-ghost" type="button" data-act="card">Update Card</button>':''}</div>
+        <div class="card method"><div class="m-ic">${IC.card}</div><div class="m-txt"><h3>${cardName()}</h3><p>Paid on the 1st of each month</p></div><button class="btn btn-ghost" type="button" data-act="card">Edit</button></div>
       </section>
       <section class="sec">
         <div class="sec-head"><h2>Payments</h2></div>
@@ -409,6 +390,7 @@ window.DASH = (function(){
   function close(){bg.hidden=true;sheet.hidden=true;document.body.style.overflow='';}
   bg.addEventListener('click',close); document.getElementById('sub-close').addEventListener('click',close);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)close();});
+  DASH.sheet={open,close,body};          // other forms on the page (Account Settings) use the same sheet
 
   function openChange(){
     const MAX=Math.max(...Object.values(SXP.plans).filter(p=>p.curric===L.curric).map(p=>p.subjects));
@@ -452,7 +434,7 @@ window.DASH = (function(){
       const finish=()=>{
         const patch={subjects:sel};
         if(newDue!=null)patch.monthAmount=newDue;
-        if(once>0)patch.extras=st.extras.concat([{t:SXP.now.getTime(),what:`Change to ${planName(n)}`,amount:once,ref:212+st.extras.length}]);
+        if(once>0)patch.extras=st.extras.concat([{t:SXP.now.getTime(),what:`Change to ${planName(n)}`,amount:once,ref:212+st.extras.length,card:cardName()}]);
         A.save(patch); close(); changed();
         const now=add.length?`${list(add)} ${add.length>1?'are':'is'} now in ${whose} courses.`:'';
         DASH.toast(once>0?`${DASH.money(once)} paid. ${now||'Package updated.'}`:`Package updated. ${now}`.trim());
@@ -470,15 +452,48 @@ window.DASH = (function(){
     body.querySelector('#do-cancel').addEventListener('click',()=>{A.save({cancelled:true});close();changed();DASH.toast('Subscription cancelled.');});
   }
   function openCard(){
-    open(`<h2 id="sub-title">Update Card</h2>
-      <p class="lead">You will be taken to our payment partner's secure page to enter the new card. We never see or store the card number.</p>
-      <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" id="do-card">Continue</button></div>`);
-    body.querySelector('#do-card').addEventListener('click',()=>{close();DASH.toast('Card updated.');});
+    const f=(id,label,attrs)=>`<div class="field" data-f="${id}"><label for="cc-${id}">${label}</label><input id="cc-${id}" type="text" ${attrs}><small class="f-err" hidden></small></div>`;
+    open(`<h2 id="sub-title">Edit Payment Method</h2>
+      <p class="lead">The new card replaces the ${cardName()} for all future payments.</p>
+      <form class="sheet-form" id="card-form" novalidate>
+        ${f('name','Name On Card','autocomplete="cc-name"')}
+        ${f('num','Card Number','inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"')}
+        <div class="pair">
+          ${f('exp','Expiry Date','inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7"')}
+          ${f('cvv','CVV','inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"')}
+        </div>
+        <p class="secure">${IC.lock}<span>Card details go straight to our payment partner. We never see or store the full card number.</span></p>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit" id="do-card">Save Card</button></div>
+      </form>`);
+    const form=body.querySelector('#card-form'), el=id=>form.querySelector('#cc-'+id), digits=v=>v.replace(/\D/g,'');
+    el('num').addEventListener('input',e=>{e.target.value=digits(e.target.value).slice(0,19).replace(/(.{4})(?=.)/g,'$1 ');});
+    el('exp').addEventListener('input',e=>{const d=digits(e.target.value).slice(0,4);e.target.value=d.length>2?d.slice(0,2)+' / '+d.slice(2):d;});
+    el('cvv').addEventListener('input',e=>{e.target.value=digits(e.target.value).slice(0,4);});
+    const brand=n=>/^4/.test(n)?'Visa':/^(5[1-5]|2[2-7])/.test(n)?'Mastercard':/^3[47]/.test(n)?'American Express':'Card';
+    function check(){
+      const num=digits(el('num').value), exp=digits(el('exp').value), mm=+exp.slice(0,2), yy=2000+ +exp.slice(2), today=new Date();
+      const bad={
+        name:el('name').value.trim().length<2?'Enter the name on the card.':'',
+        num:num.length<15?'Enter the full card number.':'',
+        exp:exp.length<4||mm<1||mm>12?'Enter the expiry date as MM / YY.':(yy<today.getFullYear()||yy===today.getFullYear()&&mm<today.getMonth()+1)?'This card has expired.':'',
+        cvv:el('cvv').value.length<3?'Enter the 3 digits on the back of the card.':''
+      };
+      Object.keys(bad).forEach(k=>{const w=form.querySelector(`[data-f="${k}"]`), m=w.querySelector('.f-err'); w.classList.toggle('bad',!!bad[k]); m.textContent=bad[k]; m.hidden=!bad[k]; el(k).setAttribute('aria-invalid',!!bad[k]);});
+      const first=Object.keys(bad).find(k=>bad[k]); if(first){el(first).focus();return null;}
+      return {brand:brand(num),last4:num.slice(-4)};
+    }
+    form.addEventListener('input',e=>{const w=e.target.closest('.field.bad'); if(w){w.classList.remove('bad');w.querySelector('.f-err').hidden=true;}});
+    form.addEventListener('submit',e=>{
+      e.preventDefault(); const card=check(); if(!card)return;
+      const btn=el('name').form.querySelector('#do-card'); btn.disabled=true; btn.textContent='Saving';
+      setTimeout(()=>{A.save({card});close();changed();DASH.toast('Payment method updated.');},900);
+    });
+    setTimeout(()=>el('name').focus(),60);
   }
   function openReceipt(i){
     const r=payRows()[i]; const ref='SXP-'+String(r.date.getFullYear()).slice(2)+String(r.date.getMonth()+1).padStart(2,'0')+'-'+String(r.ref||147).padStart(4,'0');
     open(`<h2 id="sub-title">Receipt</h2>
-      <p class="lead"><b>${DASH.money(r.amount)}</b> was paid on ${DASH.longDate(r.date)} for ${r.what==='Registration fee'?'the registration fee':r.extra?'the '+r.what.charAt(0).toLowerCase()+r.what.slice(1):r.what}, with the ${card}.</p>
+      <p class="lead"><b>${DASH.money(r.amount)}</b> was paid on ${DASH.longDate(r.date)} for ${r.what==='Registration fee'?'the registration fee':r.extra?'the '+r.what.charAt(0).toLowerCase()+r.what.slice(1):r.what}, with the ${r.card||nameOf(B.firstCard)}.</p>
       <p class="lead">Reference ${ref}</p>
       <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" id="do-pdf">Download PDF</button></div>`);
     body.querySelector('#do-pdf').addEventListener('click',()=>{close();DASH.toast('Receipt downloaded.');});
@@ -489,11 +504,11 @@ window.DASH = (function(){
   function retry(btn){
     btn.disabled=true; btn.classList.add('busy'); btn.textContent='Processing';
     document.querySelectorAll('[data-act="retry"]').forEach(b=>b.disabled=true);
-    setTimeout(()=>{A.save({pay:'paid'});changed('paid');DASH.toast('Payment received. Thank you.');},1300);
+    setTimeout(()=>{A.save({pay:'paid',monthCard:A.state.card?cardName():undefined});changed('paid');DASH.toast('Payment received. Thank you.');},1300);
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]'); const m=e.target.closest('[data-mock]');
-    if(m){ if(m.dataset.mock==='reset')A.reset(); else A.save({pay:m.dataset.mock,cancelled:false}); changed(); DASH.toast(m.dataset.mock==='reset'?'Mock reset.':'Showing a '+m.dataset.mock+' payment.'); return; }
+    if(m){ if(m.dataset.mock==='reset'){A.reset();SXP.profile.reset();} else A.save({pay:m.dataset.mock,cancelled:false}); changed(); DASH.toast(m.dataset.mock==='reset'?'Mock reset.':'Showing a '+m.dataset.mock+' payment.'); return; }
     if(!b||(!root||!root.contains(b))&&(!noteOnly||!noteOnly.contains(b)))return;
     const a=b.dataset.act;
     if(a==='retry')retry(b);
@@ -509,19 +524,73 @@ window.DASH = (function(){
 
 <script>
 (function(){
-  const me=DASH.me, tabs=document.getElementById('tabs');
-  document.getElementById('a-name').value=me.name; document.getElementById('a-email').value=me.email; document.getElementById('a-phone').value=me.phone||'';
+  const me=DASH.me, role=DASH.role, tabs=document.getElementById('tabs'), panel=document.getElementById('profile');
   function show(t){
     tabs.dataset.on=t; tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
     document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==t);
   }
   tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.tab);history.replaceState(null,'',b.dataset.tab==='subscription'?'?tab=subscription':location.pathname);}});
   show(new URLSearchParams(location.search).get('tab')==='subscription'?'subscription':'profile');
-  document.getElementById('details').addEventListener('submit',e=>{e.preventDefault();DASH.toast('Changes saved.');});
-  document.getElementById('password').addEventListener('submit',e=>{e.preventDefault();
-    const o=document.getElementById('a-old'), n=document.getElementById('a-new');
-    if(!o.value||!n.value){DASH.toast('Enter your current password and a new one.');return;}
-    o.value='';n.value='';DASH.toast('Password changed.');});
+
+  // ----- Profile: the details are shown, and each card has one button that opens the form -----
+  const row=(k,v,c)=>`<div><dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd></div>`;
+  function draw(){
+    panel.innerHTML=`
+      <section class="sec">
+        <div class="sec-head"><h2>Personal Details</h2></div>
+        <div class="card info">
+          <dl class="info-list">${row('Full Name',me.name)}${row('WhatsApp Number',me.phone||'Not added yet')}${row('Email',me.email)}</dl>
+          <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="details">Edit Personal Details</button></div>
+        </div>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h2>Password</h2></div>
+        <div class="card info">
+          <dl class="info-list">${row('Password','••••••••••','dots')}${row('Last Changed',DASH.longDate(me.pwChanged))}</dl>
+          <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="password">Change Password</button></div>
+        </div>
+      </section>`;
+    document.querySelectorAll('.avatar').forEach(b=>b.textContent=me.first[0]);
+    const who=document.querySelector('.acct-who'); if(who){who.querySelector('b').textContent=me.name;who.querySelector('span').textContent=me.email;}
+  }
+  draw(); document.addEventListener('sxp:account',draw);
+
+  const S=DASH.sheet;
+  const field=(id,label,attrs,hint)=>`<div class="field" data-f="${id}"><label for="e-${id}">${label}</label><input id="e-${id}" ${attrs}>${hint?`<p class="f-hint">${hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+  function form(title,fields,button,rules,done){
+    S.open(`<h2 id="sub-title">${title}</h2>
+      <form class="sheet-form" novalidate>${fields}
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">${button}</button></div>
+      </form>`);
+    const f=S.body.querySelector('form'), el=id=>f.querySelector('#e-'+id);
+    f.addEventListener('input',e=>{const w=e.target.closest('.field.bad'); if(w){w.classList.remove('bad');w.querySelector('.f-err').hidden=true;}});
+    f.addEventListener('submit',e=>{
+      e.preventDefault(); const bad=rules(el);
+      Object.keys(bad).forEach(k=>{const w=f.querySelector(`[data-f="${k}"]`), m=w.querySelector('.f-err'); w.classList.toggle('bad',!!bad[k]); m.textContent=bad[k]; m.hidden=!bad[k]; el(k).setAttribute('aria-invalid',!!bad[k]);});
+      const first=Object.keys(bad).find(k=>bad[k]); if(first){el(first).focus();return;}
+      done(el); S.close(); draw();
+    });
+    return el;
+  }
+  panel.addEventListener('click',e=>{
+    const b=e.target.closest('[data-edit]'); if(!b)return;
+    if(b.dataset.edit==='details'){
+      const el=form('Edit Personal Details',
+        field('name','Full Name','type="text" autocomplete="name"')+field('phone','WhatsApp Number','type="tel" inputmode="tel" autocomplete="tel"')+field('email','Email','type="email" autocomplete="email"'),
+        'Save Changes',
+        el=>({ name:el('name').value.trim().length<2?'Enter your full name.':'',
+               phone:el('phone').value.replace(/\D/g,'').length<10?'Enter a 10 digit number.':'',
+               email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el('email').value.trim())?'':'Enter a valid email address.' }),
+        el=>{ SXP.profile.save(role,{name:el('name').value.trim(),phone:el('phone').value.trim(),email:el('email').value.trim()}); DASH.toast('Personal details saved.'); });
+      el('name').value=me.name; el('phone').value=me.phone||''; el('email').value=me.email;
+    }else{
+      form('Change Password',
+        field('old','Current Password','type="password" autocomplete="current-password"')+field('new','New Password','type="password" autocomplete="new-password"','At least 8 characters.'),
+        'Change Password',
+        el=>({ old:el('old').value?'':'Enter your current password.', new:el('new').value.length<8?'Use at least 8 characters.':'' }),
+        ()=>{ SXP.profile.save(role,{pw:SXP.now.getTime()}); DASH.toast('Password changed.'); });
+    }
+  });
 })();
 </script>
 </body>

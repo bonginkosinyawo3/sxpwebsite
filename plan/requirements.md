@@ -43,13 +43,15 @@ How the mock applies these (the parts marked Claude are not confirmed):
 - Claude: same number of subjects (a swap) costs nothing and happens the same day.
 - Claude: smaller package happens the same day, with no refund; the lower price starts with the next payment. Going back up in the same month costs nothing more if that level was already paid for.
 - Claude: if the month's payment has not gone through yet, there is no once-off; the outstanding payment simply becomes the new package price.
-- The learner sees the package, payment status, payments and receipts, with "Managed by Nomsa Nkosi, the account holder". Claude: the learner has no Change Package, Update Card, Retry Payment or Cancel, because each of these uses the parent's card. The owner's words cover Cancel only.
+- The learner sees the package, payment status, payments and receipts, with "Managed by Nomsa Nkosi, the account holder". Claude: the learner has no Change Package, Retry Payment or Cancel. The owner's words cover Cancel only.
+- **Edit payment method (owner, 8 Dec):** the owner sent the learner's Payment Method card, which had no button, and asked to "add the ability to edit payment method". The card now has an Edit button for the parent and the learner. It opens a form for a new card (name, number, expiry, CVV); the saved card is then shown everywhere. On the real site the card details are entered on the payment provider's own secure form, so that step will look like theirs.
+- **Account Settings layout (owner, 8 Dec):** the Profile tab shows the details as text with an "Edit Personal Details" button; the password has the same setup with "Change Password". Each button opens the form. A "Back to Dashboard" text link sits at the top of settings.
 - If the learner bought the package themselves, the learner is the account holder and manages it. Not shown in the mock.
 
 Still open:
 1. Is the once-off the full difference between the packages, or only for the days left in the month?
 2. When a subject is removed, does it stop that day or at the end of the paid month?
-3. May the learner change subjects (for example swap one) when the parent is the account holder?
+3. May the learner change subjects (for example swap one), or retry a failed payment, when the parent is the account holder?
 4. After a failed payment, how many days of access remain before classes are locked, and how many automatic retries?
 5. May a subject be swapped at any time, or only at the start of a month or term?
 

@@ -11,6 +11,7 @@
 <div class="app">
 {{dash-side}}
 <main class="content">
+  <a class="backlink" href="dashboard.html" data-home><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to Dashboard</a>
   <header class="topbar">
     <div><h1>Account Settings</h1></div>
     <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
@@ -22,29 +23,7 @@
       <button type="button" role="tab" data-tab="subscription" aria-selected="false">Subscription</button>
     </div>
 
-    <div data-panel="profile">
-      <section class="sec">
-        <div class="sec-head"><h2>Your Details</h2></div>
-        <form class="card form-card" id="details" novalidate>
-          <div class="form-grid">
-            <div class="field"><label for="a-name">Full Name</label><input id="a-name" type="text" autocomplete="name"></div>
-            <div class="field"><label for="a-phone">WhatsApp Number</label><input id="a-phone" type="tel" autocomplete="tel"></div>
-            <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email"></div>
-          </div>
-          <div class="form-foot"><button class="btn" type="submit">Save Changes</button></div>
-        </form>
-      </section>
-      <section class="sec">
-        <div class="sec-head"><h2>Password</h2></div>
-        <form class="card form-card" id="password" novalidate>
-          <div class="form-grid">
-            <div class="field"><label for="a-old">Current Password</label><input id="a-old" type="password" autocomplete="current-password"></div>
-            <div class="field"><label for="a-new">New Password</label><input id="a-new" type="password" autocomplete="new-password"></div>
-          </div>
-          <div class="form-foot"><button class="btn" type="submit">Change Password</button></div>
-        </form>
-      </section>
-    </div>
+    <div data-panel="profile" id="profile"></div>
 
     <div data-panel="subscription" hidden>
       <div id="sub"></div>
@@ -57,19 +36,73 @@
 {{dash-sub}}
 <script>
 (function(){
-  const me=DASH.me, tabs=document.getElementById('tabs');
-  document.getElementById('a-name').value=me.name; document.getElementById('a-email').value=me.email; document.getElementById('a-phone').value=me.phone||'';
+  const me=DASH.me, role=DASH.role, tabs=document.getElementById('tabs'), panel=document.getElementById('profile');
   function show(t){
     tabs.dataset.on=t; tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
     document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==t);
   }
   tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.tab);history.replaceState(null,'',b.dataset.tab==='subscription'?'?tab=subscription':location.pathname);}});
   show(new URLSearchParams(location.search).get('tab')==='subscription'?'subscription':'profile');
-  document.getElementById('details').addEventListener('submit',e=>{e.preventDefault();DASH.toast('Changes saved.');});
-  document.getElementById('password').addEventListener('submit',e=>{e.preventDefault();
-    const o=document.getElementById('a-old'), n=document.getElementById('a-new');
-    if(!o.value||!n.value){DASH.toast('Enter your current password and a new one.');return;}
-    o.value='';n.value='';DASH.toast('Password changed.');});
+
+  // ----- Profile: the details are shown, and each card has one button that opens the form -----
+  const row=(k,v,c)=>`<div><dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd></div>`;
+  function draw(){
+    panel.innerHTML=`
+      <section class="sec">
+        <div class="sec-head"><h2>Personal Details</h2></div>
+        <div class="card info">
+          <dl class="info-list">${row('Full Name',me.name)}${row('WhatsApp Number',me.phone||'Not added yet')}${row('Email',me.email)}</dl>
+          <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="details">Edit Personal Details</button></div>
+        </div>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h2>Password</h2></div>
+        <div class="card info">
+          <dl class="info-list">${row('Password','••••••••••','dots')}${row('Last Changed',DASH.longDate(me.pwChanged))}</dl>
+          <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="password">Change Password</button></div>
+        </div>
+      </section>`;
+    document.querySelectorAll('.avatar').forEach(b=>b.textContent=me.first[0]);
+    const who=document.querySelector('.acct-who'); if(who){who.querySelector('b').textContent=me.name;who.querySelector('span').textContent=me.email;}
+  }
+  draw(); document.addEventListener('sxp:account',draw);
+
+  const S=DASH.sheet;
+  const field=(id,label,attrs,hint)=>`<div class="field" data-f="${id}"><label for="e-${id}">${label}</label><input id="e-${id}" ${attrs}>${hint?`<p class="f-hint">${hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+  function form(title,fields,button,rules,done){
+    S.open(`<h2 id="sub-title">${title}</h2>
+      <form class="sheet-form" novalidate>${fields}
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">${button}</button></div>
+      </form>`);
+    const f=S.body.querySelector('form'), el=id=>f.querySelector('#e-'+id);
+    f.addEventListener('input',e=>{const w=e.target.closest('.field.bad'); if(w){w.classList.remove('bad');w.querySelector('.f-err').hidden=true;}});
+    f.addEventListener('submit',e=>{
+      e.preventDefault(); const bad=rules(el);
+      Object.keys(bad).forEach(k=>{const w=f.querySelector(`[data-f="${k}"]`), m=w.querySelector('.f-err'); w.classList.toggle('bad',!!bad[k]); m.textContent=bad[k]; m.hidden=!bad[k]; el(k).setAttribute('aria-invalid',!!bad[k]);});
+      const first=Object.keys(bad).find(k=>bad[k]); if(first){el(first).focus();return;}
+      done(el); S.close(); draw();
+    });
+    return el;
+  }
+  panel.addEventListener('click',e=>{
+    const b=e.target.closest('[data-edit]'); if(!b)return;
+    if(b.dataset.edit==='details'){
+      const el=form('Edit Personal Details',
+        field('name','Full Name','type="text" autocomplete="name"')+field('phone','WhatsApp Number','type="tel" inputmode="tel" autocomplete="tel"')+field('email','Email','type="email" autocomplete="email"'),
+        'Save Changes',
+        el=>({ name:el('name').value.trim().length<2?'Enter your full name.':'',
+               phone:el('phone').value.replace(/\D/g,'').length<10?'Enter a 10 digit number.':'',
+               email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el('email').value.trim())?'':'Enter a valid email address.' }),
+        el=>{ SXP.profile.save(role,{name:el('name').value.trim(),phone:el('phone').value.trim(),email:el('email').value.trim()}); DASH.toast('Personal details saved.'); });
+      el('name').value=me.name; el('phone').value=me.phone||''; el('email').value=me.email;
+    }else{
+      form('Change Password',
+        field('old','Current Password','type="password" autocomplete="current-password"')+field('new','New Password','type="password" autocomplete="new-password"','At least 8 characters.'),
+        'Change Password',
+        el=>({ old:el('old').value?'':'Enter your current password.', new:el('new').value.length<8?'Use at least 8 characters.':'' }),
+        ()=>{ SXP.profile.save(role,{pw:SXP.now.getTime()}); DASH.toast('Password changed.'); });
+    }
+  });
 })();
 </script>
 </body>

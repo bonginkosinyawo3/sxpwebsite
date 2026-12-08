@@ -152,6 +152,24 @@ SXP.progress = { 'Mathematics': 11, 'Life Sciences': 6 };
 // ---- Parent, billing and subscription (mock) ----
 SXP.learner.phone = '071 555 0199';
 SXP.parent = { first:'Nomsa', name:'Nomsa Nkosi', email:'nomsa@example.com', phone:'082 555 0142' };
+// Personal details and the password date, edited under Account Settings, are kept in the browser.
+SXP.profile = (function(){
+  const KEY='sxp-profile-v1', who=r=>r==='parent'?SXP.parent:SXP.learner, keep=['first','name','email','phone'];
+  const orig={}; ['learner','parent'].forEach(r=>{ orig[r]={}; keep.forEach(k=>orig[r][k]=who(r)[k]); });
+  let saved={}; try{ saved=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+  function apply(){
+    ['learner','parent'].forEach(r=>{
+      const w=who(r), p=saved[r]||{}; Object.assign(w,orig[r],{pwChanged:new Date(2026,11,15)});
+      if(p.name){ w.name=p.name; w.first=p.name.trim().split(/\s+/)[0]; }
+      if(p.email)w.email=p.email; if(p.phone)w.phone=p.phone; if(p.pw)w.pwChanged=new Date(p.pw);
+    });
+  }
+  apply();
+  return {
+    save(r,patch){ saved[r]=Object.assign({},saved[r],patch); apply(); try{ localStorage.setItem(KEY,JSON.stringify(saved)); }catch(e){} },
+    reset(){ saved={}; apply(); try{ localStorage.removeItem(KEY); }catch(e){} }
+  };
+})();
 // Payments are taken on the 1st of each month. Newest first.
 SXP.billing = {
   card: { brand:'Visa', last4:'4521' },
@@ -174,7 +192,9 @@ SXP.account = (function(){
   try{ const saved=JSON.parse(localStorage.getItem(KEY)); if(saved&&Array.isArray(saved.subjects)&&saved.subjects.length) state=Object.assign(state,saved); }catch(e){}
   if(!Array.isArray(state.extras))state.extras=[]; if(typeof state.monthAmount!=='number')state.monthAmount=start.monthAmount;
   const all=()=>SXP.catalogue[SXP.learner.curric][SXP.learner.grade];
+  const firstCard=SXP.billing.card; SXP.billing.firstCard=firstCard;     // the card the package was bought with
   function apply(){
+    SXP.billing.card=state.card||firstCard;                               // a card saved under Edit Payment Method
     state.subjects=all().filter(x=>state.subjects.includes(x));          // keep catalogue order
     SXP.learner.subjects=state.subjects.slice();
     SXP.learner.plan=SXP.learner.curric.toLowerCase()+'-'+state.subjects.length;

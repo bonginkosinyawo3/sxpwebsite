@@ -127,5 +127,8 @@ Read this before styling anything. When a new preference appears, add it here in
 - Cancel Subscription is quiet grey text, not a button. In the confirm sheet, Keep Subscription is the main button.
 - The profile circle opens a small account menu: name, email, Account Settings, Subscription, Log Out.
 - Account Settings: a two-part switch (Profile, Subscription). The learner reaches payments only here, never from the menu.
+- Settings show information as plain text first (owner, 8 Dec). Profile has two cards, Personal Details and Password: quiet label, bold value, one outlined button under them ("Edit Personal Details", "Change Password"). No form fields sit open on the page; the form opens in a sheet.
+- A "Back to Dashboard" text link with a small arrow sits above the Account Settings title (owner, 8 Dec).
+- Payment Method card has an outlined "Edit" button for both parent and learner (owner, 8 Dec). The form checks each field and shows a short red line under a field that needs fixing.
 - Changing to a bigger package: the sheet's main button becomes "Pay R200 Now", shows "Processing", then closes with a short confirmation. The once-off payment appears at the top of the Payments list.
-- The learner's Subscription view is read-only (owner, 8 Dec: only the parent can cancel): no action buttons, one fact line naming the account holder, one quiet grey sentence explaining why. Notices for the learner carry no button.
+- The learner's Subscription view cannot change the package or cancel (owner, 8 Dec: only the parent can cancel): one fact line naming the account holder, one quiet grey sentence explaining why. Notices for the learner carry no button. The learner can edit the payment method.

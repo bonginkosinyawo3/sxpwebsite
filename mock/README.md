@@ -26,6 +26,8 @@ A clickable static mock of the new site, used to agree the design with the owner
 ## Roles and the account
 - `body[data-role]` is `learner` or `parent`. It comes from `<body data-force-role="…">` when the page has one (`dashboard.html`, `parent.html`, `subscription.html`), otherwise from `localStorage` `sxp-role`. Menu links carry `data-for="learner|parent"`; text that changes for a parent carries `data-parent="…"`.
 - `SXP.account` in `data.js` holds the subscription (subjects, payment state, cancelled, this month's amount, once-off payments for a bigger package) in `localStorage` `sxp-account-v1`. `SXP.account.holder` is `parent`: only that role gets the action buttons; the learner's view is read-only. Saving it rewrites `SXP.learner.subjects`, so every page follows a package change. It fires the `sxp:account` event.
+- `SXP.profile` in `data.js` keeps edited personal details and the password date per role in `localStorage` `sxp-profile-v1`. A card saved under Edit Payment Method is kept in the account state.
+- `partials/dash-sub.html` also owns the sheet. Other forms on the same page open it through `DASH.sheet.open(html)`; form fields inside it use `.sheet-form`.
 - `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
 
@@ -41,5 +43,5 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `.courses.big` out-ranks `.courses`, so any phone rule for the grid must name both.
 - **`styles.css` leaks into the dashboard.** Its rules for `section`, `.card`, `.card h3`, `.card .btn`, `.back` and `.menu` have all caused odd spacing or hidden content. Scope dashboard rules with `body.dash …` and check the computed style when something looks off.
 - **Do not reuse a component class as a page or state class on `body`.** `.course` and `.menu` on `body` both broke the course page. The course page uses `cpage`; states are `nav-open` and `focus`.
-- `.who` and `.price` already exist with their own layout. The account menu uses `.acct-who` and the package card uses `.cost`.
+- `.who`, `.price`, `.hint` and `.back` already exist with their own layout. The account menu uses `.acct-who`, the package card `.cost`, form hints `.f-hint` and the settings link `.backlink`.
 - **Unused fonts.** The League Spartan and Inter files in `fonts/`, and their `@font-face` rules in `styles.css`, are left over from the first proposal. The site uses Arial. They can be removed.

@@ -38,6 +38,8 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Package change: when a subject is added, the extra amount is paid once at that time, and the subscription carries on billing on its existing date at the new package price.
 - Only the parent can cancel, especially when the parent is the account holder.
 - Demo videos: one video per subject; the applicant sees only the final outcome; outcomes are Approved, Not Approved and Resubmit Video. On name or applicant ID the owner said "its okay" (read as: the SA may see the name; to confirm).
+- Payment Method card gets the ability to edit the payment method (asked on the learner's view, so both parent and learner have it).
+- Account Settings: Profile shows the details with an "Edit Personal Details" button, the password has the same setup, and a "Back to Dashboard" text link sits at the top.
 
 ## Live site re-read 2026-12-05
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
@@ -51,7 +53,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
 - Bottom bar on phones: five designs (A floating with a soft highlight, B frosted glass with a marker line, C icons only with the open tab named, D floating deep blue, E flat with a blue icon tile) are in the mock behind a temporary "Bar Design" chooser. Owner to pick one; then remove the chooser and the unused designs.
-- Parent dashboard and subscriptions: two of the first questions are answered (once-off for an added subject; only the parent cancels) and built into the mock. Five remain: full difference or part-month, when a removed subject stops, whether the learner may swap subjects, access after a failed payment, and when swaps are allowed (`plan/requirements.md`, 2b).
+- Parent dashboard and subscriptions: two of the first questions are answered (once-off for an added subject; only the parent cancels) and built into the mock. Five remain: full difference or part-month, when a removed subject stops, whether the learner may swap subjects or retry a failed payment, access after a failed payment, and when swaps are allowed (`plan/requirements.md`, 2b).
 - Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
 - Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
 - Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).
