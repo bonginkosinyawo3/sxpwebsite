@@ -87,12 +87,15 @@ The owner asked whether parents can retry a payment, cancel, and change the pack
 What this means for the build:
 - Subject swaps at the same package size touch no money: only the enrolments change. This is the easy half.
 - Changing the number of subjects changes the monthly amount. PayFast is the simpler fit because the amount on a running subscription can be edited. With Paystack the old subscription is ended and a new one started, and any part-month credit must be worked out by our own code.
-- The simplest rule to build and to explain: the change takes effect today and the new price starts with the next payment. The mock shows this rule.
+- **Owner's rule (8 Dec):** when a subject is added, the extra amount is paid once at that moment, and the subscription carries on billing on its existing date at the new package price. This is buildable on both providers:
+  - PayFast: take the once-off as an ordinary payment; when it succeeds, our code updates the amount on the running subscription. The billing date is left alone. A third-party copy of PayFast's API spec lists an update call on a subscription that can change the amount, frequency, run date or cycles, with the amount given in cents.
+  - Paystack: charge the saved card once for the difference, end the old subscription, and create a new one on the bigger plan with its start date set to the existing billing date. Paystack's docs say a start date can be passed when creating a subscription.
+  - Either way it is custom code, and a failed once-off must leave the package unchanged.
 - This is a point in favour of PayFast when the provider is chosen.
 
 These findings come from provider pages and third-party write-ups read on 8 Dec. Confirm against the providers' API documentation before building.
 
-Sources: [PayFast subscriptions](https://payfast.io/subscriptions/), [PayFast Subscriptions API listing](https://apis.io/apis/payfast/payfast-subscriptions-api/), [Paystack subscriptions docs](https://paystack.com/docs/payments/subscriptions/), [Paystack support: subscriptions and plans](https://support.paystack.com/en/articles/2130306), [Proration and plan upgrades with Paystack (third party)](https://mctaba.com/learn/paystack/proration-and-plan-upgrades-with-paystack), [Tutor LMS support forum topic](https://wordpress.org/support/topic/one-serious-issue/).
+Sources: [PayFast subscriptions](https://payfast.io/subscriptions/), [PayFast Subscriptions API listing](https://apis.io/apis/payfast/payfast-subscriptions-api/), [Paystack subscriptions docs](https://paystack.com/docs/payments/subscriptions/), [Paystack support: subscriptions and plans](https://support.paystack.com/en/articles/2130306), [Proration and plan upgrades with Paystack (third party)](https://mctaba.com/learn/paystack/proration-and-plan-upgrades-with-paystack), [Tutor LMS support forum topic](https://wordpress.org/support/topic/one-serious-issue/), [Paystack Subscription API reference](https://paystack.com/docs/api/subscription).
 
 ## The dashboard mock and Tutor LMS's dashboard
 Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discussions, calendar, account). The mock is not a second dashboard next to it. It is the design the real one should have: the Tutor LMS dashboard is built from theme templates that a custom theme can override, so the launch site shows the mock's layout, menu and course page while Tutor LMS supplies the data (enrolments, lessons, progress, recordings, resources).

@@ -31,16 +31,27 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 
 Built in the mock on 8 Dec (`mock/parent.html`, `mock/subscription.html`, `mock/account.html`). Choices Claude made that the owner has not confirmed:
 - Parent menu: Home, Courses, Timetable, Subscription. The parent sees the learner's courses and timetable but cannot join a class or mark lessons complete.
-- A package change takes effect the same day; the new price starts with the next monthly payment (no part-month adjustment).
 - Subjects are limited to the largest package for the curriculum (4 for CAPS).
 - Cancelling keeps access until the end of the paid month, and can be undone with Resume Subscription.
-- Anyone on the account can manage the subscription (the fallback in the bullet above). Restricting it to the account holder is still preferred for the real site.
 
-Questions for the owner:
-1. When a package changes mid-month, does the price change at once (with a part-month charge or credit) or from the next payment?
-2. May a learner whose parent pays change or cancel the package, or only view it?
-3. After a failed payment, how many days of access remain before classes are locked, and how many automatic retries?
-4. May a subject be swapped at any time, or only at the start of a month or term?
+**Owner's answers (8 Dec, later the same day)**
+- **Adding a subject mid-month:** "if a subject is added for example, then the additional amount can be paid as a once off at that time then the subscription with the new package continues to bill on the next date it was already set to bill". So: the extra amount is paid once, straight away; the monthly date does not move; the next monthly payment is at the new package price.
+- **Who may cancel:** "only the parent can cancel especially if the parent is the account holder".
+
+How the mock applies these (the parts marked Claude are not confirmed):
+- Bigger package: the parent pays the difference between the two monthly prices at once (2 to 3 subjects: R700 − R500 = R200) with a "Pay R200 Now" button. The courses open the same day. The payment shows in the Payments list as "Change to CAPS 3 Subjects". Claude: the full difference is charged, not a part-month amount.
+- Claude: same number of subjects (a swap) costs nothing and happens the same day.
+- Claude: smaller package happens the same day, with no refund; the lower price starts with the next payment. Going back up in the same month costs nothing more if that level was already paid for.
+- Claude: if the month's payment has not gone through yet, there is no once-off; the outstanding payment simply becomes the new package price.
+- The learner sees the package, payment status, payments and receipts, with "Managed by Nomsa Nkosi, the account holder". Claude: the learner has no Change Package, Update Card, Retry Payment or Cancel, because each of these uses the parent's card. The owner's words cover Cancel only.
+- If the learner bought the package themselves, the learner is the account holder and manages it. Not shown in the mock.
+
+Still open:
+1. Is the once-off the full difference between the packages, or only for the days left in the month?
+2. When a subject is removed, does it stop that day or at the end of the paid month?
+3. May the learner change subjects (for example swap one) when the parent is the account holder?
+4. After a failed payment, how many days of access remain before classes are locked, and how many automatic retries?
+5. May a subject be swapped at any time, or only at the start of a month or term?
 
 ## 3. Learner dashboard
 - Home: only the enrolled courses and a tab for upcoming live lessons. Not cluttered.
@@ -112,13 +123,15 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 **Access**
 - The video and the review are visible to the assigned SA, admin and the directors only. Other tutors and other applicants never see them.
 
+**Answered by the owner (8 Dec)**
+- **One video per subject.** An applicant who applies for more than one subject submits one video for each, and each goes to the SA for that subject.
+- The applicant sees **only the final outcome**, never the SA's ratings or comments.
+- Final outcomes: **Approved, Not Approved, Resubmit Video**.
+- Name or applicant ID: the owner answered "its okay". Claude's reading: the SA may see the applicant's name, with the applicant ID beside it as the reference. To confirm when the SA dashboard is built.
+
 **Questions for the owner**
 - 5 calendar days or 5 working days? (The Google Form says 3 working days; on 8 Dec the owner said 5 days.)
-- Should the Subject Advisor see the applicant's name, or only the applicant ID? The form asks for an ID and says "its not their name and surname".
 - A subject with more than one SA: does one SA get the task, or do all of them review?
-- An applicant who applies for more than one subject: one video per subject, each going to its own SA?
-- Does the applicant see the SA's ratings and comments, or only the final outcome?
-- What are the possible outcomes (for example Approved, Not Approved, Resubmit Video)?
 - If the SA misses the deadline, should admin be able to reassign the review?
 - Video: is there a length or size limit, and should applicants be able to paste a link (YouTube, Google Drive) instead of uploading?
 

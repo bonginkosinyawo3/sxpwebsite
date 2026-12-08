@@ -127,4 +127,5 @@ Read this before styling anything. When a new preference appears, add it here in
 - Cancel Subscription is quiet grey text, not a button. In the confirm sheet, Keep Subscription is the main button.
 - The profile circle opens a small account menu: name, email, Account Settings, Subscription, Log Out.
 - Account Settings: a two-part switch (Profile, Subscription). The learner reaches payments only here, never from the menu.
-
+- Changing to a bigger package: the sheet's main button becomes "Pay R200 Now", shows "Processing", then closes with a short confirmation. The once-off payment appears at the top of the Payments list.
+- The learner's Subscription view is read-only (owner, 8 Dec: only the parent can cancel): no action buttons, one fact line naming the account holder, one quiet grey sentence explaining why. Notices for the learner carry no button.

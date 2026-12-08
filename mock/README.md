@@ -25,7 +25,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 
 ## Roles and the account
 - `body[data-role]` is `learner` or `parent`. It comes from `<body data-force-role="…">` when the page has one (`dashboard.html`, `parent.html`, `subscription.html`), otherwise from `localStorage` `sxp-role`. Menu links carry `data-for="learner|parent"`; text that changes for a parent carries `data-parent="…"`.
-- `SXP.account` in `data.js` holds the subscription (subjects, payment state, cancelled) in `localStorage` `sxp-account-v1`. Saving it rewrites `SXP.learner.subjects`, so every page follows a package change. It fires the `sxp:account` event.
+- `SXP.account` in `data.js` holds the subscription (subjects, payment state, cancelled, this month's amount, once-off payments for a bigger package) in `localStorage` `sxp-account-v1`. `SXP.account.holder` is `parent`: only that role gets the action buttons; the learner's view is read-only. Saving it rewrites `SXP.learner.subjects`, so every page follows a package change. It fires the `sxp:account` event.
 - `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
 

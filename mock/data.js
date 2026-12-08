@@ -168,9 +168,11 @@ SXP.billing = {
 // dashboard page (parent and learner) shows the same package, courses and timetable.
 SXP.account = (function(){
   const KEY='sxp-account-v1';
-  const start={ subjects:SXP.learner.subjects.slice(), pay:'failed', cancelled:false };   // pay: 'paid' | 'pending' | 'failed'
+  // pay: 'paid' | 'pending' | 'failed'. monthAmount: this month's payment. extras: once-off payments for a bigger package.
+  const start={ subjects:SXP.learner.subjects.slice(), pay:'failed', cancelled:false, monthAmount:SXP.billing.due.amount, extras:[] };
   let state=Object.assign({},start);
   try{ const saved=JSON.parse(localStorage.getItem(KEY)); if(saved&&Array.isArray(saved.subjects)&&saved.subjects.length) state=Object.assign(state,saved); }catch(e){}
+  if(!Array.isArray(state.extras))state.extras=[]; if(typeof state.monthAmount!=='number')state.monthAmount=start.monthAmount;
   const all=()=>SXP.catalogue[SXP.learner.curric][SXP.learner.grade];
   function apply(){
     state.subjects=all().filter(x=>state.subjects.includes(x));          // keep catalogue order
@@ -181,10 +183,13 @@ SXP.account = (function(){
   return {
     get state(){ return state; },
     start,
+    holder:'parent',            // the parent bought the package, so only the parent can change it or cancel
     options: all,
     planFor(n){ return SXP.plans[SXP.learner.curric.toLowerCase()+'-'+n]; },
     get plan(){ return this.planFor(state.subjects.length); },
     save(patch){ Object.assign(state,patch); apply(); try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} },
-    reset(){ state=Object.assign({},start,{subjects:start.subjects.slice()}); apply(); try{ localStorage.removeItem(KEY); }catch(e){} }
+    reset(){ state=Object.assign({},start,{subjects:start.subjects.slice(),extras:[]}); apply(); try{ localStorage.removeItem(KEY); }catch(e){} }
   };
 })();
+// This month's payment follows the account state.
+Object.defineProperty(SXP.billing.due,'amount',{ get(){ return SXP.account.state.monthAmount; }, enumerable:true, configurable:true });

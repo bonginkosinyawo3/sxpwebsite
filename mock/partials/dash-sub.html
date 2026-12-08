@@ -11,6 +11,7 @@
   const root=document.getElementById('sub'), noteOnly=document.getElementById('pay-notice');
   if(!root&&!noteOnly)return;
   const A=SXP.account, B=SXP.billing, L=SXP.learner, parent=DASH.role==='parent';
+  const canManage=DASH.role===A.holder, holder=SXP.parent.name;     // only the account holder changes, pays or cancels
   const whose=parent?L.first+"'s":'your', keeps=parent?L.first+' keeps':'You keep', takes=parent?L.first+' takes':'you take';
   const month=B.due.what.split(' ')[0], card=`${B.card.brand} ending ${B.card.last4}`, cardShort=`card ending ${B.card.last4}`;
   const planName=n=>`${L.curric} ${n} ${n===1?'Subject':'Subjects'}`;
@@ -33,15 +34,25 @@
   function noticeHTML(flash){
     const st=A.state, amt=DASH.money(B.due.amount), on=DASH.dayMonth(B.due.date);
     const box=(k,ic,h,p,btn)=>`<div class="card notice ${k}"><div class="n-ic">${ic}</div><div class="n-txt"><h3>${h}</h3><p>${p}</p></div>${btn||''}</div>`;
+    const btn=(act,label)=>canManage?`<button class="btn" type="button" data-act="${act}">${label}</button>`:'';
     if(flash==='paid')return box('ok',IC.ok,`${month}'s Payment Was Received`,`Thank you. ${amt} was paid with your ${cardShort}.`);
     if(st.cancelled)return box('off',IC.stop,'Your Subscription Is Cancelled',
-      st.pay==='paid'?`${keeps} access to classes and recordings until ${DASH.longDate(B.periodEnd)}. No more payments will be taken.`:`No more payments will be taken, and ${whose} classes are closed.`,
-      '<button class="btn" type="button" data-act="resume">Resume Subscription</button>');
-    if(st.pay==='failed')return box('bad',IC.alert,`${month}'s Payment Did Not Go Through`,`We could not take ${amt} from your ${cardShort} on ${on}. Retry the payment to keep ${whose} classes open.`,
-      '<button class="btn" type="button" data-act="retry">Retry Payment</button>');
-    if(st.pay==='pending')return box('wait',IC.clock,`${month}'s Payment Is Pending`,`We are waiting for your bank to confirm the ${amt} payment from ${on}. If it has not gone through, you can retry it.`,
-      '<button class="btn" type="button" data-act="retry">Retry Payment</button>');
+      (st.pay==='paid'?`${keeps} access to classes and recordings until ${DASH.longDate(B.periodEnd)}. No more payments will be taken.`:`No more payments will be taken, and ${whose} classes are closed.`)
+      +(canManage?'':` ${holder} can resume it from the parent dashboard.`), btn('resume','Resume Subscription'));
+    if(st.pay==='failed')return box('bad',IC.alert,`${month}'s Payment Did Not Go Through`,
+      canManage?`We could not take ${amt} from your ${cardShort} on ${on}. Retry the payment to keep ${whose} classes open.`
+        :`We could not take ${amt} from the ${cardShort} on ${on}. ${holder} can retry the payment from the parent dashboard to keep your classes open.`, btn('retry','Retry Payment'));
+    if(st.pay==='pending')return box('wait',IC.clock,`${month}'s Payment Is Pending`,
+      canManage?`We are waiting for your bank to confirm the ${amt} payment from ${on}. If it has not gone through, you can retry it.`
+        :`We are waiting for the bank to confirm the ${amt} payment from ${on}.`, btn('retry','Retry Payment'));
     return '';
+  }
+
+  // every payment, newest first: once-off payments for a bigger package, this month, then the earlier ones
+  function payRows(){
+    const st=A.state;
+    const extras=st.extras.map(x=>({date:new Date(x.t),what:x.what,amount:x.amount,status:'paid',extra:true,ref:x.ref})).reverse();
+    return [...extras,{id:B.due.id,date:B.due.date,what:B.due.what,amount:B.due.amount,status:st.pay,due:true},...B.history];
   }
 
   // ----- the full section -----
@@ -54,11 +65,11 @@
       :st.pay==='paid'?`Next payment <b>${price} on ${DASH.longDate(B.next)}</b>`
       :st.pay==='pending'?`<b>${DASH.money(B.due.amount)} for ${month}</b> is being confirmed by the bank`
       :`<b>${DASH.money(B.due.amount)} for ${month}</b> is still to be paid`;
-    const rows=[{...B.due,status:st.pay,due:true},...B.history].map((r,i)=>{
+    const rows=payRows().map((r,i)=>{
       const [k,label]=STATE[r.status]; const d=DASH.longDate(r.date);
       const line=r.status==='paid'?`Paid on ${d}`:r.status==='pending'?`Waiting for the bank since ${d}`:`Could not be paid on ${d}`;
       const act=r.status==='paid'?`<button class="quiet" type="button" data-act="receipt" data-i="${i}">Receipt</button>`
-        :st.cancelled?'':'<button class="btn small" type="button" data-act="retry">Retry Payment</button>';
+        :st.cancelled||!canManage?'':'<button class="btn small" type="button" data-act="retry">Retry Payment</button>';
       return `<div class="pay-row"><div class="pay-what"><h3>${r.what}</h3><p>${line}</p></div><div class="pay-amt">${DASH.money(r.amount)}</div>${chip(k,label)}<div class="pay-act">${act}</div></div>`;
     }).join('');
     root.innerHTML=`
@@ -69,17 +80,18 @@
           <div class="pkg-top"><div><h3>${planName(n)}</h3><p class="cost"><b>${price}</b>${plan&&plan.price!=null?' per month':''}</p></div>${status}</div>
           <ul class="subj">${st.subjects.map(s=>`<li><span class="ic" style="background:${SXP.courses[s].grad}">${SXP.courses[s].short}</span>${s}</li>`).join('')}</ul>
           <div class="facts">
-            ${parent?`<div class="fact">${IC.user}<span>For <b>${L.name}</b>, ${L.curric} Grade ${L.grade}</span></div>`:''}
+            ${parent?`<div class="fact">${IC.user}<span>For <b>${L.name}</b>, ${L.curric} Grade ${L.grade}</span></div>`:canManage?'':`<div class="fact">${IC.user}<span>Managed by <b>${holder}</b>, the account holder</span></div>`}
             <div class="fact">${IC.video}<span><b>${n*SXP.lessonsPerWeek} live lessons</b> a week</span></div>
             <div class="fact">${IC.cal}<span>${nextLine}</span></div>
           </div>
-          <div class="pkg-actions">${st.cancelled?'<button class="btn" type="button" data-act="resume">Resume Subscription</button>'
-            :'<button class="btn" type="button" data-act="change">Change Package</button><button class="quiet warn" type="button" data-act="cancel">Cancel Subscription</button>'}</div>
+          ${!canManage?'<p class="pkg-note">Only the account holder can change the package, update the card or cancel.</p>'
+            :`<div class="pkg-actions">${st.cancelled?'<button class="btn" type="button" data-act="resume">Resume Subscription</button>'
+            :'<button class="btn" type="button" data-act="change">Change Package</button><button class="quiet warn" type="button" data-act="cancel">Cancel Subscription</button>'}</div>`}
         </div>
       </section>
       <section class="sec">
         <div class="sec-head"><h2>Payment Method</h2></div>
-        <div class="card method"><div class="m-ic">${IC.card}</div><div class="m-txt"><h3>${card}</h3><p>Paid on the 1st of each month</p></div><button class="btn btn-ghost" type="button" data-act="card">Update Card</button></div>
+        <div class="card method"><div class="m-ic">${IC.card}</div><div class="m-txt"><h3>${card}</h3><p>Paid on the 1st of each month</p></div>${canManage?'<button class="btn btn-ghost" type="button" data-act="card">Update Card</button>':''}</div>
       </section>
       <section class="sec">
         <div class="sec-head"><h2>Payments</h2></div>
@@ -106,22 +118,45 @@
       <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" id="confirm">Confirm Change</button></div>`);
     const boxes=[...body.querySelectorAll('.opt input')], sum=body.querySelector('#sum'), ok=body.querySelector('#confirm');
     const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+    let calc={};
     function upd(){
       const sel=boxes.filter(b=>b.checked).map(b=>b.value), n=sel.length;
       boxes.forEach(b=>{b.disabled=!b.checked&&n>=MAX;b.closest('.opt').classList.toggle('full',b.disabled);});
       const add=sel.filter(s=>!cur.includes(s)), rem=cur.filter(s=>!sel.includes(s)), same=!add.length&&!rem.length;
-      const plan=A.planFor(n), price=n?DASH.money(plan&&plan.price):'';
+      const st=A.state, plan=A.planFor(n), P=plan?plan.price:null, curP=A.plan?A.plan.price:null, price=n?DASH.money(P):'';
+      const extra=st.extras.reduce((a,x)=>a+x.amount,0), failed=st.pay==='failed';
+      // A bigger package is paid for at once: the difference, as a once-off. The monthly date does not move.
+      // If this month has not been paid yet, this month's payment simply becomes the new price.
+      const once=!failed&&P!=null?Math.max(P-(st.monthAmount+extra),0):0;
+      const newDue=failed&&P!=null?Math.max(P-extra,0):null;
+      calc={sel,add,n,once,newDue};
       ok.disabled=same||!n; ok.setAttribute('aria-disabled',ok.disabled);
+      ok.textContent=once>0&&!same?`Pay ${DASH.money(once)} Now`:'Confirm Change';
       if(!n){sum.innerHTML='<p>Choose at least 1 subject.</p>';return;}
       const what=[add.length?`Adds ${list(add)}.`:'',rem.length?`Removes ${list(rem)}.`:''].filter(Boolean).join(' ');
-      sum.innerHTML=`<div class="sum-top"><h3>${planName(n)}</h3><span><b>${price}</b>${plan&&plan.price!=null?' per month':''}</span></div>
-        <p>${same?'This is the package you have now.':`${what} The change happens today, and the new price starts with your next payment on ${DASH.longDate(B.next)}.`}${n>=MAX&&!same?'':''}</p>`;
+      const nextPay=`Your next monthly payment is ${price} on ${DASH.longDate(B.next)}`;
+      const money=P==null||curP==null?'The change happens today.'
+        :failed?(newDue===st.monthAmount?'The price stays the same. The change happens today.':`${month} has not been paid yet, so ${month}'s payment becomes ${DASH.money(newDue)}.`)
+        :once>0?`Pay ${DASH.money(once)} now, once, for the bigger package. ${nextPay}, the same date as before.`
+        :P>curP?`Nothing more to pay now. ${nextPay}.`
+        :P===curP?'The price stays the same. The change happens today.'
+        :`The change happens today. The lower price starts with your next payment on ${DASH.longDate(B.next)}.`;
+      sum.innerHTML=`<div class="sum-top"><h3>${planName(n)}</h3><span><b>${price}</b>${P!=null?' per month':''}</span></div>
+        <p>${same?'This is the package you have now.':`${what} ${money}`}</p>`;
     }
     boxes.forEach(b=>b.addEventListener('change',upd)); upd();
     ok.addEventListener('click',()=>{
-      const sel=boxes.filter(b=>b.checked).map(b=>b.value), add=sel.filter(s=>!cur.includes(s));
-      A.save({subjects:sel}); close(); changed();
-      DASH.toast(add.length?`Package updated. ${list(add)} ${add.length>1?'are':'is'} now in ${whose} courses.`:'Package updated.');
+      const {sel,add,n,once,newDue}=calc, st=A.state;
+      const finish=()=>{
+        const patch={subjects:sel};
+        if(newDue!=null)patch.monthAmount=newDue;
+        if(once>0)patch.extras=st.extras.concat([{t:SXP.now.getTime(),what:`Change to ${planName(n)}`,amount:once,ref:212+st.extras.length}]);
+        A.save(patch); close(); changed();
+        const now=add.length?`${list(add)} ${add.length>1?'are':'is'} now in ${whose} courses.`:'';
+        DASH.toast(once>0?`${DASH.money(once)} paid. ${now||'Package updated.'}`:`Package updated. ${now}`.trim());
+      };
+      if(once>0){ ok.disabled=true; ok.classList.add('busy'); ok.textContent='Processing'; boxes.forEach(b=>b.disabled=true); setTimeout(finish,1300); }
+      else finish();
     });
   }
   function openCancel(){
@@ -139,9 +174,9 @@
     body.querySelector('#do-card').addEventListener('click',()=>{close();DASH.toast('Card updated.');});
   }
   function openReceipt(i){
-    const r=[B.due,...B.history][i]; const ref='SXP-'+String(r.date.getFullYear()).slice(2)+String(r.date.getMonth()+1).padStart(2,'0')+'-0147';
+    const r=payRows()[i]; const ref='SXP-'+String(r.date.getFullYear()).slice(2)+String(r.date.getMonth()+1).padStart(2,'0')+'-'+String(r.ref||147).padStart(4,'0');
     open(`<h2 id="sub-title">Receipt</h2>
-      <p class="lead"><b>${DASH.money(r.amount)}</b> was paid on ${DASH.longDate(r.date)} for ${r.what==='Registration fee'?'the registration fee':r.what}, with the ${card}.</p>
+      <p class="lead"><b>${DASH.money(r.amount)}</b> was paid on ${DASH.longDate(r.date)} for ${r.what==='Registration fee'?'the registration fee':r.extra?'the '+r.what.charAt(0).toLowerCase()+r.what.slice(1):r.what}, with the ${card}.</p>
       <p class="lead">Reference ${ref}</p>
       <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" id="do-pdf">Download PDF</button></div>`);
     body.querySelector('#do-pdf').addEventListener('click',()=>{close();DASH.toast('Receipt downloaded.');});

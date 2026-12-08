@@ -405,6 +405,7 @@ body.dash .card.pkg{padding:36px 40px}
 .pkg .fact svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .pkg .fact b{color:var(--ink);font-weight:600}
 .pkg-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:32px}
+body.dash .pkg .pkg-note{font-size:15px;line-height:1.55;color:#8089a0;margin-top:26px;max-width:none}
 /* payment method */
 body.dash .card.method{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:26px 32px}
 .method .m-ic{width:48px;height:48px;border-radius:13px;background:#eef3fb;color:var(--blue);display:grid;place-items:center}

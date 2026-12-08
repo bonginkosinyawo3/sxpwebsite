@@ -35,20 +35,23 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Demo video review moves into the dashboards: the Subject Advisor for the subject is notified when a shortlisted applicant submits a demo video, gets a task with a 5 day deadline, and reviews on a page that shows the video beside ratings and comments. Admin and the directors are notified when the review is complete and make the final outcome. This replaces forwarding videos from Wix and the separate Google Form (`plan/requirements.md`, 4b).
 - The demo video is the final stage of tutor selection, submitted by shortlisted applicants only.
 - Parent dashboard: a Subscription page to manage the subscription, retry payments that failed or are pending, cancel, and update the package (number of subjects, or swap a subject). The courses and dashboards must follow the change. The learner gets the payments section too, but only behind the profile picture, inside user settings with edit profile. Keep it polished, spacious, clean and light (`plan/requirements.md`, 2b).
+- Package change: when a subject is added, the extra amount is paid once at that time, and the subscription carries on billing on its existing date at the new package price.
+- Only the parent can cancel, especially when the parent is the account holder.
+- Demo videos: one video per subject; the applicant sees only the final outcome; outcomes are Approved, Not Approved and Resubmit Video. On name or applicant ID the owner said "its okay" (read as: the SA may see the name; to confirm).
 
 ## Live site re-read 2026-12-05
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
 
 ## Waiting on owner feedback
 - Tutor application timeline: confirm the stages (working list in `plan/requirements.md`, section 4).
-- Demo video review: the owner's Google Form has been read and copied (`assets/reference-docs/demo-video-assessment-form.md`). Eight questions for the owner are listed at the end of `plan/requirements.md`, 4b.
+- Demo video review: the owner's Google Form has been read and copied (`assets/reference-docs/demo-video-assessment-form.md`). Four of the eight questions are answered; four remain at the end of `plan/requirements.md`, 4b (calendar or working days, a subject with more than one SA, reassigning a late review, video size and links).
 - IEB prices: the plans page shows 1 subject at R500 (as on the home page) and "price to be confirmed" for 2 and 3 subjects. Confirm all three.
 - EFT bank details for the registration fee (bank, account number) are shown as TBD on the payment step.
 - Registration form: are learner cellphone and parent details enough, or should it also ask school name or how they heard about us?
 - Footer and menu: Instagram link (YouTube and TikTok are known, see `context/business.md`). Keep a contact form on a Contact Us page, or bring it back to the footer?
 - Build phases in `plan/site-map.md`.
 - Bottom bar on phones: five designs (A floating with a soft highlight, B frosted glass with a marker line, C icons only with the open tab named, D floating deep blue, E flat with a blue icon tile) are in the mock behind a temporary "Bar Design" chooser. Owner to pick one; then remove the chooser and the unused designs.
-- Parent dashboard and subscriptions: four questions on package changes, who may change them, failed payments and subject swaps (`plan/requirements.md`, 2b). The mock's rules are Claude's proposals until answered.
+- Parent dashboard and subscriptions: two of the first questions are answered (once-off for an added subject; only the parent cancels) and built into the mock. Five remain: full difference or part-month, when a removed subject stops, whether the learner may swap subjects, access after a failed payment, and when swaps are allowed (`plan/requirements.md`, 2b).
 - Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
 - Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
 - Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).
@@ -86,7 +89,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
-2. Owner reviews the parent dashboard and answers the four subscription questions (`plan/requirements.md`, 2b).
+2. Owner reviews the parent dashboard and answers the remaining subscription questions (`plan/requirements.md`, 2b).
 3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval. Include the demo video upload step.
 4. Subject Advisor dashboard, including the demo video review task and review page (`plan/requirements.md`, 4b).
 5. Choose the stack and the payment provider, then turn the approved mock into the real site (`plan/tech-stack.md`).
