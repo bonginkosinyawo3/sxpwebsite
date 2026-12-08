@@ -43,6 +43,7 @@ Why: one system covers plans, checkout, learner dashboard, courses and live clas
 | Timetable editable by admin | Plugin or custom | Simple. |
 | Tutor application portal, resources bank, tutorials, recordings | WordPress pages with role-based access | Simple. |
 | Tutor/SA task log, invoice, approval workflow, reminders, proof uploads | **Custom build** | Replaces the spreadsheets. Medium-sized. |
+| Demo video review: private video upload, routing to the Subject Advisor by subject, a 5 day task with reminders, review page with ratings and comments, notices to admin and directors | **Custom build** | Medium. Needs private video storage with a player (not a public YouTube link) and email notices. Replaces the Wix upload plus Google Form. See `plan/requirements.md` 4b. |
 | ATP creation and amendment requests | Custom build | Medium. |
 | Role hierarchy (Director > Admin > Tutor > Learner) with the specified limits | WordPress roles + custom capabilities | Straightforward. |
 | Director finance overview and analytics | Custom build | Depends on what finance data lives in the system. |

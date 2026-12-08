@@ -30,11 +30,16 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - The course page is immersive: the topics rail replaces the dashboard sidebar (`context/design-style.md`).
 - Paystack is being considered beside PayFast; both can take recurring payments (`plan/tech-stack.md`).
 
+## Decided by the owner (2026-12-08)
+- Demo video review moves into the dashboards: the Subject Advisor for the subject is notified when a shortlisted applicant submits a demo video, gets a task with a 5 day deadline, and reviews on a page that shows the video beside ratings and comments. Admin and the directors are notified when the review is complete and make the final outcome. This replaces forwarding videos from Wix and the separate Google Form (`plan/requirements.md`, 4b).
+- The demo video is the final stage of tutor selection, submitted by shortlisted applicants only.
+
 ## Live site re-read 2026-12-05
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
 
 ## Waiting on owner feedback
-- Tutor application timeline: confirm the stages (proposed list in `plan/requirements.md`, section 4).
+- Tutor application timeline: confirm the stages (working list in `plan/requirements.md`, section 4).
+- Demo video review: the review criteria and rating scale must be copied from the owner's Google Form, which could not be opened from the build environment. Seven questions for the owner are listed at the end of `plan/requirements.md`, 4b.
 - IEB prices: the plans page shows 1 subject at R500 (as on the home page) and "price to be confirmed" for 2 and 3 subjects. Confirm all three.
 - EFT bank details for the registration fee (bank, account number) are shown as TBD on the payment step.
 - Registration form: are learner cellphone and parent details enough, or should it also ask school name or how they heard about us?
@@ -77,5 +82,6 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
 2. Parent dashboard: the learner view plus payments (`plan/requirements.md`, 2b).
-3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval.
-4. Choose the stack and the payment provider, then turn the approved mock into the real site (`plan/tech-stack.md`).
+3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval. Include the demo video upload step.
+4. Subject Advisor dashboard, including the demo video review task and review page (`plan/requirements.md`, 4b).
+5. Choose the stack and the payment provider, then turn the approved mock into the real site (`plan/tech-stack.md`).

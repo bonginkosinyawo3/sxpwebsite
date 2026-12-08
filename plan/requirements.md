@@ -38,7 +38,7 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).
 - **Applicant view (owner, 5 Dec):** until approved, a tutor sees a stripped-down dashboard modelled on the Entsika Foundation bursary dashboard (`assets/reference-sites/entsika-applicant-dashboard.webp`): a greeting ("Hey, Name"), a vertical **timeline of application stages** with date and time per stage (done stages ticked, next stage pending), and an **"Awaiting Your Action"** panel listing what the applicant must do next (or "You're all caught up"). Once the application is approved, the full tutor dashboard (everything below) unlocks.
-- Proposed stages for the timeline (**TBD**, owner to confirm): Tutor profile created → Application submitted (step 1: details, subjects, Matric results) → Demo video submitted (step 2) → Demo video reviewed by a Subject Advisor → Interview / trial lesson → Tutor agreement signed → Application approved (dashboard unlocked). "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement".
+- Stages for the timeline. The owner said on 8 Dec that the demo teaching video is the **final stage of selection** and that only **shortlisted** applicants submit one, so the earlier proposal of an interview or trial lesson after the video is dropped. Working list (**owner to confirm the wording and the last two steps**): Tutor profile created → Application submitted (details, subjects, Matric results) → Shortlisted → Demo video submitted → Demo video reviewed by a Subject Advisor (within 5 days, see 4b) → Final outcome decided by admin and the directors → Tutor agreement signed → Dashboard unlocked. "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement".
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
 - Edit own module: details, links, classes (live lessons), resources.
@@ -46,16 +46,64 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 - **Submit hours and monthly task log + invoice.** Status: received → under review → rejected (with reason) → approved for processing. Reminders to submit hours. Pro-rata tasks. Upload proof for certain tasks (e.g. test papers).
 - Current spreadsheet model (`assets/reference-docs/`): Session Log categories: Live lesson (per hour), Facilitated lesson (per session), Invigilation, Test paper set, Marking (tiered per exam: R125 base + R35 per extra learner, per the formula), Other approved task; evidence link and notes per row. Invoice auto-sums from the log; banking details; declaration.
 
+## 4b. Tutor selection: demo video review (owner, 2026-12-08)
+Build this into the tutor (applicant) dashboard and the Subject Advisor dashboard. Admin and director dashboards get the results.
+
+**What the owner said**
+- Subject Advisors (SAs) intermittently review the demo teaching videos of tutor applicants. Shortlisted applicants submit the video as the final stage of selection.
+- Today the videos come in through Wix, someone forwards each one to the right SA, and the SA fills in a Google Form. The owner finds this taxing. The new process must remove the forwarding and the separate form.
+- When an applicant submits a demo video, the SA for **that specific subject** must be told.
+- The submission creates a **task (assignment) for that SA with a 5 day deadline** to review.
+- The video must be taken from the applicant's submission and passed along so it is **already there when the SA opens the review**. Nobody sends files by hand.
+- The review page must let the SA **watch the video and, on the same page, write comments and give ratings** on a set of criteria (the owner's words: "a subset of interests").
+- When a review is complete, **admin and the directors are notified** so they can check the results and **make the final outcome** on the application.
+- The existing Google Form holds the current review questions. Its link was given in the chat on 8 Dec. The link is not written here because this repo is public. The form could not be read from the build environment (the host is blocked), so **the criteria below are still to be filled in from the form**.
+
+**Flow (Claude's reading of the above, owner to confirm)**
+1. Shortlisted applicant uploads the demo video in the applicant dashboard ("Awaiting Your Action": "Upload Your Demo Video"). The timeline shows it as submitted, with date and time.
+2. The system stores the video privately and matches the applicant's subject to the SA for that subject.
+3. The SA gets a notification (dashboard and email) and a task: "Review demo video", with the applicant's name, subject, grade range, and the due date 5 days after submission.
+4. The SA opens the review page, watches, rates, comments, and submits. A draft can be saved and finished later.
+5. Admin and the directors are notified that the review is complete. They see the ratings and comments beside the video and record the final outcome.
+6. The applicant's timeline updates and the applicant is told the outcome.
+
+**Review page (to design)**
+- Video and form together: on a laptop the video stays in view on one side while the criteria scroll on the other; on a phone the video sits on top and stays visible while rating.
+- One block per criterion: the criterion in plain words, a rating, and an optional comment. Then an overall comment and an overall recommendation.
+- Applicant summary at the top: name, subject, grades applied for, date submitted, due date.
+- Follows the dashboard style in `context/design-style.md`: spacious, plain sentences, no small labels above headings.
+- Criteria and rating scale: **TBD, copy from the Google Form** (question wording, scale, which are required).
+
+**Tasks, deadlines and notices**
+- The task shows on the SA's dashboard home and in a "Demo Reviews" list: To review, Draft saved, Submitted, Overdue.
+- Reminders before the deadline and an overdue flag that admin can see (Claude's proposal: a reminder on day 3 and on the morning of day 5).
+- A finished review can add itself to the SA's monthly task log under "Recruitment (demo video review)", which is already a paid category (Claude's proposal, owner to confirm).
+
+**Access**
+- The video and the review are visible to the assigned SA, admin and the directors only. Other tutors and other applicants never see them.
+
+**Questions for the owner**
+- 5 calendar days or 5 working days?
+- A subject with more than one SA: does one SA get the task, or do all of them review?
+- An applicant who applies for more than one subject: one video per subject, each going to its own SA?
+- Does the applicant see the SA's ratings and comments, or only the final outcome?
+- What are the possible outcomes (for example Approved, Not Approved, Resubmit Video)?
+- If the SA misses the deadline, should admin be able to reassign the review?
+- Video: is there a length or size limit, and should applicants be able to paste a link (YouTube, Google Drive) instead of uploading?
+
 ## 5. Subject Advisor dashboard
 - Same as tutor, plus creating ATPs.
+- **Demo video reviews** for tutor applicants in their own subject: notification, a task with a 5 day deadline, and a review page with the video, ratings and comments (see 4b).
 - Task log categories: Session observation, Test paper set, Recruitment (demo video review), Marking, pre-approved additional work. Monthly base fee plus per-item rates.
 
 ## 6. Admin dashboard
 - Access to everything except adding/removing courses and finance summaries/records. Limited high-end control. No analytics.
 - Edits the timetable.
+- Notified when a Subject Advisor completes a demo video review; sees the results and records the final outcome on the tutor application together with the directors (see 4b).
 
 ## 7. Director dashboard
 - Global overview, document banks, finance overview, analytics.
+- Notified when a demo video review is complete; checks the results and makes the final outcome on the tutor application (see 4b).
 - Hierarchy of access: Director > Admin > Tutors (learners below).
 
 ## 8. Live classes
