@@ -1,0 +1,24 @@
+/* Styles only the WordPress site needs. The shared look is in site.css, copied from the mock. */
+
+/* Signed-in staff see WordPress's toolbar on top. Keep our header and menu below it.
+   Up to 600px wide the toolbar scrolls away with the page, so the header goes back to the top. */
+.admin-bar>header{top:32px}
+.admin-bar .drawer{top:32px}
+@media screen and (max-width:782px){
+  .admin-bar>header{top:46px}
+  .admin-bar .drawer{top:46px}
+}
+@media screen and (max-width:600px){
+  .admin-bar>header{top:0}
+  .admin-bar .drawer{top:0;z-index:100000}
+}
+
+/* A plain page: a title and text. Used by pages that have no design of their own yet, and by "not found". */
+.plain{padding:clamp(56px,8vw,96px) 0 clamp(72px,10vw,120px)}
+.plain h1{color:var(--deep);text-shadow:none;font-size:clamp(34px,5vw,48px)}
+.plain .lead{margin-top:16px}
+.plain .btn{margin-top:32px}
+.plain .content{margin-top:28px}
+.plain .content>*+*{margin-top:1em}
+.plain .content h2{font-size:clamp(24px,3vw,30px);color:var(--deep);margin-top:1.6em}
+.plain .content ul,.plain .content ol{padding-left:1.3em;max-width:62ch}

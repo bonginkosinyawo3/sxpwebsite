@@ -5,6 +5,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require get_theme_file_path( 'inc/facts.php' );
+require get_theme_file_path( 'inc/links.php' );
+
 add_action(
 	'after_setup_theme',
 	function () {
@@ -13,9 +16,37 @@ add_action(
 	}
 );
 
+/**
+ * The time a theme file was last changed, used as its version so browsers fetch a new copy after each deployment.
+ */
+function sxp_asset_version( $path ) {
+	$file = get_theme_file_path( $path );
+	return file_exists( $file ) ? (string) filemtime( $file ) : wp_get_theme()->get( 'Version' );
+}
+
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		wp_enqueue_style( 'sciencexperts', get_stylesheet_uri(), array(), wp_get_theme()->get( 'Version' ) );
-	}
+		// site.css and site.js are copied from the mock by site/build.py. wp.css holds what only WordPress needs.
+		wp_enqueue_style( 'sxp-site', get_theme_file_uri( 'assets/css/site.css' ), array(), sxp_asset_version( 'assets/css/site.css' ) );
+		wp_enqueue_style( 'sxp-wp', get_theme_file_uri( 'assets/css/wp.css' ), array( 'sxp-site' ), sxp_asset_version( 'assets/css/wp.css' ) );
+		wp_enqueue_script(
+			'sxp-site',
+			get_theme_file_uri( 'assets/js/site.js' ),
+			array(),
+			sxp_asset_version( 'assets/js/site.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+
+		// The pages built in this theme use none of the block editor's styles.
+		if ( is_front_page() || is_404() ) {
+			wp_dequeue_style( 'wp-block-library' );
+			wp_dequeue_style( 'classic-theme-styles' );
+			wp_dequeue_style( 'global-styles' );
+		}
+	},
+	20
 );

@@ -1,56 +1,93 @@
 # The live site: how its code is kept and sent to WordPress.com
 
-The live site runs on WordPress.com with Tutor LMS Pro (`plan/tech-stack.md`). This folder holds the code we write for it. Wording, courses, members and settings live on the site itself, not here.
+The live site runs on WordPress.com with Tutor LMS Pro (`plan/tech-stack.md`). This folder holds the code we write for it. Wording that staff edit, courses, members and settings live on the site itself, not here.
 
-Status: **Proposed set-up, added on 9 Dec 2026.** It becomes the working method once the first deployment to the staging site has succeeded.
+Status: **working since 9 Dec 2026.** The first deployment to the staging site succeeded that day (the owner saw the theme listed).
 
 ## What is here
-| Folder | What it is |
+| Path | What it is |
 |---|---|
-| `wp-content/themes/sciencexperts/` | The theme: the look of the public pages and of the dashboard. For now it is one holding page. The pages from the mock are added one at a time. |
+| `wp-content/themes/sciencexperts/` | The theme: the look of the public pages and, later, of the dashboard. |
 | `wp-content/plugins/sciencexperts/` | The plugin: the parts Tutor LMS does not have (parent accounts, timetable, live lessons, Resources and so on). Empty for now. |
+| `build.py` | Copies the shared look from the mock into the theme (see "One source for the look"). |
+| `tests/` | The checks run before a push (see "Checks before a push"). Not sent to the site. |
 
 `wp-content` mirrors the folder of the same name on the site. Anything put inside it is copied to the site, so notes and scratch files stay out of it.
+
+## The theme
+| File | What it does |
+|---|---|
+| `style.css` | Only the lines WordPress reads (name, version). No styles. |
+| `functions.php` | Set-up, and which styles and scripts load. |
+| `inc/facts.php` | The figures and contact details the pages show (fee, "from" prices, dates, phone, the subjects per grade). They mirror `context/offer.md` and `context/business.md`. **Change a figure here, never in a page.** |
+| `inc/links.php` | Every address the theme links to. A page not built yet already has its address, and shows "Page Not Found" until it is built. |
+| `header.php`, `footer.php` | The header bar, the menu drawer and the footer. From `mock/partials/`. |
+| `front-page.php` | Home. From `mock/templates/index.html`. |
+| `index.php` | The plain page: title and content. Used by any page with no design of its own yet, including the pages Tutor LMS made. |
+| `404.php` | "Page Not Found". |
+| `assets/css/wp.css` | Styles only WordPress needs: room for the staff toolbar, the plain page. Written by hand. |
+| `assets/css/site.css`, `assets/js/site.js`, `assets/fonts/`, `assets/img/` | Copies made by `build.py`. Do not edit them. |
+
+Pages built so far: **Home** (9 Dec). Next, one at a time: 2027 Packages, Register, the plan form and checkout, Log In, About Us and the legal pages (`plan/tech-stack.md`, step 3).
+
+## One source for the look
+While the mock is still in use, the public pages' styles and script have one source: `mock/styles.css` and `mock/partials/scripts.html`.
+- Change the look there, run `python3 mock/build.py` and `python3 site/build.py`, and both the mock and the theme follow.
+- `site/build.py` also copies the fonts and pictures the built pages use. Large PNG pictures are saved as WebP (1.3 MB became about 70 KB each).
+- The page's HTML is not shared: a change to Home's wording is made in `mock/templates/index.html` and in `front-page.php`.
+- Once the mock is retired, the theme keeps its copies and `build.py` goes.
 
 ## How the code reaches the site
 WordPress.com's GitHub Deployments, in advanced mode.
 1. A push to `main` runs `.github/workflows/wpcom.yml` on GitHub.
-2. That file packs the contents of `site/wp-content` into a bundle named `wpcom`. The name is fixed by WordPress.com. Nothing else in the repository is packed.
-3. WordPress.com copies the bundle into `/wp-content` on the site and merges it with what is there. Other themes and plugins on the site are left alone.
+2. It checks that the theme has the mock's latest styles and that no PHP file has a syntax error. If either check fails, nothing is sent.
+3. It packs the contents of `site/wp-content` into a bundle named `wpcom`. The name is fixed by WordPress.com. Nothing else in the repository is packed.
+4. WordPress.com copies the bundle into `/wp-content` on the site and merges it with what is there. Other themes and plugins on the site are left alone.
 
 Two connections, one per site:
 | Site | Deploys | Why |
 |---|---|---|
-| Staging (the private test copy) | Automatically on every push | To look at each change straight away. |
-| Production (sciencexperts.co.za) | Only when the owner presses "Trigger manual deployment" | Nothing reaches the public site unseen. |
+| Staging (the private test copy) | Automatically on every push. **Connected on 9 Dec.** | To look at each change straight away. |
+| Production (sciencexperts.co.za) | Only when the owner presses "Trigger manual deployment". **Not connected yet.** | Nothing reaches the public site unseen. |
 
 Settings for both connections: branch `main`, destination directory `/wp-content`, deployment mode Advanced, workflow file `wpcom.yml`.
 
 ## The owner's set-up, done once
-Create the staging site:
+Create the staging site (done 9 Dec):
 1. Open the Hosting Dashboard at my.wordpress.com and click the site's title.
 2. Click the **Production** drop-down under the title and choose **+ Add staging site**. It takes a few minutes.
 
-Connect this repository to the staging site:
-1. In the same drop-down, switch to the staging site.
+Connect this repository to a site (staging done 9 Dec; production later, with automatic deployments off):
+1. In the same drop-down, switch to the site.
 2. In the left sidebar choose **Deployments**, then **Go to repositories**, then **Connect repository**.
 3. Click **Install the WordPress.com app**. On GitHub, click **Authorize WordPress.com for Developers**, pick the account, choose **Only select repositories**, pick `sxpwebsite`, click **Install**.
 4. Back on WordPress.com, click **Select** next to `sxpwebsite`.
-5. Set the options in the table above (Automatic deployments on) and click **Connect**.
+5. Set the options in the table above and click **Connect**.
 6. Start the first deployment: the three dots beside the repository, then **Trigger manual deployment**. Wait for "Deployed".
-7. On the staging site, under Appearance, Themes, a theme named ScienceXperts should be listed.
 
-The production site gets the same connection later, with automatic deployments off.
+Switch the theme on, once per site: WP Admin, Appearance, Themes, hover ScienceXperts, **Activate**. On staging first. On production only when the pages are ready.
 
 ## Rules
 - **No secrets here.** The repository is public. Licence keys, payment keys and passwords are typed into the site by the owner and never written in a file.
-- A theme or plugin is switched on once on each site, by hand, after its first deployment.
 - Removing a file here does not always remove it from the site (deployments merge). Check on the site when a file is deleted or renamed.
 - Staging and production can be synced in both directions on WordPress.com. Syncing the database replaces the other site's users, so once real members exist, the database is never synced from staging to production. Code goes through deployments; content is made on production.
 - Tutor LMS Pro's licence is for one site. The staging copy carries the same key under a different address and may show "Invalid domain". **To check with Themeum** before relying on Pro features on staging.
 
 ## Checks before a push
-- `php -l` on every changed PHP file.
-- The deployment result: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
+`bash site/tests/run.sh [folder for screenshots]` does all of this:
+- the theme has the mock's latest styles, and every PHP file is free of syntax errors;
+- the pages render without a PHP notice through `tests/shim.php`, a small stand-in for the WordPress functions the theme calls;
+- `tests/compare-home.js` lays the theme's Home beside the mock's at five screen sizes: the same boxes in the same places, the same text, every picture loaded, the menus and the CAPS and IEB switch working, the header and menu clear of the staff toolbar, and no page still linking to a mock file.
+
+**What this does not prove.** The stand-in is not WordPress. A real WordPress could not be run in Claude's session on 9 Dec (a safety check stopped it), so how the theme behaves inside WordPress, beside Tutor LMS and WordPress.com's own additions, is checked on the staging site by looking at it.
+
+After a push: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
+
+## To settle before the public site opens
+- Links with no destination yet (they are `#`): Instagram, Groups, and the six subject links in the footer.
+- Pages the menu and footer link to that do not exist yet: Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
+- The site's title is still the name WordPress.com gave it. Set it under Settings, General, with the tagline and the site icon.
+- A description for search engines on Home, and a check for a second one added by Jetpack.
+- The plain page loads the block editor's styles beside ours. Look at the legal pages and Tutor LMS's pages for clashes when they are built.
 
 Sources (read 9 Dec 2026): [Deploy from GitHub to WordPress.com](https://wordpress.com/support/github-deployments/), [Workflow recipes](https://wordpress.com/support/github-deployments/workflow-recipes/), [Troubleshooting GitHub Deployments](https://wordpress.com/support/github-deployments/troubleshooting-github-deployments/), [Create a staging site](https://wordpress.com/support/how-to-create-a-staging-site/).

@@ -1,0 +1,69 @@
+<?php
+/**
+ * Every address the theme links to, in one place.
+ *
+ * A page that is not built yet still has its address here, so its links are ready.
+ * Until it is built the address shows the "not found" page.
+ * '#' marks a link whose destination has not been decided (listed in site/README.md).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The address for a page by name, for example sxp_url( 'register' ).
+ *
+ * @param string $key  Name from the list below.
+ * @param array  $args Optional query values, for example array( 'curric' => 'CAPS' ).
+ */
+function sxp_url( $key, $args = array() ) {
+	$paths = array(
+		'home'         => '/',
+		'register'     => '/register/',
+		'packages'     => '/packages/',
+		'login'        => '/log-in/',
+		'about'        => '/about-us/',
+		'team'         => '/our-team/',
+		'contact'      => '/contact-us/',
+		'join'         => '/join-our-team/',
+		'terms'        => '/terms-and-conditions/',
+		'privacy'      => '/privacy-policy/',
+		'cancellation' => '/cancellation-policy/',
+		'refund'       => '/refund-policy/',
+	);
+	if ( ! isset( $paths[ $key ] ) ) {
+		return '#';
+	}
+	$url = home_url( $paths[ $key ] );
+	return $args ? add_query_arg( $args, $url ) : $url;
+}
+
+/**
+ * Prints the address, made safe for an href.
+ */
+function sxp_link( $key, $args = array() ) {
+	echo esc_url( sxp_url( $key, $args ) );
+}
+
+/**
+ * Prints the address of a picture in the theme's assets/img folder.
+ */
+function sxp_img( $file ) {
+	echo esc_url( get_theme_file_uri( 'assets/img/' . $file ) );
+}
+
+/**
+ * Prints class="active" for the menu link of the page being shown.
+ */
+function sxp_active( $key ) {
+	$on = false;
+	if ( 'home' === $key ) {
+		$on = is_front_page();
+	} elseif ( 'register' === $key ) {
+		$on = is_page( 'register' );
+	} elseif ( 'packages' === $key ) {
+		$on = is_page( 'packages' );
+	}
+	if ( $on ) {
+		echo ' class="active"';
+	}
+}

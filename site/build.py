@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Copies the shared look of the public pages from the mock into the theme.
+
+Run from anywhere:   python3 site/build.py
+Compare only:        python3 site/build.py --check   (exit code 1 when the theme is behind the mock)
+
+While the mock is still in use, the public pages' look has one source: mock/styles.css and
+mock/partials/scripts.html. This script copies them into the theme, so a change is made once.
+  mock/styles.css             -> theme/assets/css/site.css   (font paths rewritten)
+  mock/partials/scripts.html  -> theme/assets/js/site.js     (wrapped so its names stay private)
+  mock/fonts/*                -> theme/assets/fonts/         (only the files styles.css names)
+  mock/img/<IMAGES>           -> theme/assets/img/           (large PNGs become WebP)
+The copies are committed. Do not edit them in the theme. Theme-only styles go in assets/css/wp.css.
+"""
+import os
+import re
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MOCK = os.path.join(HERE, '..', 'mock')
+THEME = os.path.join(HERE, 'wp-content', 'themes', 'sciencexperts')
+ASSETS = os.path.join(THEME, 'assets')
+
+# Images used by the pages built so far. A value names the WebP file to make; None copies the file as it is.
+IMAGES = {
+    'logo.svg': None,
+    'hero.jpg': None,
+    'award-1.png': 'award-1.webp',
+    'tablet.png': 'tablet.webp',
+    'award-2.jpg': None,
+    'recording.png': 'recording.webp',
+    'community.jpg': None,
+    'commitment.jpg': None,
+}
+
+NOTE = 'Copied from {src} by site/build.py. Do not edit here: change the mock file and run the script.'
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
+def site_css():
+    css = read(os.path.join(MOCK, 'styles.css'))
+    css = css.replace('url(fonts/', 'url(../fonts/')
+    return '/* ' + NOTE.format(src='mock/styles.css') + ' */\n' + css
+
+
+def site_js():
+    html = read(os.path.join(MOCK, 'partials', 'scripts.html'))
+    body = re.sub(r'^\s*<script>\s*\n?|\s*</script>\s*$', '', html)
+    return '/* ' + NOTE.format(src='mock/partials/scripts.html') + ' */\n(function(){\n' + body + '\n})();\n'
+
+
+def fonts():
+    return sorted(set(re.findall(r'url\(fonts/([^)]+)\)', read(os.path.join(MOCK, 'styles.css')))))
+
+
+def main():
+    check = '--check' in sys.argv
+    behind = []
+    texts = {
+        os.path.join(ASSETS, 'css', 'site.css'): site_css(),
+        os.path.join(ASSETS, 'js', 'site.js'): site_js(),
+    }
+    for path, text in texts.items():
+        same = os.path.exists(path) and read(path) == text
+        if check:
+            if not same:
+                behind.append(os.path.relpath(path, HERE))
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if not same:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text)
+            print('wrote', os.path.relpath(path, HERE))
+
+    for name in fonts():
+        src, dst = os.path.join(MOCK, 'fonts', name), os.path.join(ASSETS, 'fonts', name)
+        if check:
+            if not os.path.exists(dst):
+                behind.append(os.path.relpath(dst, HERE))
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src):
+            shutil.copyfile(src, dst)
+            print('copied', name)
+
+    for name, webp in IMAGES.items():
+        src, dst = os.path.join(MOCK, 'img', name), os.path.join(ASSETS, 'img', webp or name)
+        if check:
+            if not os.path.exists(dst):
+                behind.append(os.path.relpath(dst, HERE))
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
+            continue
+        if webp:
+            from PIL import Image  # only needed when an image is made, not for --check
+            Image.open(src).save(dst, 'WEBP', quality=86, method=6)
+            print('made', webp, os.path.getsize(src) // 1024, 'KB ->', os.path.getsize(dst) // 1024, 'KB')
+        else:
+            shutil.copyfile(src, dst)
+            print('copied', name)
+
+    if check:
+        if behind:
+            print('The theme is behind the mock. Run python3 site/build.py. Files:', ', '.join(behind))
+            sys.exit(1)
+        print('theme matches the mock')
+
+
+if __name__ == '__main__':
+    main()

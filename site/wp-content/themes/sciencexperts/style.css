@@ -2,19 +2,11 @@
 Theme Name: ScienceXperts
 Description: The ScienceXperts eTutoring website. Built from the design mock in this project.
 Author: ScienceXperts eTutoring
-Version: 0.1.0
+Version: 0.2.0
 Requires at least: 6.4
 Requires PHP: 8.0
 Text Domain: sciencexperts
 Update URI: false
 */
 
-/* First version: one holding page. The pages from the mock follow one at a time. */
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:32px 24px;
-  font-family:Arial,Helvetica,sans-serif;color:#373951;
-  background:linear-gradient(180deg,#FBFCFF,#F5F8FD)}
-.hold{max-width:560px;text-align:center}
-.hold h1{margin:0 0 14px;font-size:clamp(30px,6vw,44px);line-height:1.15;color:#19578F;letter-spacing:-.01em}
-.hold p{margin:0;font-size:19px;line-height:1.55;color:#5F617A}
+/* WordPress reads the lines above. The styles are in assets/css: site.css (copied from the mock) and wp.css. */

@@ -3,6 +3,7 @@
 A clickable static mock of the new site, used to agree the design with the owner. It is not the final build (see `plan/tech-stack.md`).
 
 ## Build
+- `styles.css` and `partials/scripts.html` also feed the live site's theme. After changing either, run `python3 site/build.py` as well (`site/README.md`, "One source for the look").
 - Edit `templates/*.html` and `partials/*.html`. Never edit the built pages in this folder directly.
 - Run `cd mock && python3 build.py`. Each template is assembled: `{{name}}` becomes `partials/name.html`, and `<a data-page="x|y" ` gets `class="active"` on the pages named x or y.
 - Subject colours live on each course in `data.js` (`SXP.courses[subject].colour` for the timetable square, `.grad` for the course square) and mirror `context/brand.md`. Change them there and every page follows.

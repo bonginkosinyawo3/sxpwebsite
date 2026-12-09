@@ -1,22 +1,38 @@
 <?php
 /**
- * The holding page. Every address shows this until the pages from the mock are added.
+ * The plain page. WordPress uses it for any page or post that has no template of its own yet:
+ * it shows the title and the content between the site's header and footer.
  */
 
 defined( 'ABSPATH' ) || exit;
-?><!doctype html>
-<html <?php language_attributes(); ?>>
-<head>
-<meta charset="<?php bloginfo( 'charset' ); ?>">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<?php wp_head(); ?>
-</head>
-<body <?php body_class(); ?>>
-<?php wp_body_open(); ?>
-<main class="hold">
-	<h1>ScienceXperts eTutoring</h1>
-	<p>Our new website is being built.</p>
+
+get_header();
+?>
+
+<main>
+<section class="plain">
+  <div class="wrap">
+<?php
+if ( have_posts() ) :
+	while ( have_posts() ) :
+		the_post();
+		?>
+    <h1><?php the_title(); ?></h1>
+    <div class="content">
+		<?php the_content(); ?>
+    </div>
+		<?php
+	endwhile;
+else :
+	?>
+    <h1>Nothing Here Yet</h1>
+    <p class="lead">This page has no content yet.</p>
+	<?php
+endif;
+?>
+  </div>
+</section>
 </main>
-<?php wp_footer(); ?>
-</body>
-</html>
+
+<?php
+get_footer();

@@ -15,6 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Two cheap checks. If either fails, nothing is sent and the site keeps its last good copy.
+      - name: Check the theme has the mock's latest styles
+        run: python3 site/build.py --check
+      - name: Check the PHP files for syntax errors
+        run: find site/wp-content -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Upload the artifact
         uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Checks the theme before a push. Usage: site/tests/run.sh [folder for the screenshots]
+#   1. the theme has the mock's latest styles (site/build.py --check)
+#   2. every PHP file is free of syntax errors
+#   3. the pages render with the WordPress stand-in (shim.php) without a PHP notice
+#   4. Home matches the mock at five screen sizes; menus work; the plain page and "not found" hold up
+# Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+THEME="$REPO/site/wp-content/themes/sciencexperts"
+OUT="${1:-$(mktemp -d)}"
+ROOT="$OUT/root"
+
+python3 "$REPO/site/build.py" --check
+find "$REPO/site/wp-content" -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+mkdir -p "$ROOT/wp-content/themes"
+cp -R "$THEME" "$ROOT/wp-content/themes/"
+php "$HERE/shim.php" "$THEME" front "$ROOT/index.html"
+php "$HERE/shim.php" "$THEME" front "$ROOT/index-bar.html" admin-bar
+php "$HERE/shim.php" "$THEME" 404 "$ROOT/404.html"
+php "$HERE/shim.php" "$THEME" page "$ROOT/page.html"
+
+(cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
+(cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)
+sleep 1
+node "$HERE/compare-home.js" "$OUT/shots" || true
+pkill -f "http.server 8765" || true
+pkill -f "http.server 8771" || true
+echo "screenshots in $OUT/shots"
