@@ -19,11 +19,12 @@
     <div class="right"><button class="tour-link" type="button"><span class="full">Show Me Around</span><span class="short">Tour</span></button><button class="avatar" type="button" aria-label="Account">T</button></div>
   </header>
 
+  <div class="sec-head"><h2>Upcoming Live Lessons</h2></div>
   <section class="next" id="next" data-tour-title="Your Next Live Lesson" data-tour="Your next class is always at the top. When it is about to start, tap Join to open it in Microsoft Teams."></section>
 
-  <section class="sec" id="news" data-tour-title="Announcements" data-tour="Messages from your tutors and the ScienceXperts team show here. Tap one to read it.">
+  <section class="sec" id="news" data-tour-title="Announcements" data-tour="The two latest messages from your tutors and the ScienceXperts team show here. View All has the earlier ones.">
     <div class="sec-head"><h2>Announcements</h2><a href="announcements.html">View All</a></div>
-    <ul class="card anns" id="news-list"></ul>
+    <div class="posts two" id="news-list"></div>
   </section>
 
   <section class="sec" data-tour-title="Your Courses" data-tour="Each subject you chose is a course. Open one to watch recordings, download notes and track your progress.">
@@ -57,9 +58,8 @@
   } else {
     box.className='next none'; box.innerHTML='<div><h2>No Live Lessons In The Next 7 Days</h2><p>Check your timetable for the full term.</p></div>';
   }
-  // Announcements: the newest three. The section goes when there are none.
-  const news=()=>{const a=DASH.ann.list(); if(!a.length){const n=document.getElementById('news'); if(n)n.remove(); return;} document.getElementById('news-list').innerHTML=DASH.annRows(a.slice(0,3));};
-  news(); document.addEventListener('sxp:ann',news);
+  // Announcements: the latest two, shown in full. The section goes when there are none.
+  (function(){const a=DASH.ann.list(), sec=document.getElementById('news'); if(a.length)document.getElementById('news-list').innerHTML=DASH.annPosts(a.slice(0,2)); else sec.remove();})();
   const cg=document.getElementById('courses');
   L.subjects.forEach(s=>{
     const c=SXP.courses[s]; const lessons=DASH.courseLessons(s); const done=lessons.filter(l=>l.status==='done').length; const pct=Math.round(done/lessons.length*100);

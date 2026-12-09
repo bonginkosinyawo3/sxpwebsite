@@ -57,6 +57,7 @@ Still open:
 
 ## 3. Learner dashboard
 - Home: only the enrolled courses and a tab for upcoming live lessons. Not cluttered.
+- **Heading above the next live lesson box (owner, 9 Dec):** "above the next live lesson block, add the blue heading 'Upcoming Live Lessons'". Added on the learner's and the parent's home.
 - Timetable tab (editable by admin).
 - Sidebar or top bar for navigation (whichever looks better).
 - Each course = one class (curriculum + grade + subject). Inside a course: a sidebar of topics (steps), with sub-steps and sections; easy to navigate. Content can embed videos, meeting links, resources.
@@ -86,13 +87,13 @@ Still open:
 
 ## 3b. Announcements (owner, 2026-12-09)
 - Owner's words: "an important aspect of the dashboard is to also be able to release announcments whether to the learner/parent by tutor or SA or admin or SA to tutor etc etc, please add an announcements section or page that is etiquette and allows multiple announcments to be displayed nicely and not in an overwhelming way, as a full page and on the home of the dashboard". ("Etiquette" is read as tidy and well presented.)
+- **Owner's changes after seeing the first version (9 Dec):** "for announcements fully show the latest 2, also the read unread you can remove and only indicate on the dashboard sidebar the number of unread announcements". The first version had three short rows on the home page that opened in a sheet, a dot on new ones and a Mark All As Read link; those are gone.
 - **Built in the mock: the reading side, for the learner and the parent.**
-  - Home: an Announcements section under the next live lesson box, with the three at the top of the list and a View All link. The section is not shown when there are no announcements.
-  - Announcements page (`mock/announcements.html`): one list, newest first, six at a time with Show Earlier Announcements. A line above the list says how many are new, with Mark All As Read.
-  - Each row shows who it is from (the course's own square, or a megaphone for the ScienceXperts team), the title, the sender and when it was sent. The full page adds the first line of the text.
-  - A new one carries a blue dot and a bolder title. Opening it shows the whole announcement in a sheet and marks it as read. An announcement can carry files, which open in the file viewer, and one button (for example Open Course).
-  - New ones are counted beside Announcements in the menu. On phones the Home tab carries a dot, because the bottom bar keeps its four items.
-  - An announcement marked Important stays at the top of the list until a date the sender sets.
+  - Home: an Announcements section under the next live lesson box. It shows the latest two in full (title, sender, when, the whole text, files and the button) with a View All link. The section is not shown when there are no announcements.
+  - Announcements page (`mock/announcements.html`): every announcement in full, newest first, six at a time with Show Earlier Announcements.
+  - Nothing on the pages marks an announcement as read or unread. The only sign is a number beside Announcements in the sidebar: how many were posted since the person last opened the Announcements page. Opening that page clears it. Phones have no sidebar, so they show no number.
+  - An announcement can carry files, which open in the file viewer, and one button (for example Open Course).
+  - An announcement can be marked Important. That shows a small label only; it no longer moves to the top, because the owner asked for the latest two.
   - A learner sees the general announcements and the ones for their own subjects. A parent sees the ones addressed to parents.
   - The sample announcements are made up (the test dates and so on) and only show the layout.
 - **Not built yet:** posting an announcement. It belongs to the tutor, Subject Advisor and admin dashboards, which are later phases. The tutor will also get this same page to read announcements from Subject Advisors and admin.
@@ -103,7 +104,7 @@ Still open:
   | Subject Advisor | The tutors in their subject. Also the learners and parents in their subject, across grades |
   | Admin | Everyone, or one group: a curriculum, a grade, a subject, all parents, all tutors, all Subject Advisors |
   | Directors | The same as admin |
-- **Proposed: what the sender fills in.** Who it is for, a title, the text, files if any, one button link if any, Important with an end date, and post now or at a set time. The sender can edit or remove it afterwards and sees how many people have opened it.
+- **Proposed: what the sender fills in.** Who it is for, a title, the text, files if any, one button link if any, Important or not, and post now or at a set time. The sender can edit or remove it afterwards and sees how many people have opened it.
 - **Questions for the owner:**
   1. Should an announcement also go out by email or WhatsApp: always, or only when it is marked Important?
   2. Are announcements one-way, or can learners and parents reply?
@@ -111,6 +112,7 @@ Still open:
   4. May a Subject Advisor post straight to learners and parents, or only to tutors?
   5. Should a tutor's announcement be checked by admin before it shows?
   6. Should old announcements drop off after a while, for example at the end of each term?
+  7. Should an announcement marked Important stay on the home page until its date, even when newer ones come in? (Now the home page always shows the latest two.)
 - How to build it for real: `plan/tech-stack.md`, "Announcements".
 
 ## 4. Tutor dashboard

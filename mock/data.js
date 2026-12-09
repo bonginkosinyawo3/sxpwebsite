@@ -230,7 +230,7 @@ Object.defineProperty(SXP.billing.due,'amount',{ get(){ return SXP.account.state
 // SAMPLES ONLY: the dates, tests and wording below are made up to show the layout. On the real site tutors, Subject Advisors
 // and the admin team post announcements from their own dashboards (plan/requirements.md, "Announcements").
 // by: 'tutor' | 'sa' | 'admin'. to: who reads it ('learner', 'parent'). subject: only learners who take it (and their parents) see it.
-// important + until: stays at the top of the list until that date. read: opened before today (later reads are kept in the browser).
+// important: carries the Important label. read: posted before this person last opened the Announcements page, so it is not counted as new.
 // files open in the dashboard's file viewer. link is one button under the text.
 SXP.announcements = [
   { id:'a9', at:new Date(2027,1,9,11,40), by:'tutor', subject:'Life Sciences', to:['learner'],
@@ -241,7 +241,7 @@ SXP.announcements = [
   { id:'a8', at:new Date(2027,1,9,8,15), by:'tutor', subject:'Mathematics', to:['learner','parent'],
     title:'Calculator needed on Friday',
     body:["Friday's class ends with a five-minute quiz on distance and midpoint. Please have a scientific calculator next to you."] },
-  { id:'a7', at:new Date(2027,1,8,9,0), by:'admin', to:['learner','parent'], important:true, until:new Date(2027,2,1),
+  { id:'a7', at:new Date(2027,1,8,9,0), by:'admin', to:['learner','parent'], important:true,
     title:'Term 1 test dates',
     body:['Term 1 tests are written from Monday 15 March to Friday 26 March.',
           'The test timetable for each grade will be on the dashboard by Monday 1 March. Live lessons carry on as normal until then.'] },

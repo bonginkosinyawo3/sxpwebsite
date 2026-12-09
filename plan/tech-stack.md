@@ -129,11 +129,11 @@ The owner asked for this on 9 Dec, the mock shows a working viewer, and the owne
 ## Announcements (9 Dec 2026)
 Written from general knowledge of Tutor LMS and WordPress, not checked against the current versions. **To confirm before building.**
 - **What Tutor LMS gives:** a tutor can post an announcement on one of their courses, the enrolled learners see it in the course and can be emailed. That covers "tutor to the learners in a class".
-- **What it does not give:** announcements to parents, to tutors, to a whole grade or to everyone; one list across all courses on the home page; an Important mark; new and read marks; who has opened it.
+- **What it does not give:** announcements to parents, to tutors, to a whole grade or to everyone; one list across all courses on the home page; an Important mark; the number of unread ones in the menu; who has opened it.
 - **Proposed build:** one small custom feature instead of stretching the built-in one.
-  - An announcement is a private post type with: sender, audience (roles, curriculum, grade, subject), title, text, files, one link, Important until a date, and a time to post.
+  - An announcement is a private post type with: sender, audience (roles, curriculum, grade, subject), title, text, files, one link, Important or not, and a time to post.
   - Who may post to whom follows the role rules in `plan/requirements.md`, 3b, checked on the server.
-  - Each person's "read" marks are stored per user, so the count in the menu is right on every device.
+  - When each person last opened the Announcements page is stored per user, so the number of unread ones in the menu is right on every device. Nothing else shows read or unread (owner, 9 Dec).
   - The home section and the Announcements page read the same list. Files open in the dashboard's file viewer.
   - Email goes through the site's sending service (already in the table above). WhatsApp needs the WhatsApp Business API through a provider, which costs a small amount per message and needs approved message templates, so keep it for Important announcements only if the owner wants it.
 - Size: small to medium. The reading side is small; the posting form, the audience rules and the email step are the larger part.

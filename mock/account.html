@@ -55,11 +55,11 @@
 </main>
 </div>
 <nav class="tabbar" aria-label="Dashboard">
-  <a data-for="learner" data-news href="dashboard.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/><circle class="nd" cx="19" cy="5" r="4"/></svg><span>Home</span></a>
+  <a data-for="learner" href="dashboard.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
   <a data-for="learner" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Courses</span></a>
   <a data-for="learner" href="live.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Live</span></a>
   <a data-for="learner" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Timetable</span></a>
-  <a data-for="parent" data-news href="parent.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/><circle class="nd" cx="19" cy="5" r="4"/></svg><span>Home</span></a>
+  <a data-for="parent" href="parent.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
   <a data-for="parent" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Courses</span></a>
   <a data-for="parent" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Timetable</span></a>
   <a data-for="parent" href="subscription.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg><span>Subscription</span></a>
@@ -172,25 +172,21 @@ window.DASH = (function(){
   // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
   const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
   const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
-  // Announcements: the ones this person may read, and which of them they have opened (kept in the browser, per role).
-  // A change sends the 'sxp:ann' event so lists and the menu count redraw.
+  // Announcements: the ones this person may read, newest first. Nothing on the page marks one as new; the only sign is the number
+  // beside Announcements in the menu. It counts the ones posted since this person last opened the Announcements page (kept in the
+  // browser, per role). A change sends the 'sxp:ann' event so the number redraws.
   const ann=(function(){
     const KEY='sxp-ann-v1'; let seen={}; try{ seen=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
     const mine=()=>seen[role]||(seen[role]={});
     const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(seen)); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); };
     const isNew=a=>!a.read&&!mine()[a.id];
-    const pinned=a=>!!a.important&&(!a.until||a.until>=now);
-    // important ones first, then newest first
-    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject)))
-      .sort((a,b)=>(pinned(b)-pinned(a))||(b.at-a.at));
+    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject))).sort((a,b)=>b.at-a.at);
     const day=d=>DAYS[d.getDay()]+' '+dayMonth(d);                                          // Sunday 7 February
     // today at 11:40, yesterday, then the date: Sunday 7 February (short: Sun 7 Feb, for phones)
     function when(a,short){ const a0=new Date(now), a1=new Date(a.at); a0.setHours(0,0,0,0); a1.setHours(0,0,0,0); const ago=Math.round((a0-a1)/86400000);
       return ago===0?'today at '+time(a.at):ago===1?'yesterday':short?DAYS[a.at.getDay()].slice(0,3)+' '+a.at.getDate()+' '+MONTHS[a.at.getMonth()]:day(a.at); }
     const from=a=>a.by==='admin'?'The ScienceXperts team':a.by==='sa'?a.subject+' Subject Advisor':role==='parent'?SXP.learner.first+"'s "+a.subject+' tutor':'Your '+a.subject+' tutor';
-    return { list, isNew, pinned, when, from, sent:a=>day(a.at)+' at '+time(a.at),
-      get:id=>list().find(a=>a.id===id), unread:()=>list().filter(isNew),
-      read(id){ const a=this.get(id); if(a&&isNew(a)){ mine()[id]=1; keep(); } },
+    return { list, when, from, unread:()=>list().filter(isNew),
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
@@ -204,11 +200,10 @@ window.DASH = (function(){
     document.querySelectorAll('[data-home]').forEach(a=>a.href='parent.html');
     document.querySelectorAll('[data-parent]').forEach(el=>el.textContent=el.dataset.parent.replace('{first}',L.first));
   }
-  // New announcements: a count beside Announcements in the menu and a dot on the Home tab of the phone bar
+  // How many announcements are new: a number beside Announcements in the menu, and nowhere else
   function news(){
-    const n=DASH.ann.unread().length; document.body.classList.toggle('has-news',n>0);
+    const n=DASH.ann.unread().length;
     document.querySelectorAll('[data-ann-count]').forEach(el=>{el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',n+' new');});
-    document.querySelectorAll('.tabbar a[data-news]').forEach(a=>n?a.setAttribute('aria-label','Home, '+n+' new '+(n===1?'announcement':'announcements')):a.removeAttribute('aria-label'));
   }
   news(); document.addEventListener('sxp:ann',news);
   // Profile circle: opens the account menu (settings, subscription, log out)
@@ -325,25 +320,21 @@ window.DASH = (function(){
   // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
   const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
   const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
-  // Announcements: the ones this person may read, and which of them they have opened (kept in the browser, per role).
-  // A change sends the 'sxp:ann' event so lists and the menu count redraw.
+  // Announcements: the ones this person may read, newest first. Nothing on the page marks one as new; the only sign is the number
+  // beside Announcements in the menu. It counts the ones posted since this person last opened the Announcements page (kept in the
+  // browser, per role). A change sends the 'sxp:ann' event so the number redraws.
   const ann=(function(){
     const KEY='sxp-ann-v1'; let seen={}; try{ seen=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
     const mine=()=>seen[role]||(seen[role]={});
     const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(seen)); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); };
     const isNew=a=>!a.read&&!mine()[a.id];
-    const pinned=a=>!!a.important&&(!a.until||a.until>=now);
-    // important ones first, then newest first
-    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject)))
-      .sort((a,b)=>(pinned(b)-pinned(a))||(b.at-a.at));
+    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject))).sort((a,b)=>b.at-a.at);
     const day=d=>DAYS[d.getDay()]+' '+dayMonth(d);                                          // Sunday 7 February
     // today at 11:40, yesterday, then the date: Sunday 7 February (short: Sun 7 Feb, for phones)
     function when(a,short){ const a0=new Date(now), a1=new Date(a.at); a0.setHours(0,0,0,0); a1.setHours(0,0,0,0); const ago=Math.round((a0-a1)/86400000);
       return ago===0?'today at '+time(a.at):ago===1?'yesterday':short?DAYS[a.at.getDay()].slice(0,3)+' '+a.at.getDate()+' '+MONTHS[a.at.getMonth()]:day(a.at); }
     const from=a=>a.by==='admin'?'The ScienceXperts team':a.by==='sa'?a.subject+' Subject Advisor':role==='parent'?SXP.learner.first+"'s "+a.subject+' tutor':'Your '+a.subject+' tutor';
-    return { list, isNew, pinned, when, from, sent:a=>day(a.at)+' at '+time(a.at),
-      get:id=>list().find(a=>a.id===id), unread:()=>list().filter(isNew),
-      read(id){ const a=this.get(id); if(a&&isNew(a)){ mine()[id]=1; keep(); } },
+    return { list, when, from, unread:()=>list().filter(isNew),
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
@@ -357,11 +348,10 @@ window.DASH = (function(){
     document.querySelectorAll('[data-home]').forEach(a=>a.href='parent.html');
     document.querySelectorAll('[data-parent]').forEach(el=>el.textContent=el.dataset.parent.replace('{first}',L.first));
   }
-  // New announcements: a count beside Announcements in the menu and a dot on the Home tab of the phone bar
+  // How many announcements are new: a number beside Announcements in the menu, and nowhere else
   function news(){
-    const n=DASH.ann.unread().length; document.body.classList.toggle('has-news',n>0);
+    const n=DASH.ann.unread().length;
     document.querySelectorAll('[data-ann-count]').forEach(el=>{el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',n+' new');});
-    document.querySelectorAll('.tabbar a[data-news]').forEach(a=>n?a.setAttribute('aria-label','Home, '+n+' new '+(n===1?'announcement':'announcements')):a.removeAttribute('aria-label'));
   }
   news(); document.addEventListener('sxp:ann',news);
   // Profile circle: opens the account menu (settings, subscription, log out)

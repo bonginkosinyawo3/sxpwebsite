@@ -20,7 +20,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page |
 | `live.html`, `timetable.html` | Upcoming Live Lessons, and Timetable For The Week |
-| `announcements.html` | Announcements for either role (`#a7` opens that one) |
+| `announcements.html` | Announcements for either role, each shown in full (`#a6` scrolls to that one) |
 | `parent.html` | Parent home. Forces the parent role |
 | `subscription.html` | The parent's Subscription page |
 | `account.html` | Account Settings for either role: Profile and Subscription (`?tab=subscription` opens the second) |
@@ -34,9 +34,9 @@ A clickable static mock of the new site, used to agree the design with the owner
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
 
 ## Announcements
-- `SXP.announcements` in `data.js` holds the samples: `{id, at, by ('tutor' | 'sa' | 'admin'), subject, to (['learner','parent']), title, body (paragraphs), files, link, important, until, read}`. They are made up and only show the layout.
-- `DASH.ann` in `partials/dash-scripts.html` gives the list for the current role (`list()`, important first, then newest), `unread()`, `read(id)`, `readAll()`, `reset()`, and the sender and date wording (`from`, `when`, `sent`). Read marks are kept per role in `localStorage` `sxp-ann-v1`; every change fires the `sxp:ann` event. The same script fills the count beside Announcements in the menu (`[data-ann-count]`) and sets `body.has-news`, which shows the dot on the Home tab of the phone bar.
-- `partials/dash-ann.html` (`{{dash-ann}}`, after `{{dash-scripts}}` and `{{dash-viewer}}`) holds the row (`DASH.annRows(list, {preview})`) and the sheet one opens in (`DASH.openAnn(id)`). Any `a[data-ann]` opens the sheet. It is on `dashboard.html`, `parent.html` and `announcements.html`.
+- `SXP.announcements` in `data.js` holds the samples: `{id, at, by ('tutor' | 'sa' | 'admin'), subject, to (['learner','parent']), title, body (paragraphs), files, link, important, read}`. They are made up and only show the layout.
+- `DASH.ann` in `partials/dash-scripts.html` gives the list for the current role (`list()`, newest first), the sender and date wording (`from`, `when`), and the unread count (`unread()`, `readAll()`, `reset()`). What has been read is kept per role in `localStorage` `sxp-ann-v1`; a change fires the `sxp:ann` event. The same script fills the number beside Announcements in the menu (`[data-ann-count]`). Nothing else on the pages shows read or unread (owner, 9 Dec).
+- `partials/dash-ann.html` (`{{dash-ann}}`, after `{{dash-scripts}}` and `{{dash-viewer}}`) holds `DASH.annPosts(list)`: each announcement in full on its own card (`.post`). It is on `dashboard.html` and `parent.html` (the latest two, `.posts.two`) and on `announcements.html` (all of them, six at a time). Opening `announcements.html` calls `readAll()`, which clears the number.
 - The phone bar's Home tab is also marked active on `announcements.html`.
 
 ## Timetable
