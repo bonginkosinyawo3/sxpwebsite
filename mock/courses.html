@@ -137,7 +137,27 @@ window.DASH = (function(){
     if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
     t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
   }
-  return {now,upcoming,lessonOn,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast};
+  // Saving a file to the device. Inside the Claude preview a page cannot start a download itself, so the preview's own save is used there.
+  let saver; const warmSave=()=>saver||(saver=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null));
+  async function saveFile(blob,name,say){
+    say=say||{};
+    try{
+      const inPreview=!!(window.claude&&typeof window.claude.use==='function');
+      const save=await Promise.race([warmSave(),new Promise(r=>setTimeout(()=>r(null),inPreview?6000:0))]);
+      if(save){ await save.save({filename:name,data:blob}); toast(say.saved||'File saved.'); }
+      else if(inPreview){ toast('This preview cannot save files right now. Please try again.'); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast(say.started||'Your file is downloading.'); }
+    }catch(e){
+      const c=e&&e.code;
+      if(c==='declined'){}                                   // the viewer said no: say nothing
+      else if(c==='host_unavailable')toast('This app cannot save files. Open the page in a browser to save the file.');
+      else toast('The file could not be saved. Please try again.');
+    }
+  }
+  // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
+  const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
+  const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording

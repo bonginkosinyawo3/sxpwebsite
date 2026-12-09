@@ -37,6 +37,7 @@ Why: one system covers plans, checkout, learner dashboard, courses and live clas
 | PayFast recurring subscriptions | Plugin exists for WooCommerce Subscriptions / Paid Memberships Pro | Confirm with the owner's PayFast account (recurring billing must be enabled on the account). |
 | Learner dashboard, courses with topics/lessons, videos, resources | Built in | Good fit. |
 | Guided first-time tour | Small custom script | Straightforward. |
+| Open PDF, Word, PowerPoint and Excel files inside the dashboard; type in a spreadsheet; fill in a Google Form | Plugin or small custom for viewing; custom for typing | See "Opening and editing files in the dashboard" below. |
 | Quizzes, assignments (upload), marking with feedback | Built in | Tutor LMS has quiz types, assignments and grading. "Return all at once vs individually" is custom. |
 | Exam room (camera on + question paper + scan upload) | **Custom build** | No LMS plugin does proctoring like this well. A first version: a page that shows the paper, opens the webcam preview (and optionally records to a cloud bucket), with a timed upload step. Real proctoring at scale is a serious piece of work; start simple. |
 | Progress and engagement flags (inactivity, missed lessons, low engagement) | Partly built in (course progress); flags are custom | Missed-lesson flags depend on Teams attendance data. |
@@ -96,6 +97,31 @@ What this means for the build:
 These findings come from provider pages and third-party write-ups read on 8 Dec. Confirm against the providers' API documentation before building.
 
 Sources: [PayFast subscriptions](https://payfast.io/subscriptions/), [PayFast Subscriptions API listing](https://apis.io/apis/payfast/payfast-subscriptions-api/), [Paystack subscriptions docs](https://paystack.com/docs/payments/subscriptions/), [Paystack support: subscriptions and plans](https://support.paystack.com/en/articles/2130306), [Proration and plan upgrades with Paystack (third party)](https://mctaba.com/learn/paystack/proration-and-plan-upgrades-with-paystack), [Tutor LMS support forum topic](https://wordpress.org/support/topic/one-serious-issue/), [Paystack Subscription API reference](https://paystack.com/docs/api/subscription).
+
+## Opening and editing files in the dashboard (9 Dec 2026)
+The owner asked for this on 9 Dec; the mock shows a working viewer (`plan/requirements.md`, section 3). **Everything below is written from general knowledge of these tools, not checked against their current documentation. Confirm each point before building.**
+
+**Viewing PDF, Word, PowerPoint and Excel files**
+- PDF: PDF.js, the open-source reader that Firefox uses. It runs in the browser, works on phones, and the file can stay behind the log in. WordPress plugins wrap it (PDF Embedder, EmbedPress).
+- Word and PowerPoint: convert to PDF on the server when the tutor uploads the file (LibreOffice, Gotenberg, or a service such as CloudConvert), then show the PDF. This gives the exact layout on every device. The original stays available to download.
+- The mock draws Word, PowerPoint and Excel files in the browser instead (docx-preview, pptx-preview, ExcelJS). That is fine for showing the idea, but complex slides do not always draw correctly, so the real site should convert on upload.
+- Microsoft's Office Online viewer and Google's Docs viewer can show Office files in a frame with no server work, but only for files at a public web address. Class files behind a log in would need short-lived public links. Plugins such as Embed Any Document use these viewers.
+
+**Typing in a spreadsheet**
+- A worksheet the learner fills in: a spreadsheet grid in the page, as the mock does, with each learner's entries saved to their own record so the tutor can see them. Formulas that recalculate need a spreadsheet engine (HyperFormula, Univer, Handsontable or similar; check licences and cost).
+- A shared Google Sheet can be shown editable inside the dashboard when it is shared as "anyone with the link can edit". Everyone edits the same sheet. A copy per learner needs the Google Drive API.
+- Excel for the web can be embedded for people signed in to Microsoft 365. Signing in inside a frame is unreliable on iPhones (Safari blocks third-party cookies), so do not rely on it for learners.
+- Full Word, Excel and PowerPoint editing inside the site means running OnlyOffice or Collabora on a server. It works, and it is a second system to host and maintain. Only worth it if editing is central.
+
+**Google Forms**
+- A Google Form can be filled in inside the dashboard: Google gives an embed frame for each form, and the answers go to the form's owner in Google as usual.
+- Forms that need a Google sign in (a file upload question, or one response per person) ask the learner to sign in to Google and may not work inside a frame.
+- Building or changing a form's questions cannot be embedded. That stays in Google Forms.
+- Quizzes and assessments that should be marked and tracked belong in the LMS's own quiz and assignment tools. Google Forms suits quick surveys and sign-ups.
+
+**Tutor spreadsheets (session log, invoice):** better rebuilt as dashboard forms with an Excel export than as Excel files edited online (`plan/requirements.md`, section 4).
+
+**Size of the work:** viewing is small (a reader plus conversion on upload). A typed-in worksheet with saved entries per learner is medium. Full Office editing is large.
 
 ## The dashboard mock and Tutor LMS's dashboard
 Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discussions, calendar, account). The mock is not a second dashboard next to it. It is the design the real one should have: the Tutor LMS dashboard is built from theme templates that a custom theme can override, so the launch site shows the mock's layout, menu and course page while Tutor LMS supplies the data (enrolments, lessons, progress, recordings, resources).

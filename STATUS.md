@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-07. Facts live in the linked files; this page tracks progress.
+Last updated: 2026-12-09. Facts live in the linked files; this page tracks progress.
 
 ## What we know
 - Goal and core flow: Home → Register → Packages → Plan form → Checkout → Learner dashboard → Classes (`plan/site-map.md`).
@@ -57,6 +57,8 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Bottom bar on phones: five designs (A floating with a soft highlight, B frosted glass with a marker line, C icons only with the open tab named, D floating deep blue, E flat with a blue icon tile) are in the mock behind a temporary "Bar Design" chooser. Owner to pick one; then remove the chooser and the unused designs.
 - Parent dashboard and subscriptions: two of the first questions are answered (once-off for an added subject; only the parent cancels) and built into the mock. Five remain: full difference or part-month, when a removed subject stops, whether the learner may swap subjects or retry a failed payment, access after a failed payment, and when swaps are allowed (`plan/requirements.md`, 2b).
 - Timetable: the final 2027 timetables for every grade (the mock borrows the CAPS Grade 12 draft for its Grade 11 learner). Four questions on the drafts: Saturday 16:45 Accounting or Life Sciences; show the starting time or the joining time; Economics and Geography at 2 lessons of 2 hours against the package's 3 lessons of 1h30; and A, B, SDL and Life Sciences on the IEB board (`plan/requirements.md`, section 3).
+- File viewer (asked 9 Dec, "Lets see and i'll accept or decline what you come up with"): the mock now opens PDF, Word, PowerPoint and Excel files inside the dashboard, and lets a learner type in an Excel table. Owner to accept or decline, and to say which files learners should type in, whether the tutor should see what they typed, and which Google Forms should sit inside the dashboard (`plan/requirements.md`, section 3; how to build it: `plan/tech-stack.md`).
+- Reading fonts (asked 8 Dec): advice was given in chat and nothing was changed. Owner to say which font they want, and whether to make two reading fixes on the lesson page: keep the text column to about 700px wide, and use the darker text colour for lesson paragraphs.
 - Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
 - Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
 - Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).
@@ -91,6 +93,7 @@ Last updated: 2026-12-07. Facts live in the linked files; this page tracks progr
 - Learner dashboard mock built (6 Dec): home with next live lesson, My courses and this week's live lessons (`mock/dashboard.html`); a My Courses page listing enrolled courses with View Course buttons (`mock/courses.html`); an Upcoming Live Lessons page grouped by day (`mock/live.html`); an immersive course page where the dashboard sidebar steps aside for a topics rail with a My Courses link and a menu button that slides the dashboard menu in on demand (`mock/course.html`); a weekly timetable where each class opens the tutor's class plan with a Join button (`mock/timetable.html`); and a two-step first-visit tour. Desktop and phone. Sample data in `mock/data.js`.
 
 - Parent dashboard built (8 Dec): Parent Home (`mock/parent.html`), Subscription (`mock/subscription.html`) and Account Settings with Profile and Subscription (`mock/account.html`), plus an account menu under the profile circle on every dashboard page. Log in as Parent opens it. Retry, change package, cancel, resume, update card and receipts all work in the mock; a package change shows on the courses, the timetable and both dashboards. Physical Sciences, Accounting and Geography were added to the Grade 11 mock data so there are subjects to switch to. Whether this can be built for real, and how, is in `plan/tech-stack.md` (yes; changing the package is custom work, simpler with PayFast).
+- File viewer built (9 Dec, proposed): files in the class details and on a lesson's resources open inside the dashboard. PDF, Word, PowerPoint and Excel, with zoom and Download; an Excel table can be typed in and the changes are kept. Sample files are on today's Life Sciences class and the "Body plans and symmetry" lesson, and a "Mock only" line opens a file from the owner's device. Google Forms cannot be shown in the preview page; on the real site a form can be filled in inside the dashboard (`mock/README.md`, File viewer; `plan/tech-stack.md`).
 
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.

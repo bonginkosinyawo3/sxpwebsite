@@ -559,3 +559,74 @@ body.dash .card.info{padding:12px 38px 34px}
   .tt td.t{white-space:normal;padding-right:2px}
   .tt td.s{padding-right:6px}
 }
+
+/* ---------- File viewer: PDF, Word, PowerPoint and Excel inside the dashboard ---------- */
+.fv{position:fixed;inset:0;z-index:80;background:#eef2f8;display:flex;flex-direction:column}
+.fv[hidden]{display:none}
+.fv-bar{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 28px 12px 18px;background:#fff;border-bottom:1px solid #e6ecf5;flex:none}
+.fv-back{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px 0 8px;border:0;border-radius:12px;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--deep);cursor:pointer;transition:background .2s var(--ease)}
+.fv-back:hover{background:var(--pale)}
+.fv-back svg,.fv-zoom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fv-title{min-width:0;flex:1;display:grid;gap:3px}
+.fv-title b{font-size:18px;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-title span{font-size:14px;color:var(--muted);line-height:1.3}
+body.dash .fv-bar .btn{min-height:46px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none;gap:9px;background:#fff;color:var(--deep);border-color:#d5dfee;flex:none}
+body.dash .fv-bar .btn:hover{background:var(--pale)}
+body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
+.fv-bar .btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fv-main{position:relative;flex:1;min-height:0;display:flex}
+.fv-body{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;outline:0}
+.fv-msg{margin:20vh auto 0;max-width:420px;padding:0 24px;text-align:center;color:var(--muted);font-size:17px;line-height:1.5}
+.fv-pages{display:grid;gap:22px;justify-items:center;box-sizing:border-box;width:max-content;min-width:100%;padding:28px 28px 96px}
+.fv-page,.fv-docx section.docx,.fv-pptx .pptx-preview-slide-wrapper{background:#fff;border-radius:6px;box-shadow:0 8px 26px -16px rgba(25,87,143,.32)}
+.fv-page{display:block}
+.fv-docx section.docx{box-sizing:border-box;color:#000;overflow:hidden;margin:0}
+.fv-docx.flow section.docx{padding:26px 20px 30px!important;min-height:0!important;overflow-x:auto}
+.fv-docx section.docx,.fv-docx section.docx *{hyphens:manual!important;-webkit-hyphens:manual!important}
+.fv-pptx .pptx-preview-wrapper{display:grid;gap:22px;justify-items:center;background:none!important;width:auto!important;height:auto!important;overflow:visible!important;margin:0!important}
+.fv-pptx .pptx-preview-slide-wrapper{margin:0!important}
+.fv-pptx .pptx-preview-slide-wrapper span{letter-spacing:normal!important}
+.fv-zoom{position:absolute;right:28px;bottom:26px;display:flex;align-items:center;background:#fff;border:1px solid #e3e9f3;border-radius:14px;box-shadow:0 10px 28px -16px rgba(25,87,143,.34);overflow:hidden}
+.fv-zoom[hidden]{display:none}
+.fv-zoom button{width:46px;height:46px;border:0;background:none;color:var(--deep);display:grid;place-items:center;cursor:pointer;transition:background .2s var(--ease)}
+@media (hover:hover){.fv-zoom button:hover{background:var(--pale)}}
+.fv-zoom button:disabled{color:#bcc5d6;cursor:default;background:none}
+.fv-zoom span{min-width:54px;text-align:center;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+/* Excel grid */
+.fv-body.grid{background:#fff}
+.fv-sheet{width:max-content;min-width:100%;padding-bottom:90px;box-sizing:border-box}
+.fv-grid{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14.5px;line-height:1.3;color:var(--ink);background:#fff}
+.fv-grid th{background:#f3f6fb;color:#7c859b;font-weight:600;font-size:12.5px;text-align:center;border-right:1px solid #e1e7f0;border-bottom:1px solid #e1e7f0;user-select:none;-webkit-user-select:none;padding:0}
+.fv-grid thead th{position:sticky;top:0;z-index:2;height:28px}
+.fv-grid tbody th{position:sticky;left:0;z-index:1}
+.fv-grid thead th:first-child{left:0;z-index:3}
+.fv-grid td{border-right:1px solid #e9edf4;border-bottom:1px solid #e9edf4;padding:4px 8px;overflow:hidden;white-space:nowrap;vertical-align:bottom;outline:0}
+.fv-grid td.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.fv-grid td[contenteditable]{cursor:cell}
+.fv-grid td[contenteditable]:hover{box-shadow:inset 0 0 0 1px #b9cbe3}
+.fv-grid td[contenteditable]:focus{box-shadow:inset 0 0 0 2px var(--blue);cursor:text}
+.fv-foot{display:flex;align-items:center;gap:18px;min-height:64px;padding:10px 28px;background:#fff;border-top:1px solid #e6ecf5;flex:none}
+.fv-foot[hidden]{display:none}
+.fv-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto}
+.fv-tabs button{min-height:42px;padding:0 16px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.fv-tabs button:hover{color:var(--deep)}
+.fv-tabs button[aria-selected="true"]{background:#eaf1fa;color:var(--deep)}
+.fv-state{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:14px;color:var(--muted);line-height:1.4}
+.fv-state span{display:inline-flex;align-items:center;gap:7px}
+.fv-state svg{width:17px;height:17px;fill:none;stroke:var(--blue);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fv-state button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--deep);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.sheet p.mock-tools,.lesson-main p.mock-tools{margin-top:14px;font-size:13px;color:#a2a9bb;line-height:1.7}
+.fv:focus{outline:0}
+@media (max-width:900px){
+  .fv-bar{min-height:62px;padding:8px 12px 8px 6px;gap:6px}
+  .fv-back{padding:0;width:44px;justify-content:center}
+  .fv-back span,body.dash .fv-bar .btn span{display:none}
+  body.dash .fv-bar .btn{width:46px;padding:0}
+  .fv-title b{font-size:16px}
+  .fv-title span{font-size:13px}
+  .fv-pages{padding:14px 12px 88px;gap:12px}
+  .fv-zoom{right:12px;bottom:14px}
+  .fv-foot{flex-wrap:wrap;gap:6px 14px;padding:8px 12px;min-height:0}
+  .fv-state{margin-left:0;font-size:13px;flex:1 1 100%;justify-content:space-between;padding:2px 4px 4px}
+  .fv-tabs button{min-height:40px;padding:0 14px}
+}

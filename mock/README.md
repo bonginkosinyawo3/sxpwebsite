@@ -40,6 +40,16 @@ A clickable static mock of the new site, used to agree the design with the owner
 - The published preview page cannot start a download by itself. There the page asks the preview for its `downloads` capability (`claude.use('downloads')`), which must be declared on the artifact. Anywhere else it uses an ordinary download link.
 - To test locally, serve the folder (`python3 -m http.server`) so the scripts load, then check the saved file with `pdftoppm`.
 
+## File viewer
+- `partials/dash-viewer.html` is the viewer (`{{dash-viewer}}`, placed after `{{dash-scripts}}`). It opens over the page for any link with `data-file="files/…"`; add `data-edit` to let a learner type in an Excel file. `DASH.fileRow(m)` writes such a row from `{t, n, src, edit}`; a file with no `src` shows a short message instead. `DASH.openFile({name, src, edit})` opens one from script.
+- The readers are in `vendor/` and load only when a file of that type is opened: PDF.js 3.11.174 (`pdf.min.js`, `pdf.worker.min.js`, Apache 2.0), docx-preview 0.4.1 (Apache 2.0) with JSZip 3.10.2 (MIT), pptx-preview 1.0.7 (ISC), ExcelJS 4.4.0 (MIT).
+- The sample files live in `files/` and are made by `files/make-samples.py` (needs python-pptx, python-docx, openpyxl and LibreOffice). Run it again after changing their content.
+- **The preview page serves `.pdf` files but refuses `.docx`, `.xlsx` and `.pptx` (error 415).** So the script also writes `files/office-samples.js`, which holds the three Office files as text, and the viewer reads them from there. Publish that file and the PDF. The Office files themselves stay in the repo only.
+- Typed spreadsheet changes are kept in `localStorage` `sxp-sheet-v1`, per file, sheet and cell. Formula cells cannot be typed in, and formulas are not recalculated. A parent sees the sheet without typing.
+- Download goes through `DASH.saveFile(blob, name, messages)`, shared with the timetable PDF. In the preview the first save of a file asks the viewer for permission.
+- The "Mock only" line under the sample files (`DASH.MOCK_PICK`) opens a file from the owner's device in the viewer. Nothing is uploaded. It goes when the mock does.
+- pptx-preview does not draw every PowerPoint shape (a cloud shape was skipped). The real site should convert slides on upload (`plan/tech-stack.md`).
+
 ## Check, then publish
 1. Open each changed page in a headless browser at 1440×900 and 390×844, look at the screenshot, and confirm there are no script errors.
 2. Commit and push to `main`.

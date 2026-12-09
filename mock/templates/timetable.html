@@ -23,6 +23,7 @@
 {{dash-tabbar}}
 {{dash-scripts}}
 {{dash-class}}
+{{dash-viewer}}
 <script>
 (function(){
   const L=SXP.learner, now=DASH.now, parent=DASH.role==='parent';
@@ -56,9 +57,7 @@
   const btn=document.getElementById('tt-pdf'), label=btn.querySelector('span');
   const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s);});
   let libs; const ready=()=>libs||(libs=Promise.all([window.jspdf?0:load('vendor/jspdf.umd.min.js'),window.SXP_LOGO?0:load('vendor/logo-print.js')]).catch(e=>{libs=null;throw e;}));
-  // Inside the Claude preview a page cannot start a download itself; the preview's own save is used there.
-  let saver; const previewSave=()=>saver||(saver=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null));
-  previewSave();
+  DASH.warmSave();
   function build(){
     const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true}), W=doc.internal.pageSize.getWidth(), M=48, TW=W-2*M;
     const ink=[55,57,81], muted=[95,97,122], deep=[25,87,143], line=[214,223,236];
@@ -99,19 +98,9 @@
   btn.addEventListener('click',async()=>{
     if(btn.disabled)return; btn.disabled=true; label.textContent='Preparing';
     const name=`ScienceXperts-${L.curric}-Grade-${L.grade}-Timetable.pdf`;
-    try{
-      await ready(); const blob=build();
-      const inPreview=!!(window.claude&&typeof window.claude.use==='function');
-      const save=await Promise.race([previewSave(),new Promise(r=>setTimeout(()=>r(null),inPreview?6000:0))]);
-      if(save){ await save.save({filename:name,data:blob}); DASH.toast('Timetable saved.'); }
-      else if(inPreview){ DASH.toast('This preview cannot save files right now. Please try again.'); }
-      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); DASH.toast('Your timetable is downloading.'); }
-    }catch(e){
-      const c=e&&e.code;
-      if(c==='declined'){}                                   // the viewer said no: say nothing
-      else if(c==='host_unavailable')DASH.toast('This app cannot save files. Open the page in a browser to save the PDF.');
-      else DASH.toast('The PDF could not be made. Please try again.');
-    }
+    let blob=null;
+    try{ await ready(); blob=build(); }catch(e){ DASH.toast('The PDF could not be made. Please try again.'); }
+    if(blob)await DASH.saveFile(blob,name,{saved:'Timetable saved.',started:'Your timetable is downloading.'});
     btn.disabled=false; label.textContent='Download PDF';
   });
 })();

@@ -32,6 +32,14 @@ const SXP = {
 SXP.now = new Date(2027, 1, 9, 14, 10);
 SXP.learner = { first:'Thabo', name:'Thabo Nkosi', curric:'CAPS', grade:11, plan:'caps-2',
   subjects:['Mathematics','Life Sciences'], parent:'Nomsa Nkosi', email:'thabo@example.com' };
+// Sample files that really open in the dashboard's file viewer (mock/files, made by files/make-samples.py).
+// src is the file; edit:true lets the learner type into the sheet. Materials without src have no sample file.
+const SXP_BODY_PLANS = [
+  { t:'PPT', n:'Class slides',           src:'files/body-plans-class-slides.pptx' },
+  { t:'DOC', n:'Lesson notes',           src:'files/body-plans-lesson-notes.docx' },
+  { t:'XLS', n:'Phyla comparison table', src:'files/phyla-comparison-table.xlsx', edit:true },
+  { t:'PDF', n:'Practice questions',     src:'files/body-plans-practice-questions.pdf' }
+];
 // Weekly timetable (admin-editable in the real system). day: 0 = Sunday, 1 = Monday … 6 = Saturday.
 // start and end are the lesson times; join is when learners can start joining (15 minutes before start when it is not given).
 // The days and times follow the owner's DRAFT 2027 CAPS Grade 12 timetable (8 Dec 2026, not final): there is no Grade 11
@@ -44,7 +52,7 @@ SXP.timetable = [
   { subject:'Life Sciences', day:2, start:'18:00', end:'19:30', join:'17:45', tutor:'Lerato K.',
     plan:{ topic:'Biodiversity of animals: body plans and symmetry', about:'An overview of the six animal phyla in the CAPS syllabus, focusing on body plans, symmetry and how to compare them in exam questions.',
       outline:['Why animals are grouped into phyla','Radial and bilateral symmetry','Body cavities and segmentation','Exam question: compare two phyla'],
-      prep:'Watch the Phyla overview recording and bring your textbook to page 112.', materials:[{t:'PDF',n:'Phyla comparison table'},{t:'PDF',n:'Past paper questions 2022 to 2024'}] } },
+      prep:'Watch the Phyla overview recording and bring your textbook to page 112.', materials:SXP_BODY_PLANS } },
   { subject:'Mathematics',   day:5, start:'19:50', end:'21:30', join:'19:30', tutor:'Sipho M.',
     plan:{ topic:'Analytical geometry: distance and midpoint', about:'Distance and midpoint formulas with worked examples, ending with a short quiz to check you can apply both under time pressure.',
       outline:['Distance between two points','Midpoint of a line segment','Worked examples from the 2024 paper','Five-minute quiz'],
@@ -108,7 +116,7 @@ SXP.courses = {
   'Life Sciences': { tutor:'Lerato K.', colour:'#3399f2', grad:'linear-gradient(150deg,#3a9cf2,#43a2f2)', short:'L', topics:[
     { t:'Biodiversity of microorganisms', lessons:['Viruses and bacteria','Protists and fungi','Diseases and immunity'] },
     { t:'Biodiversity of plants', lessons:['Bryophytes to angiosperms','Plant reproduction'] },
-    { t:'Biodiversity of animals', lessons:['Body plans','Phyla overview'] },
+    { t:'Biodiversity of animals', lessons:['Body plans','Phyla overview'], files:SXP_BODY_PLANS },
     { t:'Photosynthesis', lessons:['Light and dark phases','Factors affecting the rate','Practical: starch test'] },
     { t:'Animal nutrition', lessons:['The human digestive system','Enzymes and absorption'] },
     { t:'Cellular respiration', lessons:['Aerobic respiration','Anaerobic respiration'] },

@@ -35,6 +35,7 @@
 {{dash-side}}
 {{dash-tabbar}}
 {{dash-scripts}}
+{{dash-viewer}}
 <script>
 (function(){
   const q=new URLSearchParams(location.search); const L=SXP.learner;
@@ -58,7 +59,7 @@
     box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);if(innerWidth<=900){document.getElementById('topics').classList.remove('open');tb.setAttribute('aria-expanded',false);tb.lastChild.textContent='Topics';}window.scrollTo({top:0});}));
   }
   function render(){
-    const l=lessons[cur]; const isDone=done.has(l.i);
+    const l=lessons[cur]; const isDone=done.has(l.i); const files=c.topics[l.ti].files;
     document.getElementById('main').innerHTML=`
       <div class="lesson-head"><div><h2>${l.title}</h2><p class="where">Lesson ${l.li+1} in ${l.topic}</p></div></div>
       <div class="player"><img src="img/recording-lesson.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, 1 h 28 min</div></div>
@@ -66,11 +67,8 @@
       <h3>About This Lesson</h3>
       <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
       <h3>Resources</h3>
-      <ul class="resources">
-        <li><a href="#"><span class="ft">PDF</span>Lesson notes: ${l.title}</a></li>
-        <li><a href="#"><span class="ft">PDF</span>Worksheet with memo</a></li>
-        <li><a href="#"><span class="ft">LINK</span>Textbook chapter (Everything Maths / Siyavula)</a></li>
-      </ul>
+      <ul class="resources">${(files||[{t:'PDF',n:'Lesson notes: '+l.title},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]).map(DASH.fileRow).join('')}</ul>
+      ${files?DASH.MOCK_PICK:''}
       <div class="lesson-nav">
         <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
         <div class="nav-right"><button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?'<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Completed':'Mark As Complete'}</button>

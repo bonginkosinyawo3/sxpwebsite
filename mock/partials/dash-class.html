@@ -22,7 +22,7 @@
       ${p.about?`<p class="about">${p.about}</p>`:''}
       ${p.outline?`<h4>In This Class</h4><ul class="outline">${p.outline.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
       ${p.prep?`<h4>Before Class</h4><p class="about">${p.prep}</p>`:''}
-      ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(m=>`<li><a href="#"><span class="ft">${m.t}</span>${m.n}</a></li>`).join('')}</ul>`:''}
+      ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(DASH.fileRow).join('')}</ul>${p.materials.some(m=>m.src)?DASH.MOCK_PICK:''}`:''}
       <div class="sheet-foot">
         ${ended?`<span class="status">This class has ended. The recording is in your course page.</span><a class="btn btn-ghost" href="course.html?subject=${encodeURIComponent(l.subject)}">Open Course</a>`
               :`<span class="status">${live?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(open)}, in ${DASH.until(open)}`}</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
