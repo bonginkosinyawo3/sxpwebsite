@@ -25,7 +25,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 
 ## Decided by the owner (2026-12-06)
 - One registration fee for everyone; no new or returning option (`context/offer.md`).
-- Arial type; dashboard buttons in the main blue; blue ticks for done states (`context/brand.md`).
+- Arial type (the dashboard changed to Atkinson Hyperlegible on 9 Dec); dashboard buttons in the main blue; blue ticks for done states (`context/brand.md`).
 - No small labels above headings and no middle dots; headings, labels and buttons capitalised (`context/design-style.md`, `context/tone-of-voice.md`).
 - Joining a live lesson starts 15 minutes before it begins; Join stays disabled until then.
 - The course page is immersive: the topics rail replaces the dashboard sidebar (`context/design-style.md`).
@@ -45,6 +45,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 
 ## Decided by the owner (2026-12-09)
 - The file viewer is accepted ("I accept the viewer"): PDF, Word, PowerPoint and Excel files open inside the dashboard, and an Excel table can be typed in (`plan/requirements.md`, section 3).
+- Dashboard font: Atkinson Hyperlegible ("Atkinson is what i'll go with"), chosen from picture samples of seven fonts. Applied to every dashboard page (`context/brand.md`).
 - In the viewer, two fingers zoom the file and one finger moves around it, without shifting the whole page. Built on 9 Dec; the owner still has to try it on the iPhone, because it could only be checked here with simulated touches.
 
 ## Live site re-read 2026-12-05
@@ -62,7 +63,8 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 - Parent dashboard and subscriptions: two of the first questions are answered (once-off for an added subject; only the parent cancels) and built into the mock. Five remain: full difference or part-month, when a removed subject stops, whether the learner may swap subjects or retry a failed payment, access after a failed payment, and when swaps are allowed (`plan/requirements.md`, 2b).
 - Timetable: the final 2027 timetables for every grade (the mock borrows the CAPS Grade 12 draft for its Grade 11 learner). Four questions on the drafts: Saturday 16:45 Accounting or Life Sciences; show the starting time or the joining time; Economics and Geography at 2 lessons of 2 hours against the package's 3 lessons of 1h30; and A, B, SDL and Life Sciences on the IEB board (`plan/requirements.md`, section 3).
 - File viewer (asked 9 Dec, "Lets see and i'll accept or decline what you come up with"): the mock opens PDF, Word, PowerPoint and Excel files inside the dashboard, and lets a learner type in an Excel table. Accepted on 9 Dec. Still open: which files learners should type in, whether the tutor should see what they typed, and which Google Forms should sit inside the dashboard (`plan/requirements.md`, section 3; how to build it: `plan/tech-stack.md`).
-- Reading fonts (asked 8 Dec): advice was given in chat and nothing was changed. On 9 Dec the owner asked for picture samples of the fonts with all their styles; pictures and a private sample page were sent (`context/design-style.md`, Type). Owner to say which font they want, and whether to make two reading fixes on the lesson page: keep the text column to about 700px wide, and use the darker text colour for lesson paragraphs.
+- Lesson page reading fixes, offered on 8 Dec and not yet answered: keep the lesson text column to about 700px wide, and use the darker text colour for lesson paragraphs.
+- Fonts: should the public pages, the log in page and the timetable PDF also change to Atkinson Hyperlegible, or stay as they are (Arial, and Helvetica in the PDF)?
 - Capital letters on small joining words: the public forms write "Proceed to Payment"; the dashboard writes "Join On Teams". Which is the standard? (`context/tone-of-voice.md`)
 - Button colour: the dashboard now uses the darker main blue; the public pages still use the bright blue. Should they match?
 - Dashboard wording proposed by Claude and not yet commented on, such as "Working through Analytical geometry" (`context/tone-of-voice.md`).

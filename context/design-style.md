@@ -30,8 +30,8 @@ Read this before styling anything. When a new preference appears, add it here in
 - Give the content the learner came for the full width (video, resources). Do not leave it in a small floating card.
 
 ## Type
-- Arial throughout, like the current site. One family, used consistently.
-- Fonts being considered (9 Dec): the owner asked which fonts read best online and was sent samples of Arial, Atkinson Hyperlegible, Source Sans 3, Inter, Lexend, Verdana and Roboto, each with all its styles. No choice yet, so Arial stays until the owner decides. Claude's suggestion was Atkinson Hyperlegible, or keeping Arial. Whichever is chosen: regular for text, bold for headings, no thin or light weights.
+- Dashboard: Atkinson Hyperlegible (owner, 9 Dec), chosen from samples of seven fonts for how clearly it tells letters and numbers apart. Public pages and the log in page: Arial, like the current site. One family per area, used consistently (`context/brand.md`).
+- Regular for text, Semi Bold and Bold for labels and headings. No thin or light weights.
 - Big and clearly readable: body 18 to 19px, large bold headings.
 - Headings in deep blue. Body in ink. Secondary text in muted grey. The least important text is lighter still (lesson counts at about 70% strength).
 

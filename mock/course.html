@@ -513,7 +513,7 @@ window.DASH = (function(){
     function draw(){
       const ws=sheets[active], d=ws.dimensions||{};
       const rows=Math.min(Math.max(ws.rowCount||0,d.bottom||0,1)+2,500), cols=Math.min(Math.max(ws.columnCount||0,d.right||0,1)+1,60);
-      const span={}, skip={}, pen=document.createElement('canvas').getContext('2d');
+      const span={}, skip={}, pen=document.createElement('canvas').getContext('2d'), face=getComputedStyle(body).fontFamily||'Arial';
       ((ws.model&&ws.model.merges)||[]).forEach(m=>{const k=String(m).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/); if(!k)return;
         const n=s=>s.split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0), c1=n(k[1]), r1=+k[2], c2=n(k[3]), r2=+k[4];
         span[k[1]+k[2]]={cs:c2-c1+1,rs:r2-r1+1}; for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)if(r!==r1||c!==c1)skip[colName(c)+r]=1;});
@@ -537,7 +537,7 @@ window.DASH = (function(){
           // long text that does not wrap runs over the empty cells to its right, as it does in Excel
           let over=0;
           if(!sp&&t&&!al.wrapText&&typeof v==='string'&&(!side||side==='left'||side==='general')){
-            pen.font=(f.bold?'700 ':'400 ')+Math.round((f.size||11)*1.32)+'px Arial'; let need=pen.measureText(t).width+18-widths[c-1];
+            pen.font=(f.bold?'700 ':'400 ')+Math.round((f.size||11)*1.32)+'px '+face; let need=pen.measureText(t).width+18-widths[c-1];
             while(need>0&&c+over<cols){const nx=colName(c+over+1)+r; if(skip[nx]||span[nx]||ws.getCell(nx).value!=null)break; need-=widths[c+over]; over++; skip[nx]=1;}
           }
           const edit=canEdit&&!formula;

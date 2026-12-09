@@ -72,7 +72,8 @@ The first colour proposal (`assets/palette-proposal-v1.png`) is kept as history 
 - Never put body text on periwinkle or lavender glow (about 2.7:1).
 
 ## Typography (confirmed)
-- **Arial** for everything, matching the current site: `Arial, Helvetica, "Liberation Sans", sans-serif`.
+- **Dashboard: Atkinson Hyperlegible** (owner, 9 Dec: "Atkinson is what i'll go with"), in its current version Atkinson Hyperlegible Next. Free under the SIL Open Font Licence, served from the site's own files. Weights in use: Regular 400, Semi Bold 600 and Bold 700, plus italics. Stack: `"Atkinson Hyperlegible Next", Arial, Helvetica, "Liberation Sans", sans-serif`. Its zero has a slash through it, which shows in times and prices.
+- **Public pages and the log in page: Arial**, matching the current site: `Arial, Helvetica, "Liberation Sans", sans-serif`. The owner chose Atkinson when asked about the dashboard and has not said whether the public pages should follow.
 - Body 19px on public pages, 18px on the dashboard; line height 1.6.
 - Headings bold, tight line height (about 1.12 to 1.25).
 - League Spartan and Inter were the first proposal and are not used.
