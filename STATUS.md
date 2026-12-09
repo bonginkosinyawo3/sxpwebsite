@@ -111,7 +111,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 ## Live site progress
 The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
 - Step 1, done on 9 Dec: Tutor LMS Pro is installed and its licence is activated (owner). The first try showed "Invalid domain for the given license"; the owner then got it activated. What fixed it was not said.
-- Step 2, Claude's half done on 9 Dec: a starter theme and a starter plugin are in `site/wp-content/`, with the file that sends them to WordPress.com (`site/README.md`). The theme is one holding page for now.
+- Step 2, Claude's half done on 9 Dec: a starter theme and a starter plugin are in `site/wp-content/`, with the file that sends them to WordPress.com (`site/README.md`). The theme is one holding page for now. GitHub's half was tested the same day: each push builds the bundle with the four files and nothing else. WordPress.com's half is tested by the first deployment.
 - Step 2, owner's half, **next**: create the staging site and connect the repository to it under Deployments (click path in `site/README.md`).
 - Not yet known: whether the site is on Coming Soon, and whether sciencexperts.co.za has finished connecting.
 
