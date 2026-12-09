@@ -55,6 +55,7 @@ Read this before styling anything. When a new preference appears, add it here in
 ## Shadows
 - Soft, flat, barely visible. "The shading mustn't be too visible, make things look smooth."
 - The larger the surface, the flatter the shadow. A full work surface (the course page) has none.
+- On phones the course page is two cards, the topics and the lesson content. Both carry the same very faint shadow, flatter than other dashboard cards (owner, 9 Dec: "flatten the shadows of the course topics and content a bit"). The topics card had the full card shadow before.
 - Hero text shadow: soft light grey, never dark. Hero photo overlay: soft grey, neither too dark nor too bright.
 - Text over photos gets a subtle shadow so it stays readable.
 

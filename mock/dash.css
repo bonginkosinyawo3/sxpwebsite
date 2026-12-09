@@ -262,14 +262,14 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
   body.cpage .lesson-main{order:3}
   .course-top{display:flex}
   .icon-btn.topics-btn{display:inline-flex}
-  .rail{display:none;position:static;height:auto;overflow:visible;border:0;border-radius:var(--r-dash);box-shadow:var(--shadow);padding:18px 14px;margin-bottom:18px}
+  .rail{display:none;position:static;height:auto;overflow:visible;border:0;border-radius:var(--r-dash);box-shadow:0 3px 10px -8px rgba(25,87,143,.11);padding:18px 14px;margin-bottom:18px} /* flatter than other cards, like the lesson card under it (owner, 9 Dec) */
   .rail.open{display:block}
   .rail .rail-top,.rail h1{display:none}
   body.cpage .side{display:none}
   .rail .prog{padding:12px 14px 22px}
   .lesson-main .focus-btn.desk{display:none}
   .lesson-head{padding-right:0}
-  body.dash section.lesson-main{padding:26px 20px 28px;min-height:0;border-radius:var(--r-dash);box-shadow:0 4px 14px -10px rgba(25,87,143,.14)}
+  body.dash section.lesson-main{padding:26px 20px 28px;min-height:0;border-radius:var(--r-dash);box-shadow:0 3px 10px -8px rgba(25,87,143,.11)}
   .lesson-head{margin-bottom:22px}
   .lesson-nav .nav-right{display:contents}
   .lesson-main .live{grid-template-columns:1fr}

@@ -55,6 +55,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 - Announcements, after the first version: the home page shows the latest two in full; no read or unread marks anywhere; only the number of unread ones beside Announcements in the sidebar.
 - The heading "Upcoming Live Lessons" sits above the next live lesson box on the home page.
 - The line under a live lesson reads "Start joining from 19:30, in 3 days" (it was "Join starts at 19:30").
+- Course page on phones: the topics card and the lesson content card have a flatter shadow (`context/design-style.md`, Shadows).
 - Profile picture: people can add, change and remove their profile picture under Account Settings, shown in a card like Personal Details (`plan/requirements.md`, section 2b).
 - A tutor can hide or unhide a step in a course with an eye icon, in the topic list and in the corner of the step's page (`plan/requirements.md`, 3c).
 - Course steps: a tutor can make a step in the topic list a page with text and a recording, plain text, a recording with text under it and files, a file shown on the page, or a quiz or assignment preview that leads to the quiz or assignment page (`plan/requirements.md`, 3c). The learner's and parent's side is in the mock; the tutor's side comes with the tutor dashboard.
