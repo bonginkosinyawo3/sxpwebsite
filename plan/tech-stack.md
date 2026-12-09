@@ -1,6 +1,6 @@
 # Software and integrations
 
-Status: **Proposed**: owner to decide.
+Status: **Decided by the owner on 9 Dec 2026: WordPress.com (Business plan) with Tutor LMS Pro.** The payment provider is still open. The steps to the live site are in "Moving to the live site" at the end of this file.
 
 ## Recommended: WordPress + Tutor LMS Pro
 Why: one system covers plans, checkout, learner dashboard, courses and live classes; the owner's team can update content without code; Claude builds a custom minimal theme so the design isn't limited the way Wix is.
@@ -158,3 +158,29 @@ Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discu
 
 What is Tutor LMS as standard (restyled): course list and progress, lesson pages with video and attachments, mark as complete, Q&A, announcements, account.
 What is custom (added on top): the next-live-lesson strip and Join on Teams buttons, the admin-set weekly timetable, the first-visit tour, Assessments and Resources once they are specified, and later the parent, tutor and admin views.
+
+## Moving to the live site (9 Dec 2026)
+The owner bought the WordPress.com Business plan, the Tutor LMS Pro Individual annual licence and the domain sciencexperts.co.za, connected the domain, and asked for the steps to move the mock and Tutor LMS onto WordPress. Everything below is **Proposed** until the owner agrees.
+
+**What the plan gives us (read on WordPress.com's own pages, 9 Dec):** plugins and custom themes, SFTP and SSH with WP-CLI, a staging site (a private copy to try things on), and GitHub Deployments, which copies a theme or plugin folder from a GitHub repository to the site, on every push or when a button is pressed. Public and private repositories both work. Tutor LMS Pro Individual is for one site and includes every Pro add-on. **To check:** whether Themeum counts a staging copy as a second site.
+
+**What "moving the mock" means.** The mock is a design in plain HTML. It does not upload as it is.
+- Public pages (Home, Packages, About, legal pages, Log In): rebuilt as a WordPress theme. Close to a straight copy.
+- Dashboard pages: Tutor LMS supplies the courses, lessons, quizzes, assignments and accounts. The theme gives them the mock's look by replacing Tutor LMS's templates.
+- Parts Tutor LMS does not have (parent accounts, the weekly timetable, live lessons on Teams, Resources, the file viewer, hiding a step with the eye, changing a package from the dashboard): a small plugin of our own, built one part at a time.
+
+**How the work reaches the site.** Code lives in this repository in two new folders, a theme and a plugin. WordPress.com's GitHub Deployments copies them to the staging site on each push; the owner presses Deploy to put them on the live site. Settings that need the owner's logins (licence key, payment keys, Teams) are done by the owner from a short checklist.
+
+**Steps**
+1. Owner, now: keep the site on Coming Soon; create the staging site; install Tutor LMS, upload Tutor LMS Pro and enter the licence key.
+2. Owner once, then Claude: connect this repository under Deployments. Claude adds the theme and plugin folders.
+3. Claude: the theme with the public pages and the log in page, from the mock. Owner reviews on the staging site as with the mock.
+4. Both: set up Tutor LMS. One course per curriculum, grade and subject; topics and steps; the dashboard and course page in the mock's look.
+5. Owner decides, then both: registration fee and packages with PayFast or Paystack (see the two sections above). The merchant account is the owner's and its checks take days, so it starts early.
+6. Claude, in order of need: live lessons and the timetable, parent accounts, Assessments, Resources and Help, the file viewer, announcements to parents.
+7. Both: move the wording, files and members from Wix; set up the site's emails; test on phone and laptop; open the site; send sciencexpertstutoring.com on to the new address.
+Later phases stay as in `plan/site-map.md`: tutor and Subject Advisor dashboards, the exam room, director views.
+
+**Questions for the owner:** is "WordPress Hosting Large" a second hosting package; PayFast or Paystack, and is there an account already; what must be live by which date (packages go on sale on 15 Dec); should the repository become private before the site's code goes into it.
+
+Sources: [WordPress.com Business plan features](https://wordpress.com/support/plan-features/business-plan/), [GitHub Deployments](https://wordpress.com/support/github-deployments/), [SFTP on WordPress.com](https://wordpress.com/support/sftp/), [Tutor LMS pricing](https://tutorlms.com/pricing/).

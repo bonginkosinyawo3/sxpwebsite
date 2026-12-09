@@ -98,14 +98,14 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 
 **Soon:**
 4. Combine the registration fee and first month into one checkout? (`plan/site-map.md`)
-5. Domain: the owner bought sciencexperts.co.za at Domains.co.za and has WordPress (9 Dec); connecting the two is in progress. It is WordPress.com. Still to hear: which plan (plugins such as Tutor LMS need a plan that allows them); what happens to sciencexpertstutoring.com; where that older domain is registered.
+5. Domain: the owner bought sciencexperts.co.za at Domains.co.za and connected it to WordPress.com (Business plan, which allows plugins) on 9 Dec. Still to hear: what happens to sciencexpertstutoring.com; where that older domain is registered.
 6. Rough budget for software and hosting; who updates content day to day.
 7. Existing members, recordings and resources to move over (how many learners, roughly).
 8. Real photos of tutors and classes; any results or testimonials.
 
 
 ## Decisions pending
-- Software stack: WordPress + Tutor LMS Pro recommended; payments via PayFast or Paystack (`plan/tech-stack.md`). Paystack recurring billing checked against the official docs on 6 Dec: it works, both through WooCommerce Subscriptions and through Tutor LMS's own checkout (details in `plan/tech-stack.md`).
+- **Software stack decided (owner, 9 Dec): WordPress.com Business + Tutor LMS Pro (Individual, annual), on the domain sciencexperts.co.za.** Still pending: the payment provider, PayFast or Paystack (`plan/tech-stack.md`; Paystack recurring billing was checked on 6 Dec and works; PayFast is the simpler fit for changing a package).
 - The project lives in the GitHub repository `bonginkosinyawo3/sxpwebsite`, which is currently **public**. The earlier plan was a private repository. Switch it to private in the repository's GitHub settings if these notes and the mock should not be visible to others.
 
 ## Mock progress
@@ -130,4 +130,4 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 2. Owner reviews the parent dashboard and answers the remaining subscription questions (`plan/requirements.md`, 2b).
 3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval. Include the demo video upload step.
 4. Subject Advisor dashboard, including the demo video review task and review page (`plan/requirements.md`, 4b).
-5. Choose the stack and the payment provider, then turn the approved mock into the real site (`plan/tech-stack.md`).
+5. Build the live site in the seven steps in `plan/tech-stack.md`, "Moving to the live site". Waiting on the owner: whether "WordPress Hosting Large" is a second hosting package, the payment provider, and what must be live by which date.
