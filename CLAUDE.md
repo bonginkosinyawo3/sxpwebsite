@@ -23,6 +23,7 @@ A new website to replace the current Wix site. The flow must be simple: a visito
 | What we know / what we still need | `STATUS.md` |
 | How we work with Claude, and how the owner gives feedback | `context/working-method.md` |
 | How the mock is built, checked and published | `mock/README.md` |
+| The live site's code (theme and plugin) and how it is sent to WordPress.com | `site/README.md` |
 | Logo and image files | `assets/` |
 
 ## Rules

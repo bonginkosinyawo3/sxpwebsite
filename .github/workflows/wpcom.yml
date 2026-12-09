@@ -1,0 +1,24 @@
+# Sends the live site's code to WordPress.com (GitHub Deployments, advanced mode).
+# Only the contents of site/wp-content are sent. The notes and the mock never leave this repository.
+# WordPress.com needs the artifact to be named "wpcom". How this is set up: site/README.md
+name: Publish Website
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  Publish-Website:
+    name: Publish-Website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload the artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpcom
+          path: site/wp-content
+          if-no-files-found: error
+          retention-days: 1

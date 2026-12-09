@@ -6,7 +6,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 - Goal and core flow: Home → Register → Packages → Plan form → Checkout → Learner dashboard → Classes (`plan/site-map.md`).
 - Business: South Africa, Cape Town; founded 2023 by UCT medical students who were provincial top achievers (`context/story.md`, `context/business.md`).
 - Learners: Grades 10–12, CAPS and IEB (`context/audience.md`).
-- Cloud sessions for this repo run in their own environment, named `sxpwebsite` (created 8 Dec with the owner's approval). It can reach the live Wix site and Google Forms; other outside hosts need a new approval.
+- Cloud sessions for this repo run in their own environment, named `sxpwebsite` (created 8 Dec with the owner's approval). It can reach the live Wix site, Google Forms and, since 9 Dec, the WordPress.com and Tutor LMS help sites (wordpress.com, developer.wordpress.com, tutorlms.com, docs.themeum.com); other outside hosts need a new approval.
 - Registration fee and 2027 group packages with CAPS prices (`context/offer.md`).
 - Logo: vector file saved, exact colours extracted (`context/brand.md`, `assets/`).
 - Current-site accents measured and sorted into keep / glow only / retire (`context/brand.md`).
@@ -108,6 +108,13 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 - **Software stack decided (owner, 9 Dec): WordPress.com Business + Tutor LMS Pro (Individual, annual), on the domain sciencexperts.co.za.** Still pending: the payment provider, PayFast or Paystack (`plan/tech-stack.md`; Paystack recurring billing was checked on 6 Dec and works; PayFast is the simpler fit for changing a package).
 - The project lives in the GitHub repository `bonginkosinyawo3/sxpwebsite`, which is currently **public**. The earlier plan was a private repository. Switch it to private in the repository's GitHub settings if these notes and the mock should not be visible to others.
 
+## Live site progress
+The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
+- Step 1, done on 9 Dec: Tutor LMS Pro is installed and its licence is activated (owner). The first try showed "Invalid domain for the given license"; the owner then got it activated. What fixed it was not said.
+- Step 2, Claude's half done on 9 Dec: a starter theme and a starter plugin are in `site/wp-content/`, with the file that sends them to WordPress.com (`site/README.md`). The theme is one holding page for now.
+- Step 2, owner's half, **next**: create the staging site and connect the repository to it under Deployments (click path in `site/README.md`).
+- Not yet known: whether the site is on Coming Soon, and whether sciencexperts.co.za has finished connecting.
+
 ## Mock progress
 - Home page mock (`mock/index.html`) published as a private artifact page; hero and header now match the Wix site closely (owner feedback rounds 1–8 applied, 5 Dec).
 - Teach Me 2 patterns added to the home page (5 Dec): "Subjects we offer" grade cards, closing "Secure your spot" band, and a link-column footer (contact form removed from the footer; see `context/references.md`).
@@ -130,4 +137,4 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 2. Owner reviews the parent dashboard and answers the remaining subscription questions (`plan/requirements.md`, 2b).
 3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval. Include the demo video upload step.
 4. Subject Advisor dashboard, including the demo video review task and review page (`plan/requirements.md`, 4b).
-5. Build the live site in the seven steps in `plan/tech-stack.md`, "Moving to the live site". Waiting on the owner: whether "WordPress Hosting Large" is a second hosting package, the payment provider, and what must be live by which date.
+5. Build the live site in the seven steps in `plan/tech-stack.md`, "Moving to the live site". Step 1 is done; the owner's half of step 2 is next (see "Live site progress" above). Then step 3: the theme's public pages, one page at a time, starting with Home. Waiting on the owner: whether "WordPress Hosting Large" is a second hosting package, the payment provider, and what must be live by which date.
