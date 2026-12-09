@@ -6,7 +6,8 @@ Source: the live site, read 2026-12-04.
 - **Location:** Observatory, Cape Town, 7925, South Africa
 - **Email:** sciencexpertstutoring@gmail.com
 - **Phone / WhatsApp:** 063 881 8244 (the one number shown everywhere on the new site, footer included, from 2026-12-06). The old site also listed 067 248 6493 under contact details; **TBD:** confirm it is retired.
-- **Domain:** www.sciencexpertstutoring.com (currently on Wix). **TBD:** where the domain is registered.
+- **Domain:** www.sciencexpertstutoring.com (currently on Wix). **TBD:** where that domain is registered.
+- **New domain (owner, 9 Dec 2026):** sciencexperts.co.za, registered at Domains.co.za. Active, auto renew on, about 13 months to expiry. The owner also has WordPress and is connecting the domain to it through name servers. **TBD:** whether it is WordPress.com (and which plan) or WordPress at a host; whether the new site lives on sciencexperts.co.za and what happens to sciencexpertstutoring.com (keep, or send visitors on to the new address).
 - **Legal pages that exist:** Terms & Conditions, Privacy Policy, Refund Policy (to move to the new site).
 - **Other pages:** Become a Tutor (job applications).
 

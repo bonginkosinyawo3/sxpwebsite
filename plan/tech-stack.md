@@ -22,6 +22,8 @@ Why: one system covers plans, checkout, learner dashboard, courses and live clas
 
 **LearnDash vs Tutor LMS:** LearnDash is well established but needs more add-ons for a learner-facing dashboard and live classes. Tutor LMS Pro includes both, which suits live eTutoring better.
 
+**Owner's step (9 Dec 2026):** the owner has bought the domain sciencexperts.co.za (Domains.co.za) and has WordPress, and is connecting the domain. So WordPress is now the working choice. **To confirm before building:** if it is WordPress.com, plugins (Tutor LMS, WooCommerce, a payment plugin) only install on the plans that allow plugins (the Business plan or higher, as far as known; check the plan page). A cheaper plan cannot run the learner dashboard. WordPress installed at a web host has no such limit.
+
 ## Current Wix features to replace
 - Members log in (Wix Members) → WordPress accounts plus the Tutor LMS dashboard.
 - Groups community (Wix Groups, 4 groups) → see the Community row above.
