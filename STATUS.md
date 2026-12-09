@@ -98,7 +98,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 
 **Soon:**
 4. Combine the registration fee and first month into one checkout? (`plan/site-map.md`)
-5. Domain: the owner bought sciencexperts.co.za at Domains.co.za and has WordPress (9 Dec); connecting the two is in progress. Still to hear: WordPress.com or a host, and which plan (plugins such as Tutor LMS need a plan that allows them); what happens to sciencexpertstutoring.com; where that older domain is registered.
+5. Domain: the owner bought sciencexperts.co.za at Domains.co.za and has WordPress (9 Dec); connecting the two is in progress. It is WordPress.com. Still to hear: which plan (plugins such as Tutor LMS need a plan that allows them); what happens to sciencexpertstutoring.com; where that older domain is registered.
 6. Rough budget for software and hosting; who updates content day to day.
 7. Existing members, recordings and resources to move over (how many learners, roughly).
 8. Real photos of tutors and classes; any results or testimonials.
