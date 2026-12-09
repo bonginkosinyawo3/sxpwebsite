@@ -222,3 +222,49 @@ SXP.account = (function(){
 })();
 // This month's payment follows the account state.
 Object.defineProperty(SXP.billing.due,'amount',{ get(){ return SXP.account.state.monthAmount; }, enumerable:true, configurable:true });
+
+// ---- Announcements (mock) ----
+// SAMPLES ONLY: the dates, tests and wording below are made up to show the layout. On the real site tutors, Subject Advisors
+// and the admin team post announcements from their own dashboards (plan/requirements.md, "Announcements").
+// by: 'tutor' | 'sa' | 'admin'. to: who reads it ('learner', 'parent'). subject: only learners who take it (and their parents) see it.
+// important + until: stays at the top of the list until that date. read: opened before today (later reads are kept in the browser).
+// files open in the dashboard's file viewer. link is one button under the text.
+SXP.announcements = [
+  { id:'a9', at:new Date(2027,1,9,11,40), by:'tutor', subject:'Life Sciences', to:['learner'],
+    title:"Before tonight's class",
+    body:['Tonight we start body plans and symmetry. Please watch the Phyla overview recording before class and have your textbook open at page 112.',
+          'The practice questions we will end with are attached, so you can read through them first.'],
+    files:[{ t:'PDF', n:'Practice questions', src:'files/body-plans-practice-questions.pdf' }] },
+  { id:'a8', at:new Date(2027,1,9,8,15), by:'tutor', subject:'Mathematics', to:['learner','parent'],
+    title:'Calculator needed on Friday',
+    body:["Friday's class ends with a five-minute quiz on distance and midpoint. Please have a scientific calculator next to you."] },
+  { id:'a7', at:new Date(2027,1,8,9,0), by:'admin', to:['learner','parent'], important:true, until:new Date(2027,2,1),
+    title:'Term 1 test dates',
+    body:['Term 1 tests are written from Monday 15 March to Friday 26 March.',
+          'The test timetable for each grade will be on the dashboard by Monday 1 March. Live lessons carry on as normal until then.'] },
+  { id:'a6', at:new Date(2027,1,7,10,30), by:'tutor', subject:'Mathematics', to:['learner'], read:true,
+    title:"Saturday's recording is ready",
+    body:["The recording of Saturday's revision class is in your Mathematics course, under Analytical geometry.",
+          'If a problem did not make sense in class, watch that part again and bring your question on Friday.'],
+    link:{ label:'Open Course', href:'course.html?subject=Mathematics' } },
+  { id:'a5', at:new Date(2027,1,5,15,20), by:'sa', subject:'Mathematics', to:['learner'], read:true,
+    title:'Extra practice for analytical geometry',
+    body:['There is a new set of exam-type questions on gradient, distance and midpoint in your Mathematics course, with full solutions.',
+          'Try them after Friday. Your tutor will go through the ones most learners find hard.'],
+    link:{ label:'Open Course', href:'course.html?subject=Mathematics' } },
+  { id:'a4', at:new Date(2027,1,4,16,5), by:'tutor', subject:'Life Sciences', to:['learner'], read:true,
+    title:'Diagram sheet for Saturday',
+    body:['On Saturday we label the Porifera and Cnidaria diagrams together. Print the diagram sheet or keep it open on your screen so you can label along.'] },
+  { id:'a3', at:new Date(2027,1,3,9,0), by:'admin', to:['learner','parent'], read:true,
+    title:'Please join live lessons early',
+    body:['The Join button opens 15 to 20 minutes before each lesson. Joining early means the class can start on time.',
+          'If Microsoft Teams does not open, send us a WhatsApp and we will help.'] },
+  { id:'a2', at:new Date(2027,1,1,8,30), by:'admin', to:['parent'], read:true,
+    title:'Following your child on the dashboard',
+    body:["Your home page shows your child's next live lesson and how far they are in each course.",
+          'Open a course to see the lessons they have done and what they are working on now.'] },
+  { id:'a1', at:new Date(2027,0,18,8,0), by:'admin', to:['learner','parent'], read:true,
+    title:'Welcome to 2027',
+    body:['Welcome to ScienceXperts eTutoring for 2027. Your courses, live lessons and timetable are all on this dashboard.',
+          'We are glad to have you with us this year.'] }
+];

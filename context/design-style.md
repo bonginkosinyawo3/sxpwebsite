@@ -104,7 +104,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Footer: current WhatsApp number, uniform icons, white "Register for 2027" link.
 
 ## Learner dashboard: decisions so far
-- Home is simple and never clustered: greeting, the next live lesson box, My Courses, Live Lessons This Week. Nothing else.
+- Home is simple and never clustered: greeting, the next live lesson box, Announcements (owner, 9 Dec), My Courses, Live Lessons This Week. Nothing else.
 - Under the learner's name: curriculum and grade only.
 - Next live lesson box: subject, date and time, when joining starts and how long until then.
 - Join buttons stay shaded and untappable until 15 minutes before the lesson.
@@ -118,12 +118,23 @@ Read this before styling anything. When a new preference appears, add it here in
 - Lesson controls: Previous on the left; Mark As Complete beside Next on desktop; on phones Completed sits full width under them.
 - No tutor names on lessons and classes. Course names start with the curriculum.
 - First visit: a guided tour with pointers, replayable from "Show Me Around".
-- Sidebar: Home, My Courses, Live Lessons, Timetable, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
+- Sidebar: Home, My Courses, Live Lessons, Timetable, Announcements, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
+
+## Announcements (owner asked 9 Dec; the design below is Claude's, shown to the owner, not yet commented on)
+- Owner's brief: tidy, several announcements shown nicely, never overwhelming, as a full page and on the home page.
+- One white card with plain rows and hairlines between them, the same pattern as the live lesson rows. No coloured banners, no boxes inside boxes.
+- A row: a square that shows who it is from (the course's own colour square with its letter, or a pale blue square with a megaphone for the ScienceXperts team), the title, then one muted line with the sender and when. No tutor names.
+- Home shows three rows, without the text. The Announcements page adds the first line of the text (two lines on phones), shows six, and keeps the rest behind "Show Earlier Announcements".
+- New: a small bright blue dot on the corner of the square and a bolder title. Nothing else changes colour. The count of new ones sits beside Announcements in the menu as a small blue square with a number. On phones the Home tab's icon carries the same dot, so the bottom bar keeps four items.
+- Important: a small pale blue chip with a pin and the word, and the row stays at the top. No red or amber.
+- Reading one: a sheet, like the class details. Title in deep blue, sender and full date under it, text in ink at 17px, files as the usual file rows, at most one button. No footer when there is no button.
+- Titles are written by the sender, so they stay in sentence case like lesson names.
+- Phones: the sender line uses the short date (Sun 7 Feb) so it stays on one line on most phones; the chevron is dropped.
 
 ## Parent dashboard and subscriptions: decisions so far
 - Owner's brief (8 Dec): polished, spacious, clean and light.
-- Same shell as the learner dashboard. Parent menu: Home, Courses, Timetable, Subscription. Phones use the same bottom bar with those four.
-- Parent Home: greeting, a payment notice only when something needs attention, the learner's next live lesson, the learner's courses, a one-line subscription summary with Manage Subscription. Nothing else.
+- Same shell as the learner dashboard. Parent menu: Home, Courses, Timetable, Announcements, Subscription. Phones use the same bottom bar with four: Home, Courses, Timetable, Subscription.
+- Parent Home: greeting, a payment notice only when something needs attention, the learner's next live lesson, Announcements, the learner's courses, a one-line subscription summary with Manage Subscription. Nothing else.
 - Subscription page, one narrow column: Package (name, price, subject tiles, a few facts, Change Package, a quiet Cancel Subscription), Payment Method, Payments list with receipts.
 - Money states are small rounded chips with an icon and a word: Active, Payment Pending, Payment Failed, Cancelled. A failed payment gets one soft red-tinted notice with Retry Payment. No red anywhere else.
 - Changing the package, cancelling, updating the card and receipts open in a sheet (centred box on desktop, bottom sheet on phones), never a new page.

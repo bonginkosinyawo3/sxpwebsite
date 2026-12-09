@@ -42,6 +42,7 @@ Why: one system covers plans, checkout, learner dashboard, courses and live clas
 | Exam room (camera on + question paper + scan upload) | **Custom build** | No LMS plugin does proctoring like this well. A first version: a page that shows the paper, opens the webcam preview (and optionally records to a cloud bucket), with a timed upload step. Real proctoring at scale is a serious piece of work; start simple. |
 | Progress and engagement flags (inactivity, missed lessons, low engagement) | Partly built in (course progress); flags are custom | Missed-lesson flags depend on Teams attendance data. |
 | Timetable editable by admin | Plugin or custom | Simple. |
+| Announcements to learners, parents and tutors, by tutors, Subject Advisors and admin | Partly built in; the rest is custom (small to medium) | See "Announcements" below. |
 | Tutor application portal, resources bank, tutorials, recordings | WordPress pages with role-based access | Simple. |
 | Tutor/SA task log, invoice, approval workflow, reminders, proof uploads | **Custom build** | Replaces the spreadsheets. Medium-sized. |
 | Demo video review: private video upload, routing to the Subject Advisor by subject, a 5 day task with reminders, review page with ratings and comments, notices to admin and directors | **Custom build** | Medium. Needs private video storage with a player (not a public YouTube link) and email notices. Replaces the Wix upload plus Google Form. See `plan/requirements.md` 4b. |
@@ -124,6 +125,18 @@ The owner asked for this on 9 Dec, the mock shows a working viewer, and the owne
 **Tutor spreadsheets (session log, invoice):** better rebuilt as dashboard forms with an Excel export than as Excel files edited online (`plan/requirements.md`, section 4).
 
 **Size of the work:** viewing is small (a reader plus conversion on upload). A typed-in worksheet with saved entries per learner is medium. Full Office editing is large.
+
+## Announcements (9 Dec 2026)
+Written from general knowledge of Tutor LMS and WordPress, not checked against the current versions. **To confirm before building.**
+- **What Tutor LMS gives:** a tutor can post an announcement on one of their courses, the enrolled learners see it in the course and can be emailed. That covers "tutor to the learners in a class".
+- **What it does not give:** announcements to parents, to tutors, to a whole grade or to everyone; one list across all courses on the home page; an Important mark; new and read marks; who has opened it.
+- **Proposed build:** one small custom feature instead of stretching the built-in one.
+  - An announcement is a private post type with: sender, audience (roles, curriculum, grade, subject), title, text, files, one link, Important until a date, and a time to post.
+  - Who may post to whom follows the role rules in `plan/requirements.md`, 3b, checked on the server.
+  - Each person's "read" marks are stored per user, so the count in the menu is right on every device.
+  - The home section and the Announcements page read the same list. Files open in the dashboard's file viewer.
+  - Email goes through the site's sending service (already in the table above). WhatsApp needs the WhatsApp Business API through a provider, which costs a small amount per message and needs approved message templates, so keep it for Important announcements only if the owner wants it.
+- Size: small to medium. The reading side is small; the posting form, the audience rules and the email step are the larger part.
 
 ## The dashboard mock and Tutor LMS's dashboard
 Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discussions, calendar, account). The mock is not a second dashboard next to it. It is the design the real one should have: the Tutor LMS dashboard is built from theme templates that a custom theme can override, so the launch site shows the mock's layout, menu and course page while Tutor LMS supplies the data (enrolments, lessons, progress, recordings, resources).

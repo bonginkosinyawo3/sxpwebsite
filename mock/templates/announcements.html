@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Announcements — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Announcements</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="narrow">
+    <div class="ann-bar"><p id="ann-count" role="status"></p><button class="quiet" type="button" id="ann-all" hidden>Mark All As Read</button></div>
+    <div id="ann-box"></div>
+    <p class="mock-tools">Mock only. <button type="button" id="ann-reset">Mark them as new again</button> to try it once more.</p>
+  </div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+{{dash-viewer}}
+{{dash-ann}}
+<script>
+(function(){
+  const A=DASH.ann, FIRST=6; let all=false;                      // the first six show; the rest wait behind Show Earlier Announcements
+  const box=document.getElementById('ann-box'), count=document.getElementById('ann-count'), markAll=document.getElementById('ann-all');
+  function draw(){
+    const list=A.list(), n=A.unread().length;
+    count.textContent=!list.length?'':n?n+' new '+(n===1?'announcement':'announcements'):'No new announcements';
+    markAll.hidden=!n;
+    if(!list.length){ box.innerHTML='<div class="card ann-none">No announcements yet.</div>'; return; }
+    const shown=all?list:list.slice(0,FIRST);
+    box.innerHTML='<ul class="card anns">'+DASH.annRows(shown,{preview:true})
+      +(list.length>shown.length?'<li class="ann-more"><button class="quiet" type="button" id="ann-more">Show Earlier Announcements</button></li>':'')+'</ul>';
+  }
+  box.addEventListener('click',e=>{ if(!e.target.closest('#ann-more'))return; const at=A.list().slice(0,FIRST).length; all=true; draw();
+    const next=box.querySelectorAll('a[data-ann]')[at]; if(next)next.focus({preventScroll:true}); });
+  markAll.addEventListener('click',()=>A.readAll());
+  document.getElementById('ann-reset').addEventListener('click',()=>{A.reset();DASH.toast('They are marked as new again.');});
+  document.addEventListener('sxp:ann',draw);
+  // a link straight to one announcement (announcements.html#a7) opens it
+  function fromLink(){ const id=location.hash.slice(1), one=id&&A.get(id); if(!one)return; if(!all&&A.list().indexOf(one)>=FIRST){all=true;draw();} DASH.openAnn(id); }
+  draw(); fromLink(); addEventListener('hashchange',fromLink);
+})();
+</script>
+</body>
+</html>

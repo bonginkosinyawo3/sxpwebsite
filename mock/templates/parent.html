@@ -23,6 +23,11 @@
 
   <section class="next" id="next"></section>
 
+  <section class="sec" id="news">
+    <div class="sec-head"><h2>Announcements</h2><a href="announcements.html">View All</a></div>
+    <ul class="card anns" id="news-list"></ul>
+  </section>
+
   <section class="sec">
     <div class="sec-head"><h2 id="courses-title">Courses</h2></div>
     <div class="courses" id="courses"></div>
@@ -38,6 +43,7 @@
 {{dash-scripts}}
 {{dash-class}}
 {{dash-viewer}}
+{{dash-ann}}
 {{dash-sub}}
 <script>
 (function(){
@@ -77,6 +83,9 @@
       :`${price} per month. ${month}'s payment is still to be paid.`;
     document.getElementById('sub-sum').innerHTML=`<div><h3>${L.curric} ${n} ${n===1?'Subject':'Subjects'}</h3><p>${line}</p></div><a class="btn btn-blue" href="subscription.html">Manage Subscription</a>`;
   }
+  // Announcements: the newest three. The section goes when there are none.
+  const news=()=>{const a=DASH.ann.list(); if(!a.length){const n=document.getElementById('news'); if(n)n.remove(); return;} document.getElementById('news-list').innerHTML=DASH.annRows(a.slice(0,3));};
+  news(); document.addEventListener('sxp:ann',news); document.addEventListener('sxp:account',news);
   draw(); document.addEventListener('sxp:account',draw);
 })();
 </script>

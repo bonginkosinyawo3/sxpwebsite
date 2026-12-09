@@ -1,0 +1,37 @@
+<!-- Announcements: the rows shown on the home pages and the Announcements page, and the sheet one opens in. Goes after dash-scripts. -->
+<div class="sheet-bg" id="ann-bg" hidden></div>
+<div class="sheet ann-sheet" id="ann-sheet" role="dialog" aria-modal="true" aria-labelledby="ann-title" hidden>
+  <button class="sheet-close" type="button" id="ann-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="ann-body"></div>
+</div>
+<script>
+(function(){
+  const A=DASH.ann, esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const TEAM='<svg viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/></svg>';
+  const PIN='<svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 3 4H7l3-4z"/></svg>';
+  // the square that says who it is from: the course's own square, or the megaphone for the ScienceXperts team. A new one carries a dot.
+  const tile=(a,dot)=>{const c=a.subject&&SXP.courses[a.subject], d=dot?'<i class="dot"></i>':''; return c?`<span class="ic" style="background:${c.grad}">${c.short}${d}</span>`:`<span class="ic team">${TEAM}${d}</span>`;};
+  const chip=a=>A.pinned(a)?`<span class="ann-imp">${PIN}Important</span>`:'';
+  const when=a=>{const w=A.when(a), t=A.when(a,true); return w===t?w:`<span class="wide">${w}</span><span class="tight">${t}</span>`;};
+  // rows for a list: {preview:true} adds the first lines of the text
+  DASH.annRows=(list,o)=>list.map(a=>{const n=A.isNew(a); return `<li><a class="ann${n?' new':''}" href="announcements.html#${a.id}" data-ann="${a.id}">${tile(a,n)}
+      <span class="tx"><span class="t">${esc(a.title)}${n?'<span class="sr">, new</span>':''}</span>${chip(a)}<span class="m">${A.from(a)}, ${when(a)}</span>${o&&o.preview?`<span class="p">${esc(a.body.join(' '))}</span>`:''}</span>
+      <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a></li>`;}).join('');
+
+  const bg=document.getElementById('ann-bg'), sheet=document.getElementById('ann-sheet'), body=document.getElementById('ann-body'); let back;
+  function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow='';
+    if(back){ const a=document.querySelector('a[data-ann="'+back+'"]'); if(a)a.focus({preventScroll:true}); back=null; } }
+  bg.addEventListener('click',close); document.getElementById('ann-close').addEventListener('click',close);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden&&!document.querySelector('.fv:not([hidden])'))close(); });
+  DASH.openAnn=function(id){
+    const a=A.get(id); if(!a)return;
+    body.innerHTML=`<div class="sheet-head">${tile(a)}<div><h2 id="ann-title">${esc(a.title)}</h2><p class="when">${A.from(a)}, ${A.sent(a)}</p>${chip(a)}</div></div>
+      <div class="ann-text">${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+      ${a.files&&a.files.length?`<ul class="resources">${a.files.map(DASH.fileRow).join('')}</ul>`:''}
+      ${a.link?`<div class="sheet-foot"><a class="btn btn-blue" href="${a.link.href}">${a.link.label}</a></div>`:''}`;
+    back=id; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('ann-close').focus();
+    A.read(id);                                                    // opening it is reading it
+  };
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-ann]'); if(!a||e.metaKey||e.ctrlKey)return; e.preventDefault(); DASH.openAnn(a.dataset.ann); });
+})();
+</script>

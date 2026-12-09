@@ -84,6 +84,35 @@ Still open:
   - How to build it for real, and the limits: `plan/tech-stack.md`, "Opening and editing files in the dashboard".
   - Questions still open: which files learners should be able to type in, and whether the tutor should see what each learner typed; which Google Forms should sit inside the dashboard; whether the tutors' own spreadsheets (session log, invoice) should become dashboard forms instead of Excel files.
 
+## 3b. Announcements (owner, 2026-12-09)
+- Owner's words: "an important aspect of the dashboard is to also be able to release announcments whether to the learner/parent by tutor or SA or admin or SA to tutor etc etc, please add an announcements section or page that is etiquette and allows multiple announcments to be displayed nicely and not in an overwhelming way, as a full page and on the home of the dashboard". ("Etiquette" is read as tidy and well presented.)
+- **Built in the mock: the reading side, for the learner and the parent.**
+  - Home: an Announcements section under the next live lesson box, with the three at the top of the list and a View All link. The section is not shown when there are no announcements.
+  - Announcements page (`mock/announcements.html`): one list, newest first, six at a time with Show Earlier Announcements. A line above the list says how many are new, with Mark All As Read.
+  - Each row shows who it is from (the course's own square, or a megaphone for the ScienceXperts team), the title, the sender and when it was sent. The full page adds the first line of the text.
+  - A new one carries a blue dot and a bolder title. Opening it shows the whole announcement in a sheet and marks it as read. An announcement can carry files, which open in the file viewer, and one button (for example Open Course).
+  - New ones are counted beside Announcements in the menu. On phones the Home tab carries a dot, because the bottom bar keeps its four items.
+  - An announcement marked Important stays at the top of the list until a date the sender sets.
+  - A learner sees the general announcements and the ones for their own subjects. A parent sees the ones addressed to parents.
+  - The sample announcements are made up (the test dates and so on) and only show the layout.
+- **Not built yet:** posting an announcement. It belongs to the tutor, Subject Advisor and admin dashboards, which are later phases. The tutor will also get this same page to read announcements from Subject Advisors and admin.
+- **Proposed, owner to confirm: who can post to whom.**
+  | Sender | Can post to |
+  |---|---|
+  | Tutor | The learners in their own classes, and those learners' parents when ticked |
+  | Subject Advisor | The tutors in their subject. Also the learners and parents in their subject, across grades |
+  | Admin | Everyone, or one group: a curriculum, a grade, a subject, all parents, all tutors, all Subject Advisors |
+  | Directors | The same as admin |
+- **Proposed: what the sender fills in.** Who it is for, a title, the text, files if any, one button link if any, Important with an end date, and post now or at a set time. The sender can edit or remove it afterwards and sees how many people have opened it.
+- **Questions for the owner:**
+  1. Should an announcement also go out by email or WhatsApp: always, or only when it is marked Important?
+  2. Are announcements one-way, or can learners and parents reply?
+  3. Should a tutor's announcement go to the parents too by default, or only to the learners?
+  4. May a Subject Advisor post straight to learners and parents, or only to tutors?
+  5. Should a tutor's announcement be checked by admin before it shows?
+  6. Should old announcements drop off after a while, for example at the end of each term?
+- How to build it for real: `plan/tech-stack.md`, "Announcements".
+
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).
 - **Applicant view (owner, 5 Dec):** until approved, a tutor sees a stripped-down dashboard modelled on the Entsika Foundation bursary dashboard (`assets/reference-sites/entsika-applicant-dashboard.webp`): a greeting ("Hey, Name"), a vertical **timeline of application stages** with date and time per stage (done stages ticked, next stage pending), and an **"Awaiting Your Action"** panel listing what the applicant must do next (or "You're all caught up"). Once the application is approved, the full tutor dashboard (everything below) unlocks.

@@ -216,7 +216,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
 .tour-bg{position:fixed;inset:0;background:rgba(18,28,64,.45);z-index:60}
 .tour-ring{position:fixed;z-index:61;border-radius:24px;box-shadow:0 0 0 4px #fff,0 0 0 9999px rgba(18,28,64,.45);pointer-events:none;transition:all .3s var(--ease)}
 .tour-pop{position:fixed;z-index:62;background:#fff;border-radius:18px;padding:22px 24px 20px;width:min(350px,calc(100vw - 32px));box-shadow:0 20px 50px -12px rgba(0,0,0,.35)}
-.tour-pop .step{font-size:13px;color:var(--muted);text-align:left}
+.tour-pop .step{display:block;font-size:13px;color:var(--muted);text-align:left}
 .tour-pop h4{font-size:19px;color:var(--deep);margin:6px 0 8px}
 .tour-pop p{font-size:15px;color:var(--muted);line-height:1.55}
 .tour-pop .row{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
@@ -628,4 +628,67 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
   .fv-foot{flex-wrap:wrap;gap:6px 14px;padding:8px 12px;min-height:0}
   .fv-state{margin-left:0;font-size:13px;flex:1 1 100%;justify-content:space-between;padding:2px 4px 4px}
   .fv-tabs button{min-height:40px;padding:0 14px}
+}
+
+/* ---------- Announcements ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* how many are new, beside Announcements in the menu; on phones a dot on the Home tab */
+.side nav a .count{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
+.side nav a .count[hidden]{display:none}
+.tabbar .nd{display:none;fill:var(--bright);stroke:#fff;stroke-width:2}
+body.has-news .tabbar .nd{display:block}
+body[data-bar="d"] .tabbar .nd{fill:#8fd0ff;stroke:var(--deep)}
+body[data-bar="c"] .tabbar a.active .nd,body[data-bar="e"] .tabbar a.active .nd{stroke:var(--blue);fill:#fff}
+/* one list of rows: who it is from, the title, one line about it. Opening a row shows the whole announcement in a sheet. */
+body.dash ul.anns{list-style:none;margin:0;padding:8px 32px}
+.ann{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 0;border-bottom:1px solid #edf1f8;color:var(--ink);text-decoration:none;border-radius:4px}
+.anns li:last-child .ann{border-bottom:0}
+.ann:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.ann .ic{position:relative;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;line-height:1}
+.ann .ic.team,.ann-sheet .ic.team{background:#e9f1fb;color:var(--blue)}
+.ic.team svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* new: a dot on the corner of the square, and a bolder title */
+.ann .ic .dot{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--bright);border:2.5px solid #fff}
+.ann .tx{display:block;min-width:0}
+.ann .t{display:block;font-size:18px;font-weight:600;line-height:1.3;color:var(--ink);transition:color .2s var(--ease)}
+.ann.new .t{font-weight:700}
+.ann:hover .t{color:var(--deep)}
+.ann .m{display:inline;font-size:15px;line-height:1.45;color:var(--muted)}
+.ann .tx>.m:nth-child(2){display:block;margin-top:4px}
+.ann .m .tight{display:none}
+.ann .p{display:block;font-size:15px;line-height:1.5;color:var(--muted);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ann .chev{width:18px;height:18px;fill:none;stroke:#b6bdcd;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s var(--ease)}
+.ann:hover .chev{stroke:var(--blue)}
+.ann-imp{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border-radius:8px;background:#e9f1fb;color:var(--blue);font-size:13px;font-weight:600;line-height:1.2}
+.ann-imp svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ann .ann-imp{margin:5px 10px 0 0;vertical-align:1px}
+/* the Announcements page */
+.ann-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;margin-bottom:14px}
+.ann-bar p{font-size:16px;color:var(--muted);max-width:none}
+.ann-bar .quiet[hidden]{display:none}
+.anns li.ann-more{padding:10px 0 8px;text-align:center}
+.anns li[hidden]{display:none}
+body.dash .card.ann-none{padding:44px 30px;text-align:center;color:var(--muted);font-size:17px}
+/* reading one */
+.ann-sheet .sheet-head .ic{line-height:1}
+.ann-sheet .ann-imp{margin:12px 0 0}
+.ann-text{margin-top:26px;padding-top:24px;border-top:1px solid #edf1f8}
+.ann-text p{font-size:17px;line-height:1.65;color:var(--ink);max-width:none}
+.ann-text p+p{margin-top:14px}
+.ann-sheet .resources{margin-top:18px}
+.ann-sheet .sheet-foot{justify-content:flex-end}
+@media (max-width:900px){
+  body.dash ul.anns{padding:4px 20px}
+  .ann{grid-template-columns:auto minmax(0,1fr);gap:14px;padding:18px 0;align-items:start}
+  .ann .ic{width:40px;height:40px;border-radius:12px;font-size:16px}
+  .ann .ic.team svg{width:20px;height:20px}
+  .ann .t{font-size:17px}
+  .ann .m{font-size:14px}
+  .ann .m .wide{display:none}
+  .ann .m .tight{display:inline}
+  .ann .ann-imp{display:flex;width:fit-content;margin:7px 0 2px}
+  .ann .ann-imp+.m{display:block;margin-top:5px}
+  .ann .p{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .ann .chev{display:none}
+  .ann-text{margin-top:22px;padding-top:20px}
 }

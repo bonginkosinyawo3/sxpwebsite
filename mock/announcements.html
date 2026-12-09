@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Announcements — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+<script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=f;try{if(f)localStorage.setItem('sxp-role',f);else r=localStorage.getItem('sxp-role');}catch(e){}b.setAttribute('data-role',r==='parent'?'parent':'learner');})();</script>
+<aside class="side">
+  <button class="side-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <a href="dashboard.html" data-home aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+  <nav aria-label="Dashboard">
+    <a data-for="learner" href="dashboard.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-for="learner" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg>My Courses</a>
+    <a data-for="learner" href="live.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Live Lessons</a>
+    <a data-for="learner" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Timetable</a>
+    <a class="active" data-for="learner" href="announcements.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/></svg>Announcements<span class="count" data-ann-count hidden></span></a>
+    <a href="#" class="muted" data-for="learner" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>Assessments<span class="soon">Soon</span></a>
+    <a href="#" class="muted" data-for="learner" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Resources<span class="soon">Soon</span></a>
+    <a data-for="parent" href="parent.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-for="parent" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg>Courses</a>
+    <a data-for="parent" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Timetable</a>
+    <a class="active" data-for="parent" href="announcements.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/></svg>Announcements<span class="count" data-ann-count hidden></span></a>
+    <a data-for="parent" href="subscription.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>Subscription</a>
+  </nav>
+  <div class="side-foot">
+    <a href="#"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
+    <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
+  </div>
+</aside>
+
+<main class="content">
+  <header class="topbar">
+    <div><h1>Announcements</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="narrow">
+    <div class="ann-bar"><p id="ann-count" role="status"></p><button class="quiet" type="button" id="ann-all" hidden>Mark All As Read</button></div>
+    <div id="ann-box"></div>
+    <p class="mock-tools">Mock only. <button type="button" id="ann-reset">Mark them as new again</button> to try it once more.</p>
+  </div>
+</main>
+</div>
+<nav class="tabbar" aria-label="Dashboard">
+  <a class="active" data-for="learner" data-news href="dashboard.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/><circle class="nd" cx="19" cy="5" r="4"/></svg><span>Home</span></a>
+  <a data-for="learner" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Courses</span></a>
+  <a data-for="learner" href="live.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Live</span></a>
+  <a data-for="learner" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Timetable</span></a>
+  <a class="active" data-for="parent" data-news href="parent.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/><circle class="nd" cx="19" cy="5" r="4"/></svg><span>Home</span></a>
+  <a data-for="parent" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Courses</span></a>
+  <a data-for="parent" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Timetable</span></a>
+  <a data-for="parent" href="subscription.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg><span>Subscription</span></a>
+</nav>
+<!-- Temporary: lets the owner try the bottom bar designs. Remove this block, its script and the unused body[data-bar] rules in dash.css once one is chosen. -->
+<div class="barpick" id="barpick" role="group" aria-label="Bottom bar design">
+  <b>Bar Design</b>
+  <button type="button" data-bar="now">Now</button><button type="button" data-bar="a">A</button><button type="button" data-bar="b">B</button><button type="button" data-bar="c">C</button><button type="button" data-bar="d">D</button><button type="button" data-bar="e">E</button>
+</div>
+<script>
+(function(){
+  const pick=document.getElementById('barpick'); if(!pick)return;
+  const fromUrl=new URLSearchParams(location.search).get('bar');
+  let cur='now'; try{cur=fromUrl||localStorage.getItem('sxp-bar')||'now';}catch(e){cur=fromUrl||'now';}
+  const set=v=>{
+    document.body.dataset.bar=v;
+    pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bar===v));
+    try{localStorage.setItem('sxp-bar',v);}catch(e){}
+  };
+  pick.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.bar);});
+  set(cur);
+})();
+</script>
+
+<script src="data.js"></script>
+<script>
+// Shared helpers for the dashboard mock
+// Buttons marked aria-disabled (Join before the lesson opens) do nothing
+document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
+window.DASH = (function(){
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now=SXP.now;
+  const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
+  const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
+  // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  function lessonOn(s,date){
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000);
+    return {...s,start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+  }
+  // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
+  function upcoming(days){
+    const out=[];
+    for(let d=0;d<(days||7);d++){
+      const date=new Date(now); date.setDate(now.getDate()+d);
+      SXP.timetable.filter(s=>SXP.learner.subjects.includes(s.subject)&&s.day===date.getDay()).forEach(s=>{
+        const l=lessonOn(s,date); if(l.end>=now) out.push(l);
+      });
+    }
+    return out.sort((a,b)=>a.start-b.start);
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+  function dayLabel(d){
+    const a=new Date(now);a.setHours(0,0,0,0); const b=new Date(d);b.setHours(0,0,0,0);
+    const diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Today'; if(diff===1)return 'Tomorrow';
+    return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+  }
+  function relative(d,end){
+    const mins=Math.round((d-now)/60000);
+    if(mins<=0&&now<(end||new Date(d.getTime()+90*60000)))return 'Happening now';
+    if(mins<60)return 'in '+mins+' min';
+    if(mins<60*24){const h=Math.round(mins/60);return 'in '+h+(h===1?' hour':' hours');}
+    const days=Math.round(mins/1440);return 'in '+days+(days===1?' day':' days');
+  }
+  const opens=l=>l.opens||new Date(l.start.getTime()-JOIN_MIN*60000);
+  const joinable=l=>now>=opens(l)&&now<l.end;
+  function until(d){ // '35 min', '1 h 35 min', '2 days'
+    const mins=Math.max(0,Math.round((d-now)/60000));
+    if(mins<60)return mins+' min';
+    if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
+    const days=Math.round(mins/1440);return days+(days===1?' day':' days');
+  }
+  function courseLessons(subject){ // flat list of lessons with status
+    const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
+    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    return list;
+  }
+  const money=n=>n==null?'price to be confirmed':'R'+n;
+  const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
+  const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
+  const role=document.body.dataset.role==='parent'?'parent':'learner';
+  const me=role==='parent'?SXP.parent:SXP.learner;
+  // small message at the bottom of the screen
+  let toastTimer;
+  function toast(msg){
+    let t=document.getElementById('toast');
+    if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+    t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+  // Saving a file to the device. Inside the Claude preview a page cannot start a download itself, so the preview's own save is used there.
+  let saver; const warmSave=()=>saver||(saver=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null));
+  async function saveFile(blob,name,say){
+    say=say||{};
+    try{
+      const inPreview=!!(window.claude&&typeof window.claude.use==='function');
+      const save=await Promise.race([warmSave(),new Promise(r=>setTimeout(()=>r(null),inPreview?6000:0))]);
+      if(save){ await save.save({filename:name,data:blob}); toast(say.saved||'File saved.'); }
+      else if(inPreview){ toast('This preview cannot save files right now. Please try again.'); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast(say.started||'Your file is downloading.'); }
+    }catch(e){
+      const c=e&&e.code;
+      if(c==='declined'){}                                   // the viewer said no: say nothing
+      else if(c==='host_unavailable')toast('This app cannot save files. Open the page in a browser to save the file.');
+      else toast('The file could not be saved. Please try again.');
+    }
+  }
+  // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
+  const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
+  const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
+  // Announcements: the ones this person may read, and which of them they have opened (kept in the browser, per role).
+  // A change sends the 'sxp:ann' event so lists and the menu count redraw.
+  const ann=(function(){
+    const KEY='sxp-ann-v1'; let seen={}; try{ seen=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const mine=()=>seen[role]||(seen[role]={});
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(seen)); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); };
+    const isNew=a=>!a.read&&!mine()[a.id];
+    const pinned=a=>!!a.important&&(!a.until||a.until>=now);
+    // important ones first, then newest first
+    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject)))
+      .sort((a,b)=>(pinned(b)-pinned(a))||(b.at-a.at));
+    const day=d=>DAYS[d.getDay()]+' '+dayMonth(d);                                          // Sunday 7 February
+    // today at 11:40, yesterday, then the date: Sunday 7 February (short: Sun 7 Feb, for phones)
+    function when(a,short){ const a0=new Date(now), a1=new Date(a.at); a0.setHours(0,0,0,0); a1.setHours(0,0,0,0); const ago=Math.round((a0-a1)/86400000);
+      return ago===0?'today at '+time(a.at):ago===1?'yesterday':short?DAYS[a.at.getDay()].slice(0,3)+' '+a.at.getDate()+' '+MONTHS[a.at.getMonth()]:day(a.at); }
+    const from=a=>a.by==='admin'?'The ScienceXperts team':a.by==='sa'?a.subject+' Subject Advisor':role==='parent'?SXP.learner.first+"'s "+a.subject+' tutor':'Your '+a.subject+' tutor';
+    return { list, isNew, pinned, when, from, sent:a=>day(a.at)+' at '+time(a.at),
+      get:id=>list().find(a=>a.id===id), unread:()=>list().filter(isNew),
+      read(id){ const a=this.get(id); if(a&&isNew(a)){ mine()[id]=1; keep(); } },
+      readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
+      reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
+  })();
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann};
+})();
+
+// Role: the parent sees the same pages with their own menu and wording
+(function(){
+  const parent=DASH.role==='parent', L=SXP.learner;
+  if(parent){
+    document.querySelectorAll('[data-home]').forEach(a=>a.href='parent.html');
+    document.querySelectorAll('[data-parent]').forEach(el=>el.textContent=el.dataset.parent.replace('{first}',L.first));
+  }
+  // New announcements: a count beside Announcements in the menu and a dot on the Home tab of the phone bar
+  function news(){
+    const n=DASH.ann.unread().length; document.body.classList.toggle('has-news',n>0);
+    document.querySelectorAll('[data-ann-count]').forEach(el=>{el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',n+' new');});
+    document.querySelectorAll('.tabbar a[data-news]').forEach(a=>n?a.setAttribute('aria-label','Home, '+n+' new '+(n===1?'announcement':'announcements')):a.removeAttribute('aria-label'));
+  }
+  news(); document.addEventListener('sxp:ann',news);
+  // Profile circle: opens the account menu (settings, subscription, log out)
+  const IC={
+    user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
+    out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
+  };
+  document.querySelectorAll('.avatar').forEach(btn=>{
+    btn.textContent=DASH.me.first[0];
+    btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
+    const wrap=btn.parentElement; wrap.classList.add('has-acct');
+    const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
+    menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
+      <a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>
+      <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
+    wrap.appendChild(menu);
+    const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};
+    btn.addEventListener('click',e=>{e.stopPropagation();set(menu.hidden);});
+    document.addEventListener('click',e=>{if(!menu.contains(e.target))set(false);});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+  });
+})();
+</script>
+
+<!-- File viewer: opens PDF, Word, PowerPoint and Excel files inside the dashboard. Include after <script src="data.js"></script>
+<script>
+// Shared helpers for the dashboard mock
+// Buttons marked aria-disabled (Join before the lesson opens) do nothing
+document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
+window.DASH = (function(){
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now=SXP.now;
+  const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
+  const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
+  // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  function lessonOn(s,date){
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000);
+    return {...s,start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+  }
+  // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
+  function upcoming(days){
+    const out=[];
+    for(let d=0;d<(days||7);d++){
+      const date=new Date(now); date.setDate(now.getDate()+d);
+      SXP.timetable.filter(s=>SXP.learner.subjects.includes(s.subject)&&s.day===date.getDay()).forEach(s=>{
+        const l=lessonOn(s,date); if(l.end>=now) out.push(l);
+      });
+    }
+    return out.sort((a,b)=>a.start-b.start);
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+  function dayLabel(d){
+    const a=new Date(now);a.setHours(0,0,0,0); const b=new Date(d);b.setHours(0,0,0,0);
+    const diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Today'; if(diff===1)return 'Tomorrow';
+    return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+  }
+  function relative(d,end){
+    const mins=Math.round((d-now)/60000);
+    if(mins<=0&&now<(end||new Date(d.getTime()+90*60000)))return 'Happening now';
+    if(mins<60)return 'in '+mins+' min';
+    if(mins<60*24){const h=Math.round(mins/60);return 'in '+h+(h===1?' hour':' hours');}
+    const days=Math.round(mins/1440);return 'in '+days+(days===1?' day':' days');
+  }
+  const opens=l=>l.opens||new Date(l.start.getTime()-JOIN_MIN*60000);
+  const joinable=l=>now>=opens(l)&&now<l.end;
+  function until(d){ // '35 min', '1 h 35 min', '2 days'
+    const mins=Math.max(0,Math.round((d-now)/60000));
+    if(mins<60)return mins+' min';
+    if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
+    const days=Math.round(mins/1440);return days+(days===1?' day':' days');
+  }
+  function courseLessons(subject){ // flat list of lessons with status
+    const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
+    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    return list;
+  }
+  const money=n=>n==null?'price to be confirmed':'R'+n;
+  const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
+  const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
+  const role=document.body.dataset.role==='parent'?'parent':'learner';
+  const me=role==='parent'?SXP.parent:SXP.learner;
+  // small message at the bottom of the screen
+  let toastTimer;
+  function toast(msg){
+    let t=document.getElementById('toast');
+    if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+    t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+  // Saving a file to the device. Inside the Claude preview a page cannot start a download itself, so the preview's own save is used there.
+  let saver; const warmSave=()=>saver||(saver=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null));
+  async function saveFile(blob,name,say){
+    say=say||{};
+    try{
+      const inPreview=!!(window.claude&&typeof window.claude.use==='function');
+      const save=await Promise.race([warmSave(),new Promise(r=>setTimeout(()=>r(null),inPreview?6000:0))]);
+      if(save){ await save.save({filename:name,data:blob}); toast(say.saved||'File saved.'); }
+      else if(inPreview){ toast('This preview cannot save files right now. Please try again.'); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast(say.started||'Your file is downloading.'); }
+    }catch(e){
+      const c=e&&e.code;
+      if(c==='declined'){}                                   // the viewer said no: say nothing
+      else if(c==='host_unavailable')toast('This app cannot save files. Open the page in a browser to save the file.');
+      else toast('The file could not be saved. Please try again.');
+    }
+  }
+  // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
+  const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
+  const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
+  // Announcements: the ones this person may read, and which of them they have opened (kept in the browser, per role).
+  // A change sends the 'sxp:ann' event so lists and the menu count redraw.
+  const ann=(function(){
+    const KEY='sxp-ann-v1'; let seen={}; try{ seen=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const mine=()=>seen[role]||(seen[role]={});
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(seen)); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); };
+    const isNew=a=>!a.read&&!mine()[a.id];
+    const pinned=a=>!!a.important&&(!a.until||a.until>=now);
+    // important ones first, then newest first
+    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject)))
+      .sort((a,b)=>(pinned(b)-pinned(a))||(b.at-a.at));
+    const day=d=>DAYS[d.getDay()]+' '+dayMonth(d);                                          // Sunday 7 February
+    // today at 11:40, yesterday, then the date: Sunday 7 February (short: Sun 7 Feb, for phones)
+    function when(a,short){ const a0=new Date(now), a1=new Date(a.at); a0.setHours(0,0,0,0); a1.setHours(0,0,0,0); const ago=Math.round((a0-a1)/86400000);
+      return ago===0?'today at '+time(a.at):ago===1?'yesterday':short?DAYS[a.at.getDay()].slice(0,3)+' '+a.at.getDate()+' '+MONTHS[a.at.getMonth()]:day(a.at); }
+    const from=a=>a.by==='admin'?'The ScienceXperts team':a.by==='sa'?a.subject+' Subject Advisor':role==='parent'?SXP.learner.first+"'s "+a.subject+' tutor':'Your '+a.subject+' tutor';
+    return { list, isNew, pinned, when, from, sent:a=>day(a.at)+' at '+time(a.at),
+      get:id=>list().find(a=>a.id===id), unread:()=>list().filter(isNew),
+      read(id){ const a=this.get(id); if(a&&isNew(a)){ mine()[id]=1; keep(); } },
+      readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
+      reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
+  })();
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann};
+})();
+
+// Role: the parent sees the same pages with their own menu and wording
+(function(){
+  const parent=DASH.role==='parent', L=SXP.learner;
+  if(parent){
+    document.querySelectorAll('[data-home]').forEach(a=>a.href='parent.html');
+    document.querySelectorAll('[data-parent]').forEach(el=>el.textContent=el.dataset.parent.replace('{first}',L.first));
+  }
+  // New announcements: a count beside Announcements in the menu and a dot on the Home tab of the phone bar
+  function news(){
+    const n=DASH.ann.unread().length; document.body.classList.toggle('has-news',n>0);
+    document.querySelectorAll('[data-ann-count]').forEach(el=>{el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',n+' new');});
+    document.querySelectorAll('.tabbar a[data-news]').forEach(a=>n?a.setAttribute('aria-label','Home, '+n+' new '+(n===1?'announcement':'announcements')):a.removeAttribute('aria-label'));
+  }
+  news(); document.addEventListener('sxp:ann',news);
+  // Profile circle: opens the account menu (settings, subscription, log out)
+  const IC={
+    user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
+    out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
+  };
+  document.querySelectorAll('.avatar').forEach(btn=>{
+    btn.textContent=DASH.me.first[0];
+    btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
+    const wrap=btn.parentElement; wrap.classList.add('has-acct');
+    const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
+    menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
+      <a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>
+      <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
+    wrap.appendChild(menu);
+    const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};
+    btn.addEventListener('click',e=>{e.stopPropagation();set(menu.hidden);});
+    document.addEventListener('click',e=>{if(!menu.contains(e.target))set(false);});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+  });
+})();
+</script>
+. -->
+<div class="fv" id="fv" role="dialog" aria-modal="true" aria-labelledby="fv-name" tabindex="-1" hidden>
+  <header class="fv-bar">
+    <button class="fv-back" type="button" id="fv-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
+    <div class="fv-title"><b id="fv-name"></b><span id="fv-meta"></span></div>
+    <button class="btn btn-ghost" type="button" id="fv-dl" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download</span></button>
+  </header>
+  <div class="fv-main">
+    <div class="fv-body" id="fv-body" tabindex="-1"></div>
+    <div class="fv-zoom" id="fv-zoom" hidden>
+      <button type="button" data-z="-1" aria-label="Zoom Out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <span id="fv-pct" aria-live="polite">100%</span>
+      <button type="button" data-z="1" aria-label="Zoom In"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+    </div>
+  </div>
+  <footer class="fv-foot" id="fv-foot" hidden></footer>
+</div>
+<input type="file" id="fv-pick" accept=".pdf,.docx,.xlsx,.pptx" hidden>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const fv=$('fv'), body=$('fv-body'), foot=$('fv-foot'), nameEl=$('fv-name'), metaEl=$('fv-meta'), zoomBox=$('fv-zoom'), pct=$('fv-pct'), dl=$('fv-dl'), pick=$('fv-pick');
+  const KIND={pdf:'PDF',docx:'Word document',xlsx:'Excel workbook',pptx:'PowerPoint'};
+  const MIME={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+  // The reading libraries load only when a file of that kind is opened
+  const loading={};
+  const load=src=>loading[src]||(loading[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loading[src];no(new Error('load '+src));};document.head.appendChild(s);}));
+  let cur=null, run=0, lastFocus=null, bodyOverflow='', g=null;
+
+  // The file's bytes. Office samples travel inside files/office-samples.js because the preview host does not serve .docx, .xlsx or .pptx.
+  async function bytesOf(src){
+    const file=src.split('/').pop();
+    if(!/\.pdf$/i.test(file)){
+      try{await load('files/office-samples.js');}catch(e){}
+      const b64=(window.SXP_SAMPLES||{})[file];
+      if(b64){const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return u.buffer;}
+    }
+    const r=await fetch(src); if(!r.ok)throw new Error('fetch '+r.status); return r.arrayBuffer();
+  }
+  const room=()=>Math.max(240,Math.min(body.clientWidth-(innerWidth<=900?24:56),940));      // width a page may take at 100%
+  const GAP=()=>innerWidth<=900?12:22;                                                     // space between pages at 100%
+  // cur.hold is a plain box that is exactly as big as the file on screen. The zoomed box sits inside it.
+  function pagesBox(cls){
+    const d=document.createElement('div'); d.className='fv-pages'+(cls?' '+cls:''); d.innerHTML='<div class="fv-hold"><div class="fv-z"></div></div>';
+    body.innerHTML=''; body.appendChild(d); cur.hold=d.firstChild; return cur.hold.firstChild;
+  }
+  function setZoom(z){
+    const lo=cur.steps[0], hi=cur.steps[cur.steps.length-1]; z=Math.max(lo,Math.min(hi,Math.round(z*100)/100));
+    cur.zoom=z; pct.textContent=Math.round(z*100)+'%';
+    const b=zoomBox.querySelectorAll('button'); b[0].disabled=z<=lo+.005; b[1].disabled=z>=hi-.005;
+    if(cur.apply)cur.apply();
+  }
+  // Zooming keeps the spot of the file that is under (mx,my) where it is on screen
+  const spot=(mx,my)=>{const h=cur.hold&&cur.hold.getBoundingClientRect(); return h&&h.width&&h.height?[(mx-h.left)/h.width,(my-h.top)/h.height]:[.5,0];};
+  function settle(f,mx,my){const h=cur.hold&&cur.hold.getBoundingClientRect(); if(!h||!h.width)return; body.scrollLeft+=h.left+f[0]*h.width-mx; body.scrollTop+=h.top+f[1]*h.height-my;}
+  function zoomAt(z,mx,my){const f=spot(mx,my); setZoom(z); settle(f,mx,my);}
+
+  // f = {name, src, edit} for a file on the site, or {name, file, ext, bytes, edit} for one picked from the device
+  async function open(f){
+    const id=++run; if(cur&&cur.cleanup)cur.cleanup();
+    const file=f.file||f.src.split('/').pop(), ext=(f.ext||file.split('.').pop()).toLowerCase();
+    g=null; cur={name:f.name,file,ext,key:f.src||null,edit:!!f.edit,zoom:1,steps:[1,1.5,2,3,4]};
+    nameEl.textContent=f.name; metaEl.textContent=KIND[ext]||''; body.className='fv-body'; body.innerHTML='<p class="fv-msg">Opening</p>';
+    foot.hidden=true; foot.innerHTML=''; zoomBox.hidden=true; dl.disabled=true;
+    if(fv.hidden){lastFocus=document.activeElement; bodyOverflow=document.body.style.overflow; document.body.style.overflow='hidden'; fv.hidden=false;}
+    fv.focus(); DASH.warmSave();
+    try{
+      if(!R[ext])throw new Error('kind');
+      cur.bytes=f.bytes||await bytesOf(f.src); if(id!==run)return;
+      dl.disabled=false;
+      await R[ext](id); if(id!==run)return;
+      zoomBox.hidden=false; setZoom(cur.zoom); body.scrollTop=0; body.scrollLeft=0;
+    }catch(e){
+      if(id!==run)return;
+      body.innerHTML=`<p class="fv-msg">${cur.bytes?'This file cannot be shown here. You can still download it.':'This file could not be opened. Please try again.'}</p>`;
+    }
+  }
+  function close(){
+    if(fv.hidden)return; run++; g=null; if(cur&&cur.cleanup)cur.cleanup(); cur=null;
+    fv.hidden=true; body.innerHTML=''; foot.innerHTML=''; document.body.style.overflow=bodyOverflow;
+    if(lastFocus&&lastFocus.focus)lastFocus.focus();
+  }
+
+  const R={};
+  // ----- PDF: each page is drawn on its own canvas, as it comes into view -----
+  R.pdf=async id=>{
+    await load('vendor/pdf.min.js'); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
+    const doc=await lib.getDocument({data:new Uint8Array(cur.bytes.slice(0))}).promise; if(id!==run){doc.destroy();return;}
+    const wrap=pagesBox(), pages=[];
+    for(let i=1;i<=doc.numPages;i++){
+      const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), c=document.createElement('canvas');
+      c.className='fv-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Page '+i); wrap.appendChild(c); pages.push({pg,c,w:vp.width,h:vp.height,at:0,task:null});
+    }
+    if(id!==run){doc.destroy();return;}
+    metaEl.textContent='PDF, '+plural(doc.numPages,'page');
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    function paint(){
+      if(id!==run)return; const box=body.getBoundingClientRect();
+      pages.forEach(p=>{
+        const r=p.c.getBoundingClientRect();
+        if(r.bottom<box.top-700||r.top>box.bottom+700){if(p.at&&(r.bottom<box.top-3200||r.top>box.bottom+3200)){p.at=0; p.c.width=p.c.height=1;} return;}   // far pages give their memory back
+        const px=Math.min(Math.round(parseFloat(p.c.style.width)*dpr),2600); if(p.at===px)return; p.at=px;
+        if(p.task){try{p.task.cancel();}catch(e){}}
+        const vp=p.pg.getViewport({scale:px/p.w}), off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
+        const t=p.pg.render({canvasContext:off.getContext('2d'),viewport:vp}); p.task=t;
+        t.promise.then(()=>{if(p.task!==t||id!==run)return; p.c.width=off.width; p.c.height=off.height; p.c.getContext('2d').drawImage(off,0,0);},()=>{});
+      });
+    }
+    let raf=0; const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint();});};
+    body.addEventListener('scroll',onScroll,{passive:true});
+    cur.apply=()=>{const W=room()*cur.zoom; wrap.style.gap=(GAP()*cur.zoom)+'px'; pages.forEach(p=>{p.c.style.width=W+'px'; p.c.style.height=(W*p.h/p.w)+'px';}); paint();};
+    cur.cleanup=()=>{body.removeEventListener('scroll',onScroll); pages.forEach(p=>{if(p.task){try{p.task.cancel();}catch(e){}}}); doc.destroy();};
+  };
+
+  // ----- Word: laid out as pages on a wide screen, as flowing text on a phone -----
+  R.docx=async id=>{
+    await load('vendor/jszip.min.js'); await load('vendor/docx-preview.min.js');
+    const flow=body.clientWidth<700, wrap=pagesBox('fv-docx'+(flow?' flow':''));
+    await window.docx.renderAsync(cur.bytes.slice(0),wrap,null,{className:'docx',inWrapper:false,breakPages:true,ignoreWidth:flow,ignoreHeight:flow,useBase64URL:true});
+    if(id!==run)return;
+    // Word's own bullets use the Symbol and Wingdings fonts, which phones do not have: show a plain bullet instead
+    wrap.querySelectorAll('style').forEach(s=>{
+      s.textContent=s.textContent.replace(/content:\s*"([^"]*)"/g,(m,t)=>/[\uf000-\uf0ff]|\\f0[0-9a-f]{2}/i.test(t)?'content:"'+t.replace(/[\uf000-\uf0ff]|\\f0[0-9a-f]{2}\s?/gi,'\u2022')+'"':m)
+        .replace(/font-family:\s*(Symbol|Wingdings[^;}]*|Webdings)\s*;?/gi,'font-family:Arial,sans-serif;');
+    });
+    const pages=[...wrap.querySelectorAll('section.docx')]; if(!pages.length)throw new Error('empty');
+    const nat=pages[0].offsetWidth||794;
+    cur.apply=()=>{
+      if(flow){wrap.style.zoom=cur.zoom; wrap.style.gap=GAP()+'px'; pages.forEach(p=>{p.style.width=room()+'px';});}      // the text fits the phone at 100%, then zooms like a page
+      else{const s=Math.min(room()/nat,1.25)*cur.zoom; wrap.style.zoom=s; wrap.style.gap=(GAP()*cur.zoom/s)+'px';}
+    };
+  };
+
+  // ----- PowerPoint: every slide, one under the other -----
+  R.pptx=async id=>{
+    await load('vendor/pptx-preview.umd.js');
+    const wrap=pagesBox('fv-pptx'), BASE=960;
+    await window.pptxPreview.init(wrap,{width:BASE,height:540}).preview(cur.bytes.slice(0)); if(id!==run)return;
+    const slides=[...wrap.querySelectorAll('.pptx-preview-slide-wrapper')]; if(!slides.length)throw new Error('empty');
+    slides.forEach((s,i)=>{s.setAttribute('role','group'); s.setAttribute('aria-label','Slide '+(i+1));});
+    metaEl.textContent='PowerPoint, '+plural(slides.length,'slide');
+    const inner=wrap.querySelector('.pptx-preview-wrapper');
+    cur.apply=()=>{const s=room()/BASE*cur.zoom; wrap.style.zoom=s; if(inner)inner.style.gap=(GAP()*cur.zoom/s)+'px';};
+  };
+
+  // ----- Excel: a grid with the workbook's own widths, colours and merged cells. Cells can be typed in. -----
+  R.xlsx=async id=>{
+    await load('vendor/exceljs.min.js');
+    const wb=new window.ExcelJS.Workbook(); await wb.xlsx.load(cur.bytes.slice(0)); if(id!==run)return;
+    const sheets=wb.worksheets.filter(w=>w.state!=='hidden'&&w.state!=='veryHidden'); if(!sheets.length)throw new Error('empty');
+    const canEdit=cur.edit&&DASH.role==='learner';
+    // Changes are kept in the browser in the mock. On the real site they are saved to the learner's account.
+    const KEY='sxp-sheet-v1'; let store={}; try{store=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
+    const mine=cur.key?(store[cur.key]=store[cur.key]||{}):{};
+    const persist=()=>{if(cur.key){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}};
+    const changed=()=>Object.keys(mine).some(n=>Object.keys(mine[n]).length);
+    Object.keys(mine).forEach(n=>{const ws=wb.getWorksheet(n); if(ws)Object.keys(mine[n]).forEach(a=>{ws.getCell(a).value=mine[n][a];});});
+    let active=0, table=null, state='';
+    const colName=n=>{let s=''; while(n>0){const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26;} return s;};
+    const hex=c=>c&&typeof c.argb==='string'&&c.argb.length===8?'#'+c.argb.slice(2):null;
+    function number(v,fmt){
+      fmt=String(fmt||'General'); if(fmt==='General'||fmt==='@')return String(Math.round(v*1e10)/1e10);
+      const main=fmt.split(';')[0], pc=main.includes('%'), dec=(main.split('.')[1]||'').replace(/[^0#]/g,'').length;
+      let t=(pc?v*100:v).toFixed(dec); if(main.includes(',')){const p=t.split('.'); p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' '); t=p.join('.');}
+      const sym=main.match(/\[\$([^\-\]]+)/)||main.match(/"([^"]+)"/)||main.match(/^\s*([R$€£])/); return (sym&&!pc?sym[1].trim()+' ':'')+t+(pc?'%':'');
+    }
+    function text(cell){
+      let v=cell.value; if(v==null)return '';
+      if(typeof v==='object'&&!(v instanceof Date)){
+        if(v.richText)return v.richText.map(r=>r.text).join('');
+        if('result' in v||v.formula||v.sharedFormula)v=v.result;
+        else if(v.text!=null)return String(v.text);
+        else if(v.error)return String(v.error);
+        if(v==null)return ''; if(typeof v==='object'&&!(v instanceof Date))return v.error?String(v.error):'';
+      }
+      if(v instanceof Date)return v.getUTCDate()+' '+DASH.MONTHS[v.getUTCMonth()]+' '+v.getUTCFullYear();
+      if(typeof v==='number')return number(v,cell.numFmt);
+      if(typeof v==='boolean')return v?'TRUE':'FALSE';
+      return String(v);
+    }
+    function draw(){
+      const ws=sheets[active], d=ws.dimensions||{};
+      const rows=Math.min(Math.max(ws.rowCount||0,d.bottom||0,1)+2,500), cols=Math.min(Math.max(ws.columnCount||0,d.right||0,1)+1,60);
+      const span={}, skip={}, pen=document.createElement('canvas').getContext('2d'), face=getComputedStyle(body).fontFamily||'Arial';
+      ((ws.model&&ws.model.merges)||[]).forEach(m=>{const k=String(m).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/); if(!k)return;
+        const n=s=>s.split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0), c1=n(k[1]), r1=+k[2], c2=n(k[3]), r2=+k[4];
+        span[k[1]+k[2]]={cs:c2-c1+1,rs:r2-r1+1}; for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)if(r!==r1||c!==c1)skip[colName(c)+r]=1;});
+      const widths=[]; let total=46;
+      for(let c=1;c<=cols;c++){const col=ws.getColumn(c), w=col.hidden?0:Math.round((col.width||8.43)*7.4+6); widths.push(w); total+=w;}
+      let h=`<table class="fv-grid" style="width:${total}px"><colgroup><col style="width:46px">${widths.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th></th>`;
+      for(let c=1;c<=cols;c++)h+=`<th scope="col">${colName(c)}</th>`;
+      h+='</tr></thead><tbody>';
+      for(let r=1;r<=rows;r++){
+        const row=ws.getRow(r); if(row.hidden)continue;
+        h+=`<tr style="height:${Math.max(Math.round((row.height||15)*1.34),26)}px"><th scope="row">${r}</th>`;
+        for(let c=1;c<=cols;c++){
+          const a=colName(c)+r; if(skip[a])continue;
+          const cell=ws.getCell(a), f=cell.font||{}, al=cell.alignment||{}, fill=cell.fill||{}, v=cell.value, sp=span[a];
+          const formula=v&&typeof v==='object'&&!(v instanceof Date)&&(v.formula||v.sharedFormula), t=text(cell);
+          let st=''; const bg=fill.type==='pattern'&&fill.pattern==='solid'?hex(fill.fgColor):null, fg=hex(f.color);
+          if(bg)st+='background:'+bg+';'; if(fg)st+='color:'+fg+';'; if(f.bold)st+='font-weight:700;'; if(f.italic)st+='font-style:italic;';
+          if(f.size&&f.size!==11)st+='font-size:'+Math.round(f.size*1.32)+'px;';
+          const side=al.horizontal==='centerContinuous'?'center':al.horizontal; st+='text-align:'+(['left','center','right'].includes(side)?side:(typeof v==='number'||(formula&&typeof v.result==='number')?'right':'left'))+';';
+          if(al.vertical==='middle'||al.vertical==='top')st+='vertical-align:'+al.vertical+';';
+          // long text that does not wrap runs over the empty cells to its right, as it does in Excel
+          let over=0;
+          if(!sp&&t&&!al.wrapText&&typeof v==='string'&&(!side||side==='left'||side==='general')){
+            pen.font=(f.bold?'700 ':'400 ')+Math.round((f.size||11)*1.32)+'px '+face; let need=pen.measureText(t).width+18-widths[c-1];
+            while(need>0&&c+over<cols){const nx=colName(c+over+1)+r; if(skip[nx]||span[nx]||ws.getCell(nx).value!=null)break; need-=widths[c+over]; over++; skip[nx]=1;}
+          }
+          const edit=canEdit&&!formula;
+          h+=`<td data-a="${a}" data-v="${esc(t)}"${sp?` colspan="${sp.cs}" rowspan="${sp.rs}"`:over?` colspan="${over+1}"`:''} class="${al.wrapText?'wrap':''}${formula?' calc':''}" style="${st}"${edit?' contenteditable="true" spellcheck="false"':''}>${esc(t)}</td>`;
+        }
+        h+='</tr>';
+      }
+      const box=document.createElement('div'); box.className='fv-sheet'; box.innerHTML='<div class="fv-hold">'+h+'</tbody></table></div>'; cur.hold=box.firstChild; table=cur.hold.firstChild;
+      body.innerHTML=''; body.appendChild(box); table.style.zoom=cur.zoom;
+    }
+    function bar(){
+      const tabs=sheets.length>1?`<div class="fv-tabs" role="tablist">${sheets.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===active}" data-s="${i}">${esc(s.name)}</button>`).join('')}</div>`:'';
+      let right='';
+      if(canEdit){
+        if(state==='ask')right=`<span>Clear all your changes?</span><button type="button" data-do="clear">Clear</button><button type="button" data-do="keep">Keep</button>`;
+        else if(!cur.key)right=`<span>Tap a cell to type. Download the file to keep your changes.</span>`;
+        else right=`<span>${state==='saved'?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Saved':'Tap a cell to type. Your changes are saved.'}</span>${changed()?'<button type="button" data-do="ask">Clear My Changes</button>':''}`;
+      }
+      foot.innerHTML=tabs+(right?`<div class="fv-state" role="status">${right}</div>`:''); foot.hidden=!tabs&&!right;
+    }
+    function commit(td){
+      const t=td.textContent.replace(/ /g,' ').replace(/\s+/g,' ').trim(); if(t===td.dataset.v){td.textContent=t;return;}
+      const ws=sheets[active], cell=ws.getCell(td.dataset.a);
+      const v=t===''?null:(/^-?\d+([.,]\d+)?$/.test(t)&&!/^-?0\d/.test(t)?Number(t.replace(',','.')):t);
+      cell.value=v; (mine[ws.name]=mine[ws.name]||{})[td.dataset.a]=v; persist();
+      const shown=text(cell); td.dataset.v=shown; td.textContent=shown; cur.dirty=true; state='saved'; bar();
+    }
+    const onKey=e=>{
+      const td=e.target.closest&&e.target.closest('td[contenteditable]'); if(!td)return;
+      if(e.key==='Enter'){e.preventDefault(); const next=table.querySelector(`td[data-a="${td.dataset.a.replace(/\d+$/,n=>+n+1)}"][contenteditable]`); td.blur(); if(next)next.focus();}
+      else if(e.key==='Escape'){e.preventDefault(); e.stopPropagation(); td.textContent=td.dataset.v; td.blur();}
+    };
+    const onBlur=e=>{const td=e.target.closest&&e.target.closest('td[contenteditable]'); if(td)commit(td);};
+    const onPaste=e=>{const td=e.target.closest&&e.target.closest('td[contenteditable]'); if(!td)return; e.preventDefault();
+      const t=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\s+/g,' '); const sel=window.getSelection(); if(!sel.rangeCount)return;
+      sel.deleteFromDocument(); sel.getRangeAt(0).insertNode(document.createTextNode(t)); sel.collapseToEnd();};
+    const onFoot=e=>{
+      const tab=e.target.closest('[data-s]'), act=e.target.closest('[data-do]');
+      if(tab){active=+tab.dataset.s; if(state==='ask')state=''; draw(); bar(); body.scrollTop=0; body.scrollLeft=0; return;}
+      if(!act)return;
+      if(act.dataset.do==='ask'){state='ask'; bar(); return;}
+      if(act.dataset.do==='keep'){state=''; bar(); return;}
+      delete store[cur.key]; persist(); DASH.toast('Your changes were cleared.'); open({name:cur.name,src:cur.key,edit:cur.edit});
+    };
+    body.addEventListener('keydown',onKey); body.addEventListener('focusout',onBlur); body.addEventListener('paste',onPaste); foot.addEventListener('click',onFoot);
+    cur.cleanup=()=>{body.removeEventListener('keydown',onKey); body.removeEventListener('focusout',onBlur); body.removeEventListener('paste',onPaste); foot.removeEventListener('click',onFoot);};
+    cur.steps=[.5,.75,1,1.25,1.5,2,3]; cur.apply=()=>{if(table)table.style.zoom=cur.zoom;};
+    cur.dirty=changed();
+    cur.blob=async()=>new Blob([await wb.xlsx.writeBuffer()],{type:MIME.xlsx});       // the workbook with the changes typed here
+    metaEl.textContent='Excel workbook, '+plural(sheets.length,'sheet');
+    body.classList.add('grid'); draw(); bar();
+  };
+
+  // ----- controls -----
+  zoomBox.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b||!cur||b.disabled)return;
+    const next=Number(b.dataset.z)>0?cur.steps.find(s=>s>cur.zoom+.005):cur.steps.slice().reverse().find(s=>s<cur.zoom-.005); if(next==null)return;
+    const r=body.getBoundingClientRect(); zoomAt(next,r.left+r.width/2,r.top+r.height/2);
+  });
+
+  // ----- two fingers zoom the file, not the page. One finger moves about inside the viewer. -----
+  // While the fingers move the file is only stretched; the real zoom is set once when they lift.
+  function begin(mx,my,src){
+    const el=body.firstElementChild, r=el.getBoundingClientRect();
+    g={src,el,mx,my,x:mx,y:my,k:1,z:cur.zoom,f:spot(mx,my),lo:cur.steps[0]/cur.zoom,hi:cur.steps[cur.steps.length-1]/cur.zoom};
+    el.style.transformOrigin=(mx-r.left)+'px '+(my-r.top)+'px'; el.style.willChange='transform';
+  }
+  function move(k,x,y){
+    g.k=Math.max(g.lo,Math.min(g.hi,k)); g.x=x; g.y=y;
+    g.el.style.transform='translate('+(x-g.mx)+'px,'+(y-g.my)+'px) scale('+g.k+')'; pct.textContent=Math.round(g.z*g.k*100)+'%';
+  }
+  function finish(){
+    if(!g)return; const s=g; g=null; s.el.style.transform=''; s.el.style.transformOrigin=''; s.el.style.willChange='';
+    if(!cur||fv.hidden)return; setZoom(s.z*s.k); settle(s.f,s.x,s.y);
+  }
+  const ready=()=>cur&&cur.apply&&!zoomBox.hidden&&body.firstElementChild;
+  const mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2], apart=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
+  body.addEventListener('touchstart',e=>{
+    if(e.touches.length!==2||!ready()||!e.cancelable)return;
+    e.preventDefault(); finish(); const m=mid(e.touches); begin(m[0],m[1],'touch'); g.d=apart(e.touches);
+  },{passive:false});
+  body.addEventListener('touchmove',e=>{
+    if(!g||g.src!=='touch')return; if(e.cancelable)e.preventDefault(); if(e.touches.length<2)return;
+    const m=mid(e.touches); move(apart(e.touches)/g.d,m[0],m[1]);
+  },{passive:false});
+  const lift=e=>{if(g&&g.src==='touch'&&e.touches.length<2)finish();};
+  body.addEventListener('touchend',lift); body.addEventListener('touchcancel',lift);
+  // Nothing in the viewer lets two fingers zoom the whole page
+  fv.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{passive:false});
+  // Laptop: a trackpad pinch, or Ctrl and the scroll wheel
+  let wheelEnd=0;
+  fv.addEventListener('wheel',e=>{
+    if(!e.ctrlKey&&!e.metaKey)return; e.preventDefault(); if(!ready())return;
+    if(!g){const r=body.getBoundingClientRect(); begin(Math.max(r.left,Math.min(r.right,e.clientX)),Math.max(r.top,Math.min(r.bottom,e.clientY)),'wheel');}
+    if(g.src!=='wheel')return;
+    move(g.k*Math.exp(-Math.max(-25,Math.min(25,e.deltaY))*.01),g.mx,g.my); clearTimeout(wheelEnd); wheelEnd=setTimeout(finish,170);
+  },{passive:false});
+  // Safari sends its own pinch events: on a Mac they do the zoom, on a phone the touches above already did
+  const touchy=(navigator.maxTouchPoints||0)>0;
+  fv.addEventListener('gesturestart',e=>{e.preventDefault(); if(touchy||g||!ready())return; const r=body.getBoundingClientRect(); begin(Math.max(r.left,Math.min(r.right,e.clientX)),Math.max(r.top,Math.min(r.bottom,e.clientY)),'gesture');});
+  fv.addEventListener('gesturechange',e=>{e.preventDefault(); if(g&&g.src==='gesture')move(e.scale,g.mx,g.my);});
+  fv.addEventListener('gestureend',e=>{e.preventDefault(); if(g&&g.src==='gesture')finish();});
+  $('fv-back').addEventListener('click',close);
+  dl.addEventListener('click',async()=>{
+    if(!cur||!cur.bytes||dl.disabled)return; dl.disabled=true;
+    try{
+      const active=document.activeElement; if(active&&active.isContentEditable)active.blur();                   // keep what is being typed
+      const blob=cur.dirty&&cur.blob?await cur.blob():new Blob([cur.bytes],{type:MIME[cur.ext]||'application/octet-stream'});
+      await DASH.saveFile(blob,cur.file,{saved:'File saved.',started:'Your file is downloading.'});
+    }catch(e){DASH.toast('The file could not be saved. Please try again.');}
+    if(cur)dl.disabled=false;
+  });
+  // Escape closes the viewer only, not the class details under it
+  window.addEventListener('keydown',e=>{if(e.key!=='Escape'||fv.hidden)return; const a=document.activeElement; if(a&&a.isContentEditable)return; e.stopPropagation(); close();},true);
+  let rs=0; window.addEventListener('resize',()=>{clearTimeout(rs); rs=setTimeout(()=>{if(cur&&cur.apply&&!fv.hidden)cur.apply();},150);});
+
+  // Any link marked data-file opens here. data-nofile is a material the mock has no sample for.
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('[data-file],[data-nofile],[data-pick-file]'); if(!a)return; e.preventDefault();
+    if(a.hasAttribute('data-pick-file')){pick.value=''; pick.click(); return;}
+    if(a.hasAttribute('data-nofile')){DASH.toast("This sample file is not in the mock. Try the files in Tuesday's Life Sciences class."); return;}
+    open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit')});
+  });
+  // Mock only: try the viewer with a file from this device. The file is read in the browser and goes nowhere.
+  pick.addEventListener('change',async()=>{
+    const f=pick.files&&pick.files[0]; if(!f)return; const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(!R[ext]){DASH.toast('The viewer opens PDF, Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files.'); return;}
+    open({name:f.name.replace(/\.[^.]+$/,''),file:f.name,ext,bytes:await f.arrayBuffer(),edit:true});
+  });
+  DASH.openFile=open;
+})();
+</script>
+
+<!-- Announcements: the rows shown on the home pages and the Announcements page, and the sheet one opens in. Goes after dash-scripts. -->
+<div class="sheet-bg" id="ann-bg" hidden></div>
+<div class="sheet ann-sheet" id="ann-sheet" role="dialog" aria-modal="true" aria-labelledby="ann-title" hidden>
+  <button class="sheet-close" type="button" id="ann-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="ann-body"></div>
+</div>
+<script>
+(function(){
+  const A=DASH.ann, esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const TEAM='<svg viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/></svg>';
+  const PIN='<svg viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 3 4H7l3-4z"/></svg>';
+  // the square that says who it is from: the course's own square, or the megaphone for the ScienceXperts team. A new one carries a dot.
+  const tile=(a,dot)=>{const c=a.subject&&SXP.courses[a.subject], d=dot?'<i class="dot"></i>':''; return c?`<span class="ic" style="background:${c.grad}">${c.short}${d}</span>`:`<span class="ic team">${TEAM}${d}</span>`;};
+  const chip=a=>A.pinned(a)?`<span class="ann-imp">${PIN}Important</span>`:'';
+  const when=a=>{const w=A.when(a), t=A.when(a,true); return w===t?w:`<span class="wide">${w}</span><span class="tight">${t}</span>`;};
+  // rows for a list: {preview:true} adds the first lines of the text
+  DASH.annRows=(list,o)=>list.map(a=>{const n=A.isNew(a); return `<li><a class="ann${n?' new':''}" href="announcements.html#${a.id}" data-ann="${a.id}">${tile(a,n)}
+      <span class="tx"><span class="t">${esc(a.title)}${n?'<span class="sr">, new</span>':''}</span>${chip(a)}<span class="m">${A.from(a)}, ${when(a)}</span>${o&&o.preview?`<span class="p">${esc(a.body.join(' '))}</span>`:''}</span>
+      <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a></li>`;}).join('');
+
+  const bg=document.getElementById('ann-bg'), sheet=document.getElementById('ann-sheet'), body=document.getElementById('ann-body'); let back;
+  function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow='';
+    if(back){ const a=document.querySelector('a[data-ann="'+back+'"]'); if(a)a.focus({preventScroll:true}); back=null; } }
+  bg.addEventListener('click',close); document.getElementById('ann-close').addEventListener('click',close);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden&&!document.querySelector('.fv:not([hidden])'))close(); });
+  DASH.openAnn=function(id){
+    const a=A.get(id); if(!a)return;
+    body.innerHTML=`<div class="sheet-head">${tile(a)}<div><h2 id="ann-title">${esc(a.title)}</h2><p class="when">${A.from(a)}, ${A.sent(a)}</p>${chip(a)}</div></div>
+      <div class="ann-text">${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+      ${a.files&&a.files.length?`<ul class="resources">${a.files.map(DASH.fileRow).join('')}</ul>`:''}
+      ${a.link?`<div class="sheet-foot"><a class="btn btn-blue" href="${a.link.href}">${a.link.label}</a></div>`:''}`;
+    back=id; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('ann-close').focus();
+    A.read(id);                                                    // opening it is reading it
+  };
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-ann]'); if(!a||e.metaKey||e.ctrlKey)return; e.preventDefault(); DASH.openAnn(a.dataset.ann); });
+})();
+</script>
+
+<script>
+(function(){
+  const A=DASH.ann, FIRST=6; let all=false;                      // the first six show; the rest wait behind Show Earlier Announcements
+  const box=document.getElementById('ann-box'), count=document.getElementById('ann-count'), markAll=document.getElementById('ann-all');
+  function draw(){
+    const list=A.list(), n=A.unread().length;
+    count.textContent=!list.length?'':n?n+' new '+(n===1?'announcement':'announcements'):'No new announcements';
+    markAll.hidden=!n;
+    if(!list.length){ box.innerHTML='<div class="card ann-none">No announcements yet.</div>'; return; }
+    const shown=all?list:list.slice(0,FIRST);
+    box.innerHTML='<ul class="card anns">'+DASH.annRows(shown,{preview:true})
+      +(list.length>shown.length?'<li class="ann-more"><button class="quiet" type="button" id="ann-more">Show Earlier Announcements</button></li>':'')+'</ul>';
+  }
+  box.addEventListener('click',e=>{ if(!e.target.closest('#ann-more'))return; const at=A.list().slice(0,FIRST).length; all=true; draw();
+    const next=box.querySelectorAll('a[data-ann]')[at]; if(next)next.focus({preventScroll:true}); });
+  markAll.addEventListener('click',()=>A.readAll());
+  document.getElementById('ann-reset').addEventListener('click',()=>{A.reset();DASH.toast('They are marked as new again.');});
+  document.addEventListener('sxp:ann',draw);
+  // a link straight to one announcement (announcements.html#a7) opens it
+  function fromLink(){ const id=location.hash.slice(1), one=id&&A.get(id); if(!one)return; if(!all&&A.list().indexOf(one)>=FIRST){all=true;draw();} DASH.openAnn(id); }
+  draw(); fromLink(); addEventListener('hashchange',fromLink);
+})();
+</script>
+</body>
+</html>

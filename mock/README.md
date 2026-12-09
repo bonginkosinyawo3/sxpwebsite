@@ -19,6 +19,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page |
 | `live.html`, `timetable.html` | Upcoming Live Lessons, and Timetable For The Week |
+| `announcements.html` | Announcements for either role (`#a7` opens that one) |
 | `parent.html` | Parent home. Forces the parent role |
 | `subscription.html` | The parent's Subscription page |
 | `account.html` | Account Settings for either role: Profile and Subscription (`?tab=subscription` opens the second) |
@@ -30,6 +31,12 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `partials/dash-sub.html` also owns the sheet. Other forms on the same page open it through `DASH.sheet.open(html)`; form fields inside it use `.sheet-form`.
 - `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
+
+## Announcements
+- `SXP.announcements` in `data.js` holds the samples: `{id, at, by ('tutor' | 'sa' | 'admin'), subject, to (['learner','parent']), title, body (paragraphs), files, link, important, until, read}`. They are made up and only show the layout.
+- `DASH.ann` in `partials/dash-scripts.html` gives the list for the current role (`list()`, important first, then newest), `unread()`, `read(id)`, `readAll()`, `reset()`, and the sender and date wording (`from`, `when`, `sent`). Read marks are kept per role in `localStorage` `sxp-ann-v1`; every change fires the `sxp:ann` event. The same script fills the count beside Announcements in the menu (`[data-ann-count]`) and sets `body.has-news`, which shows the dot on the Home tab of the phone bar.
+- `partials/dash-ann.html` (`{{dash-ann}}`, after `{{dash-scripts}}` and `{{dash-viewer}}`) holds the row (`DASH.annRows(list, {preview})`) and the sheet one opens in (`DASH.openAnn(id)`). Any `a[data-ann]` opens the sheet. It is on `dashboard.html`, `parent.html` and `announcements.html`.
+- The phone bar's Home tab is also marked active on `announcements.html`.
 
 ## Timetable
 - `SXP.timetable` in `data.js` is one week of lessons: `{subject, day (0 = Sunday), start, end, join, tutor, plan}`. `end` and `join` are optional (1h30 and 15 minutes before the start when missing). The days and times follow the owner's draft 2027 CAPS Grade 12 timetable, which is not final (`assets/reference-docs/timetable-drafts-2027.md`).
@@ -62,6 +69,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 ## Traps already hit
 - `.courses.big` out-ranks `.courses`, so any phone rule for the grid must name both.
 - **`styles.css` leaks into the dashboard.** Its rules for `section`, `.card`, `.card h3`, `.card .btn`, `.back` and `.menu` have all caused odd spacing or hidden content. Scope dashboard rules with `body.dash …` and check the computed style when something looks off.
+- **`.next` is the next live lesson box.** The tour's Next button once carried the class `next` and picked up the box's grid and bottom margin; it is `tour-next` now. `.step` from the home page also leaked into the tour on phones.
 - **Do not reuse a component class as a page or state class on `body`.** `.course` and `.menu` on `body` both broke the course page. The course page uses `cpage`; states are `nav-open` and `focus`.
 - `.who`, `.price`, `.hint` and `.back` already exist with their own layout. The account menu uses `.acct-who`, the package card `.cost`, form hints `.f-hint` and the settings link `.backlink`.
 - **Fonts.** The dashboard font is Atkinson Hyperlegible Next: five files in `fonts/` (from the `@fontsource/atkinson-hyperlegible-next` package, Latin set), with the `@font-face` rules and the `--font-dash` variable in `styles.css`, just above the log in styles. It applies under `body.dash` (rule at the top of `dash.css`) and `body.auth` (the log in page); the public pages stay in Arial. The timetable PDF is still set in Helvetica (jsPDF's built-in font). The League Spartan and Inter files in `fonts/`, and their `@font-face` rules in `styles.css`, are left over from the first proposal and can be removed.

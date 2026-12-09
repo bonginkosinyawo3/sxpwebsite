@@ -9,8 +9,8 @@
     if((r.top<0||r.bottom>innerHeight)&&!s.scrolled){s.scrolled=true;s.el.scrollIntoView({block:r.height>innerHeight-120?'start':'center'});setTimeout(place,350);return;}
     ring.style.cssText=`left:${r.left-8}px;top:${r.top-8}px;width:${r.width+16}px;height:${r.height+16}px`;
     pop.innerHTML=`<i class="arrow"></i><div class="step">Step ${i+1} of ${steps.length}</div><h4>${s.title}</h4><p>${s.text}</p>
-      <div class="row"><button class="skip" type="button">Skip Tour</button><button class="btn btn-blue next" type="button">${i===steps.length-1?'Done':'Next'}</button></div>`;
-    pop.querySelector('.skip').onclick=end; pop.querySelector('.next').onclick=()=>{i++; i<steps.length?place():end();};
+      <div class="row"><button class="skip" type="button">Skip Tour</button><button class="btn btn-blue tour-next" type="button">${i===steps.length-1?'Done':'Next'}</button></div>`;
+    pop.querySelector('.skip').onclick=end; pop.querySelector('.tour-next').onclick=()=>{i++; i<steps.length?place():end();};
     steps.forEach(x=>{if(x!==s)x.scrolled=false;});
     const pw=pop.offsetWidth, ph=pop.offsetHeight; let left=Math.min(Math.max(16,r.left),innerWidth-pw-16), top, cls;
     if(r.bottom+ph+24<innerHeight){top=r.bottom+18;cls='below';}else if(r.top-ph-18>0){top=r.top-ph-18;cls='above';}else{top=Math.max(16,innerHeight-ph-16);cls='over';}
