@@ -40,7 +40,7 @@ Each class = curriculum + grade + subject. The plan form only offers the subject
 | IEB | 11 | Mathematics, Physical Sciences |
 | IEB | 10 | Mathematics, Physical Sciences |
 
-Payment: **PayFast**, recurring monthly (owner is setting up the merchant account).
+Payment: **Paystack**, recurring monthly by card (owner, 9 Dec 2026: the Paystack account is set up and the site starts with it; the choice before was PayFast). How it connects: `plan/tech-stack.md`.
 
 ## Members-only extras
 - Recorded sessions to watch any time; e-resources and textbooks.

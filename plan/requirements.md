@@ -11,7 +11,7 @@ Sketches: `assets/sketches/`. Facts about plans and prices: `context/offer.md`. 
 1. Register (today: "Have you registered with us yet? Yes / No", with a link to view packages first).
 2. Choose plan (CAPS or IEB; 1–4 subjects).
 3. **Plan form:** learner picks curriculum, grade, then subjects. The grade limits which subjects can be chosen (see the class catalogue in `context/offer.md`). The number of subjects must match the plan.
-4. Checkout: PayFast, **recurring monthly** subscription. Simple and quick.
+4. Checkout: Paystack (owner, 9 Dec; it was PayFast before), **recurring monthly** subscription. Simple and quick.
 5. Redirect to the learner dashboard with a first-time **guided tour** (pop-ups and arrows showing where things are).
 6. The choices automatically enrol the learner in the matching classes, e.g. CAPS + Grade 11 + Maths and Life Sciences → "CAPS Grade 11 Mathematics" and "CAPS Grade 11 Life Sciences".
 7. **One learner record (owner, 6 Dec).** The registration form creates the learner profile (status, learner and parent details, fee payment and proof). The plan form attaches to the same profile (matched by email, or pre-filled when logged in): plan, grade, subjects, class enrolments, subscription. A learner profile in the admin / Subject Advisor dashboards shows all of it in one place, plus billing history and later progress flags. Nothing is captured twice. **Learner and parent info go hand in hand:** the parent is stored on the learner's record (and the parent account links to the learner), so opening either one shows both, and a change to one side (new phone number, new email) is reflected for both.

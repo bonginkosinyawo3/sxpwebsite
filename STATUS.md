@@ -18,7 +18,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 ## Decided by the owner (2026-12-05)
 - Keep indigo and bright blue; website colours lead over logo accents (`context/brand.md`).
 - Live classes stay on Microsoft Teams.
-- Payments: PayFast, recurring monthly (owner setting up the account).
+- Payments: PayFast, recurring monthly (owner setting up the account). Changed to Paystack on 9 Dec.
 - Full requirements captured in `plan/requirements.md`; class catalogue in `context/offer.md`.
 - Parent/learner/tutor sign-in; parent dashboard with payments (`plan/requirements.md` 2b).
 - Older Wix version received as screenshots: the home-page reference (`context/references.md`).
@@ -44,6 +44,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 - 2027 timetables are drafts, not final: CAPS Grade 12 and IEB Grade 12 received on 8 Dec, nothing yet for Grade 11 or 10 (`assets/reference-docs/timetable-drafts-2027.md`).
 
 ## Decided by the owner (2026-12-09)
+- Payments start with Paystack: "we have paystack set up so we'll start with it". The choice before was PayFast. On Paystack in South Africa, monthly payments are by card only; instant EFT and Capitec Pay are once-off only (`plan/tech-stack.md`, "Connecting Paystack").
 - The file viewer is accepted ("I accept the viewer"): PDF, Word, PowerPoint and Excel files open inside the dashboard, and an Excel table can be typed in (`plan/requirements.md`, section 3).
 - The log in page changes to Atkinson Hyperlegible too. The public pages stay in Arial.
 - The timetable is static: its rows no longer open the class details. That stays on the Live Lessons page and the Class Details buttons.
@@ -105,7 +106,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 
 
 ## Decisions pending
-- **Software stack decided (owner, 9 Dec): WordPress.com Business + Tutor LMS Pro (Individual, annual), on the domain sciencexperts.co.za.** Still pending: the payment provider, PayFast or Paystack (`plan/tech-stack.md`; Paystack recurring billing was checked on 6 Dec and works; PayFast is the simpler fit for changing a package).
+- **Software stack decided (owner, 9 Dec): WordPress.com Business + Tutor LMS Pro (Individual, annual), on the domain sciencexperts.co.za.** Payment provider decided the same day: Paystack (`plan/tech-stack.md`). Changing a package takes more of our own code on Paystack than it would on PayFast; the owner's once-off rule is still buildable.
 - The project lives in the GitHub repository `bonginkosinyawo3/sxpwebsite`, which is currently **public**. The earlier plan was a private repository. Switch it to private in the repository's GitHub settings if these notes and the mock should not be visible to others.
 
 ## Live site progress
@@ -114,6 +115,7 @@ The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
 - Step 2, Claude's half done on 9 Dec: a starter theme and a starter plugin are in `site/wp-content/`, with the file that sends them to WordPress.com (`site/README.md`). The theme is one holding page for now. GitHub's half was tested the same day: each push builds the bundle with the four files and nothing else. WordPress.com's half is tested by the first deployment.
 - Step 2, owner's half, **next**: create the staging site and connect the repository to it under Deployments (click path in `site/README.md`).
 - Not yet known: whether the site is on Coming Soon, and whether sciencexperts.co.za has finished connecting.
+- Step 5 will use Paystack through Tutor LMS's own checkout. Two things to hear from the owner: is the Paystack account approved for live payments, and are Instant EFT and Capitec Pay switched on (Paystack reviews these separately).
 
 ## Mock progress
 - Home page mock (`mock/index.html`) published as a private artifact page; hero and header now match the Wix site closely (owner feedback rounds 1–8 applied, 5 Dec).
@@ -131,10 +133,11 @@ The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
 - Course step kinds built (9 Dec): Life Sciences, Biodiversity of animals, shows a recording with text and files, plain text, a file on the page, text with a recording, a quiz preview and an assignment preview. A first quiz and assignment page (`mock/assessment.html`) is where they are done.
 - Tutor's view of the course page built (9 Dec): the first tutor screen in the mock. It shows every step with an eye to hide it from learners or show it again. Profile pictures built the same day under Account Settings.
 - Learner and parent dashboards completed (9 Dec): Assessments (`mock/assessments.html`: to do and submitted, with marks; a marked assignment shows the tutor's feedback), Resources (`mock/resources.html`: past papers, worksheets, notes and guides per course) and Help (`mock/help.html`) for both roles; Assessments and Resources are no longer marked Soon; phones reach them through a new More tab. PDF text can be selected in the file viewer.
+- Payment wording changed from PayFast to Paystack on the registration, plan form and checkout pages (9 Dec, after the owner chose Paystack). The checkout now says card only, because monthly payments on Paystack are by card.
 
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
 2. Owner reviews the parent dashboard and answers the remaining subscription questions (`plan/requirements.md`, 2b).
 3. Tutor dashboard, starting with the application timeline; the full dashboard unlocks after approval. Include the demo video upload step.
 4. Subject Advisor dashboard, including the demo video review task and review page (`plan/requirements.md`, 4b).
-5. Build the live site in the seven steps in `plan/tech-stack.md`, "Moving to the live site". Step 1 is done; the owner's half of step 2 is next (see "Live site progress" above). Then step 3: the theme's public pages, one page at a time, starting with Home. Waiting on the owner: whether "WordPress Hosting Large" is a second hosting package, the payment provider, and what must be live by which date.
+5. Build the live site in the seven steps in `plan/tech-stack.md`, "Moving to the live site". Step 1 is done; the owner's half of step 2 is next (see "Live site progress" above). Then step 3: the theme's public pages, one page at a time, starting with Home. Waiting on the owner: whether "WordPress Hosting Large" is a second hosting package, and what must be live by which date.

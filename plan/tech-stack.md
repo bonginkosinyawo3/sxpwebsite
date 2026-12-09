@@ -1,6 +1,6 @@
 # Software and integrations
 
-Status: **Decided by the owner on 9 Dec 2026: WordPress.com (Business plan) with Tutor LMS Pro.** The payment provider is still open. The steps to the live site are in "Moving to the live site" at the end of this file.
+Status: **Decided by the owner on 9 Dec 2026: WordPress.com (Business plan) with Tutor LMS Pro.** Payment provider decided by the owner the same day: Paystack (see "Connecting Paystack" below). The steps to the live site are in "Moving to the live site" at the end of this file.
 
 ## Recommended: WordPress + Tutor LMS Pro
 Why: one system covers plans, checkout, learner dashboard, courses and live classes; the owner's team can update content without code; Claude builds a custom minimal theme so the design isn't limited the way Wix is.
@@ -11,7 +11,7 @@ Why: one system covers plans, checkout, learner dashboard, courses and live clas
 | Courses, learner dashboard, quizzes, assignments, certificates | **Tutor LMS Pro** | Has a learner dashboard built in. Paid yearly licence: check current pricing. |
 | Plans / memberships | Tutor LMS Pro subscriptions, or **Paid Memberships Pro** | Recurring plans and access control. |
 | Checkout and payments | Tutor LMS's built-in checkout, or **WooCommerce** (+ WooCommerce Subscriptions for recurring plans) | Choose whichever supports the payment provider. |
-| Payment provider | **South Africa (confirmed)**: PayFast or Paystack recommended | For automatic monthly billing, PayFast and Paystack support recurring payments; Yoco and Ozow suit once-off payments. Keep a manual EFT option (offered today). Paystack checked on 6 Dec 2026: see "Paystack and recurring billing" below. |
+| Payment provider | **Paystack** (owner, 9 Dec 2026: "we have paystack set up so we'll start with it"). PayFast was the other option | For automatic monthly billing, PayFast and Paystack support recurring payments; Yoco and Ozow suit once-off payments. Keep a manual EFT option (offered today). Paystack checked on 6 Dec 2026: see "Paystack and recurring billing" below. |
 | Live classes | **Microsoft Teams (current, keep)** | Teams meeting links are embedded in each class. Tutor LMS Pro has built-in Zoom and Google Meet integrations but not Teams, so with Teams: a Join button per lesson works, but attendance must be taken from Teams' own attendance reports (exported or synced) rather than tracked automatically. Zoom would only be worth it if automatic attendance matters more than its per-host cost. |
 | Community (replaces Wix Groups) | Tutor LMS Q&A and announcements in the dashboard, plus a WhatsApp Community for chat | **Proposed.** Simpler than a full social network plugin. |
 | Hosting | Managed WordPress host with staging, daily backups and SSL | Pick one with servers near your learners. |
@@ -75,7 +75,31 @@ Paystack itself: South African merchants can charge a stored card again after th
 
 Sources: [Tutor LMS payment gateways](https://tutorlms.com/docs/native-ecommerce/payment-gateways/payment-gateways-overview/), [Tutor LMS Paystack gateway](https://tutorlms.com/docs/native-ecommerce/payment-gateways/paystack/), [Tutor LMS Subscriptions](https://tutorlms.com/docs/subscriptions/fundamentals/), [Tutor LMS WooCommerce Subscriptions add-on](https://tutorlms.com/docs/third-party-integrations/woocommerce-subscriptions/), [Paystack for WooCommerce plugin](https://wordpress.org/plugins/woo-paystack/), [Paystack recurring charges](https://paystack.com/docs/payments/recurring-charges/), [Paystack subscriptions](https://paystack.com/docs/payments/subscriptions/).
 
+**Owner's choice (9 Dec 2026): Paystack.** So route B is the working plan, Proposed until a test subscription has renewed by itself.
+
 **Recommendation (proposed):** route B (Tutor LMS native checkout + Paystack) for launch: fewer plugins, one place to manage plans, and the mock's checkout maps onto it. Keep route A as the fallback if testing shows native Paystack renewals are not automatic, or if PayFast is chosen instead (PayFast has a WooCommerce Subscriptions plugin but no Tutor LMS native gateway).
+
+## Connecting Paystack (read 9 Dec 2026)
+The owner chose Paystack on 9 Dec and has an account. Read on Tutor LMS's Paystack page (last updated 3 Nov 2026) and Paystack's South Africa pages.
+
+**On the site (Tutor LMS Pro must be active)**
+1. Tutor LMS, Settings, Monetization, Payment Methods, **Add new gateway**, choose Paystack, **Install**.
+2. Switch Paystack on, open its Setup, choose the Environment (Test or Live), paste the Secret key, **Save Changes**.
+
+**In the Paystack dashboard**
+1. Settings, API Keys & Webhooks.
+2. Webhook URL: the site's address followed by `/wp-json/tutor/v1/ecommerce-webhook?payment_method=paystack`. Save.
+3. Copy the Secret key for the step above. Test and Live have different keys.
+
+**Rules and limits**
+- The Secret key is typed into the site by the owner. It is never written in this repository, in a chat or in a screenshot.
+- Start in Test mode on the staging site. Live mode goes on the production site only.
+- The webhook address belongs to one site. Staging has its own address, so Paystack's test webhook points at staging and the live webhook at sciencexperts.co.za.
+- In South Africa, Paystack takes cards, Instant EFT, Capitec Pay, Apple Pay, Google Pay and QR codes such as SnapScan. Only cards can be charged again each month. Instant EFT, Capitec Pay and SnapScan are once-off, and Instant EFT and Capitec Pay need a separate review by Paystack before they are switched on.
+- So the monthly package is paid by card, and the once-off registration fee can also be paid by Instant EFT or Capitec Pay if the owner's account has them. Manual EFT with Proof of Payment stays as today.
+- **To test before launch:** that a Tutor LMS subscription paid through Paystack renews by itself. Neither Tutor LMS page says so in so many words.
+
+Sources: [Tutor LMS Paystack gateway](https://tutorlms.com/docs/native-ecommerce/payment-gateways/paystack/), [Tutor LMS Subscriptions](https://tutorlms.com/docs/subscriptions/fundamentals/), [Paystack South Africa payment channels](https://paystack.com/docs/v2/za/payments/channels), [Paystack: Pay with Bank South Africa (EFT and Capitec Pay)](https://support.paystack.com/en/articles/2132482), [Paystack: Pay with SnapScan](https://paystack.com/blog/product/snapscan).
 
 ## Managing a subscription from the dashboard (checked 8 Dec 2026)
 The owner asked whether parents can retry a payment, cancel, and change the package (number of subjects, or swap a subject) from the dashboard, with the courses following. **Yes, it is possible.** Retry, cancel and card update are standard. Changing the package from the dashboard is custom work on any of the routes.
@@ -95,7 +119,7 @@ What this means for the build:
   - PayFast: take the once-off as an ordinary payment; when it succeeds, our code updates the amount on the running subscription. The billing date is left alone. A third-party copy of PayFast's API spec lists an update call on a subscription that can change the amount, frequency, run date or cycles, with the amount given in cents.
   - Paystack: charge the saved card once for the difference, end the old subscription, and create a new one on the bigger plan with its start date set to the existing billing date. Paystack's docs say a start date can be passed when creating a subscription.
   - Either way it is custom code, and a failed once-off must leave the package unchanged.
-- This is a point in favour of PayFast when the provider is chosen.
+- This is a point in favour of PayFast when the provider is chosen. The owner chose Paystack on 9 Dec, so a package change uses the Paystack method above.
 
 These findings come from provider pages and third-party write-ups read on 8 Dec. Confirm against the providers' API documentation before building.
 
@@ -176,11 +200,11 @@ The owner bought the WordPress.com Business plan, the Tutor LMS Pro Individual a
 2. Claude, done on 9 Dec: the theme and plugin folders. Owner, once: create the staging site and connect this repository to it under Deployments (`site/README.md`).
 3. Claude: the theme with the public pages and the log in page, from the mock. Owner reviews on the staging site as with the mock.
 4. Both: set up Tutor LMS. One course per curriculum, grade and subject; topics and steps; the dashboard and course page in the mock's look.
-5. Owner decides, then both: registration fee and packages with PayFast or Paystack (see the two sections above). The merchant account is the owner's and its checks take days, so it starts early.
+5. Both: registration fee and packages with Paystack (owner's choice, 9 Dec; see "Connecting Paystack" above). The owner's Paystack account is set up. Still to hear: whether it is approved for live payments.
 6. Claude, in order of need: live lessons and the timetable, parent accounts, Assessments, Resources and Help, the file viewer, announcements to parents.
 7. Both: move the wording, files and members from Wix; set up the site's emails; test on phone and laptop; open the site; send sciencexpertstutoring.com on to the new address.
 Later phases stay as in `plan/site-map.md`: tutor and Subject Advisor dashboards, the exam room, director views.
 
-**Questions for the owner:** is "WordPress Hosting Large" a second hosting package; PayFast or Paystack, and is there an account already; what must be live by which date (packages go on sale on 15 Dec); should the repository become private before the site's code goes into it.
+**Questions for the owner:** is "WordPress Hosting Large" a second hosting package; is the Paystack account approved for live payments, and are Instant EFT and Capitec Pay switched on; what must be live by which date (packages go on sale on 15 Dec); should the repository become private before the site's code goes into it.
 
 Sources: [WordPress.com Business plan features](https://wordpress.com/support/plan-features/business-plan/), [GitHub Deployments](https://wordpress.com/support/github-deployments/), [SFTP on WordPress.com](https://wordpress.com/support/sftp/), [Tutor LMS pricing](https://tutorlms.com/pricing/).

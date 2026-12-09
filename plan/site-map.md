@@ -10,9 +10,9 @@ Goal: as few steps and decisions as possible between landing and learning.
 | Page | Status | Purpose |
 |---|---|---|
 | Home | Confirmed | Similar to the current Wix home page: simple, intentional, one clear call to action (see plans / register). |
-| Register | Confirmed | First asks "Have you registered with us yet?". Yes: email + proof of payment of the fee → Plans. No: short registration form (learner and parent details, T&Cs) → pay the fee online via PayFast or by EFT with proof upload → confirmation emailed → Plans. Mock: `mock/register.html`. |
+| Register | Confirmed | First asks "Have you registered with us yet?". Yes: email + proof of payment of the fee → Plans. No: short registration form (learner and parent details, T&Cs) → pay the fee online via Paystack or by EFT with proof upload → confirmation emailed → Plans. Mock: `mock/register.html`. |
 | Plans | Confirmed | Compare plans at a glance; one "Select" button each, CAPS / IEB switch at the top, cards like the older Wix pricing page. Plan details live in `context/offer.md`. Mock: `mock/plans.html`. |
-| Checkout | Confirmed | Plan form (curriculum comes from the chosen plan): parent or learner? → minimal details (parent and learner name and email, to link to the registration) → grade → subjects (limited by grade and plan size) → summary → PayFast. Mock: `mock/plan-form.html`, `mock/checkout.html`. |
+| Checkout | Confirmed | Plan form (curriculum comes from the chosen plan): parent or learner? → minimal details (parent and learner name and email, to link to the registration) → grade → subjects (limited by grade and plan size) → summary → Paystack. Mock: `mock/plan-form.html`, `mock/checkout.html`. |
 | Learner dashboard | Confirmed | The learner's home after logging in. Mock: `mock/dashboard.html` (home), `mock/courses.html` (enrolled courses with View Course buttons), `mock/live.html` (upcoming live lessons for two weeks, each opening the class details), `mock/course.html` (immersive course page: topics rail replaces the sidebar, menu slides in on demand), `mock/timetable.html` (weekly timetable), `mock/announcements.html` (announcements from tutors, Subject Advisors and the ScienceXperts team, for the learner and the parent; the newest two also show on both home pages), `mock/assessment.html` (the page where a quiz or an assignment is done; a course step shows its preview and leads here), `mock/assessments.html` (every quiz and assignment, to do and submitted, with marks), `mock/resources.html` (past papers, worksheets, notes and guides per course), `mock/help.html` (common questions and how to reach us). The parent sees the last three too (9 Dec). |
 | Member area | Confirmed | Everything a paying learner can use (components below). |
 | About / Tutors | Proposed | Exists today with strong trust content (founders, 13+ tutor bios). Keep it, with real photos. |
@@ -52,7 +52,7 @@ Sign-in menu: Parent / Learner / Tutor.
 
 ## Suggested build phases (proposed)
 1. **Mock** (static, clickable): Home, Plans, Plan form + Checkout, Learner dashboard home, one course page. Desktop and phone.
-2. **Launch set:** public site + registration + plans + PayFast + learner dashboard with courses and live-lesson links.
+2. **Launch set:** public site + registration + plans + Paystack + learner dashboard with courses and live-lesson links.
 3. **Assessment:** quizzes, assignments, marking and returns; progress flags.
 4. **Staff:** tutor and SA dashboards, task logs and invoices, ATPs.
 5. **Exam room** and **Director analytics**.
