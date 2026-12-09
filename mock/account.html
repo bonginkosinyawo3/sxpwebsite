@@ -145,10 +145,21 @@ window.DASH = (function(){
     if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
     return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
   }
-  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Steps a tutor has hidden from learners and parents (owner, 9 Dec). Kept in the browser in the mock; on the real site it is saved with the course.
+  const hidden=(function(){
+    const KEY='sxp-hidden-v1'; let h={}; try{ h=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const of=s=>h[s]||(h[s]={});
+    return { has:(s,i)=>!!of(s)[i],
+      toggle(s,i){ const o=of(s); if(o[i])delete o[i]; else o[i]=1; try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(e){} return !!o[i]; } };
+  })();
+  // Flat list of a course's steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Learners and parents do not get the hidden steps. all: the tutor's view, which has every step, the hidden ones marked.
+  // i is the step's place in the whole course, hidden or not, so a link to a step stays the same.
+  function courseLessons(subject,all){
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
-      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess, hid=hidden.has(subject,i);
+      if(all||!hid){list.push({...s,topic:t.t,ti,li:test?-1:li,i,hidden:hid,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++;} i++;});});
+    if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
     return list;
   }
   // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
@@ -166,6 +177,8 @@ window.DASH = (function(){
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
   const me=role==='parent'?SXP.parent:SXP.learner;
+  // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
+  function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
   // small message at the bottom of the screen
   let toastTimer;
   function toast(msg){
@@ -211,7 +224,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -228,13 +241,13 @@ window.DASH = (function(){
   }
   news(); document.addEventListener('sxp:ann',news);
   // Profile circle: opens the account menu (settings, subscription, log out)
+  DASH.face();
   const IC={
     user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
     card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
     out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
   };
   document.querySelectorAll('.avatar').forEach(btn=>{
-    btn.textContent=DASH.me.first[0];
     btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
@@ -314,10 +327,21 @@ window.DASH = (function(){
     if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
     return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
   }
-  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Steps a tutor has hidden from learners and parents (owner, 9 Dec). Kept in the browser in the mock; on the real site it is saved with the course.
+  const hidden=(function(){
+    const KEY='sxp-hidden-v1'; let h={}; try{ h=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const of=s=>h[s]||(h[s]={});
+    return { has:(s,i)=>!!of(s)[i],
+      toggle(s,i){ const o=of(s); if(o[i])delete o[i]; else o[i]=1; try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(e){} return !!o[i]; } };
+  })();
+  // Flat list of a course's steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Learners and parents do not get the hidden steps. all: the tutor's view, which has every step, the hidden ones marked.
+  // i is the step's place in the whole course, hidden or not, so a link to a step stays the same.
+  function courseLessons(subject,all){
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
-      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess, hid=hidden.has(subject,i);
+      if(all||!hid){list.push({...s,topic:t.t,ti,li:test?-1:li,i,hidden:hid,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++;} i++;});});
+    if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
     return list;
   }
   // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
@@ -335,6 +359,8 @@ window.DASH = (function(){
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
   const me=role==='parent'?SXP.parent:SXP.learner;
+  // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
+  function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
   // small message at the bottom of the screen
   let toastTimer;
   function toast(msg){
@@ -380,7 +406,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -397,13 +423,13 @@ window.DASH = (function(){
   }
   news(); document.addEventListener('sxp:ann',news);
   // Profile circle: opens the account menu (settings, subscription, log out)
+  DASH.face();
   const IC={
     user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
     card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
     out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
   };
   document.querySelectorAll('.avatar').forEach(btn=>{
-    btn.textContent=DASH.me.first[0];
     btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
@@ -672,8 +698,16 @@ window.DASH = (function(){
 
   // ----- Profile: the details are shown, and each card has one button that opens the form -----
   const row=(k,v,c)=>`<div><dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd></div>`;
+  const circle=(pic,big)=>`<span class="pic${big?' big':''}"${pic?` style="background-image:url('${pic}')"`:''} role="img" aria-label="${pic?'Your profile picture':'No profile picture yet'}">${pic?'':me.first[0]}</span>`;
   function draw(){
     panel.innerHTML=`
+      <section class="sec">
+        <div class="sec-head"><h2>Profile Picture</h2></div>
+        <div class="card info">
+          <div class="pic-row">${circle(me.pic)}<p>${me.pic?'This picture shows in the top corner of your dashboard.':'No picture yet. Your initial shows in the top corner of your dashboard.'}</p></div>
+          <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="picture">${me.pic?'Change Profile Picture':'Add Profile Picture'}</button></div>
+        </div>
+      </section>
       <section class="sec">
         <div class="sec-head"><h2>Personal Details</h2></div>
         <div class="card info">
@@ -688,7 +722,7 @@ window.DASH = (function(){
           <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="password">Change Password</button></div>
         </div>
       </section>`;
-    document.querySelectorAll('.avatar').forEach(b=>b.textContent=me.first[0]);
+    DASH.face();
     const who=document.querySelector('.acct-who'); if(who){who.querySelector('b').textContent=me.name;who.querySelector('span').textContent=me.email;}
   }
   draw(); document.addEventListener('sxp:account',draw);
@@ -710,8 +744,39 @@ window.DASH = (function(){
     });
     return el;
   }
+  // ----- Profile picture: choose a picture from the device, see it in the circle, then save -----
+  // The picture is cut to a square from its middle and made small before it is kept.
+  function squared(file){
+    return new Promise((ok,no)=>{
+      const url=URL.createObjectURL(file), img=new Image();
+      img.onload=()=>{ const side=Math.min(img.naturalWidth,img.naturalHeight), c=document.createElement('canvas'); c.width=c.height=320;
+        c.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,320,320);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',.86)); };
+      img.onerror=()=>{ URL.revokeObjectURL(url); no(new Error('picture')); };
+      img.src=url;
+    });
+  }
+  function picture(){
+    let next=null;                                             // the picture chosen in the sheet, not saved yet
+    S.open(`<h2 id="sub-title">Profile Picture</h2>
+      <div class="pic-edit">${circle(me.pic,true)}
+        <div><button class="btn btn-ghost" type="button" id="pic-choose">${me.pic?'Choose Another Picture':'Choose A Picture'}</button>
+        <p class="f-hint">A clear photo of your face works best. It is cut to a square from the middle.</p>
+        ${me.pic?'<button class="quiet warn" type="button" id="pic-remove">Remove Picture</button>':''}</div>
+      </div>
+      <input type="file" id="pic-file" accept="image/*" hidden>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" id="pic-save" disabled>Save Picture</button></div>`);
+    const b=S.body, file=b.querySelector('#pic-file'), prev=b.querySelector('.pic.big'), save=b.querySelector('#pic-save');
+    b.querySelector('#pic-choose').onclick=()=>{ file.value=''; file.click(); };
+    file.onchange=async()=>{ const f=file.files&&file.files[0]; if(!f)return;
+      try{ next=await squared(f); prev.style.backgroundImage=`url('${next}')`; prev.textContent=''; save.disabled=false; }
+      catch(e){ DASH.toast('This picture could not be opened. Please try a JPG or PNG.'); } };
+    save.onclick=()=>{ if(!next)return; SXP.profile.save(role,{pic:next}); S.close(); draw(); DASH.toast('Profile picture saved.'); };
+    const rm=b.querySelector('#pic-remove'); if(rm)rm.onclick=()=>{ SXP.profile.save(role,{pic:null}); S.close(); draw(); DASH.toast('Profile picture removed.'); };
+  }
   panel.addEventListener('click',e=>{
     const b=e.target.closest('[data-edit]'); if(!b)return;
+    if(b.dataset.edit==='picture'){ picture(); return; }
     if(b.dataset.edit==='details'){
       const el=form('Edit Personal Details',
         field('name','Full Name','type="text" autocomplete="name"')+field('phone','WhatsApp Number','type="tel" inputmode="tel" autocomplete="tel"')+field('email','Email','type="email" autocomplete="email"'),

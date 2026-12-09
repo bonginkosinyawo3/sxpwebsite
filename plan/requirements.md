@@ -46,6 +46,9 @@ How the mock applies these (the parts marked Claude are not confirmed):
 - The learner sees the package, payment status, payments and receipts, with "Managed by Nomsa Nkosi, the account holder". Claude: the learner has no Change Package, Retry Payment or Cancel. The owner's words cover Cancel only.
 - **Edit payment method (owner, 8 Dec):** the owner sent the learner's Payment Method card, which had no button, and asked to "add the ability to edit payment method". The card now has an Edit button for the parent and the learner. It opens a form for a new card (name, number, expiry, CVV); the saved card is then shown everywhere. On the real site the card details are entered on the payment provider's own secure form, so that step will look like theirs.
 - **Account Settings layout (owner, 8 Dec):** the Profile tab shows the details as text with an "Edit Personal Details" button; the password has the same setup with "Change Password". Each button opens the form. A "Back to Dashboard" text link sits at the top of settings.
+- **Profile picture (owner, 9 Dec):** "allow people to change/update their profile pictures on the dashboard under account settings and also display it similarly to how the personal details are displayed". Built for the learner and the parent: a Profile Picture card at the top of the Profile tab, shown like Personal Details, with one button that opens the form. The person chooses a picture from their device, sees it in the circle, and saves; they can change or remove it later. The picture is cut to a square from its middle and shown in the profile circle on every dashboard page. Tutors, Subject Advisors and admin get the same when their dashboards are built.
+  - **Proposed:** JPG or PNG; the site keeps a small copy (about 320 pixels). A learner's picture is seen by the learner, their parent, their tutors and admin, not by other learners.
+  - **Questions:** who else should see a learner's picture; and should the person be able to move and zoom the picture before saving, or is the middle square enough?
 - If the learner bought the package themselves, the learner is the account holder and manages it. Not shown in the mock.
 
 Still open:
@@ -134,7 +137,13 @@ Still open:
   - A parent sees every step, the mark and whether work was submitted, but cannot start a quiz or submit an assignment.
   - A "Mock only" line on the file step puts a file from the owner's own device in the step, to see how a tutor's upload would look. Nothing is uploaded.
   - All the sample content (text, quiz questions, the assignment) is made up.
-- **Not built yet: the tutor's side.** Adding and editing steps belongs to the tutor dashboard (section 4, "Edit own module"), a later phase. **Proposed** for it:
+- **Hide or unhide a step (owner, 9 Dec):** "create a functionality where a tutor can hide/unhide a step on their dashboard (use the eye icon on the sidebar of the step and the icon on the corner of the page of the step". Built in the mock as the tutor's view of the same course page (the small "Mock only" line under a lesson opens it; the address ends in `as=tutor`).
+  - The tutor sees every step. An eye sits beside each step in the topic list, and in the top corner of the step's page. Either one hides the step or shows it again.
+  - A hidden step disappears for the learner and the parent: it is not in the topic list, Previous and Next skip it, and it is not counted ("6 of 25 lessons done"). A topic with every step hidden is not shown either. The tutor still sees and opens hidden steps; they are greyed and marked "Hidden From Learners".
+  - The tutor's view has no Mark As Complete and no progress bar, and a quiz or assignment preview has no Start button.
+  - **Proposed:** Subject Advisors and admin also see hidden steps. A hidden quiz or assignment is also left out of the learner's Assessments list. A step can be set to show itself on a date.
+  - **Questions:** if a learner already completed a step and it is then hidden, does it still count for them; and should a tutor be able to hide a whole topic with one tap?
+- **Not built yet: the rest of the tutor's side.** Adding and editing steps belongs to the tutor dashboard (section 4, "Edit own module"), a later phase. **Proposed** for it:
   - Add Step, then choose: Page, File, Quiz or Assignment.
   - A page: a title, then parts in any order. Text (headings, bold, lists), a recording (uploaded, or the Teams recording link), files.
   - A file: upload a PDF, Word, PowerPoint or Excel file. The step takes the file's name until the tutor changes it.
@@ -154,7 +163,7 @@ Still open:
 - Stages for the timeline. The owner said on 8 Dec that the demo teaching video is the **final stage of selection** and that only **shortlisted** applicants submit one, so the earlier proposal of an interview or trial lesson after the video is dropped. Working list (**owner to confirm the wording and the last two steps**): Tutor profile created → Application submitted (details, subjects, Matric results) → Shortlisted → Demo video submitted → Demo video reviewed by a Subject Advisor (within 5 days, see 4b) → Final outcome decided by admin and the directors → Tutor agreement signed → Dashboard unlocked. "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement".
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
-- Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic are in section 3c.
+- Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic, and hiding or unhiding a step, are in section 3c.
 - View ATP (annual teaching plan) and request amendments.
 - **Submit hours and monthly task log + invoice.** Status: received → under review → rejected (with reason) → approved for processing. Reminders to submit hours. Pro-rata tasks. Upload proof for certain tasks (e.g. test papers).
 - Current spreadsheet model (`assets/reference-docs/`): Session Log categories: Live lesson (per hour), Facilitated lesson (per session), Invigilation, Test paper set, Marking (tiered per exam: R125 base + R35 per extra learner, per the formula), Other approved task; evidence link and notes per row. Invoice auto-sums from the log; banking details; declaration.

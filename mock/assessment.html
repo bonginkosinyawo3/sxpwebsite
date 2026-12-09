@@ -137,10 +137,21 @@ window.DASH = (function(){
     if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
     return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
   }
-  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Steps a tutor has hidden from learners and parents (owner, 9 Dec). Kept in the browser in the mock; on the real site it is saved with the course.
+  const hidden=(function(){
+    const KEY='sxp-hidden-v1'; let h={}; try{ h=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const of=s=>h[s]||(h[s]={});
+    return { has:(s,i)=>!!of(s)[i],
+      toggle(s,i){ const o=of(s); if(o[i])delete o[i]; else o[i]=1; try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(e){} return !!o[i]; } };
+  })();
+  // Flat list of a course's steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Learners and parents do not get the hidden steps. all: the tutor's view, which has every step, the hidden ones marked.
+  // i is the step's place in the whole course, hidden or not, so a link to a step stays the same.
+  function courseLessons(subject,all){
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
-      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess, hid=hidden.has(subject,i);
+      if(all||!hid){list.push({...s,topic:t.t,ti,li:test?-1:li,i,hidden:hid,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++;} i++;});});
+    if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
     return list;
   }
   // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
@@ -158,6 +169,8 @@ window.DASH = (function(){
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
   const me=role==='parent'?SXP.parent:SXP.learner;
+  // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
+  function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
   // small message at the bottom of the screen
   let toastTimer;
   function toast(msg){
@@ -203,7 +216,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -220,13 +233,13 @@ window.DASH = (function(){
   }
   news(); document.addEventListener('sxp:ann',news);
   // Profile circle: opens the account menu (settings, subscription, log out)
+  DASH.face();
   const IC={
     user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
     card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
     out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
   };
   document.querySelectorAll('.avatar').forEach(btn=>{
-    btn.textContent=DASH.me.first[0];
     btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
@@ -304,10 +317,21 @@ window.DASH = (function(){
     if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
     return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
   }
-  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Steps a tutor has hidden from learners and parents (owner, 9 Dec). Kept in the browser in the mock; on the real site it is saved with the course.
+  const hidden=(function(){
+    const KEY='sxp-hidden-v1'; let h={}; try{ h=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const of=s=>h[s]||(h[s]={});
+    return { has:(s,i)=>!!of(s)[i],
+      toggle(s,i){ const o=of(s); if(o[i])delete o[i]; else o[i]=1; try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(e){} return !!o[i]; } };
+  })();
+  // Flat list of a course's steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Learners and parents do not get the hidden steps. all: the tutor's view, which has every step, the hidden ones marked.
+  // i is the step's place in the whole course, hidden or not, so a link to a step stays the same.
+  function courseLessons(subject,all){
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
-      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess, hid=hidden.has(subject,i);
+      if(all||!hid){list.push({...s,topic:t.t,ti,li:test?-1:li,i,hidden:hid,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++;} i++;});});
+    if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
     return list;
   }
   // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
@@ -325,6 +349,8 @@ window.DASH = (function(){
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
   const me=role==='parent'?SXP.parent:SXP.learner;
+  // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
+  function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
   // small message at the bottom of the screen
   let toastTimer;
   function toast(msg){
@@ -370,7 +396,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -387,13 +413,13 @@ window.DASH = (function(){
   }
   news(); document.addEventListener('sxp:ann',news);
   // Profile circle: opens the account menu (settings, subscription, log out)
+  DASH.face();
   const IC={
     user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
     card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
     out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
   };
   document.querySelectorAll('.avatar').forEach(btn=>{
-    btn.textContent=DASH.me.first[0];
     btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;

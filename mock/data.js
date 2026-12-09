@@ -228,7 +228,8 @@ SXP.assessments = {
 // ---- Parent, billing and subscription (mock) ----
 SXP.learner.phone = '071 555 0199';
 SXP.parent = { first:'Nomsa', name:'Nomsa Nkosi', email:'nomsa@example.com', phone:'082 555 0142' };
-// Personal details and the password date, edited under Account Settings, are kept in the browser.
+// Personal details, the profile picture and the password date, edited under Account Settings, are kept in the browser.
+// The picture is kept small (a 320px square JPEG as a data URL); on the real site it is a file on the account.
 SXP.profile = (function(){
   const KEY='sxp-profile-v1', who=r=>r==='parent'?SXP.parent:SXP.learner, keep=['first','name','email','phone'];
   const orig={}; ['learner','parent'].forEach(r=>{ orig[r]={}; keep.forEach(k=>orig[r][k]=who(r)[k]); });
@@ -238,6 +239,7 @@ SXP.profile = (function(){
       const w=who(r), p=saved[r]||{}; Object.assign(w,orig[r],{pwChanged:new Date(2026,11,15)});
       if(p.name){ w.name=p.name; w.first=p.name.trim().split(/\s+/)[0]; }
       if(p.email)w.email=p.email; if(p.phone)w.phone=p.phone; if(p.pw)w.pwChanged=new Date(p.pw);
+      w.pic=p.pic||null;
     });
   }
   apply();

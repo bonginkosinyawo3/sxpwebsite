@@ -145,6 +145,8 @@ What the owner asked for is in `plan/requirements.md`, section 3c. Everything he
 - **Quizzes.** Tutor LMS has a quiz builder with several question types, time limits and attempt limits; a quiz sits in the topic list as its own item, which matches the owner's "preview, then the quiz page".
 - **Assignments.** Tutor LMS Pro has assignments with a due date, total marks, file uploads from the learner and marking with feedback by the tutor. The upload size and file types are settings.
 - **In a custom build** the same things are four tables (steps, quizzes with questions, assignments, submissions) and file storage for uploads.
+- **Hiding a step.** One yes or no on the step, checked on the server so a hidden step is never sent to a learner. In Tutor LMS the nearest thing is setting a lesson back to draft; an eye in the list and on the page would be added on top. The mock keeps hidden steps in the browser (`sxp-hidden-v1`).
+- **Profile pictures.** WordPress and Tutor LMS have a profile photo field with upload. A custom build stores one small image per account. The mock keeps a 320 pixel copy in the browser.
 - **What the mock keeps in the browser:** quiz answers and the names of the files handed in (`sxp-assess-v1`). The real site saves them to the learner's account and stores the files.
 
 ## The dashboard mock and Tutor LMS's dashboard

@@ -775,3 +775,42 @@ body.dash .as-foot .btn:disabled{background:#e6ebf4;color:#9aa3b8;cursor:not-all
   .as-result h2{font-size:23px}
   body.dash .as-result .btn,body.dash .as-work-foot .btn{width:100%}
 }
+
+/* ---------- Tutor's view of a course: hide a step from learners, or show it again (owner, 9 Dec) ---------- */
+.eye-ic{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.topic li{display:flex;align-items:center;gap:2px}
+.topic li a{flex:1;min-width:0}
+.topic li .eye{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#b3bccf;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.topic li .eye .eye-ic{width:19px;height:19px;stroke-width:1.9}
+@media (hover:hover){.topic li .eye:hover{background:#f1f5fb;color:var(--deep)}}
+.topic li.off a{color:#9aa3b8}
+.topic li.off a .kind{stroke:#c5cddd}
+.topic li.off a.current{color:#7f8aa3}
+.topic li.off .eye{color:#6f7a93}
+.icon-btn.eye-btn{width:44px;padding:0;justify-content:center;flex:none;margin-top:-4px}
+.icon-btn.eye-btn .eye-ic{width:21px;height:21px;stroke-width:1.9}
+.icon-btn.eye-btn[aria-pressed="true"]{background:#eef1f6;border-color:#e1e6ef;color:#5f6a85}
+.lesson-main .hid{margin-top:14px}
+.state .eye-ic{width:16px;height:16px;stroke-width:2}
+.lesson-main .lesson-nav+.mock-tools{margin-top:26px}
+/* ---------- Profile picture (owner, 9 Dec) ---------- */
+.avatar.has-pic{background-color:#e8edf5;background-size:cover;background-position:center}
+.pic{width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;background:#7a7bfc center/cover no-repeat;color:#fff;font-weight:700;font-size:32px;line-height:1}
+.pic.big{width:132px;height:132px;font-size:50px}
+.pic-row{display:flex;align-items:center;gap:26px;padding:24px 0;border-bottom:1px solid #edf1f8}
+.pic-row p{font-size:17px;color:var(--muted);line-height:1.55;margin:0;max-width:44ch}
+.pic-edit{display:flex;align-items:center;gap:28px;margin-top:22px}
+.pic-edit .f-hint{margin:12px 0 0;max-width:34ch}
+.pic-edit .quiet{margin:6px 0 0 -4px}
+body.dash .pic-edit .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;box-shadow:none;background:#fff;color:var(--deep);border-color:#d5dfee}
+body.dash .pic-edit .btn:hover{background:var(--pale)}
+@media (max-width:900px){
+  .icon-btn.eye-btn{margin-top:-2px}
+  .pic{width:72px;height:72px;font-size:28px}
+  .pic.big{width:112px;height:112px;font-size:42px}
+  .pic-row{gap:18px;padding:20px 0}
+  .pic-row p{font-size:16px}
+  .pic-edit{flex-direction:column;align-items:flex-start;gap:20px}
+  body.dash .pic-edit .btn{width:100%}
+  .pic-edit>div{width:100%}
+}

@@ -40,8 +40,17 @@
 (function(){
   const q=new URLSearchParams(location.search); const L=SXP.learner;
   const subject=SXP.courses[q.get('subject')]?q.get('subject'):L.subjects[0]; const c=SXP.courses[subject];
-  const lessons=DASH.courseLessons(subject); let cur=Number(q.get('l')); if(!(cur>=0&&cur<lessons.length))cur=lessons.findIndex(l=>l.status==='current'); if(cur<0)cur=0;
-  const done=new Set(lessons.filter(l=>l.status==='done').map(l=>l.i));
+  // The tutor's view of the same course page (owner, 9 Dec). In the mock it is ?as=tutor, reached from the "Mock only" line under a lesson.
+  // A tutor sees every step and can hide one from learners and parents, or show it again. A tutor has no progress to track.
+  let tutor=q.get('as')==='tutor';
+  const A=DASH.assess, H=DASH.hidden;
+  let lessons, cur;                                              // the steps this person may see, and the place in that list of the open one
+  const link=i=>`?subject=${encodeURIComponent(subject)}&l=${i}${tutor?'&as=tutor':''}`;
+  function load(at){ lessons=DASH.courseLessons(subject,tutor); cur=lessons.findIndex(l=>l.i===at); if(cur<0)cur=lessons.findIndex(l=>l.status==='current'); if(cur<0)cur=0; }
+  load(Number(q.get('l')||'x'));
+  // Done steps, by their place in the whole course. A quiz or assignment is done when it has been submitted, not with Mark As Complete.
+  const done=new Set(); DASH.courseLessons(subject,true).forEach(l=>{ if(l.assess?A.get(l.assess):l.status==='done')done.add(l.i); });
+  const openT=new Set();                                         // topics that are open in the list
   document.title=`${subject} — ScienceXperts eTutoring (mock)`;
   document.querySelectorAll('.ctitle').forEach(e=>e.textContent=`${L.curric} Grade ${L.grade} ${subject}`);
   const nl=DASH.upcoming(7).find(u=>u.subject===subject); const tb=document.getElementById('topics-btn');
@@ -55,25 +64,32 @@
     quiz:'<svg class="kind" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.7a2.4 2.4 0 114 1.8c-.9.7-1.7 1.1-1.7 2.2M12 16.6v.1"/></svg>',
     assignment:'<svg class="kind" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16.7 4.3a2 2 0 012.9 2.9L8.5 18.5l-4 1z"/></svg>'
   };
-  // A quiz or assignment is done when it has been submitted, not with Mark As Complete
-  const A=DASH.assess; lessons.forEach(l=>{if(l.assess){A.get(l.assess)?done.add(l.i):done.delete(l.i);}});
+  // The tutor's eye: open when learners can see the step, struck through when it is hidden
+  const EYE='<svg class="eye-ic" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+  const EYE_OFF='<svg class="eye-ic" viewBox="0 0 24 24"><path d="M10.6 5.6A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-2.4 3.2M6.5 6.9A15.6 15.6 0 002.5 12S6 18.5 12 18.5a9.5 9.5 0 004.6-1.2M9.9 10a2.8 2.8 0 004 4M4 4l16 16"/></svg>';
+  const eye=(l,pos,cls)=>`<button class="${cls}" type="button" data-eye="${pos}" aria-pressed="${l.hidden}" aria-label="Hide ${esc(l.title)} from learners" title="${l.hidden?'Hidden from learners. Show it again.':'Hide from learners'}">${l.hidden?EYE_OFF:EYE}</button>`;
   function renderTopics(){
-    const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
-    let h=`<div class="prog"><span>${done.size} of ${lessons.length} lessons done</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    const curL=lessons[cur]; openT.add(curL.ti);
+    const seen=lessons.filter(l=>done.has(l.i)).length, hid=lessons.filter(l=>l.hidden).length;
+    let h=tutor?`<div class="prog"><span>${lessons.length} lessons. ${hid?hid+' hidden from learners.':'None hidden.'}</span></div>`
+      :`<div class="prog"><span>${seen} of ${lessons.length} lessons done</span><div class="bar"><i style="width:${Math.round(seen/lessons.length*100)}%"></i></div></div>`;
+    let n=0;
     c.topics.forEach((t,ti)=>{
-      const items=lessons.filter(l=>l.ti===ti); const allDone=items.every(l=>done.has(l.i)); const open=ti===curL.ti;
-      h+=`<div class="topic${open?' open':''}"><button type="button"><span class="n${allDone?' done':''}">${allDone?TICK:ti+1}</span>${t.t}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>`;
-      items.forEach(l=>{h+=`<li><a href="?subject=${encodeURIComponent(subject)}&l=${l.i}" class="${l.i===cur?'current':''}${done.has(l.i)?' done':''}" data-l="${l.i}">${done.has(l.i)&&l.i!==cur?TICK:KIND[l.icon]}${esc(l.title)}</a></li>`;});
+      const items=lessons.filter(l=>l.ti===ti); if(!items.length)return; n++;   // a topic with every step hidden is not shown to learners
+      const allDone=!tutor&&items.every(l=>done.has(l.i));
+      h+=`<div class="topic${openT.has(ti)?' open':''}" data-t="${ti}"><button type="button"><span class="n${allDone?' done':''}">${allDone?TICK:n}</span>${t.t}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>`;
+      items.forEach(l=>{const pos=lessons.indexOf(l), isDone=!tutor&&done.has(l.i);
+        h+=`<li${l.hidden?' class="off"':''}><a href="${link(l.i)}" class="${pos===cur?'current':''}${isDone?' done':''}" data-l="${pos}">${isDone&&pos!==cur?TICK:KIND[l.icon]}${esc(l.title)}</a>${tutor?eye(l,pos,'eye'):''}</li>`;});
       h+='</ul></div>';
     });
     const box=document.getElementById('topic-list'); box.innerHTML=h;
-    box.querySelectorAll('.topic>button').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
-    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);if(innerWidth<=900){document.getElementById('topics').classList.remove('open');tb.setAttribute('aria-expanded',false);tb.lastChild.textContent='Topics';}window.scrollTo({top:0});}));
+    box.querySelectorAll('.topic>button').forEach(b=>b.addEventListener('click',()=>{const t=b.parentElement, ti=Number(t.dataset.t); t.classList.toggle('open')?openT.add(ti):openT.delete(ti);}));
+    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',link(lessons[cur].i));if(innerWidth<=900){document.getElementById('topics').classList.remove('open');tb.setAttribute('aria-expanded',false);tb.lastChild.textContent='Topics';}window.scrollTo({top:0});}));
   }
   // ----- the parts a tutor can put on a page, in the tutor's own order -----
   const text=list=>`<div class="prose">${list.map(x=>typeof x==='string'?`<p>${esc(x)}</p>`:x.h?`<h3>${esc(x.h)}</h3>`:`<ul>${x.ul.map(i=>`<li><b>${esc(i[0])}</b> ${esc(i[1])}</li>`).join('')}</ul>`).join('')}</div>`;
   const video=len=>`<div class="player"><img src="img/recording-lesson.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, ${len}</div></div>`
-    +(nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:'');
+    +(nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Start joining from ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:'');
   const files=list=>`<h3>Resources</h3><ul class="resources">${list.map(DASH.fileRow).join('')}</ul>${list.some(f=>f.src)?DASH.MOCK_PICK:''}`;
   const part=p=>p.text?text(p.text):p.video?video(p.video):files(p.files);
   // A file as the step itself: it shows on the page, in the file viewer
@@ -81,39 +97,51 @@
     <p class="mock-tools">Mock only. <button type="button" data-pick-file>Put a file from your device in this step</button> to see how a tutor's upload would look. The file stays on your device.</p>`;
   // A quiz or assignment: the step is a preview. It is done on its own page.
   function preview(l){
-    const a=SXP.assessments[l.assess], r=A.get(l.assess), quiz=a.kind==='quiz', parent=DASH.role==='parent', who=SXP.learner.first;
+    const a=SXP.assessments[l.assess], r=tutor?null:A.get(l.assess), quiz=a.kind==='quiz', parent=DASH.role==='parent', who=SXP.learner.first;
     let b, s, btn;
     if(quiz){
       const n=a.questions.length;
       b=r?`${parent?who:'You'} got ${A.score(l.assess)} out of ${n}`:`${n} multiple choice questions`;
-      s=r?`Submitted ${A.stamp(r.at)}.`:parent?`${who} has not started this quiz yet.`:'Your mark shows as soon as you submit.';
+      s=tutor?'Learners take it on the quiz page and see their mark at once.':r?`Submitted ${A.stamp(r.at)}.`:parent?`${who} has not started this quiz yet.`:'Your mark shows as soon as you submit.';
       btn=r?'View Your Answers':'Start Quiz';
     }else{
       b=r?`Submitted ${A.stamp(r.at)}`:`Due ${A.stamp(a.due.getTime()).replace(/^on /,'')}`;
-      s=r?`${parent?who+"'s":'Your'} tutor will mark it and return it here.`:parent?`${a.marks} marks. ${who} has not handed it in yet.`:`${a.marks} marks. Hand in clear photos or one PDF of your written work.`;
+      s=tutor?`${a.marks} marks. Learners hand in photos or a PDF on the assignment page.`:r?`${parent?who+"'s":'Your'} tutor will mark it and return it here.`:parent?`${a.marks} marks. ${who} has not handed it in yet.`:`${a.marks} marks. Hand in clear photos or one PDF of your written work.`;
       btn=r?'View Your Work':'Open Assignment';
     }
-    return text(a.about)+`<div class="live assess"><div><b>${b}</b><span>${s}</span></div>${parent?'':`<a class="btn${r?' btn-ghost':''}" href="${A.link(l.assess)}&from=${l.i}">${btn}</a>`}</div>`;
+    return text(a.about)+`<div class="live assess"><div><b>${b}</b><span>${s}</span></div>${parent||tutor?'':`<a class="btn${r?' btn-ghost':''}" href="${A.link(l.assess)}">${btn}</a>`}</div>`;
   }
+  // The top of a step's page. For the tutor the eye sits in its corner, and a hidden step says so.
+  const head=(l,pos)=>`<div class="lesson-head"><div><h2>${esc(l.title)}</h2><p class="where">${l.assess?(l.kind==='quiz'?'Quiz':'Assignment')+' in '+l.topic:`Lesson ${l.li+1} in ${l.topic}`}</p>${tutor&&l.hidden?`<p class="hid"><span class="state off">${EYE_OFF}Hidden From Learners</span></p>`:''}</div>${tutor?eye(l,pos,'icon-btn eye-btn'):''}</div>`;
   function render(){
     DASH.undockFile();                                             // the viewer leaves the page before the page is redrawn
     const l=lessons[cur]; const isDone=done.has(l.i); const test=!!l.assess;
-    const where=test?(l.kind==='quiz'?'Quiz':'Assignment')+' in '+l.topic:`Lesson ${l.li+1} in ${l.topic}`;
     document.getElementById('main').innerHTML=`
-      <div class="lesson-head"><div><h2>${esc(l.title)}</h2><p class="where">${where}</p></div></div>
+      ${head(l,cur)}
       ${l.kind==='page'?l.parts.map(part).join(''):l.kind==='file'?fileStep():preview(l)}
       <div class="lesson-nav">
         <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
-        <div class="nav-right">${test?'':`<button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?TICK+'Completed':'Mark As Complete'}</button>`}
+        <div class="nav-right">${test||tutor?'':`<button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?TICK+'Completed':'Mark As Complete'}</button>`}
         <button class="btn btn-blue" type="button" id="nextl" ${cur===lessons.length-1?'disabled':''}>Next ›</button></div>
-      </div>`;
+      </div>
+      <p class="mock-tools view-as">Mock only. ${tutor?`You are viewing this course as its tutor. <button type="button" data-view>Go back to the learner's view</button>.`:`<button type="button" data-view>View this course as its tutor</button> to hide or unhide steps.`}</p>`;
     if(l.kind==='file')DASH.dockFile(document.getElementById('doc'),l.picked||{name:l.title,src:l.src});
-    const go=n=>{cur=n;render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);window.scrollTo({top:0});};
+    const go=n=>{cur=n;render();history.replaceState(null,'',link(lessons[cur].i));window.scrollTo({top:0});};
     document.getElementById('prev').onclick=()=>go(cur-1);
     document.getElementById('nextl').onclick=()=>go(cur+1);
     document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{isDone?done.delete(l.i):done.add(l.i);render();});
     renderTopics();
   }
+  document.addEventListener('click',e=>{
+    // The tutor's eye, in the topic list or in the corner of the step's page: hides the step from learners, or shows it again
+    const b=e.target.closest('[data-eye]');
+    if(b&&tutor){ const pos=Number(b.dataset.eye), l=lessons[pos]; l.hidden=H.toggle(subject,l.i);
+      if(pos===cur)document.querySelector('.lesson-head').outerHTML=head(l,pos);
+      renderTopics(); const again=document.querySelector(`${b.classList.contains('eye')?'.eye':'.eye-btn'}[data-eye="${pos}"]`); if(again)again.focus();
+      DASH.toast(l.hidden?'This step is hidden from learners.':'Learners can see this step again.'); return; }
+    // Mock only: change between the learner's view and the tutor's view of this course
+    if(e.target.closest('[data-view]')){ const at=lessons[cur].i; tutor=!tutor; load(at); render(); history.replaceState(null,'',link(lessons[cur].i)); window.scrollTo({top:0}); }
+  });
   // Mock only: on a file step, a file picked from the device takes the step's place, as a tutor's upload would
   DASH.onPick=f=>{const l=lessons[cur]; if(l.kind!=='file')return false; l.picked=f; l.title=f.name; render(); return true;};
   render();

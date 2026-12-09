@@ -25,7 +25,7 @@
       ${p.materials&&p.materials.length?`<h4>Materials</h4><ul class="resources">${p.materials.map(DASH.fileRow).join('')}</ul>${p.materials.some(m=>m.src)?DASH.MOCK_PICK:''}`:''}
       <div class="sheet-foot">
         ${ended?`<span class="status">This class has ended. The recording is in your course page.</span><a class="btn btn-ghost" href="course.html?subject=${encodeURIComponent(l.subject)}">Open Course</a>`
-              :`<span class="status">${live?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(open)}, in ${DASH.until(open)}`}</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
+              :`<span class="status">${live?'You can join now on Microsoft Teams':`Start joining from ${DASH.time(open)}, in ${DASH.until(open)}`}</span><a class="btn btn-blue" href="#" ${live?'':'aria-disabled="true"'}>Join On Teams</a>`}
       </div>`;
     bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('class-close').focus();
   };

@@ -46,8 +46,16 @@
 
   // ----- Profile: the details are shown, and each card has one button that opens the form -----
   const row=(k,v,c)=>`<div><dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd></div>`;
+  const circle=(pic,big)=>`<span class="pic${big?' big':''}"${pic?` style="background-image:url('${pic}')"`:''} role="img" aria-label="${pic?'Your profile picture':'No profile picture yet'}">${pic?'':me.first[0]}</span>`;
   function draw(){
     panel.innerHTML=`
+      <section class="sec">
+        <div class="sec-head"><h2>Profile Picture</h2></div>
+        <div class="card info">
+          <div class="pic-row">${circle(me.pic)}<p>${me.pic?'This picture shows in the top corner of your dashboard.':'No picture yet. Your initial shows in the top corner of your dashboard.'}</p></div>
+          <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="picture">${me.pic?'Change Profile Picture':'Add Profile Picture'}</button></div>
+        </div>
+      </section>
       <section class="sec">
         <div class="sec-head"><h2>Personal Details</h2></div>
         <div class="card info">
@@ -62,7 +70,7 @@
           <div class="info-foot"><button class="btn btn-ghost" type="button" data-edit="password">Change Password</button></div>
         </div>
       </section>`;
-    document.querySelectorAll('.avatar').forEach(b=>b.textContent=me.first[0]);
+    DASH.face();
     const who=document.querySelector('.acct-who'); if(who){who.querySelector('b').textContent=me.name;who.querySelector('span').textContent=me.email;}
   }
   draw(); document.addEventListener('sxp:account',draw);
@@ -84,8 +92,39 @@
     });
     return el;
   }
+  // ----- Profile picture: choose a picture from the device, see it in the circle, then save -----
+  // The picture is cut to a square from its middle and made small before it is kept.
+  function squared(file){
+    return new Promise((ok,no)=>{
+      const url=URL.createObjectURL(file), img=new Image();
+      img.onload=()=>{ const side=Math.min(img.naturalWidth,img.naturalHeight), c=document.createElement('canvas'); c.width=c.height=320;
+        c.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,320,320);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',.86)); };
+      img.onerror=()=>{ URL.revokeObjectURL(url); no(new Error('picture')); };
+      img.src=url;
+    });
+  }
+  function picture(){
+    let next=null;                                             // the picture chosen in the sheet, not saved yet
+    S.open(`<h2 id="sub-title">Profile Picture</h2>
+      <div class="pic-edit">${circle(me.pic,true)}
+        <div><button class="btn btn-ghost" type="button" id="pic-choose">${me.pic?'Choose Another Picture':'Choose A Picture'}</button>
+        <p class="f-hint">A clear photo of your face works best. It is cut to a square from the middle.</p>
+        ${me.pic?'<button class="quiet warn" type="button" id="pic-remove">Remove Picture</button>':''}</div>
+      </div>
+      <input type="file" id="pic-file" accept="image/*" hidden>
+      <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" id="pic-save" disabled>Save Picture</button></div>`);
+    const b=S.body, file=b.querySelector('#pic-file'), prev=b.querySelector('.pic.big'), save=b.querySelector('#pic-save');
+    b.querySelector('#pic-choose').onclick=()=>{ file.value=''; file.click(); };
+    file.onchange=async()=>{ const f=file.files&&file.files[0]; if(!f)return;
+      try{ next=await squared(f); prev.style.backgroundImage=`url('${next}')`; prev.textContent=''; save.disabled=false; }
+      catch(e){ DASH.toast('This picture could not be opened. Please try a JPG or PNG.'); } };
+    save.onclick=()=>{ if(!next)return; SXP.profile.save(role,{pic:next}); S.close(); draw(); DASH.toast('Profile picture saved.'); };
+    const rm=b.querySelector('#pic-remove'); if(rm)rm.onclick=()=>{ SXP.profile.save(role,{pic:null}); S.close(); draw(); DASH.toast('Profile picture removed.'); };
+  }
   panel.addEventListener('click',e=>{
     const b=e.target.closest('[data-edit]'); if(!b)return;
+    if(b.dataset.edit==='picture'){ picture(); return; }
     if(b.dataset.edit==='details'){
       const el=form('Edit Personal Details',
         field('name','Full Name','type="text" autocomplete="name"')+field('phone','WhatsApp Number','type="tel" inputmode="tel" autocomplete="tel"')+field('email','Email','type="email" autocomplete="email"'),
