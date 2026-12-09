@@ -113,8 +113,9 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
 - Step 1, done on 9 Dec: Tutor LMS Pro is installed and its licence is activated (owner). The first try showed "Invalid domain for the given license"; the owner then got it activated. What fixed it was not said.
 - Step 2, Claude's half done on 9 Dec: a starter theme and a starter plugin are in `site/wp-content/`, with the file that sends them to WordPress.com (`site/README.md`). The theme is one holding page for now. GitHub's half was tested the same day: each push builds the bundle with the four files and nothing else. WordPress.com's half is tested by the first deployment.
-- Step 2, owner's half, **next**: create the staging site and connect the repository to it under Deployments (click path in `site/README.md`).
-- Seen in the owner's screenshot on 9 Dec: the site is not launched yet (the Launch Site button is still there), it still has the name WordPress.com gave it and a default theme, and Tutor LMS has added its pages (Dashboard, Cart, Checkout, the two registration pages). To do later: set the site title under Settings, General. Not yet known: whether sciencexperts.co.za has finished connecting.
+- Step 2, owner's half: the staging site was created on 9 Dec (seen in the owner's screenshot of the Hosting Dashboard). **Next:** switch to it with the Production drop-down and connect the repository under Deployments (click path in `site/README.md`).
+- Seen in the owner's screenshot on 9 Dec: the site is not launched yet (the Launch Site button is still there), it still has the name WordPress.com gave it and a default theme, and Tutor LMS has added its pages (Dashboard, Cart, Checkout, the two registration pages). To do later: set the site title under Settings, General.
+- Seen in the Hosting Dashboard on 9 Dec: the site is on Coming Soon; sciencexperts.co.za is Active and is the primary site address, so the domain has finished connecting; the site runs WordPress 7.2 on PHP 8.4; the Business plan renews on 9 November 2027.
 - Step 5 will use Paystack through Tutor LMS's own checkout. Two things to hear from the owner: is the Paystack account approved for live payments, and are Instant EFT and Capitec Pay switched on (Paystack reviews these separately).
 
 ## Mock progress
