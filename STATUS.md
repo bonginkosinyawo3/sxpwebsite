@@ -46,7 +46,7 @@ Last updated: 2026-12-09. Facts live in the linked files; this page tracks progr
 ## Decided by the owner (2026-12-09)
 - The file viewer is accepted ("I accept the viewer"): PDF, Word, PowerPoint and Excel files open inside the dashboard, and an Excel table can be typed in (`plan/requirements.md`, section 3).
 - Dashboard font: Atkinson Hyperlegible ("Atkinson is what i'll go with"), chosen from picture samples of seven fonts. Applied to every dashboard page (`context/brand.md`).
-- In the viewer, two fingers zoom the file and one finger moves around it, without shifting the whole page. Built on 9 Dec; the owner still has to try it on the iPhone, because it could only be checked here with simulated touches.
+- In the viewer, two fingers zoom the file and one finger moves around it, without shifting the whole page. Built on 9 Dec, and the owner confirmed the same day that it works well on the iPhone.
 
 ## Live site re-read 2026-12-05
 - Join button now "Start now"; cards say "Cancel Anytime"; packages widget shows no prices; register page simplified to "Fill in Registration form"; Nkanyiso Dlamini removed from About.
