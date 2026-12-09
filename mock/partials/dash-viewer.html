@@ -108,24 +108,33 @@
   function expand(){ if(!cur||!inPage())return; lastFocus=$('fv-full'); mode(false); refit(); fv.focus(); }
 
   const R={};
-  // ----- PDF: each page is drawn on its own canvas, as it comes into view -----
+  // ----- PDF: each page is drawn on its own canvas, as it comes into view. Its words lie over the drawing, unseen, so they can be selected and copied. -----
   R.pdf=async id=>{
     await load('vendor/pdf.min.js'); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
     const doc=await lib.getDocument({data:new Uint8Array(cur.bytes.slice(0))}).promise; if(id!==run){doc.destroy();return;}
     const wrap=pagesBox(), pages=[];
     for(let i=1;i<=doc.numPages;i++){
-      const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), c=document.createElement('canvas');
-      c.className='fv-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Page '+i); wrap.appendChild(c); pages.push({pg,c,w:vp.width,h:vp.height,at:0,task:null});
+      const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), d=document.createElement('div'), c=document.createElement('canvas'), tl=document.createElement('div');
+      d.className='fv-page'; d.setAttribute('role','group'); d.setAttribute('aria-label','Page '+i); c.setAttribute('aria-hidden','true'); tl.className='textLayer';
+      d.appendChild(c); d.appendChild(tl); wrap.appendChild(d); pages.push({pg,d,c,tl,vp,w:vp.width,h:vp.height,at:0,task:null,words:null});
     }
     if(id!==run){doc.destroy();return;}
     metaEl.textContent='PDF, '+plural(doc.numPages,'page');
     const dpr=Math.min(window.devicePixelRatio||1,2);
+    function words(p){
+      p.words=p.pg.getTextContent().then(tc=>{
+        if(id!==run)return; p.tl.style.setProperty('--scale-factor',1);                            // the library checks this once; after that the page's own size counts
+        const t=lib.renderTextLayer({textContentSource:tc,container:p.tl,viewport:p.vp,textDivs:[]}); p.wt=t; p.tl.style.removeProperty('--scale-factor');
+        return t.promise.then(()=>{const end=document.createElement('div'); end.className='endOfContent'; p.tl.appendChild(end);});
+      }).catch(()=>{});
+    }
     function paint(){
       if(id!==run)return; const box=body.getBoundingClientRect();
       pages.forEach(p=>{
-        const r=p.c.getBoundingClientRect();
+        const r=p.d.getBoundingClientRect();
         if(r.bottom<box.top-700||r.top>box.bottom+700){if(p.at&&(r.bottom<box.top-3200||r.top>box.bottom+3200)){p.at=0; p.c.width=p.c.height=1;} return;}   // far pages give their memory back
-        const px=Math.min(Math.round(parseFloat(p.c.style.width)*dpr),2600); if(p.at===px)return; p.at=px;
+        if(!p.words)words(p);
+        const px=Math.min(Math.round(parseFloat(p.d.style.width)*dpr),2600); if(p.at===px)return; p.at=px;
         if(p.task){try{p.task.cancel();}catch(e){}}
         const vp=p.pg.getViewport({scale:px/p.w}), off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
         const t=p.pg.render({canvasContext:off.getContext('2d'),viewport:vp}); p.task=t;
@@ -134,8 +143,13 @@
     }
     let raf=0; const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint();});};
     body.addEventListener('scroll',onScroll,{passive:true});
-    cur.apply=()=>{const W=room()*cur.zoom; wrap.style.gap=(GAP()*cur.zoom)+'px'; pages.forEach(p=>{p.c.style.width=W+'px'; p.c.style.height=(W*p.h/p.w)+'px';}); paint();};
-    cur.cleanup=()=>{body.removeEventListener('scroll',onScroll); pages.forEach(p=>{if(p.task){try{p.task.cancel();}catch(e){}}}); doc.destroy();};
+    // A drag that starts between two lines keeps to the page it started on
+    const endOf=e=>{const tl=e.target.closest&&e.target.closest('.textLayer'); return tl&&tl.querySelector('.endOfContent');};
+    const down=e=>{const end=endOf(e); if(!end)return; const tl=end.parentNode; if(e.target!==tl){const r=tl.getBoundingClientRect(); end.style.top=(Math.max(0,(e.clientY-r.top)/r.height)*100).toFixed(2)+'%';} end.classList.add('active');};
+    const up=()=>{wrap.querySelectorAll('.endOfContent.active').forEach(end=>{end.style.top=''; end.classList.remove('active');});};
+    wrap.addEventListener('mousedown',down); document.addEventListener('mouseup',up);
+    cur.apply=()=>{const W=room()*cur.zoom; wrap.style.gap=(GAP()*cur.zoom)+'px'; pages.forEach(p=>{p.d.style.width=W+'px'; p.d.style.height=(W*p.h/p.w)+'px'; p.d.style.setProperty('--scale-factor',W/p.w);}); paint();};
+    cur.cleanup=()=>{body.removeEventListener('scroll',onScroll); document.removeEventListener('mouseup',up); pages.forEach(p=>{if(p.task){try{p.task.cancel();}catch(e){}} if(p.wt){try{p.wt.cancel();}catch(e){}}}); doc.destroy();};
   };
 
   // ----- Word: laid out as pages on a wide screen, as flowing text on a phone -----
@@ -352,7 +366,7 @@
   document.addEventListener('click',e=>{
     const a=e.target.closest('[data-file],[data-nofile],[data-pick-file]'); if(!a)return; e.preventDefault();
     if(a.hasAttribute('data-pick-file')){pick.value=''; pick.click(); return;}
-    if(a.hasAttribute('data-nofile')){DASH.toast("This sample file is not in the mock. Try the files in Tuesday's Life Sciences class."); return;}
+    if(a.hasAttribute('data-nofile')){DASH.toast("This sample file is not in the mock. The Life Sciences files in Tuesday's class and in Resources do open."); return;}
     open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit')});
   });
   // Mock only: try the viewer with a file from this device. The file is read in the browser and goes nowhere.

@@ -23,6 +23,7 @@
   }
   function end(){localStorage.setItem('sxp-tour-done','1');[bg,ring,pop].forEach(x=>x&&x.remove());removeEventListener('resize',place);}
   document.querySelectorAll('.tour-link').forEach(b=>b.addEventListener('click',start));
-  if(!localStorage.getItem('sxp-tour-done')&&!location.search.includes('notour'))setTimeout(start,500);
+  // First visit, or the Show Me Around link on the Help page (dashboard.html?tour=1)
+  if((!localStorage.getItem('sxp-tour-done')&&!location.search.includes('notour'))||/[?&]tour=1/.test(location.search))setTimeout(start,500);
 })();
 </script>

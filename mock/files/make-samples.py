@@ -1,9 +1,10 @@
 """Makes the sample files the dashboard's file viewer opens (mock only).
 
 Run from this folder:  python3 make-samples.py            (every file)
-                       python3 make-samples.py assignment  (only the files named: slides, notes, questions, sheet, assignment)
+                       python3 make-samples.py assignment  (only the files named: slides, notes, questions, sheet, assignment, formula)
 Needs python-pptx, python-docx, openpyxl and LibreOffice (soffice) for the PDFs.
-All the files belong to one Grade 11 Life Sciences topic: Biodiversity of animals, body plans and symmetry.
+All the files but one belong to one Grade 11 Life Sciences topic: Biodiversity of animals, body plans and symmetry.
+The other is a Grade 11 Mathematics formula sheet, so the Resources page has a Mathematics file that opens.
 """
 import os, subprocess, sys, tempfile
 from pptx import Presentation
@@ -242,6 +243,33 @@ def assignment():
         if not subs: para(d, '', 11.5, False, INK, 14)
     as_pdf(d, 'comparing-body-plans-assignment')
 
+# ---------------------------------------------------------------- PDF: a Mathematics formula sheet for the Resources page
+def formula():
+    import re
+    d = doc_base()
+    def line(text, indent=.9, after=5):
+        # {^n} is raised and {_1} is lowered, so the formulas read as they do in a textbook
+        p = d.add_paragraph(); p.paragraph_format.space_after = DPt(after); p.paragraph_format.left_indent = Cm(indent)
+        for bit in re.split(r'(\{[\^_][^}]*\})', text):
+            if not bit: continue
+            r = p.add_run(bit[2:-1] if bit[0] == '{' else bit); r.font.name = 'Arial'; r.font.size = DPt(12)
+            if bit[0] == '{': r.font.superscript = bit[1] == '^'; r.font.subscript = bit[1] == '_'
+    para(d, 'ScienceXperts eTutoring | CAPS Grade 11 Mathematics', 9.5, False, MUTED, 14)
+    para(d, 'Formula Sheet', 19, True, DEEP, 4)
+    para(d, 'The formulas you need most often in Grade 11. Learn what each letter stands for.', 11.5, False, MUTED, 12)
+    parts = [('Quadratic Equations', ['x = (\u2212b \u00b1 \u221a(b{^2} \u2212 4ac)) \u00f7 2a', 'Nature of roots: \u0394 = b{^2} \u2212 4ac']),
+             ('Number Patterns', ['Linear pattern: T{_n} = dn + c', 'Quadratic pattern: T{_n} = an{^2} + bn + c']),
+             ('Finance, Growth And Decay', ['Simple growth: A = P(1 + in)', 'Simple decay: A = P(1 \u2212 in)', 'Compound growth: A = P(1 + i){^n}', 'Compound decay: A = P(1 \u2212 i){^n}']),
+             ('Analytical Geometry', ['Distance: d = \u221a((x{_2} \u2212 x{_1}){^2} + (y{_2} \u2212 y{_1}){^2})', 'Midpoint: M = ((x{_1} + x{_2}) \u00f7 2 ; (y{_1} + y{_2}) \u00f7 2)',
+                                     'Gradient: m = (y{_2} \u2212 y{_1}) \u00f7 (x{_2} \u2212 x{_1})', 'Straight line: y \u2212 y{_1} = m(x \u2212 x{_1})', 'Inclination: m = tan \u03b8']),
+             ('Trigonometry', ['sin{^2} \u03b8 + cos{^2} \u03b8 = 1', 'tan \u03b8 = sin \u03b8 \u00f7 cos \u03b8', 'Sine rule: a \u00f7 sin A = b \u00f7 sin B = c \u00f7 sin C',
+                              'Cosine rule: a{^2} = b{^2} + c{^2} \u2212 2bc cos A', 'Area of a triangle: \u00bd ab sin C']),
+             ('Probability', ['P(A or B) = P(A) + P(B) \u2212 P(A and B)'])]
+    for head, lines in parts:
+        para(d, head, 12.5, True, INK, 5, 9)
+        for t in lines: line(t)
+    as_pdf(d, 'mathematics-formula-sheet')
+
 # ---------------------------------------------------------------- Excel: a table for the learner to fill in
 def sheet():
     wb = Workbook(); ws = wb.active; ws.title = 'Comparison Table'
@@ -288,7 +316,7 @@ def bundle():
         fh.write('// Made by make-samples.py: the Office sample files as base64 text.\nwindow.SXP_SAMPLES=' + json.dumps(out) + ';\n')
 
 if __name__ == '__main__':
-    jobs = {'slides': slides, 'notes': notes, 'questions': questions, 'sheet': sheet, 'assignment': assignment}
+    jobs = {'slides': slides, 'notes': notes, 'questions': questions, 'sheet': sheet, 'assignment': assignment, 'formula': formula}
     for name in (sys.argv[1:] or list(jobs)): jobs[name]()
     bundle()
     for f in sorted(os.listdir(HERE)):

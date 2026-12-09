@@ -82,9 +82,15 @@ window.DASH = (function(){
     const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
     const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
       return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
-    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
-      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
-      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+    // What was handed in: on this device, or before the mock's "now" (done, in data.js). mine: only the first kind, which the mock can clear.
+    const get=id=>got[id]||(SXP.assessments[id]&&SXP.assessments[id].done)||null;
+    const score=id=>{ const a=SXP.assessments[id], r=get(id); return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; };
+    // Every quiz and assignment in the learner's courses, in course order. A step the tutor has hidden is left out.
+    const list=()=>{ const out=[]; SXP.learner.subjects.forEach(s=>courseLessons(s).forEach(l=>{ if(l.assess)out.push({id:l.assess,a:SXP.assessments[l.assess],r:get(l.assess),step:l}); })); return out; };
+    // The result in a few words: '4 out of 5' for a quiz, '33 out of 40' for a marked assignment, nothing while it waits for a mark
+    const mark=id=>{ const a=SXP.assessments[id], r=get(id); return !r?'':a.questions?score(id)+' out of '+a.questions.length:r.mark!=null?r.mark+' out of '+a.marks:''; };
+    return { get, mine:id=>!!got[id], set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp, score, list, mark,
+      link:(id,from)=>'assessment.html?id='+encodeURIComponent(id)+(from?'&from='+from:'') };
   })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027

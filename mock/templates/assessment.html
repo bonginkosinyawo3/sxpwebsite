@@ -36,10 +36,12 @@
   const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const box=document.getElementById('as-box'), mock=document.getElementById('as-mock'), reset=document.getElementById('as-reset'), rest=document.getElementById('as-rest');
-  // Back goes to the step this page was opened from
-  const step=DASH.courseLessons(a.subject).find(l=>l.assess===id);
-  const course='course.html?subject='+encodeURIComponent(a.subject)+(step?'&l='+step.i:'');
-  document.getElementById('as-back').href=course;
+  // Back goes to where this page was opened from: the Assessments page, or the step in the course
+  const step=DASH.courseLessons(a.subject).find(l=>l.assess===id), fromList=q.get('from')==='assessments';
+  const course=fromList?'assessments.html':'course.html?subject='+encodeURIComponent(a.subject)+(step?'&l='+step.i:'');
+  const BACK=fromList?'Back To Assessments':'Back To Course', backLink=document.getElementById('as-back');
+  backLink.href=course; backLink.lastChild.textContent=BACK;
+  if(fromList)document.querySelectorAll('.side nav a').forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='assessments.html'));   // the menu follows
   document.title=`${a.title} — ScienceXperts eTutoring (mock)`;
   document.getElementById('as-title').textContent=a.title;
   document.getElementById('as-sub').textContent=`${L.curric} Grade ${L.grade} ${a.subject}, ${a.topic}`;
@@ -51,12 +53,12 @@
     const r=A.get(id), n=a.questions.length;
     if(parent&&!r){ box.innerHTML=`<div class="card as-card">${about}<p class="m">${n} multiple choice questions. ${who} has not started this quiz yet.</p></div>`; mock.hidden=true; return; }
     if(r){
-      box.innerHTML=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${A.score(id)} Out Of ${n}</h2><p class="m">Submitted ${A.stamp(r.at)}.</p></div><a class="btn" href="${course}">Back To Course</a></div>`
+      box.innerHTML=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${A.score(id)} Out Of ${n}</h2><p class="m">Submitted ${A.stamp(r.at)}.</p></div><a class="btn" href="${course}">${BACK}</a></div>`
         +a.questions.map((x,i)=>{ const mine=r.picks[i];
           return `<div class="card as-card as-q"><p class="q-t"><span class="q-n">${i+1}</span>${esc(x.q)}</p><div class="as-ans">`
             +x.options.map((o,k)=>`<div class="row${k===x.answer?' right':k===mine?' wrong':''}"><span class="mark">${k===x.answer?TICK:''}</span>${esc(o)}${k===mine?`<small>${parent?who+"'s":'Your'} answer</small>`:k===x.answer?'<small>Correct answer</small>':''}</div>`).join('')
             +`</div><p class="why">${esc(x.why)}</p></div>`; }).join('');
-      reset.textContent='Clear this quiz'; rest.textContent=' to take it again.'; mock.hidden=parent;
+      reset.textContent='Clear this quiz'; rest.textContent=' to take it again.'; mock.hidden=parent||!A.mine(id);
       return;
     }
     box.innerHTML=`<div class="card as-card">${about}<p class="m">${n} multiple choice questions. Your mark shows as soon as you submit.</p></div>`
@@ -71,14 +73,21 @@
   const fileList=(names,edit)=>names.length?`<ul class="as-files">${names.map((n,i)=>`<li><span>${kind(n)}</span><b>${esc(n)}</b>${edit?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('')}</ul>`:'';
   function assignmentPage(){
     const r=A.get(id), due=A.stamp(a.due.getTime()).replace(/^on /,'');
-    let work;
-    if(r)work=`<h2>${parent?who+"'s":'Your'} Work</h2><p class="m">Submitted ${A.stamp(r.at)}. ${parent?who+"'s":'Your'} tutor will mark it and return it here.</p>${fileList(r.files)}`;
+    let work, top='';
+    const whose=parent?who+"'s":'Your';
+    // Marked: the mark comes first, then what the tutor wrote
+    if(r&&r.mark!=null){
+      top=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${r.mark} Out Of ${a.marks}</h2><p class="m">Marked ${A.stamp(r.markedAt)}.</p></div><a class="btn" href="${course}">${BACK}</a></div>`
+        +(r.feedback&&r.feedback.length?`<div class="card as-card"><h2>Feedback From ${whose} Tutor</h2><div class="prose fb">${r.feedback.map(p=>`<p>${esc(p)}</p>`).join('')}</div></div>`:'');
+      work=`<h2>${whose} Work</h2><p class="m">Submitted ${A.stamp(r.at)}.</p>${fileList(r.files)}`;
+    }
+    else if(r)work=`<h2>${parent?who+"'s":'Your'} Work</h2><p class="m">Submitted ${A.stamp(r.at)}. ${parent?who+"'s":'Your'} tutor will mark it and return it here.</p>${fileList(r.files)}`;
     else if(parent)work=`<h2>${who}'s Work</h2><p class="m">${who} has not handed it in yet.</p>`;
     else work=`<h2>Your Work</h2><p class="m">Add clear photos of each page, or one PDF or Word document.</p>${fileList(chosen,true)}
       <div class="as-work-foot"><button class="btn btn-ghost" type="button" id="as-add">${chosen.length?'Add More Files':'Add Files'}</button><button class="btn" type="button" id="as-submit" ${chosen.length?'':'disabled'}>Submit Assignment</button></div>`;
-    box.innerHTML=`<div class="card as-card">${about}<p class="m">Due ${due}. ${a.marks} marks.</p><ul class="resources">${DASH.fileRow(a.paper)}</ul></div>
+    box.innerHTML=`${top}<div class="card as-card">${about}<p class="m">${r&&r.mark!=null?'It was due':'Due'} ${due}. ${a.marks} marks.</p><ul class="resources">${DASH.fileRow(a.paper)}</ul></div>
       <div class="card as-card">${work}</div>`;
-    reset.textContent='Clear this assignment'; rest.textContent=' to hand it in again.'; mock.hidden=!r||parent;
+    reset.textContent='Clear this assignment'; rest.textContent=' to hand it in again.'; mock.hidden=!A.mine(id)||parent;
   }
   const draw=quiz?quizPage:assignmentPage;
   draw();

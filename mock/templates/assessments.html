@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assessments — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1 data-parent="{first}'s Assessments">Assessments</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="narrow" id="asl"></div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+<script>
+// Every quiz and assignment in the learner's courses, in one place: what is still to do, then what was submitted, with the marks.
+// Each one opens on its own page (assessment.html). A step the tutor has hidden does not show here.
+(function(){
+  const A=DASH.assess, parent=DASH.role==='parent', who=SXP.learner.first, FIRST=6; let all=false;
+  const box=document.getElementById('asl');
+  const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  function row(x){
+    const a=x.a, r=x.r, c=SXP.courses[a.subject], quiz=a.kind==='quiz', got=A.mark(x.id);
+    let line, btn='View';
+    if(!r){
+      if(quiz)line=`${a.subject} quiz. ${a.questions.length} questions.`;
+      else{ const due=A.stamp(a.due.getTime()).replace(/^on /,''); line=a.due<DASH.now?`${a.subject} assignment. It was due ${due}.`:`${a.subject} assignment. Due ${due}, in ${DASH.until(a.due)}.`; }
+      if(!parent)btn=quiz?'Start Quiz':'Open Assignment';
+    }
+    else if(quiz)line=`${a.subject} quiz. Submitted ${A.stamp(r.at)}.`;
+    else if(got)line=`${a.subject} assignment. Marked ${A.stamp(r.markedAt)}.`;
+    else line=`${a.subject} assignment. Submitted ${A.stamp(r.at)}. Waiting for ${parent?'the':'your'} tutor's mark.`;
+    return `<li class="as-row"><span class="ic" style="background:${c.grad}" aria-hidden="true">${c.short}</span><div class="t"><h3>${esc(a.title)}</h3><p>${line}</p></div>
+      <div class="act">${got?`<b class="got">${got}</b>`:''}<a class="btn${r||parent?' btn-ghost':''}" href="${A.link(x.id,'assessments')}">${btn}</a></div></li>`;
+  }
+  function draw(){
+    const list=A.list();
+    if(!list.length){ box.innerHTML='<div class="card ann-none">No quizzes or assignments yet.</div>'; return; }
+    // To do: the ones with a due date first, the soonest at the top. Submitted: the latest first.
+    const todo=list.filter(x=>!x.r).sort((x,y)=>(x.a.due?x.a.due.getTime():Infinity)-(y.a.due?y.a.due.getTime():Infinity));
+    const done=list.filter(x=>x.r).sort((x,y)=>y.r.at-x.r.at), shown=all?done:done.slice(0,FIRST);
+    box.innerHTML=`<section class="sec"><div class="sec-head"><h2>To Do</h2></div>${todo.length?`<ul class="card as-rows">${todo.map(row).join('')}</ul>`:`<div class="card ann-none">${parent?who+' has nothing to do right now.':'Nothing to do right now.'}</div>`}</section>
+      <section class="sec"><div class="sec-head"><h2>Submitted</h2></div>${done.length?`<ul class="card as-rows done">${shown.map(row).join('')}</ul>`:'<div class="card ann-none">Nothing submitted yet.</div>'}
+      ${done.length>shown.length?'<div class="ann-more"><button class="quiet" type="button" id="as-more">Show Earlier Assessments</button></div>':''}</section>`;
+  }
+  box.addEventListener('click',e=>{ if(!e.target.closest('#as-more'))return; all=true; draw(); const next=box.querySelectorAll('.as-rows.done .as-row')[FIRST]; if(next){ next.tabIndex=-1; next.focus({preventScroll:true}); } });
+  draw();
+  addEventListener('pageshow',e=>{ if(e.persisted)draw(); });          // coming back from a quiz with the Back button shows the new result
+})();
+</script>
+</body>
+</html>

@@ -108,6 +108,7 @@ The owner asked for this on 9 Dec, the mock shows a working viewer, and the owne
 - The mock draws Word, PowerPoint and Excel files in the browser instead (docx-preview, pptx-preview, ExcelJS). That is fine for showing the idea, but complex slides do not always draw correctly, so the real site should convert on upload.
 - Microsoft's Office Online viewer and Google's Docs viewer can show Office files in a frame with no server work, but only for files at a public web address. Class files behind a log in would need short-lived public links. Plugins such as Embed Any Document use these viewers.
 
+- Text must be selectable (owner, 9 Dec). PDF.js does this with its text layer: the words are laid over the drawn page, unseen, which is what the mock now does. This is one more reason to convert Word and PowerPoint files to PDF on upload: every kind of file then selects the same way. A scanned PDF (a photo of a page) has no words to select unless it is run through text recognition first.
 - Whichever reader is used must zoom with two fingers inside the file only, and move about with one finger, without the page behind shifting (owner, 9 Dec). The mock does this; PDF.js's own viewer does too.
 
 **Typing in a spreadsheet**
@@ -148,6 +149,7 @@ What the owner asked for is in `plan/requirements.md`, section 3c. Everything he
 - **Hiding a step.** One yes or no on the step, checked on the server so a hidden step is never sent to a learner. In Tutor LMS the nearest thing is setting a lesson back to draft; an eye in the list and on the page would be added on top. The mock keeps hidden steps in the browser (`sxp-hidden-v1`).
 - **Profile pictures.** WordPress and Tutor LMS have a profile photo field with upload. A custom build stores one small image per account. The mock keeps a 320 pixel copy in the browser.
 - **What the mock keeps in the browser:** quiz answers and the names of the files handed in (`sxp-assess-v1`). The real site saves them to the learner's account and stores the files.
+- **Assessments, Resources and Help pages (9 Dec, `plan/requirements.md`, 3d).** Tutor LMS's learner dashboard has its own lists of quiz attempts and assignments, with marks; the Assessments page is those two lists joined into one, which is a custom template. Tutor LMS has no library of files outside lessons: Resources would be a small custom part (files with a course and a group) or a download-manager plugin. Help is an ordinary page. A parent seeing a learner's marks needs the parent account link, which Tutor LMS does not have (see "Managing a subscription from the dashboard").
 
 ## The dashboard mock and Tutor LMS's dashboard
 Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discussions, calendar, account). The mock is not a second dashboard next to it. It is the design the real one should have: the Tutor LMS dashboard is built from theme templates that a custom theme can override, so the launch site shows the mock's layout, menu and course page while Tutor LMS supplies the data (enrolments, lessons, progress, recordings, resources).

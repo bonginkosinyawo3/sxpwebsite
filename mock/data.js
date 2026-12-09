@@ -141,9 +141,9 @@ SXP.timetable = [
 // grad the course square. Economics has no course in the mock yet: #d9619e, linear-gradient(150deg,#d9619e,#dc6ea6).
 SXP.courses = {
   'Mathematics': { tutor:'Sipho M.', colour:'#3f86dc', grad:'linear-gradient(150deg,#3f86dc,#4e90df)', short:'M', topics:[
-    { t:'Exponents and surds', lessons:['Laws of exponents','Rational exponents','Simplifying surds','Practice set 1'] },
-    { t:'Equations and inequalities', lessons:['Quadratic equations','Completing the square','Nature of roots','Quadratic inequalities','Simultaneous equations'] },
-    { t:'Number patterns', lessons:['Quadratic sequences','Practice set 2'] },
+    { t:'Exponents and surds', lessons:['Laws of exponents','Rational exponents','Simplifying surds','Practice set 1',{ assess:'m-q1' }] },
+    { t:'Equations and inequalities', lessons:['Quadratic equations','Completing the square','Nature of roots','Quadratic inequalities','Simultaneous equations',{ assess:'m-a1' }] },
+    { t:'Number patterns', lessons:['Quadratic sequences','Practice set 2',{ assess:'m-a2' }] },
     { t:'Analytical geometry', lessons:['Distance and midpoint','Gradient and inclination','Equation of a straight line'] },
     { t:'Functions', lessons:['The parabola','The hyperbola','Exponential functions','Transformations'] },
     { t:'Trigonometry', lessons:['Reduction formulae','Identities','Trig equations','Sine and cosine rules'] },
@@ -193,12 +193,41 @@ SXP.courses = {
   ]}
 };
 // Progress: how many lessons are done per course (flat count across topics, in order)
-SXP.progress = { 'Mathematics': 11, 'Life Sciences': 6 };
+SXP.progress = { 'Mathematics': 14, 'Life Sciences': 6 };
 
 // Quizzes and assignments (made-up samples). A course step shows the preview; the learner does it on assessment.html?id=…
 // A quiz is marked as soon as it is submitted. An assignment is written on paper or in a document, then handed in as files.
 // The rules shown (no time limit, due date, marks) are Proposed: plan/requirements.md, section 3c.
+// done: work the learner handed in before the mock's "now", so the Assessments page has something to show from the first visit.
+// A quiz keeps the answers picked. An assignment keeps the file names, then the mark and the tutor's feedback once it is marked.
 SXP.assessments = {
+  'm-q1': { kind:'quiz', subject:'Mathematics', topic:'Exponents and surds', title:'Exponents and surds quiz',
+    about:['Five quick questions on the laws of exponents and on surds.'],
+    questions:[
+      { q:'What is 2\u00b3 \u00d7 2\u00b2?', options:['32','64','12','10'], answer:0,
+        why:'The bases are the same, so add the exponents: 3 + 2 = 5. Two to the power 5 is 32.' },
+      { q:'What is the value of 9 to the power \u00bd?', options:['4.5','3','81','18'], answer:1,
+        why:'A power of \u00bd is the square root. The square root of 9 is 3.' },
+      { q:'Simplify \u221a50.', options:['2\u221a5','25\u221a2','5\u221a2','10\u221a5'], answer:2,
+        why:'50 is 25 \u00d7 2, and the square root of 25 is 5.' },
+      { q:'What is (2\u00b2)\u00b3?', options:['12','32','64','128'], answer:2,
+        why:'For a power of a power, multiply the exponents: 2 \u00d7 3 = 6. Two to the power 6 is 64.' },
+      { q:'Which of these numbers is a surd?', options:['\u221a16','\u221a9','0.5','\u221a7'], answer:3,
+        why:'A surd is a root that does not work out to a rational number. \u221a16 is 4 and \u221a9 is 3, but \u221a7 does not work out exactly.' }
+    ],
+    done:{ at:new Date(2027,0,21,16,32).getTime(), picks:[0,1,2,1,3] } },
+  'm-a1': { kind:'assignment', subject:'Mathematics', topic:'Equations and inequalities', title:'Quadratic equations and inequalities',
+    about:['Six questions on solving quadratic equations, the nature of roots and quadratic inequalities. Show all your working.'],
+    due:new Date(2027,1,2,18,0), marks:40,
+    paper:{ t:'PDF', n:'Question paper' },
+    done:{ at:new Date(2027,1,1,19,42).getTime(), files:['Quadratics assignment.pdf'], mark:33, markedAt:new Date(2027,1,4,15,10).getTime(),
+      feedback:['Well done, Thabo. Your factorising is accurate and you used the quadratic formula correctly every time.',
+                'In question 5 you solved the inequality as if it were an equation. Sketch the parabola first, then read off where it lies below the x-axis. We will go over this in the Saturday revision class.'] } },
+  'm-a2': { kind:'assignment', subject:'Mathematics', topic:'Number patterns', title:'Number patterns investigation',
+    about:['Investigate the three patterns in the question paper. For each one, find the general term and explain how you found it.'],
+    due:new Date(2027,1,8,18,0), marks:25,
+    paper:{ t:'PDF', n:'Question paper' },
+    done:{ at:new Date(2027,1,7,17,5).getTime(), files:['Number patterns page 1.jpg','Number patterns page 2.jpg'] } },
   'ls-q1': { kind:'quiz', subject:'Life Sciences', topic:'Biodiversity of animals', title:'Body plans quiz',
     about:['Five quick questions on symmetry, tissue layers, the gut and the body cavity. Use it to check what you remember after the two lessons.'],
     questions:[
@@ -223,6 +252,33 @@ SXP.assessments = {
            'When you are done, hand in clear photos of each page or one PDF.'],
     due:new Date(2027,1,12,18,0), marks:30,
     paper:{ t:'PDF', n:'Question paper', src:'files/comparing-body-plans-assignment.pdf' } }
+};
+
+// Resources: the files of a course that do not belong to one lesson (made-up names). The three groups are Proposed:
+// plan/requirements.md, section 3d. A row with src opens in the file viewer; the others have no sample file in the mock.
+SXP.resources = {
+  'Mathematics': [
+    { g:'Past Papers', files:[
+      { t:'PDF', n:'November 2025 Paper 1' }, { t:'PDF', n:'November 2025 Paper 1 memo' },
+      { t:'PDF', n:'November 2025 Paper 2' }, { t:'PDF', n:'November 2025 Paper 2 memo' },
+      { t:'PDF', n:'June 2025 Paper 1' }, { t:'PDF', n:'June 2025 Paper 1 memo' } ] },
+    { g:'Worksheets', files:[
+      { t:'PDF', n:'Exponents and surds worksheet with memo' }, { t:'PDF', n:'Quadratic equations worksheet with memo' },
+      { t:'PDF', n:'Number patterns worksheet with memo' }, { t:'PDF', n:'Analytical geometry worksheet with memo' } ] },
+    { g:'Notes And Guides', files:[
+      { t:'PDF', n:'Formula sheet', src:'files/mathematics-formula-sheet.pdf' }, { t:'PDF', n:'Exam guidelines' }, { t:'DOC', n:'Term 1 study plan' } ] } ],
+  'Life Sciences': [
+    { g:'Past Papers', files:[
+      { t:'PDF', n:'November 2025 Paper 1' }, { t:'PDF', n:'November 2025 Paper 1 memo' },
+      { t:'PDF', n:'November 2025 Paper 2' }, { t:'PDF', n:'November 2025 Paper 2 memo' } ] },
+    { g:'Worksheets', files:[
+      { t:'PDF', n:'Body plans practice questions', src:'files/body-plans-practice-questions.pdf' },
+      { t:'XLS', n:'Phyla comparison table', src:'files/phyla-comparison-table.xlsx', edit:true },
+      { t:'PDF', n:'Microorganisms worksheet with memo' } ] },
+    { g:'Notes And Guides', files:[
+      { t:'DOC', n:'Body plans lesson notes', src:'files/body-plans-lesson-notes.docx' },
+      { t:'PPT', n:'Body plans class slides', src:'files/body-plans-class-slides.pptx' },
+      { t:'PDF', n:'Exam guidelines' } ] } ]
 };
 
 // ---- Parent, billing and subscription (mock) ----

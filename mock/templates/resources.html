@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resources — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1 data-parent="{first}'s Resources">Resources</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="narrow">
+    <div id="res-box"></div>
+    <p class="res-note" id="res-note"></p>
+  </div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+{{dash-viewer}}
+<script>
+// The files of each course that do not belong to one lesson: past papers, worksheets, notes and guides (SXP.resources in data.js).
+// One card per course, one row per group. A group opens to show its files; a file opens in the file viewer.
+(function(){
+  const L=SXP.learner, parent=DASH.role==='parent', box=document.getElementById('res-box');
+  const DOWN='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const open=new URLSearchParams(location.search).get('subject');                 // resources.html?subject=Mathematics opens that course's first group
+  const html=L.subjects.map(s=>{
+    const c=SXP.courses[s], groups=(SXP.resources[s]||[]).filter(g=>g.files.length);
+    return `<section class="sec res-sec"><div class="res-head"><span class="ic" style="background:${c.grad}" aria-hidden="true">${c.short}</span><h2>${L.curric} Grade ${L.grade} ${s}</h2></div>`
+      +(groups.length?`<div class="card res-card">${groups.map((g,i)=>`<details class="fold"${open===s&&i===0?' open':''}><summary><span>${g.g}</span><small>${g.files.length} ${g.files.length===1?'file':'files'}</small>${DOWN}</summary><ul class="resources">${g.files.map(DASH.fileRow).join('')}</ul></details>`).join('')}</div>`
+        :'<div class="card ann-none">No resources yet.</div>')+'</section>';
+  }).join('');
+  box.innerHTML=html;
+  document.getElementById('res-note').innerHTML=`Looking for a file from a lesson? It is on the lesson's page in <a href="courses.html">${parent?'Courses':'My Courses'}</a>.`;
+})();
+</script>
+</body>
+</html>

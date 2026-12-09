@@ -19,16 +19,18 @@
     <a data-for="learner" href="live.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Live Lessons</a>
     <a data-for="learner" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Timetable</a>
     <a data-for="learner" href="announcements.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/></svg>Announcements<span class="count" data-ann-count hidden></span></a>
-    <a href="#" class="muted" data-for="learner" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>Assessments<span class="soon">Soon</span></a>
-    <a href="#" class="muted" data-for="learner" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Resources<span class="soon">Soon</span></a>
+    <a data-for="learner" href="assessments.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>Assessments</a>
+    <a data-for="learner" href="resources.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/></svg>Resources</a>
     <a data-for="parent" href="parent.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
     <a class="active" data-for="parent" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg>Courses</a>
     <a data-for="parent" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Timetable</a>
     <a data-for="parent" href="announcements.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/></svg>Announcements<span class="count" data-ann-count hidden></span></a>
+    <a data-for="parent" href="assessments.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>Assessments</a>
+    <a data-for="parent" href="resources.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/></svg>Resources</a>
     <a data-for="parent" href="subscription.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>Subscription</a>
   </nav>
   <div class="side-foot">
-    <a href="#"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
+    <a href="help.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
     <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
   </div>
 </aside>
@@ -55,7 +57,33 @@
   <a class="active" data-for="parent" href="courses.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Courses</span></a>
   <a data-for="parent" href="timetable.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Timetable</span></a>
   <a data-for="parent" href="subscription.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg><span>Subscription</span></a>
+  <a href="#more" role="button" data-more aria-haspopup="dialog" aria-expanded="false"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></a>
 </nav>
+<!-- More: the rest of the menu on a phone, where the bar holds four pages. The links are copied from the side menu, so the menu is written in one place. -->
+<script>
+(function(){
+  const tab=document.querySelector('.tabbar [data-more]'); if(!tab)return;
+  const bg=document.createElement('div'), sheet=document.createElement('div'); let filled=false;
+  bg.className='sheet-bg'; bg.hidden=true; sheet.className='sheet more-sheet'; sheet.hidden=true;
+  sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','More');
+  function fill(){
+    const role=document.body.dataset.role==='parent'?'parent':'learner';
+    const inBar=[...document.querySelectorAll('.tabbar a[data-for="'+role+'"]')].map(a=>a.getAttribute('href'));
+    const rest=sel=>[...document.querySelectorAll(sel)].filter(a=>!inBar.includes(a.getAttribute('href'))).map(a=>a.outerHTML).join('');
+    sheet.innerHTML='<button class="sheet-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+      +'<nav class="more-list" aria-label="More">'+rest('.side nav a[data-for="'+role+'"]')+'<div class="more-foot">'+rest('.side .side-foot a')+'</div></nav>';
+    if(!filled){document.body.append(bg,sheet); filled=true;}
+  }
+  let lock='';
+  const set=on=>{ if(on){fill(); lock=document.body.style.overflow; document.body.style.overflow='hidden';}else if(filled&&!sheet.hidden)document.body.style.overflow=lock;
+    bg.hidden=!on; sheet.hidden=!on; tab.setAttribute('aria-expanded',on); if(on)sheet.querySelector('.sheet-close').focus(); };
+  tab.addEventListener('click',e=>{e.preventDefault(); set(sheet.hidden);});
+  bg.addEventListener('click',()=>set(false));
+  sheet.addEventListener('click',e=>{ if(e.target.closest('.sheet-close'))set(false); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&filled&&!sheet.hidden){set(false); tab.focus();} });
+  addEventListener('resize',()=>{ if(filled&&!sheet.hidden&&innerWidth>900)set(false); });
+})();
+</script>
 <!-- Temporary: lets the owner try the bottom bar designs. Remove this block, its script and the unused body[data-bar] rules in dash.css once one is chosen. -->
 <div class="barpick" id="barpick" role="group" aria-label="Bottom bar design">
   <b>Bar Design</b>
@@ -160,9 +188,15 @@ window.DASH = (function(){
     const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
     const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
       return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
-    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
-      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
-      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+    // What was handed in: on this device, or before the mock's "now" (done, in data.js). mine: only the first kind, which the mock can clear.
+    const get=id=>got[id]||(SXP.assessments[id]&&SXP.assessments[id].done)||null;
+    const score=id=>{ const a=SXP.assessments[id], r=get(id); return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; };
+    // Every quiz and assignment in the learner's courses, in course order. A step the tutor has hidden is left out.
+    const list=()=>{ const out=[]; SXP.learner.subjects.forEach(s=>courseLessons(s).forEach(l=>{ if(l.assess)out.push({id:l.assess,a:SXP.assessments[l.assess],r:get(l.assess),step:l}); })); return out; };
+    // The result in a few words: '4 out of 5' for a quiz, '33 out of 40' for a marked assignment, nothing while it waits for a mark
+    const mark=id=>{ const a=SXP.assessments[id], r=get(id); return !r?'':a.questions?score(id)+' out of '+a.questions.length:r.mark!=null?r.mark+' out of '+a.marks:''; };
+    return { get, mine:id=>!!got[id], set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp, score, list, mark,
+      link:(id,from)=>'assessment.html?id='+encodeURIComponent(id)+(from?'&from='+from:'') };
   })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
@@ -340,9 +374,15 @@ window.DASH = (function(){
     const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
     const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
       return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
-    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
-      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
-      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+    // What was handed in: on this device, or before the mock's "now" (done, in data.js). mine: only the first kind, which the mock can clear.
+    const get=id=>got[id]||(SXP.assessments[id]&&SXP.assessments[id].done)||null;
+    const score=id=>{ const a=SXP.assessments[id], r=get(id); return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; };
+    // Every quiz and assignment in the learner's courses, in course order. A step the tutor has hidden is left out.
+    const list=()=>{ const out=[]; SXP.learner.subjects.forEach(s=>courseLessons(s).forEach(l=>{ if(l.assess)out.push({id:l.assess,a:SXP.assessments[l.assess],r:get(l.assess),step:l}); })); return out; };
+    // The result in a few words: '4 out of 5' for a quiz, '33 out of 40' for a marked assignment, nothing while it waits for a mark
+    const mark=id=>{ const a=SXP.assessments[id], r=get(id); return !r?'':a.questions?score(id)+' out of '+a.questions.length:r.mark!=null?r.mark+' out of '+a.marks:''; };
+    return { get, mine:id=>!!got[id], set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp, score, list, mark,
+      link:(id,from)=>'assessment.html?id='+encodeURIComponent(id)+(from?'&from='+from:'') };
   })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
@@ -545,24 +585,33 @@ window.DASH = (function(){
   function expand(){ if(!cur||!inPage())return; lastFocus=$('fv-full'); mode(false); refit(); fv.focus(); }
 
   const R={};
-  // ----- PDF: each page is drawn on its own canvas, as it comes into view -----
+  // ----- PDF: each page is drawn on its own canvas, as it comes into view. Its words lie over the drawing, unseen, so they can be selected and copied. -----
   R.pdf=async id=>{
     await load('vendor/pdf.min.js'); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
     const doc=await lib.getDocument({data:new Uint8Array(cur.bytes.slice(0))}).promise; if(id!==run){doc.destroy();return;}
     const wrap=pagesBox(), pages=[];
     for(let i=1;i<=doc.numPages;i++){
-      const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), c=document.createElement('canvas');
-      c.className='fv-page'; c.setAttribute('role','img'); c.setAttribute('aria-label','Page '+i); wrap.appendChild(c); pages.push({pg,c,w:vp.width,h:vp.height,at:0,task:null});
+      const pg=await doc.getPage(i), vp=pg.getViewport({scale:1}), d=document.createElement('div'), c=document.createElement('canvas'), tl=document.createElement('div');
+      d.className='fv-page'; d.setAttribute('role','group'); d.setAttribute('aria-label','Page '+i); c.setAttribute('aria-hidden','true'); tl.className='textLayer';
+      d.appendChild(c); d.appendChild(tl); wrap.appendChild(d); pages.push({pg,d,c,tl,vp,w:vp.width,h:vp.height,at:0,task:null,words:null});
     }
     if(id!==run){doc.destroy();return;}
     metaEl.textContent='PDF, '+plural(doc.numPages,'page');
     const dpr=Math.min(window.devicePixelRatio||1,2);
+    function words(p){
+      p.words=p.pg.getTextContent().then(tc=>{
+        if(id!==run)return; p.tl.style.setProperty('--scale-factor',1);                            // the library checks this once; after that the page's own size counts
+        const t=lib.renderTextLayer({textContentSource:tc,container:p.tl,viewport:p.vp,textDivs:[]}); p.wt=t; p.tl.style.removeProperty('--scale-factor');
+        return t.promise.then(()=>{const end=document.createElement('div'); end.className='endOfContent'; p.tl.appendChild(end);});
+      }).catch(()=>{});
+    }
     function paint(){
       if(id!==run)return; const box=body.getBoundingClientRect();
       pages.forEach(p=>{
-        const r=p.c.getBoundingClientRect();
+        const r=p.d.getBoundingClientRect();
         if(r.bottom<box.top-700||r.top>box.bottom+700){if(p.at&&(r.bottom<box.top-3200||r.top>box.bottom+3200)){p.at=0; p.c.width=p.c.height=1;} return;}   // far pages give their memory back
-        const px=Math.min(Math.round(parseFloat(p.c.style.width)*dpr),2600); if(p.at===px)return; p.at=px;
+        if(!p.words)words(p);
+        const px=Math.min(Math.round(parseFloat(p.d.style.width)*dpr),2600); if(p.at===px)return; p.at=px;
         if(p.task){try{p.task.cancel();}catch(e){}}
         const vp=p.pg.getViewport({scale:px/p.w}), off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
         const t=p.pg.render({canvasContext:off.getContext('2d'),viewport:vp}); p.task=t;
@@ -571,8 +620,13 @@ window.DASH = (function(){
     }
     let raf=0; const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint();});};
     body.addEventListener('scroll',onScroll,{passive:true});
-    cur.apply=()=>{const W=room()*cur.zoom; wrap.style.gap=(GAP()*cur.zoom)+'px'; pages.forEach(p=>{p.c.style.width=W+'px'; p.c.style.height=(W*p.h/p.w)+'px';}); paint();};
-    cur.cleanup=()=>{body.removeEventListener('scroll',onScroll); pages.forEach(p=>{if(p.task){try{p.task.cancel();}catch(e){}}}); doc.destroy();};
+    // A drag that starts between two lines keeps to the page it started on
+    const endOf=e=>{const tl=e.target.closest&&e.target.closest('.textLayer'); return tl&&tl.querySelector('.endOfContent');};
+    const down=e=>{const end=endOf(e); if(!end)return; const tl=end.parentNode; if(e.target!==tl){const r=tl.getBoundingClientRect(); end.style.top=(Math.max(0,(e.clientY-r.top)/r.height)*100).toFixed(2)+'%';} end.classList.add('active');};
+    const up=()=>{wrap.querySelectorAll('.endOfContent.active').forEach(end=>{end.style.top=''; end.classList.remove('active');});};
+    wrap.addEventListener('mousedown',down); document.addEventListener('mouseup',up);
+    cur.apply=()=>{const W=room()*cur.zoom; wrap.style.gap=(GAP()*cur.zoom)+'px'; pages.forEach(p=>{p.d.style.width=W+'px'; p.d.style.height=(W*p.h/p.w)+'px'; p.d.style.setProperty('--scale-factor',W/p.w);}); paint();};
+    cur.cleanup=()=>{body.removeEventListener('scroll',onScroll); document.removeEventListener('mouseup',up); pages.forEach(p=>{if(p.task){try{p.task.cancel();}catch(e){}} if(p.wt){try{p.wt.cancel();}catch(e){}}}); doc.destroy();};
   };
 
   // ----- Word: laid out as pages on a wide screen, as flowing text on a phone -----
@@ -789,7 +843,7 @@ window.DASH = (function(){
   document.addEventListener('click',e=>{
     const a=e.target.closest('[data-file],[data-nofile],[data-pick-file]'); if(!a)return; e.preventDefault();
     if(a.hasAttribute('data-pick-file')){pick.value=''; pick.click(); return;}
-    if(a.hasAttribute('data-nofile')){DASH.toast("This sample file is not in the mock. Try the files in Tuesday's Life Sciences class."); return;}
+    if(a.hasAttribute('data-nofile')){DASH.toast("This sample file is not in the mock. The Life Sciences files in Tuesday's class and in Resources do open."); return;}
     open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit')});
   });
   // Mock only: try the viewer with a file from this device. The file is read in the browser and goes nowhere.
@@ -814,10 +868,12 @@ window.DASH = (function(){
   const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const box=document.getElementById('as-box'), mock=document.getElementById('as-mock'), reset=document.getElementById('as-reset'), rest=document.getElementById('as-rest');
-  // Back goes to the step this page was opened from
-  const step=DASH.courseLessons(a.subject).find(l=>l.assess===id);
-  const course='course.html?subject='+encodeURIComponent(a.subject)+(step?'&l='+step.i:'');
-  document.getElementById('as-back').href=course;
+  // Back goes to where this page was opened from: the Assessments page, or the step in the course
+  const step=DASH.courseLessons(a.subject).find(l=>l.assess===id), fromList=q.get('from')==='assessments';
+  const course=fromList?'assessments.html':'course.html?subject='+encodeURIComponent(a.subject)+(step?'&l='+step.i:'');
+  const BACK=fromList?'Back To Assessments':'Back To Course', backLink=document.getElementById('as-back');
+  backLink.href=course; backLink.lastChild.textContent=BACK;
+  if(fromList)document.querySelectorAll('.side nav a').forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='assessments.html'));   // the menu follows
   document.title=`${a.title} — ScienceXperts eTutoring (mock)`;
   document.getElementById('as-title').textContent=a.title;
   document.getElementById('as-sub').textContent=`${L.curric} Grade ${L.grade} ${a.subject}, ${a.topic}`;
@@ -829,12 +885,12 @@ window.DASH = (function(){
     const r=A.get(id), n=a.questions.length;
     if(parent&&!r){ box.innerHTML=`<div class="card as-card">${about}<p class="m">${n} multiple choice questions. ${who} has not started this quiz yet.</p></div>`; mock.hidden=true; return; }
     if(r){
-      box.innerHTML=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${A.score(id)} Out Of ${n}</h2><p class="m">Submitted ${A.stamp(r.at)}.</p></div><a class="btn" href="${course}">Back To Course</a></div>`
+      box.innerHTML=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${A.score(id)} Out Of ${n}</h2><p class="m">Submitted ${A.stamp(r.at)}.</p></div><a class="btn" href="${course}">${BACK}</a></div>`
         +a.questions.map((x,i)=>{ const mine=r.picks[i];
           return `<div class="card as-card as-q"><p class="q-t"><span class="q-n">${i+1}</span>${esc(x.q)}</p><div class="as-ans">`
             +x.options.map((o,k)=>`<div class="row${k===x.answer?' right':k===mine?' wrong':''}"><span class="mark">${k===x.answer?TICK:''}</span>${esc(o)}${k===mine?`<small>${parent?who+"'s":'Your'} answer</small>`:k===x.answer?'<small>Correct answer</small>':''}</div>`).join('')
             +`</div><p class="why">${esc(x.why)}</p></div>`; }).join('');
-      reset.textContent='Clear this quiz'; rest.textContent=' to take it again.'; mock.hidden=parent;
+      reset.textContent='Clear this quiz'; rest.textContent=' to take it again.'; mock.hidden=parent||!A.mine(id);
       return;
     }
     box.innerHTML=`<div class="card as-card">${about}<p class="m">${n} multiple choice questions. Your mark shows as soon as you submit.</p></div>`
@@ -849,14 +905,21 @@ window.DASH = (function(){
   const fileList=(names,edit)=>names.length?`<ul class="as-files">${names.map((n,i)=>`<li><span>${kind(n)}</span><b>${esc(n)}</b>${edit?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('')}</ul>`:'';
   function assignmentPage(){
     const r=A.get(id), due=A.stamp(a.due.getTime()).replace(/^on /,'');
-    let work;
-    if(r)work=`<h2>${parent?who+"'s":'Your'} Work</h2><p class="m">Submitted ${A.stamp(r.at)}. ${parent?who+"'s":'Your'} tutor will mark it and return it here.</p>${fileList(r.files)}`;
+    let work, top='';
+    const whose=parent?who+"'s":'Your';
+    // Marked: the mark comes first, then what the tutor wrote
+    if(r&&r.mark!=null){
+      top=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${r.mark} Out Of ${a.marks}</h2><p class="m">Marked ${A.stamp(r.markedAt)}.</p></div><a class="btn" href="${course}">${BACK}</a></div>`
+        +(r.feedback&&r.feedback.length?`<div class="card as-card"><h2>Feedback From ${whose} Tutor</h2><div class="prose fb">${r.feedback.map(p=>`<p>${esc(p)}</p>`).join('')}</div></div>`:'');
+      work=`<h2>${whose} Work</h2><p class="m">Submitted ${A.stamp(r.at)}.</p>${fileList(r.files)}`;
+    }
+    else if(r)work=`<h2>${parent?who+"'s":'Your'} Work</h2><p class="m">Submitted ${A.stamp(r.at)}. ${parent?who+"'s":'Your'} tutor will mark it and return it here.</p>${fileList(r.files)}`;
     else if(parent)work=`<h2>${who}'s Work</h2><p class="m">${who} has not handed it in yet.</p>`;
     else work=`<h2>Your Work</h2><p class="m">Add clear photos of each page, or one PDF or Word document.</p>${fileList(chosen,true)}
       <div class="as-work-foot"><button class="btn btn-ghost" type="button" id="as-add">${chosen.length?'Add More Files':'Add Files'}</button><button class="btn" type="button" id="as-submit" ${chosen.length?'':'disabled'}>Submit Assignment</button></div>`;
-    box.innerHTML=`<div class="card as-card">${about}<p class="m">Due ${due}. ${a.marks} marks.</p><ul class="resources">${DASH.fileRow(a.paper)}</ul></div>
+    box.innerHTML=`${top}<div class="card as-card">${about}<p class="m">${r&&r.mark!=null?'It was due':'Due'} ${due}. ${a.marks} marks.</p><ul class="resources">${DASH.fileRow(a.paper)}</ul></div>
       <div class="card as-card">${work}</div>`;
-    reset.textContent='Clear this assignment'; rest.textContent=' to hand it in again.'; mock.hidden=!r||parent;
+    reset.textContent='Clear this assignment'; rest.textContent=' to hand it in again.'; mock.hidden=!A.mine(id)||parent;
   }
   const draw=quiz?quizPage:assignmentPage;
   draw();

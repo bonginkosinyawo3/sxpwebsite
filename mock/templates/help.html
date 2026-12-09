@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Help</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="narrow">
+    <section class="sec"><div class="sec-head"><h2>Common Questions</h2></div><div class="card res-card" id="faq"></div></section>
+    <section class="sec"><div class="sec-head"><h2>Talk To Us</h2></div>
+      <div class="card info">
+        <dl class="info-list">
+          <div><dt>WhatsApp</dt><dd>063 881 8244</dd></div>
+          <div><dt>Email</dt><dd>sciencexpertstutoring@gmail.com</dd></div>
+        </dl>
+        <div class="info-foot help-acts"><a class="btn" href="https://wa.me/27638818244" target="_blank" rel="noopener">WhatsApp Us</a><a class="btn btn-ghost" href="mailto:sciencexpertstutoring@gmail.com">Email Us</a></div>
+      </div>
+    </section>
+    <section class="sec" data-for="learner"><div class="sec-head"><h2>Dashboard Tour</h2></div>
+      <div class="card help-tour"><p>A short tour that points out each part of your dashboard.</p><a class="btn btn-ghost" href="dashboard.html?tour=1">Show Me Around</a></div>
+    </section>
+  </div>
+</main>
+</div>
+{{dash-tabbar}}
+{{dash-scripts}}
+<script>
+// Help: short answers to the common questions, then how to reach the ScienceXperts team. The learner and the parent each get their own questions.
+// The answers say what the dashboard does today (Proposed wording, plan/requirements.md, section 3d). The contact details are in context/business.md.
+(function(){
+  const parent=DASH.role==='parent', who=SXP.learner.first;
+  const DOWN='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const account=['How do I change my details or my password?','Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.'];
+  const learner=[
+    ['How do I join a live lesson?',`Open Live Lessons, or look at the top of your Home page. The Join button opens ${DASH.JOIN_MIN} minutes before the lesson starts. Choose Join On Teams and the lesson opens in Microsoft Teams.`],
+    ['Where do I find the recording of a lesson?','Open My Courses and choose the course. Pick the lesson from the topic list. The recording is at the top of the lesson, with the notes and files under it.'],
+    ['How do I hand in an assignment?','Open Assessments and choose the assignment. Add clear photos of each page, or one PDF or Word document, then choose Submit Assignment. Your mark and your tutor\'s feedback show on the same page once it is marked.'],
+    ['Where are the past papers and worksheets?','They are in Resources, grouped by course. A file that belongs to one lesson is on that lesson\'s page.'],
+    account,
+    ['Who can change my package or my subjects?','Only your parent or guardian can, from their own dashboard. You can see the package under Account Settings, on the Subscription tab.']
+  ];
+  const forParent=[
+    [`How do I see how ${who} is doing?`,`Courses shows how far ${who} is in each course. Assessments shows every quiz and assignment, with the marks and the tutor's feedback.`],
+    ['How do I change the package or the subjects?',`Open Subscription and choose Change Package. Tick the subjects ${who} takes. The package follows the number of subjects.`],
+    ['A payment did not go through. What now?','A notice shows on your Home page and on the Subscription page. Choose Retry Payment. If the card has changed, edit the payment method first.'],
+    ['Where do I find my receipts?','Open Subscription. Each payment in the Payments list has a receipt that you can download as a PDF.'],
+    account
+  ];
+  document.getElementById('faq').innerHTML=(parent?forParent:learner).map(q=>`<details class="fold"><summary><span>${q[0]}</span>${DOWN}</summary><div class="ans"><p>${q[1]}</p></div></details>`).join('');
+})();
+</script>
+</body>
+</html>

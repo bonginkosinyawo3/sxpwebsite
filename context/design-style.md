@@ -127,7 +127,15 @@ Read this before styling anything. When a new preference appears, add it here in
 - Quiz and assignment page (first version, 9 Dec): a normal dashboard page with My Courses lit in the menu and a small "Back To Course" link above the title. One white card per question, the number in a pale circle, answers as large rounded rows. After submitting, the right answer is pale blue with a blue tick and a wrong choice is plain grey with "Your answer": no red. Assignment: one card for the instructions and question paper, one for the learner's work.
 - No tutor names on lessons and classes. Course names start with the curriculum.
 - First visit: a guided tour with pointers, replayable from "Show Me Around".
-- Sidebar: Home, My Courses, Live Lessons, Timetable, Announcements, Assessments and Resources (marked Soon), Help, Log Out. Phones use a bottom tab bar. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
+- Sidebar: Home, My Courses, Live Lessons, Timetable, Announcements, Assessments, Resources, then Help and Log Out at the bottom. Phones use a bottom tab bar with four pages and, since 9 Dec, a fifth tab, More, which opens a bottom sheet with the rest of the menu (the same rows and icons as the sidebar, Help and Log Out under a hairline). Tab names are 11px on phones up to 400px wide so five fit. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
+
+## Assessments, Resources and Help (9 Dec; the look is Claude's, waiting for the owner's eye)
+- All three are one narrow column, like Announcements.
+- Assessments: two headings, "To Do" and "Submitted". Under each, one white card of rows with hairlines between them: the course's colour square with its letter, the title in bold, one muted sentence, and the button at the right. The button is the main blue while there is work to do and outlined once it is submitted. A mark sits in bold deep blue beside the button ("33 out of 40"). No chips, no red, no percentages. On phones the mark and the button drop under the text.
+- A marked assignment: the mark as the card's heading with the date under it, then a card "Feedback From Your Tutor" in ink text, then the question paper and the learner's files.
+- Resources: each course has its colour square and name as the heading, then one white card with three rows that open (Past Papers, Worksheets, Notes And Guides). A row shows its name, a faint count ("6 files") and a small arrow that turns when open. The files inside are the usual file rows. All rows start closed so the page stays short.
+- Help: "Common Questions" uses the same opening rows, with the answer in ink text. "Talk To Us" is an information card like Personal Details (quiet label, bold value), with WhatsApp Us in the main blue and Email Us outlined. The learner also gets one card for the tour.
+- PDF text selection shows as a soft blue highlight over the page; nothing else about the page changes.
 
 ## Announcements (owner, 9 Dec)
 - Owner's brief: tidy, several announcements shown nicely, never overwhelming, as a full page and on the home page.
@@ -143,7 +151,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Parent dashboard and subscriptions: decisions so far
 - Owner's brief (8 Dec): polished, spacious, clean and light.
-- Same shell as the learner dashboard. Parent menu: Home, Courses, Timetable, Announcements, Subscription. Phones use the same bottom bar with four: Home, Courses, Timetable, Subscription.
+- Same shell as the learner dashboard. Parent menu: Home, Courses, Timetable, Announcements, Assessments, Resources, Subscription. Phones use the same bottom bar: Home, Courses, Timetable, Subscription, then More.
 - Parent Home: greeting, a payment notice only when something needs attention, the "Upcoming Live Lessons" heading with the learner's next live lesson, Announcements, the learner's courses, a one-line subscription summary with Manage Subscription. Nothing else.
 - Subscription page, one narrow column: Package (name, price, subject tiles, a few facts, Change Package, a quiet Cancel Subscription), Payment Method, Payments list with receipts.
 - Money states are small rounded chips with an icon and a word: Active, Payment Pending, Payment Failed, Cancelled. A failed payment gets one soft red-tinted notice with Retry Payment. No red anywhere else, apart from the Accounting subject square.

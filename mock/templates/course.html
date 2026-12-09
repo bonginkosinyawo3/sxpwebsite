@@ -105,11 +105,13 @@
       s=tutor?'Learners take it on the quiz page and see their mark at once.':r?`Submitted ${A.stamp(r.at)}.`:parent?`${who} has not started this quiz yet.`:'Your mark shows as soon as you submit.';
       btn=r?'View Your Answers':'Start Quiz';
     }else{
-      b=r?`Submitted ${A.stamp(r.at)}`:`Due ${A.stamp(a.due.getTime()).replace(/^on /,'')}`;
-      s=tutor?`${a.marks} marks. Learners hand in photos or a PDF on the assignment page.`:r?`${parent?who+"'s":'Your'} tutor will mark it and return it here.`:parent?`${a.marks} marks. ${who} has not handed it in yet.`:`${a.marks} marks. Hand in clear photos or one PDF of your written work.`;
-      btn=r?'View Your Work':'Open Assignment';
+      const marked=r&&r.mark!=null;
+      b=marked?`${parent?who:'You'} got ${r.mark} out of ${a.marks}`:r?`Submitted ${A.stamp(r.at)}`:`Due ${A.stamp(a.due.getTime()).replace(/^on /,'')}`;
+      s=tutor?`${a.marks} marks. Learners hand in photos or a PDF on the assignment page.`:marked?`Marked ${A.stamp(r.markedAt)}.`:r?`${parent?who+"'s":'Your'} tutor will mark it and return it here.`:parent?`${a.marks} marks. ${who} has not handed it in yet.`:`${a.marks} marks. Hand in clear photos or one PDF of your written work.`;
+      btn=marked?'View Feedback':r?'View Your Work':'Open Assignment';
     }
-    return text(a.about)+`<div class="live assess"><div><b>${b}</b><span>${s}</span></div>${parent||tutor?'':`<a class="btn${r?' btn-ghost':''}" href="${A.link(l.assess)}">${btn}</a>`}</div>`;
+    if(parent)btn='View';                                    // the parent reads; only the learner does the work
+    return text(a.about)+`<div class="live assess"><div><b>${b}</b><span>${s}</span></div>${tutor?'':`<a class="btn${r||parent?' btn-ghost':''}" href="${A.link(l.assess)}">${btn}</a>`}</div>`;
   }
   // The top of a step's page. For the tutor the eye sits in its corner, and a hidden step says so.
   const head=(l,pos)=>`<div class="lesson-head"><div><h2>${esc(l.title)}</h2><p class="where">${l.assess?(l.kind==='quiz'?'Quiz':'Assignment')+' in '+l.topic:`Lesson ${l.li+1} in ${l.topic}`}</p>${tutor&&l.hidden?`<p class="hid"><span class="state off">${EYE_OFF}Hidden From Learners</span></p>`:''}</div>${tutor?eye(l,pos,'icon-btn eye-btn'):''}</div>`;

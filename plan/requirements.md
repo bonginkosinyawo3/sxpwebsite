@@ -84,6 +84,7 @@ Still open:
   - What the mock shows: a file viewer that opens over the page, from the materials in the class details and from a lesson's resources. PDF, Word, PowerPoint and Excel files all open, with zoom and a Download button. In an Excel file marked for it, the learner can type in the cells; the changes are kept in the browser and Download gives the changed file. A parent sees the same file without typing.
   - Where to try it: today's Life Sciences class and the "Body plans and symmetry" lesson carry four sample files. A small "Mock only" line opens a file from the owner's own device in the viewer; that file is not uploaded anywhere.
   - **Zoom with fingers (owner, 9 Dec):** "zoom in and out using your fingers and move about without shifting the whole page". Built: two fingers zoom the file inside the viewer, one finger moves around it, and the page behind and the top bar do not move. A trackpad pinch or Ctrl and the scroll wheel does the same on a laptop.
+  - **Text can be selected (owner, 9 Dec):** "make the text in the preview docs selectable if they are not". Checked each kind of file. Word files and read-only Excel sheets already allowed it. PDF pages were drawn as pictures, so nothing could be selected: the words of each page now lie over the drawing, unseen, and can be selected and copied, at any zoom. On a slide, text selects when the drag starts on the words (as in PowerPoint itself). In a sheet the learner can type in, text selects inside one cell at a time (as in Excel).
   - Not in the mock: Google Forms (the preview page cannot show another website inside it; on the real site a form can be filled in inside the dashboard), formulas recalculating after a change, and a tutor seeing what each learner typed.
   - How to build it for real, and the limits: `plan/tech-stack.md`, "Opening and editing files in the dashboard".
   - Questions still open: which files learners should be able to type in, and whether the tutor should see what each learner typed; which Google Forms should sit inside the dashboard; whether the tutors' own spreadsheets (session log, invoice) should become dashboard forms instead of Excel files.
@@ -141,7 +142,8 @@ Still open:
   - The tutor sees every step. An eye sits beside each step in the topic list, and in the top corner of the step's page. Either one hides the step or shows it again.
   - A hidden step disappears for the learner and the parent: it is not in the topic list, Previous and Next skip it, and it is not counted ("6 of 25 lessons done"). A topic with every step hidden is not shown either. The tutor still sees and opens hidden steps; they are greyed and marked "Hidden From Learners".
   - The tutor's view has no Mark As Complete and no progress bar, and a quiz or assignment preview has no Start button.
-  - **Proposed:** Subject Advisors and admin also see hidden steps. A hidden quiz or assignment is also left out of the learner's Assessments list. A step can be set to show itself on a date.
+  - A hidden quiz or assignment is also left out of the Assessments page (built, section 3d).
+  - **Proposed:** Subject Advisors and admin also see hidden steps. A step can be set to show itself on a date.
   - **Questions:** if a learner already completed a step and it is then hidden, does it still count for them; and should a tutor be able to hide a whole topic with one tap?
 - **Not built yet: the rest of the tutor's side.** Adding and editing steps belongs to the tutor dashboard (section 4, "Edit own module"), a later phase. **Proposed** for it:
   - Add Step, then choose: Page, File, Quiz or Assignment.
@@ -149,13 +151,34 @@ Still open:
   - A file: upload a PDF, Word, PowerPoint or Excel file. The step takes the file's name until the tutor changes it.
   - A quiz or assignment: pick one already made in the assessment builder (section 3, Assessment), or make a new one. The step is only its preview.
   - Steps can be dragged into a new order, hidden until a date, and removed.
-- **Not built yet either:** the mark and feedback coming back on an assignment, other question types, time limits, and the Assessments page that lists every quiz and assignment (still marked Soon in the menu).
+- **Not built yet either:** other question types and time limits. The mark and the tutor's feedback on an assignment, and the Assessments page, were added on 9 Dec (section 3d).
 - **Questions for the owner:**
   1. Quiz: is there a time limit, and how many times may a learner take it?
   2. Assignment: does it close at the due time, or can late work still be submitted?
   3. Should a file step count as done when the learner opens it, or with Mark As Complete as now?
   4. The count still says "6 of 27 lessons done", though the list now also holds files, quizzes and assignments. Keep "lessons", or say "steps"?
   5. Should the parent be able to open the question paper and see the tutor's feedback, or only the mark?
+
+## 3d. Assessments, Resources and Help (owner, 2026-12-09)
+- Owner's words: "do the assessments and resources page and basically complete the learners and parents dashboard". Built in the mock for both the learner and the parent. Everything below about how the pages are arranged is **Proposed** (Claude's reading of the request).
+- **Assessments** (`mock/assessments.html`): every quiz and assignment in the learner's courses on one page.
+  - "To Do" first: assignments by due date, the soonest at the top, then quizzes. Each row says the subject, the kind, and when it is due and how long that is from now. The button opens it (Start Quiz, Open Assignment).
+  - "Submitted" under it, the latest first: a quiz shows its mark at once; an assignment says it is waiting for the tutor's mark, then shows the mark. Six show at a time, then "Show Earlier Assessments".
+  - A step the tutor has hidden does not show.
+  - **A marked assignment** now shows the mark ("You Got 33 Out Of 40"), when it was marked, and the tutor's feedback in words, above the question paper and the learner's files. The course step shows the mark too.
+  - The parent sees the same page, read-only: "Thabo's Assessments", a View button on every row, no way to submit.
+  - The mock has three made-up Mathematics items already handed in (a quiz, a marked assignment with feedback, an assignment waiting for its mark), so the page has something to show.
+- **Resources** (`mock/resources.html`): the files of a course that do not belong to one lesson. One card per course; inside it three groups that open to show their files: Past Papers, Worksheets, Notes And Guides. A file opens in the file viewer. A line under the cards says that a lesson's own files are on the lesson's page. The parent sees the same page.
+- **Help** (`mock/help.html`): short answers to common questions (the learner and the parent each get their own), then the WhatsApp number and email with two buttons, then, for the learner, the dashboard tour. The contact details are the ones in `context/business.md`.
+- **Phone menu:** the bottom bar gained a fifth tab, More. It opens a sheet with the rest of the menu: Announcements, Assessments, Resources, Help and Log Out. Before this, a phone had no way to reach those pages except from the home page.
+- **Menu:** Assessments and Resources are no longer marked Soon. The parent's menu has them too, before Subscription. Help is a real page.
+- **Still not built in the two dashboards** (each needs the owner's say first; they are on the list of possible member-area parts in `plan/site-map.md`): progress reports per subject, messages or questions to a tutor, the exam room, booking a one-on-one lesson, certificates.
+- **Questions for the owner:**
+  1. Are the three groups right for Resources (Past Papers, Worksheets, Notes And Guides), and who adds the files: the tutor, the Subject Advisor or admin?
+  2. Should the parent have Resources at all, or only Assessments?
+  3. Should the Assessments page also show a term mark or an average per subject, or only each mark as now?
+  4. Help: are these the right questions, and is there a time by which the team answers a WhatsApp or an email that the page should state?
+  5. Is the More tab the right way to reach the other pages on a phone? It adds a fifth item to the bar whose design is still being chosen.
 
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).

@@ -24,9 +24,7 @@ body.dash .card .done-btn.is-done{background:#e9f1fb;color:var(--blue);border-co
 .side nav,.side .side-foot{display:grid;gap:6px}
 .side nav a,.side .side-foot a{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:14px;color:var(--ink);font-weight:600;font-size:17px;line-height:1.2;transition:background .2s var(--ease),color .2s var(--ease)}
 .side nav a:hover,.side .side-foot a:hover{background:#f5f8fe;color:var(--deep)}
-.side nav a.active{background:var(--pale);color:var(--deep)}
-.side nav a .soon{margin-left:auto;font-size:13px;font-weight:600;color:#aab3c8}
-.side nav a.muted{color:#8f97ad}
+.side nav a.active,.side .side-foot a.active{background:var(--pale);color:var(--deep)}
 .side .side-foot{margin-top:auto;border-top:1px solid #edf1f8;padding-top:16px}
 .nav-ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .content{padding:56px clamp(32px,5.5vw,80px) 120px;max-width:1200px;width:100%}
@@ -250,7 +248,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
   .lesson h3{font-size:17px}
   .lesson p{font-size:14px}
   body.dash .lesson .btn{min-height:40px;padding:0 16px;font-size:14px}
-  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e9eef7;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:30}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e9eef7;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:30}
   .tabbar a{display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted);padding:4px 0}
   .tabbar a.active{color:var(--bright)}
   .tabbar .nav-ic{width:24px;height:24px}
@@ -349,7 +347,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
   /* C: floating bar, icons only, the open tab opens out to show its name */
   body[data-bar="c"] .tabbar{display:flex;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:7px;gap:6px;border:1px solid #eef2f8;border-radius:20px;box-shadow:0 12px 28px -14px rgba(25,87,143,.3)}
   body[data-bar="c"] .tabbar a{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0;border-radius:14px;color:#797d96;font-size:15px}
-  body[data-bar="c"] .tabbar a.active{flex:2.1;background:var(--blue);color:#fff}
+  body[data-bar="c"] .tabbar a.active{flex:2.5;background:var(--blue);color:#fff}
   body[data-bar="c"] .tabbar a:not(.active) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
   /* D: floating deep blue bar */
@@ -578,7 +576,16 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
 .fv-z{display:grid;gap:22px;justify-items:center}
 .fv-sheet .fv-hold{width:max-content}
 .fv-page,.fv-docx section.docx,.fv-pptx .pptx-preview-slide-wrapper{background:#fff;border-radius:6px;box-shadow:0 8px 26px -16px rgba(25,87,143,.32)}
-.fv-page{display:block}
+.fv-page{display:block;position:relative;overflow:hidden}
+.fv-page canvas{display:block;width:100%;height:100%}
+/* The words of a PDF page, laid over its drawing so they can be selected. They are see-through: only the selection shows. */
+.fv-page .textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0}
+.fv-page .textLayer span,.fv-page .textLayer br{position:absolute;color:transparent;white-space:pre;cursor:text;transform-origin:0 0;max-width:none}
+.fv-page .textLayer span.markedContent{top:0;height:0}
+.fv-page .textLayer ::selection{background:rgba(0,138,252,.28);color:transparent}
+.fv-page .textLayer br::selection{background:transparent}
+.fv-page .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none;-webkit-user-select:none}
+.fv-page .textLayer .endOfContent.active{top:0}
 .fv-docx section.docx{box-sizing:border-box;color:#000;overflow:hidden;margin:0}
 .fv-docx.flow section.docx{padding:26px 20px 30px!important;min-height:0!important;overflow-x:auto}
 .fv-docx section.docx,.fv-docx section.docx *{hyphens:manual!important;-webkit-hyphens:manual!important}
@@ -632,8 +639,8 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
 /* ---------- Announcements ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* the number of new ones, beside Announcements in the menu: the only sign that something is new */
-.side nav a .count{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
-.side nav a .count[hidden]{display:none}
+.side nav a .count,.more-list a .count{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
+.side nav a .count[hidden],.more-list a .count[hidden]{display:none}
 /* each announcement is shown in full on its own card: who it is from, the title, the text, files, one button */
 .posts{display:grid;gap:20px}
 .posts.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
@@ -813,4 +820,79 @@ body.dash .pic-edit .btn:hover{background:var(--pale)}
   .pic-edit{flex-direction:column;align-items:flex-start;gap:20px}
   body.dash .pic-edit .btn{width:100%}
   .pic-edit>div{width:100%}
+}
+
+/* ---------- More: the rest of the menu on a phone (the bar's fifth tab opens it) ---------- */
+.more-sheet{padding-top:64px}
+.more-list{display:grid;gap:4px}
+.more-list a{display:flex;align-items:center;gap:14px;padding:15px 14px;border-radius:14px;color:var(--ink);font-weight:600;font-size:17px;line-height:1.2}
+.more-list a.active{background:var(--pale);color:var(--deep)}
+.more-foot{display:grid;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid #edf1f8}
+
+/* ---------- Assessments page: one row per quiz or assignment ---------- */
+.as-rows{list-style:none;margin:0;padding:8px 32px}
+.as-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 0;border-bottom:1px solid #edf1f8}
+.as-row:last-child{border-bottom:0}
+.as-row .ic{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px}
+body.dash .as-row h3{font-size:18px;color:var(--ink);line-height:1.3;padding:0;border:0;display:block;min-width:0}
+.as-row p{color:var(--muted);font-size:15px;line-height:1.5;margin-top:3px;max-width:none}
+.as-row .act{display:flex;align-items:center;gap:22px}
+.as-row .got{font-size:17px;font-weight:700;color:var(--deep);white-space:nowrap}
+body.dash .as-row .btn{min-height:46px;min-width:172px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none;white-space:nowrap}
+body.dash .as-rows.done .btn{min-width:96px}
+.as-card .prose.fb{margin-top:10px}
+
+/* ---------- Resources and Help: rows that open (a group of files, or a question) ---------- */
+.res-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.res-head .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;flex:none}
+.res-head h2{font-size:24px;line-height:1.2}
+body.dash .card.res-card{padding:6px 32px}
+.fold{border-bottom:1px solid #edf1f8}
+.fold:last-child{border-bottom:0}
+.fold summary{display:flex;align-items:center;gap:14px;padding:22px 0;cursor:pointer;list-style:none;font-size:18px;font-weight:700;color:var(--ink);line-height:1.35;border-radius:8px;-webkit-tap-highlight-color:transparent}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary:focus{outline:0}
+.fold summary:focus-visible{outline:2px solid #9cc4ec;outline-offset:4px}
+.fold summary span{flex:1;min-width:0}
+.fold summary small{font-size:15px;font-weight:400;color:#8a91a6;white-space:nowrap}
+.fold .chev{width:20px;height:20px;flex:none;fill:none;stroke:#8a91a6;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s var(--ease)}
+.fold[open] .chev{transform:rotate(180deg)}
+.fold[open] summary{color:var(--deep)}
+.fold .resources{padding:0 0 12px}
+.fold .resources a{padding:13px 0}
+.fold .ans{padding:0 34px 24px 0}
+.fold .ans p{font-size:17px;line-height:1.6;color:var(--ink);max-width:62ch}
+.res-note{font-size:15px;color:var(--muted);max-width:none;margin-top:-28px}
+.res-note a{color:var(--blue);font-weight:600}
+.help-acts{display:flex;gap:12px;flex-wrap:wrap}
+body.dash .card.help-tour{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 38px}
+.help-tour p{font-size:17px;color:var(--ink);line-height:1.5;max-width:none}
+body.dash .help-tour .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;box-shadow:none;white-space:nowrap}
+@media (max-width:900px){
+  .as-rows{padding:4px 20px}
+  .as-row{grid-template-columns:44px minmax(0,1fr);gap:4px 14px;padding:20px 0;align-items:start}
+  .as-row .ic{width:44px;height:44px;font-size:17px;border-radius:11px}
+  body.dash .as-row h3{font-size:17px}
+  .as-row .act{grid-column:2;justify-content:space-between;gap:14px;margin-top:12px}
+  body.dash .as-row .btn{min-height:42px;min-width:0;padding:0 18px;font-size:15px}
+  body.dash .as-rows.done .btn{min-width:0}
+  .res-head{gap:14px;margin-bottom:16px}
+  .res-head .ic{width:42px;height:42px;font-size:17px}
+  .res-head h2{font-size:21px}
+  body.dash .card.res-card{padding:2px 20px}
+  .fold summary{padding:19px 0;font-size:17px}
+  .fold .ans{padding:0 0 20px}
+  .fold .ans p{font-size:16px}
+  .res-note{margin-top:-18px}
+  .help-acts .btn{flex:1}
+  body.dash .card.help-tour{flex-direction:column;align-items:stretch;gap:16px;padding:24px 22px}
+  body.dash .help-tour .btn{width:100%}
+}
+/* Narrow phones: five tab names need a little less room each */
+@media (max-width:400px){
+  .tabbar a{font-size:11px}
+  body[data-bar="a"] .tabbar,body[data-bar="d"] .tabbar{left:8px;right:8px;padding:5px;gap:2px}
+  body[data-bar="c"] .tabbar{left:8px;right:8px;padding:6px;gap:4px}
+  body[data-bar="c"] .tabbar a{font-size:14px;gap:7px}
+  body[data-bar="e"] .tabbar .nav-ic{padding:6px 13px}
 }
