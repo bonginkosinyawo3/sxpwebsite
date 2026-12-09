@@ -505,6 +505,14 @@ footer{background:
 
 /* ---------- log in ---------- */
 /* its own full screen: no site header or footer, one small centred column, no picture */
+/* Dashboard and log in font (owner, 9 Dec): Atkinson Hyperlegible Next, SIL Open Font Licence. The public pages stay in Arial. */
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/atkinson-hyperlegible-next-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-next-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:italic;font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-next-latin-700-italic.woff2) format("woff2")}
+:root{--font-dash:"Atkinson Hyperlegible Next",Arial,Helvetica,"Liberation Sans",sans-serif}
+body.auth,body.auth h1,body.auth h2,body.auth h3,body.auth button,body.auth input,body.auth select,body.auth textarea{font-family:var(--font-dash)}
 body.auth{background:#fff}
 .auth-page{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding:24px clamp(24px,4vw,48px) 32px}
 .auth-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;color:var(--muted);transition:color .2s ease}

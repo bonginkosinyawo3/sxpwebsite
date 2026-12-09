@@ -15,15 +15,13 @@
     <div><h1>Timetable For The Week</h1><div class="chips"><span class="chip" id="weekchip"></span></div></div>
     <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
   </header>
-  <div class="tt-tools"><p data-parent="{first}'s subjects are in bold. Tap one to see the class details.">Your subjects are in bold. Tap one to see the class details.</p><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
+  <div class="tt-tools"><p data-parent="{first}'s subjects are in bold.">Your subjects are in bold.</p><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
   <div class="card tt-card"><table class="tt" id="tt"></table></div>
   <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-parent="This is the timetable for every subject in {first}'s grade. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.">This is the timetable for every subject in your grade. Lessons run on Microsoft Teams, and you can join 15 to 20 minutes before a lesson starts. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</span></p>
 </main>
 </div>
 {{dash-tabbar}}
 {{dash-scripts}}
-{{dash-class}}
-{{dash-viewer}}
 <script>
 (function(){
   const L=SXP.learner, now=DASH.now, parent=DASH.role==='parent';
@@ -32,7 +30,7 @@
   document.getElementById('weekchip').textContent=`Week of ${monday.getDate()} ${DASH.MONTHS[monday.getMonth()]} to ${sunday.getDate()} ${DASH.MONTHS[sunday.getMonth()]} ${sunday.getFullYear()}`;
   const title=`${L.curric} Grade ${L.grade} Timetable`;
   // The week as rows: Monday to Sunday, every subject in the grade, each day in time order.
-  // The learner's own subjects are marked (mine) and open the class details.
+  // The learner's own subjects are in bold (mine). The table is not tappable: class details live on the Live Lessons pages.
   const grade=SXP.catalogue[L.curric][L.grade];
   const week=[1,2,3,4,5,6,0].map((dow,i)=>{
     const date=new Date(monday); date.setDate(monday.getDate()+i);
@@ -40,18 +38,17 @@
       .map(s=>{const l=DASH.lessonOn(s,date); l.mine=L.subjects.includes(s.subject); l.times=`${DASH.time(l.start)} to ${DASH.time(l.end)}`; return l;});
     return {name:DASH.DAYS[dow],date,today:dow===now.getDay(),slots};
   });
-  const all=[], whose=parent?`${L.first}'s subject`:'Your subject';
+  const whose=parent?`${L.first}'s subject`:'Your subject';
   let h=`<caption>${title}</caption><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Subject</th></tr></thead><tbody>`;
   week.forEach(d=>{
     const day=`<th scope="row" class="d${d.today?' today':''}" rowspan="${Math.max(d.slots.length,1)}"><b>${d.name}</b><span>${d.today?'Today, ':''}${d.date.getDate()} ${DASH.MONTHS[d.date.getMonth()]}</span></th>`;
     if(!d.slots.length){h+=`<tr class="first">${day}<td class="none" colspan="2">No lessons</td></tr>`;return;}
     d.slots.forEach((s,i)=>{
       const dot=`<i style="background:${SXP.courses[s.subject].colour}"></i>`;
-      h+=`<tr class="${i?'':'first '}${s.mine?'go mine':'other'}${s.end<now?' past':''}"${s.mine?` data-i="${all.push(s)-1}"`:''}>${i?'':day}<td class="t"><span>${DASH.time(s.start)} to</span> <span>${DASH.time(s.end)}</span></td>
-        <td class="s">${s.mine?`<button type="button">${dot}<b>${s.subject}</b><span class="sr">${whose}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`:`<div>${dot}<b>${s.subject}</b></div>`}</td></tr>`;});
+      h+=`<tr class="${i?'':'first '}${s.mine?'mine':'other'}${s.end<now?' past':''}">${i?'':day}<td class="t"><span>${DASH.time(s.start)} to</span> <span>${DASH.time(s.end)}</span></td>
+        <td class="s"><div>${dot}<b>${s.subject}</b>${s.mine?`<span class="sr">${whose}</span>`:''}</div></td></tr>`;});
   });
-  const tt=document.getElementById('tt'); tt.innerHTML=h+'</tbody>';
-  tt.addEventListener('click',e=>{const r=e.target.closest('tr.go');if(r)DASH.openClass(all[r.dataset.i]);});
+  document.getElementById('tt').innerHTML=h+'</tbody>';
 
   // ----- Download PDF: the same timetable as a one-page document -----
   const btn=document.getElementById('tt-pdf'), label=btn.querySelector('span');

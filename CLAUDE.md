@@ -34,7 +34,7 @@ A new website to replace the current Wix site. The flow must be simple: a visito
 - The owner works across an iPhone and a laptop: keep updates short and easy to scan.
 
 ## Always true (the short version of the owner's preferences)
-- Minimal, spacious, calm. Big, clear type: Atkinson Hyperlegible in the dashboard, Arial on the public pages. Nothing that looks or reads as made by AI.
+- Minimal, spacious, calm. Big, clear type: Atkinson Hyperlegible in the dashboard and on the log in page, Arial on the public pages. Nothing that looks or reads as made by AI.
 - Soft and smooth: nearly flat gradients, faint shadows, rounded rectangles (never pills), quick gentle transitions.
 - Dashboard buttons in the main blue (public pages use the brighter blue). Blue ticks for done. Disabled things look disabled.
 - No small labels above headings. No middle dots. No sub-text that repeats a heading. Plain sentences instead.
