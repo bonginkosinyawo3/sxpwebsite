@@ -28,7 +28,7 @@
   // The reading libraries load only when a file of that kind is opened
   const loading={};
   const load=src=>loading[src]||(loading[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loading[src];no(new Error('load '+src));};document.head.appendChild(s);}));
-  let cur=null, run=0, lastFocus=null, bodyOverflow='';
+  let cur=null, run=0, lastFocus=null, bodyOverflow='', g=null;
 
   // The file's bytes. Office samples travel inside files/office-samples.js because the preview host does not serve .docx, .xlsx or .pptx.
   async function bytesOf(src){
@@ -41,18 +41,28 @@
     const r=await fetch(src); if(!r.ok)throw new Error('fetch '+r.status); return r.arrayBuffer();
   }
   const room=()=>Math.max(240,Math.min(body.clientWidth-(innerWidth<=900?24:56),940));      // width a page may take at 100%
-  function pagesBox(cls){const d=document.createElement('div'); d.className='fv-pages'+(cls?' '+cls:''); body.innerHTML=''; body.appendChild(d); return d;}
+  const GAP=()=>innerWidth<=900?12:22;                                                     // space between pages at 100%
+  // cur.hold is a plain box that is exactly as big as the file on screen. The zoomed box sits inside it.
+  function pagesBox(cls){
+    const d=document.createElement('div'); d.className='fv-pages'+(cls?' '+cls:''); d.innerHTML='<div class="fv-hold"><div class="fv-z"></div></div>';
+    body.innerHTML=''; body.appendChild(d); cur.hold=d.firstChild; return cur.hold.firstChild;
+  }
   function setZoom(z){
+    const lo=cur.steps[0], hi=cur.steps[cur.steps.length-1]; z=Math.max(lo,Math.min(hi,Math.round(z*100)/100));
     cur.zoom=z; pct.textContent=Math.round(z*100)+'%';
-    const i=cur.steps.indexOf(z), b=zoomBox.querySelectorAll('button'); b[0].disabled=i<=0; b[1].disabled=i>=cur.steps.length-1;
+    const b=zoomBox.querySelectorAll('button'); b[0].disabled=z<=lo+.005; b[1].disabled=z>=hi-.005;
     if(cur.apply)cur.apply();
   }
+  // Zooming keeps the spot of the file that is under (mx,my) where it is on screen
+  const spot=(mx,my)=>{const h=cur.hold&&cur.hold.getBoundingClientRect(); return h&&h.width&&h.height?[(mx-h.left)/h.width,(my-h.top)/h.height]:[.5,0];};
+  function settle(f,mx,my){const h=cur.hold&&cur.hold.getBoundingClientRect(); if(!h||!h.width)return; body.scrollLeft+=h.left+f[0]*h.width-mx; body.scrollTop+=h.top+f[1]*h.height-my;}
+  function zoomAt(z,mx,my){const f=spot(mx,my); setZoom(z); settle(f,mx,my);}
 
   // f = {name, src, edit} for a file on the site, or {name, file, ext, bytes, edit} for one picked from the device
   async function open(f){
     const id=++run; if(cur&&cur.cleanup)cur.cleanup();
     const file=f.file||f.src.split('/').pop(), ext=(f.ext||file.split('.').pop()).toLowerCase();
-    cur={name:f.name,file,ext,key:f.src||null,edit:!!f.edit,zoom:1,steps:[1,1.5,2,3]};
+    g=null; cur={name:f.name,file,ext,key:f.src||null,edit:!!f.edit,zoom:1,steps:[1,1.5,2,3,4]};
     nameEl.textContent=f.name; metaEl.textContent=KIND[ext]||''; body.className='fv-body'; body.innerHTML='<p class="fv-msg">Opening</p>';
     foot.hidden=true; foot.innerHTML=''; zoomBox.hidden=true; dl.disabled=true;
     if(fv.hidden){lastFocus=document.activeElement; bodyOverflow=document.body.style.overflow; document.body.style.overflow='hidden'; fv.hidden=false;}
@@ -69,7 +79,7 @@
     }
   }
   function close(){
-    if(fv.hidden)return; run++; if(cur&&cur.cleanup)cur.cleanup(); cur=null;
+    if(fv.hidden)return; run++; g=null; if(cur&&cur.cleanup)cur.cleanup(); cur=null;
     fv.hidden=true; body.innerHTML=''; foot.innerHTML=''; document.body.style.overflow=bodyOverflow;
     if(lastFocus&&lastFocus.focus)lastFocus.focus();
   }
@@ -90,7 +100,8 @@
     function paint(){
       if(id!==run)return; const box=body.getBoundingClientRect();
       pages.forEach(p=>{
-        const r=p.c.getBoundingClientRect(); if(r.bottom<box.top-700||r.top>box.bottom+700)return;
+        const r=p.c.getBoundingClientRect();
+        if(r.bottom<box.top-700||r.top>box.bottom+700){if(p.at&&(r.bottom<box.top-3200||r.top>box.bottom+3200)){p.at=0; p.c.width=p.c.height=1;} return;}   // far pages give their memory back
         const px=Math.min(Math.round(parseFloat(p.c.style.width)*dpr),2600); if(p.at===px)return; p.at=px;
         if(p.task){try{p.task.cancel();}catch(e){}}
         const vp=p.pg.getViewport({scale:px/p.w}), off=document.createElement('canvas'); off.width=Math.round(vp.width); off.height=Math.round(vp.height);
@@ -100,7 +111,7 @@
     }
     let raf=0; const onScroll=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint();});};
     body.addEventListener('scroll',onScroll,{passive:true});
-    cur.apply=()=>{const W=room()*cur.zoom; pages.forEach(p=>{p.c.style.width=W+'px'; p.c.style.height=(W*p.h/p.w)+'px';}); paint();};
+    cur.apply=()=>{const W=room()*cur.zoom; wrap.style.gap=(GAP()*cur.zoom)+'px'; pages.forEach(p=>{p.c.style.width=W+'px'; p.c.style.height=(W*p.h/p.w)+'px';}); paint();};
     cur.cleanup=()=>{body.removeEventListener('scroll',onScroll); pages.forEach(p=>{if(p.task){try{p.task.cancel();}catch(e){}}}); doc.destroy();};
   };
 
@@ -118,10 +129,9 @@
     const pages=[...wrap.querySelectorAll('section.docx')]; if(!pages.length)throw new Error('empty');
     const nat=pages[0].offsetWidth||794;
     cur.apply=()=>{
-      if(flow)pages.forEach(p=>{p.style.zoom=cur.zoom; p.style.width=(room()/cur.zoom)+'px';});
-      else{const s=Math.min(room()/nat,1.25)*cur.zoom; pages.forEach(p=>{p.style.zoom=s;});}
+      if(flow){wrap.style.zoom=cur.zoom; wrap.style.gap=GAP()+'px'; pages.forEach(p=>{p.style.width=room()+'px';});}      // the text fits the phone at 100%, then zooms like a page
+      else{const s=Math.min(room()/nat,1.25)*cur.zoom; wrap.style.zoom=s; wrap.style.gap=(GAP()*cur.zoom/s)+'px';}
     };
-    if(flow)cur.steps=[1,1.25,1.5,2];
   };
 
   // ----- PowerPoint: every slide, one under the other -----
@@ -132,7 +142,8 @@
     const slides=[...wrap.querySelectorAll('.pptx-preview-slide-wrapper')]; if(!slides.length)throw new Error('empty');
     slides.forEach((s,i)=>{s.setAttribute('role','group'); s.setAttribute('aria-label','Slide '+(i+1));});
     metaEl.textContent='PowerPoint, '+plural(slides.length,'slide');
-    cur.apply=()=>{const s=room()/BASE*cur.zoom; slides.forEach(x=>{x.style.zoom=s;});};
+    const inner=wrap.querySelector('.pptx-preview-wrapper');
+    cur.apply=()=>{const s=room()/BASE*cur.zoom; wrap.style.zoom=s; if(inner)inner.style.gap=(GAP()*cur.zoom/s)+'px';};
   };
 
   // ----- Excel: a grid with the workbook's own widths, colours and merged cells. Cells can be typed in. -----
@@ -205,7 +216,7 @@
         }
         h+='</tr>';
       }
-      const box=document.createElement('div'); box.className='fv-sheet'; box.innerHTML=h+'</tbody></table>'; table=box.firstChild;
+      const box=document.createElement('div'); box.className='fv-sheet'; box.innerHTML='<div class="fv-hold">'+h+'</tbody></table></div>'; cur.hold=box.firstChild; table=cur.hold.firstChild;
       body.innerHTML=''; body.appendChild(box); table.style.zoom=cur.zoom;
     }
     function bar(){
@@ -244,7 +255,7 @@
     };
     body.addEventListener('keydown',onKey); body.addEventListener('focusout',onBlur); body.addEventListener('paste',onPaste); foot.addEventListener('click',onFoot);
     cur.cleanup=()=>{body.removeEventListener('keydown',onKey); body.removeEventListener('focusout',onBlur); body.removeEventListener('paste',onPaste); foot.removeEventListener('click',onFoot);};
-    cur.steps=[.5,.75,1,1.25,1.5,2]; cur.apply=()=>{if(table)table.style.zoom=cur.zoom;};
+    cur.steps=[.5,.75,1,1.25,1.5,2,3]; cur.apply=()=>{if(table)table.style.zoom=cur.zoom;};
     cur.dirty=changed();
     cur.blob=async()=>new Blob([await wb.xlsx.writeBuffer()],{type:MIME.xlsx});       // the workbook with the changes typed here
     metaEl.textContent='Excel workbook, '+plural(sheets.length,'sheet');
@@ -252,7 +263,54 @@
   };
 
   // ----- controls -----
-  zoomBox.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b||!cur||b.disabled)return; const i=cur.steps.indexOf(cur.zoom)+Number(b.dataset.z); if(cur.steps[i]!=null)setZoom(cur.steps[i]);});
+  zoomBox.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b||!cur||b.disabled)return;
+    const next=Number(b.dataset.z)>0?cur.steps.find(s=>s>cur.zoom+.005):cur.steps.slice().reverse().find(s=>s<cur.zoom-.005); if(next==null)return;
+    const r=body.getBoundingClientRect(); zoomAt(next,r.left+r.width/2,r.top+r.height/2);
+  });
+
+  // ----- two fingers zoom the file, not the page. One finger moves about inside the viewer. -----
+  // While the fingers move the file is only stretched; the real zoom is set once when they lift.
+  function begin(mx,my,src){
+    const el=body.firstElementChild, r=el.getBoundingClientRect();
+    g={src,el,mx,my,x:mx,y:my,k:1,z:cur.zoom,f:spot(mx,my),lo:cur.steps[0]/cur.zoom,hi:cur.steps[cur.steps.length-1]/cur.zoom};
+    el.style.transformOrigin=(mx-r.left)+'px '+(my-r.top)+'px'; el.style.willChange='transform';
+  }
+  function move(k,x,y){
+    g.k=Math.max(g.lo,Math.min(g.hi,k)); g.x=x; g.y=y;
+    g.el.style.transform='translate('+(x-g.mx)+'px,'+(y-g.my)+'px) scale('+g.k+')'; pct.textContent=Math.round(g.z*g.k*100)+'%';
+  }
+  function finish(){
+    if(!g)return; const s=g; g=null; s.el.style.transform=''; s.el.style.transformOrigin=''; s.el.style.willChange='';
+    if(!cur||fv.hidden)return; setZoom(s.z*s.k); settle(s.f,s.x,s.y);
+  }
+  const ready=()=>cur&&cur.apply&&!zoomBox.hidden&&body.firstElementChild;
+  const mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2], apart=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
+  body.addEventListener('touchstart',e=>{
+    if(e.touches.length!==2||!ready()||!e.cancelable)return;
+    e.preventDefault(); finish(); const m=mid(e.touches); begin(m[0],m[1],'touch'); g.d=apart(e.touches);
+  },{passive:false});
+  body.addEventListener('touchmove',e=>{
+    if(!g||g.src!=='touch')return; if(e.cancelable)e.preventDefault(); if(e.touches.length<2)return;
+    const m=mid(e.touches); move(apart(e.touches)/g.d,m[0],m[1]);
+  },{passive:false});
+  const lift=e=>{if(g&&g.src==='touch'&&e.touches.length<2)finish();};
+  body.addEventListener('touchend',lift); body.addEventListener('touchcancel',lift);
+  // Nothing in the viewer lets two fingers zoom the whole page
+  fv.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{passive:false});
+  // Laptop: a trackpad pinch, or Ctrl and the scroll wheel
+  let wheelEnd=0;
+  fv.addEventListener('wheel',e=>{
+    if(!e.ctrlKey&&!e.metaKey)return; e.preventDefault(); if(!ready())return;
+    if(!g){const r=body.getBoundingClientRect(); begin(Math.max(r.left,Math.min(r.right,e.clientX)),Math.max(r.top,Math.min(r.bottom,e.clientY)),'wheel');}
+    if(g.src!=='wheel')return;
+    move(g.k*Math.exp(-Math.max(-25,Math.min(25,e.deltaY))*.01),g.mx,g.my); clearTimeout(wheelEnd); wheelEnd=setTimeout(finish,170);
+  },{passive:false});
+  // Safari sends its own pinch events: on a Mac they do the zoom, on a phone the touches above already did
+  const touchy=(navigator.maxTouchPoints||0)>0;
+  fv.addEventListener('gesturestart',e=>{e.preventDefault(); if(touchy||g||!ready())return; const r=body.getBoundingClientRect(); begin(Math.max(r.left,Math.min(r.right,e.clientX)),Math.max(r.top,Math.min(r.bottom,e.clientY)),'gesture');});
+  fv.addEventListener('gesturechange',e=>{e.preventDefault(); if(g&&g.src==='gesture')move(e.scale,g.mx,g.my);});
+  fv.addEventListener('gestureend',e=>{e.preventDefault(); if(g&&g.src==='gesture')finish();});
   $('fv-back').addEventListener('click',close);
   dl.addEventListener('click',async()=>{
     if(!cur||!cur.bytes||dl.disabled)return; dl.disabled=true;

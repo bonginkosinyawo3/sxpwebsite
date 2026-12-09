@@ -107,6 +107,8 @@ The owner asked for this on 9 Dec, the mock shows a working viewer, and the owne
 - The mock draws Word, PowerPoint and Excel files in the browser instead (docx-preview, pptx-preview, ExcelJS). That is fine for showing the idea, but complex slides do not always draw correctly, so the real site should convert on upload.
 - Microsoft's Office Online viewer and Google's Docs viewer can show Office files in a frame with no server work, but only for files at a public web address. Class files behind a log in would need short-lived public links. Plugins such as Embed Any Document use these viewers.
 
+- Whichever reader is used must zoom with two fingers inside the file only, and move about with one finger, without the page behind shifting (owner, 9 Dec). The mock does this; PDF.js's own viewer does too.
+
 **Typing in a spreadsheet**
 - A worksheet the learner fills in: a spreadsheet grid in the page, as the mock does, with each learner's entries saved to their own record so the tutor can see them. Formulas that recalculate need a spreadsheet engine (HyperFormula, Univer, Handsontable or similar; check licences and cost).
 - A shared Google Sheet can be shown editable inside the dashboard when it is shared as "anyone with the link can edit". Everyone edits the same sheet. A copy per learner needs the Google Drive API.
