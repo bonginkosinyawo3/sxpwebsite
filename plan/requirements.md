@@ -115,13 +115,46 @@ Still open:
   7. Should an announcement marked Important stay on the home page until its date, even when newer ones come in? (Now the home page always shows the latest two.)
 - How to build it for real: `plan/tech-stack.md`, "Announcements".
 
+## 3c. Course steps: what a tutor can put in the topic list (owner, 2026-12-09)
+- Owner's words: "for preview of docs, allow uploading of docs for preview on the steps of the topic list, so meanning that a tutor can upload a page with text and recording,or plain text, or recording with text under and any relevant files, or a file, or a quiz/assignment page preview for which the actual quiz/assignment can be completed on the assignment/quiz page redirect".
+- So a step in a topic's list is one of these kinds:
+  | Kind | What the learner sees |
+  |---|---|
+  | Text and a recording | A page with the tutor's text and the lesson recording, in the order the tutor puts them |
+  | Plain text | A page of the tutor's text only |
+  | A recording with text under it and files | The recording, the text, then the files as Resources (this is the usual lesson) |
+  | A file | The file itself, shown on the page in the file viewer |
+  | A quiz or assignment preview | What it is and where it stands, with a button to the quiz or assignment page, where it is done |
+- **Built in the mock: the learner's and the parent's side.** One sample topic shows every kind: Life Sciences, Biodiversity of animals (`mock/course.html?subject=Life Sciences`). The other topics keep the usual lesson.
+  - A page is built from parts in the tutor's own order: text, a recording, files. The first three kinds are the same thing with different parts.
+  - A file step shows the file inside the page, in a frame with its own scrolling, zoom, Expand (the full viewer) and Download. PDF, Word, PowerPoint and Excel, as in the viewer the owner accepted.
+  - A quiz or assignment step is a preview: a short text from the tutor, then one box that says where it stands ("5 multiple choice questions", "You got 4 out of 5", "Due Friday 12 February at 18:00", "Submitted today at 14:10") with the button. It has no Mark As Complete: it counts as done once it is submitted.
+  - The quiz and assignment page (`mock/assessment.html`) is a first, simple version so the button has somewhere to go. Quiz: multiple choice, all questions on one page, marked at once, then every question shows the right answer with one line of explanation. Assignment: the tutor's instructions, the question paper (opens in the viewer), then the learner adds photos, a PDF or a Word document and submits.
+  - Each step has a small sign for its kind in the topic list, in the place of the dot.
+  - A parent sees every step, the mark and whether work was submitted, but cannot start a quiz or submit an assignment.
+  - A "Mock only" line on the file step puts a file from the owner's own device in the step, to see how a tutor's upload would look. Nothing is uploaded.
+  - All the sample content (text, quiz questions, the assignment) is made up.
+- **Not built yet: the tutor's side.** Adding and editing steps belongs to the tutor dashboard (section 4, "Edit own module"), a later phase. **Proposed** for it:
+  - Add Step, then choose: Page, File, Quiz or Assignment.
+  - A page: a title, then parts in any order. Text (headings, bold, lists), a recording (uploaded, or the Teams recording link), files.
+  - A file: upload a PDF, Word, PowerPoint or Excel file. The step takes the file's name until the tutor changes it.
+  - A quiz or assignment: pick one already made in the assessment builder (section 3, Assessment), or make a new one. The step is only its preview.
+  - Steps can be dragged into a new order, hidden until a date, and removed.
+- **Not built yet either:** the mark and feedback coming back on an assignment, other question types, time limits, and the Assessments page that lists every quiz and assignment (still marked Soon in the menu).
+- **Questions for the owner:**
+  1. Quiz: is there a time limit, and how many times may a learner take it?
+  2. Assignment: does it close at the due time, or can late work still be submitted?
+  3. Should a file step count as done when the learner opens it, or with Mark As Complete as now?
+  4. The count still says "6 of 27 lessons done", though the list now also holds files, quizzes and assignments. Keep "lessons", or say "steps"?
+  5. Should the parent be able to open the question paper and see the tutor's feedback, or only the mark?
+
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).
 - **Applicant view (owner, 5 Dec):** until approved, a tutor sees a stripped-down dashboard modelled on the Entsika Foundation bursary dashboard (`assets/reference-sites/entsika-applicant-dashboard.webp`): a greeting ("Hey, Name"), a vertical **timeline of application stages** with date and time per stage (done stages ticked, next stage pending), and an **"Awaiting Your Action"** panel listing what the applicant must do next (or "You're all caught up"). Once the application is approved, the full tutor dashboard (everything below) unlocks.
 - Stages for the timeline. The owner said on 8 Dec that the demo teaching video is the **final stage of selection** and that only **shortlisted** applicants submit one, so the earlier proposal of an interview or trial lesson after the video is dropped. Working list (**owner to confirm the wording and the last two steps**): Tutor profile created → Application submitted (details, subjects, Matric results) → Shortlisted → Demo video submitted → Demo video reviewed by a Subject Advisor (within 5 days, see 4b) → Final outcome decided by admin and the directors → Tutor agreement signed → Dashboard unlocked. "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement".
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
-- Edit own module: details, links, classes (live lessons), resources.
+- Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic are in section 3c.
 - View ATP (annual teaching plan) and request amendments.
 - **Submit hours and monthly task log + invoice.** Status: received → under review → rejected (with reason) → approved for processing. Reminders to submit hours. Pro-rata tasks. Upload proof for certain tasks (e.g. test papers).
 - Current spreadsheet model (`assets/reference-docs/`): Session Log categories: Live lesson (per hour), Facilitated lesson (per session), Invigilation, Test paper set, Marking (tiered per exam: R125 base + R35 per extra learner, per the formula), Other approved task; evidence link and notes per row. Invoice auto-sums from the log; banking details; declaration.

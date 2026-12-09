@@ -674,3 +674,104 @@ body.dash .card.ann-none{padding:44px 30px;text-align:center;color:var(--muted);
   .post-text{margin-top:16px}
   .post-text p{font-size:16px}
 }
+
+/* ---------- Course steps: the kinds of step a tutor can make (owner, 9 Dec) ---------- */
+/* topic list: a small sign for the kind of step, in the place of the dot */
+.topic li a .kind{width:17px;height:17px;flex:none;margin:0 -4px;fill:none;stroke:#a4aec4;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.topic li a.current .kind{stroke:var(--bright)}
+/* text written by the tutor */
+.lesson-main .prose>*+*{margin-top:14px}
+.lesson-main .prose>h3{margin:36px 0 0}
+.lesson-main .prose>h3+*{margin-top:10px}
+.lesson-main .prose>:first-child{margin-top:0}
+.lesson-main .prose p,.prose li{color:var(--ink);font-size:17px;line-height:1.6}
+.prose ul{list-style:none;display:grid;gap:10px;max-width:62ch;padding:0}
+.prose li{position:relative;padding-left:22px}
+.prose li::before{content:'';position:absolute;left:3px;top:.68em;width:6px;height:6px;border-radius:50%;background:#b5c3da}
+.lesson-main .player+.prose,.lesson-main .live+.prose,.lesson-main .prose+.player{margin-top:32px}
+.lesson-main .player+.prose:has(>h3:first-child),.lesson-main .live+.prose:has(>h3:first-child){margin-top:40px}
+/* a file as the step itself: the file viewer sits inside the page */
+/* the page must not grow with a zoomed file: the lesson column may be narrower than what is inside it */
+body.cpage .content,.lesson-main .doc{min-width:0}
+.fv.in{position:relative;inset:auto;z-index:auto;width:100%;box-sizing:border-box;height:min(76vh,800px);min-height:420px;border:1px solid #e1e8f2;border-radius:16px;overflow:hidden;background:#f1f4f9;overscroll-behavior:auto}
+.fv.in .fv-body{overscroll-behavior:auto}
+.fv.in .fv-bar{min-height:60px;padding:7px 10px 7px 22px;gap:6px;border-bottom-color:#e9eef6}
+.fv.in .fv-back,.fv.in #fv-name{display:none}
+body.dash .fv:not(.in) .fv-full{display:none}
+.fv.in .fv-title span{font-size:15px}
+body.dash .fv.in .fv-bar .btn{min-height:44px;padding:0 14px;font-size:15px;border-color:transparent;background:none}
+body.dash .fv.in .fv-bar .btn:hover{background:var(--pale)}
+.fv.in .fv-pages{padding:22px 22px 84px}
+.fv.in .fv-zoom{right:16px;bottom:16px}
+.fv.in .fv-msg{margin-top:120px}
+.fv.in .fv-foot{min-height:58px;padding:8px 18px}
+.lesson-main .doc+.mock-tools{margin-top:16px}
+/* a quiz or assignment step is a preview: what it is, and the way to its own page */
+.lesson-main .prose+.live.assess{margin-top:30px}
+body.dash .lesson-main .live.assess .btn{white-space:nowrap}
+
+/* ---------- Quiz and assignment page ---------- */
+.back-link{display:inline-flex;align-items:center;gap:4px;margin:0 0 18px -4px;color:var(--blue);font-weight:600;font-size:15px}
+.back-link:hover{color:var(--deep)}
+.back-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.as-list{display:grid;gap:20px}
+body.dash .card.as-card{padding:32px 36px 34px;border-radius:18px}
+.as-card .prose>*+*{margin-top:12px}
+.as-card .prose p{color:var(--ink);font-size:17px;line-height:1.6;max-width:none}
+.as-card h2{font-size:21px;color:var(--ink);line-height:1.3;margin:0 0 6px}
+.as-card .m{color:var(--muted);font-size:16px;line-height:1.55;max-width:none;margin:0}
+.as-card .prose+.m{margin-top:14px}
+.as-card .resources{margin-top:18px;border-top:1px solid #edf1f8}
+.as-card .resources a{padding:16px 0 0}
+/* one question */
+.as-q .q-t{display:flex;gap:14px;align-items:flex-start;font-size:18px;font-weight:700;color:var(--ink);line-height:1.45;max-width:none;margin:0 0 20px}
+.as-q .q-n{width:30px;height:30px;border-radius:50%;background:#eef2fa;color:var(--deep);display:grid;place-items:center;font-size:14px;flex:none;margin-top:-2px}
+.as-ans{display:grid;gap:10px}
+.as-ans label,.as-ans .row{display:flex;align-items:center;gap:14px;min-height:54px;padding:10px 18px;border:1.5px solid #e1e8f2;border-radius:12px;font-size:17px;line-height:1.4;color:var(--ink);background:#fff;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.as-ans label{cursor:pointer}
+@media (hover:hover){.as-ans label:hover{background:#f7f9fd}}
+.as-ans input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
+.as-ans label:has(input:checked){border-color:var(--blue);background:var(--pale)}
+.as-ans label:has(input:focus-visible){border-color:var(--blue);box-shadow:0 0 0 3px rgba(42,114,178,.16)}
+.as-q.miss{border-color:#c9d9ee}
+/* after submitting: the right answer is ticked, and a wrong choice is named plainly */
+.as-ans .row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 12px}
+.as-ans .row .mark{width:22px;height:22px;flex:none;display:grid;place-items:center}
+.as-ans .row .mark .tick{width:20px;height:20px;color:var(--blue);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.as-ans .row.right{border-color:#c5d9f0;background:var(--pale);font-weight:700}
+.as-ans .row.wrong{color:var(--muted);background:#f8f9fc}
+.as-ans .row small{font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap}
+.as-q .why{margin:16px 0 0;font-size:16px;line-height:1.55;color:var(--muted);max-width:none}
+.as-foot{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin-top:28px}
+.as-foot .say{font-size:15px;color:var(--muted);margin:0;max-width:none}
+body.dash .as-foot .btn,body.dash .as-card .btn{min-height:50px;padding:0 26px;font-size:17px;border-radius:12px;box-shadow:none;margin-top:0;width:auto}
+body.dash .as-foot .btn{background:var(--blue);color:#fff}
+body.dash .as-foot .btn:hover{background:var(--deep)}
+body.dash .as-foot .btn:disabled{background:#e6ebf4;color:#9aa3b8;cursor:not-allowed}
+.as-result{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.as-result h2{font-size:26px;color:var(--deep);margin:0 0 4px}
+/* handing in work */
+.as-files{list-style:none;display:grid;margin:18px 0 0;padding:0;border-top:1px solid #edf1f8}
+.as-files li{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #edf1f8;font-size:16px;font-weight:600;color:var(--ink);min-width:0}
+.as-files li>span:first-child{width:42px;height:42px;border-radius:12px;background:#eef2fa;color:var(--deep);display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:.04em;flex:none}
+.as-files li b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.as-work-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:24px;flex-wrap:wrap}
+.as-list+.mock-tools{margin-top:22px}
+@media (max-width:900px){
+  .lesson-main .doc{margin:0 -20px}
+  .fv.in{height:min(70vh,620px);min-height:380px;border-radius:0;border-left:0;border-right:0}
+  .fv.in .fv-bar{min-height:56px;padding:5px 8px 5px 20px}
+  .fv.in .fv-pages{padding:12px 10px 80px}
+  .fv.in .fv-zoom{right:10px;bottom:12px}
+  .back-link{margin-bottom:12px}
+  body.dash .card.as-card{padding:24px 20px 26px}
+  .as-q .q-t{font-size:17px;gap:12px}
+  .as-ans label,.as-ans .row{padding:10px 14px;font-size:16px}
+  .as-ans .row{grid-template-columns:22px minmax(0,1fr)}
+  .as-ans .row small{grid-column:2}
+  .as-foot{flex-direction:column-reverse;align-items:stretch;gap:12px;text-align:center}
+  body.dash .as-foot .btn{width:100%}
+  .as-result{flex-direction:column;align-items:stretch}
+  .as-result h2{font-size:23px}
+  body.dash .as-result .btn,body.dash .as-work-foot .btn{width:100%}
+}

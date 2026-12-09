@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{dash-side}}
+<main class="content">
+  <a class="back-link" id="as-back" href="courses.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back To Course</a>
+  <header class="topbar">
+    <div><h1 id="as-title">Quiz</h1><p class="sub" id="as-sub"></p></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">T</button></div>
+  </header>
+  <div class="narrow">
+    <div class="as-list" id="as-box"></div>
+    <p class="mock-tools" id="as-mock" hidden>Mock only. <button type="button" id="as-reset"></button><span id="as-rest"></span></p>
+  </div>
+</main>
+</div>
+<input type="file" id="as-pick" accept="image/*,.pdf,.doc,.docx" multiple hidden>
+{{dash-tabbar}}
+{{dash-scripts}}
+{{dash-viewer}}
+<script>
+// The page where a quiz or an assignment is done. A course step is only its preview and leads here.
+// What is submitted is kept in the browser in the mock (DASH.assess); on the real site it is saved to the learner's account.
+(function(){
+  const q=new URLSearchParams(location.search), all=SXP.assessments, A=DASH.assess;
+  const id=all[q.get('id')]?q.get('id'):Object.keys(all)[0], a=all[id], quiz=a.kind==='quiz';
+  const L=SXP.learner, parent=DASH.role==='parent', who=L.first;
+  const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const box=document.getElementById('as-box'), mock=document.getElementById('as-mock'), reset=document.getElementById('as-reset'), rest=document.getElementById('as-rest');
+  // Back goes to the step this page was opened from
+  const step=DASH.courseLessons(a.subject).find(l=>l.assess===id);
+  const course='course.html?subject='+encodeURIComponent(a.subject)+(step?'&l='+step.i:'');
+  document.getElementById('as-back').href=course;
+  document.title=`${a.title} — ScienceXperts eTutoring (mock)`;
+  document.getElementById('as-title').textContent=a.title;
+  document.getElementById('as-sub').textContent=`${L.curric} Grade ${L.grade} ${a.subject}, ${a.topic}`;
+  const about=`<div class="prose">${a.about.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`;
+
+  // ----- quiz -----
+  let picks=[];
+  function quizPage(){
+    const r=A.get(id), n=a.questions.length;
+    if(parent&&!r){ box.innerHTML=`<div class="card as-card">${about}<p class="m">${n} multiple choice questions. ${who} has not started this quiz yet.</p></div>`; mock.hidden=true; return; }
+    if(r){
+      box.innerHTML=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${A.score(id)} Out Of ${n}</h2><p class="m">Submitted ${A.stamp(r.at)}.</p></div><a class="btn" href="${course}">Back To Course</a></div>`
+        +a.questions.map((x,i)=>{ const mine=r.picks[i];
+          return `<div class="card as-card as-q"><p class="q-t"><span class="q-n">${i+1}</span>${esc(x.q)}</p><div class="as-ans">`
+            +x.options.map((o,k)=>`<div class="row${k===x.answer?' right':k===mine?' wrong':''}"><span class="mark">${k===x.answer?TICK:''}</span>${esc(o)}${k===mine?`<small>${parent?who+"'s":'Your'} answer</small>`:k===x.answer?'<small>Correct answer</small>':''}</div>`).join('')
+            +`</div><p class="why">${esc(x.why)}</p></div>`; }).join('');
+      reset.textContent='Clear this quiz'; rest.textContent=' to take it again.'; mock.hidden=parent;
+      return;
+    }
+    box.innerHTML=`<div class="card as-card">${about}<p class="m">${n} multiple choice questions. Your mark shows as soon as you submit.</p></div>`
+      +a.questions.map((x,i)=>`<div class="card as-card as-q" id="q${i}" role="group" aria-labelledby="q${i}-t"><p class="q-t" id="q${i}-t"><span class="q-n">${i+1}</span>${esc(x.q)}</p><div class="as-ans">`
+        +x.options.map((o,k)=>`<label><input type="radio" name="q${i}" value="${k}"${picks[i]===k?' checked':''}>${esc(o)}</label>`).join('')+'</div></div>').join('')
+      +'<div class="as-foot"><p class="say" id="as-say" role="status"></p><button class="btn" type="button" id="as-submit">Submit Quiz</button></div>';
+    mock.hidden=true;
+  }
+  // ----- assignment: the learner writes on paper or in a document, then hands in files -----
+  let chosen=[];                                              // names of the files picked on this device; nothing is uploaded in the mock
+  const kind=n=>{const e=(n.split('.').pop()||'').toLowerCase(); return e==='pdf'?'PDF':/^docx?$/.test(e)?'DOC':'IMG';};
+  const fileList=(names,edit)=>names.length?`<ul class="as-files">${names.map((n,i)=>`<li><span>${kind(n)}</span><b>${esc(n)}</b>${edit?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('')}</ul>`:'';
+  function assignmentPage(){
+    const r=A.get(id), due=A.stamp(a.due.getTime()).replace(/^on /,'');
+    let work;
+    if(r)work=`<h2>${parent?who+"'s":'Your'} Work</h2><p class="m">Submitted ${A.stamp(r.at)}. ${parent?who+"'s":'Your'} tutor will mark it and return it here.</p>${fileList(r.files)}`;
+    else if(parent)work=`<h2>${who}'s Work</h2><p class="m">${who} has not handed it in yet.</p>`;
+    else work=`<h2>Your Work</h2><p class="m">Add clear photos of each page, or one PDF or Word document.</p>${fileList(chosen,true)}
+      <div class="as-work-foot"><button class="btn btn-ghost" type="button" id="as-add">${chosen.length?'Add More Files':'Add Files'}</button><button class="btn" type="button" id="as-submit" ${chosen.length?'':'disabled'}>Submit Assignment</button></div>`;
+    box.innerHTML=`<div class="card as-card">${about}<p class="m">Due ${due}. ${a.marks} marks.</p><ul class="resources">${DASH.fileRow(a.paper)}</ul></div>
+      <div class="card as-card">${work}</div>`;
+    reset.textContent='Clear this assignment'; rest.textContent=' to hand it in again.'; mock.hidden=!r||parent;
+  }
+  const draw=quiz?quizPage:assignmentPage;
+  draw();
+
+  const pick=document.getElementById('as-pick');
+  box.addEventListener('change',e=>{ const i=e.target.closest('input[type="radio"]'); if(!i)return;
+    picks[Number(i.name.slice(1))]=Number(i.value); const card=i.closest('.as-q'); card.classList.remove('miss'); const say=document.getElementById('as-say'); if(say)say.textContent=''; });
+  box.addEventListener('click',e=>{
+    const drop=e.target.closest('[data-drop]'); if(drop){ chosen.splice(Number(drop.dataset.drop),1); draw(); return; }
+    if(e.target.closest('#as-add')){ pick.value=''; pick.click(); return; }
+    if(!e.target.closest('#as-submit'))return;
+    if(quiz){
+      const open=a.questions.findIndex((x,i)=>picks[i]==null);
+      if(open>=0){ const card=document.getElementById('q'+open); card.classList.add('miss');
+        document.getElementById('as-say').textContent=`Please answer question ${open+1} first.`; card.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+      A.set(id,{at:DASH.now.getTime(),picks:picks.slice()});
+    }else{
+      if(!chosen.length)return; A.set(id,{at:DASH.now.getTime(),files:chosen.slice()});
+    }
+    draw(); window.scrollTo({top:0}); DASH.toast(quiz?'Your quiz was submitted.':'Your assignment was submitted.');
+  });
+  pick.addEventListener('change',()=>{ [...(pick.files||[])].forEach(f=>{ if(!chosen.includes(f.name))chosen.push(f.name); }); draw(); });
+  reset.addEventListener('click',()=>{ A.clear(id); picks=[]; chosen=[]; draw(); window.scrollTo({top:0}); DASH.toast(quiz?'The quiz is ready to take again.':'The assignment is ready to hand in again.'); });
+})();
+</script>
+</body>
+</html>

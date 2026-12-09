@@ -135,11 +135,32 @@ window.DASH = (function(){
     if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
     const days=Math.round(mins/1440);return days+(days===1?' day':' days');
   }
-  function courseLessons(subject){ // flat list of lessons with status
+  // One step of a topic's list, in one shape whatever the tutor made it (the kinds are listed in data.js):
+  // kind 'page' has parts, 'file' has src, 'quiz' and 'assignment' have the id of their entry in SXP.assessments.
+  function step(l){
+    if(typeof l==='string')return {title:l,kind:'page',icon:'video',parts:[{video:'1 h 28 min'},
+      {text:[{h:'About This Lesson'},'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']},
+      {files:[{t:'PDF',n:'Lesson notes: '+l},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]}]};
+    if(l.assess){const a=SXP.assessments[l.assess]; return {title:a.title,kind:a.kind,icon:a.kind,assess:l.assess};}
+    if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
+    return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
+  }
+  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
+      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
     return list;
   }
+  // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
+  const assess=(function(){
+    const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
+    const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+      return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
+    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
+      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
+      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+  })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
@@ -190,7 +211,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -283,11 +304,32 @@ window.DASH = (function(){
     if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
     const days=Math.round(mins/1440);return days+(days===1?' day':' days');
   }
-  function courseLessons(subject){ // flat list of lessons with status
+  // One step of a topic's list, in one shape whatever the tutor made it (the kinds are listed in data.js):
+  // kind 'page' has parts, 'file' has src, 'quiz' and 'assignment' have the id of their entry in SXP.assessments.
+  function step(l){
+    if(typeof l==='string')return {title:l,kind:'page',icon:'video',parts:[{video:'1 h 28 min'},
+      {text:[{h:'About This Lesson'},'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']},
+      {files:[{t:'PDF',n:'Lesson notes: '+l},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]}]};
+    if(l.assess){const a=SXP.assessments[l.assess]; return {title:a.title,kind:a.kind,icon:a.kind,assess:l.assess};}
+    if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
+    return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
+  }
+  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
+      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
     return list;
   }
+  // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
+  const assess=(function(){
+    const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
+    const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+      return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
+    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
+      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
+      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+  })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
@@ -338,7 +380,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording

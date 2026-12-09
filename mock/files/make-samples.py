@@ -1,10 +1,11 @@
 """Makes the sample files the dashboard's file viewer opens (mock only).
 
-Run from this folder:  python3 make-samples.py
-Needs python-pptx, python-docx, openpyxl and LibreOffice (soffice) for the PDF.
-All four files belong to one Grade 11 Life Sciences class: Biodiversity of animals, body plans and symmetry.
+Run from this folder:  python3 make-samples.py            (every file)
+                       python3 make-samples.py assignment  (only the files named: slides, notes, questions, sheet, assignment)
+Needs python-pptx, python-docx, openpyxl and LibreOffice (soffice) for the PDFs.
+All the files belong to one Grade 11 Life Sciences topic: Biodiversity of animals, body plans and symmetry.
 """
-import os, subprocess, tempfile
+import os, subprocess, sys, tempfile
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -217,9 +218,29 @@ def questions():
     para(d, '6.  One mark for the table with a heading, then:', 11.5, False, INK, 7)
     table(d, ['Feature', 'Cnidaria', 'Annelida'], [['Symmetry', 'Radial', 'Bilateral'], ['Tissue layers', 'Two', 'Three'], ['Gut openings', 'One', 'Two'], ['Coelom', 'None', 'True coelom']], [5, 5, 5])
     para(d, 'Any three rows, plus one mark for the table. Total for question 6: 6 marks (the fourth row is an alternative).', 10.5, False, MUTED, 6)
+    as_pdf(d, 'body-plans-practice-questions')
+
+def as_pdf(d, name):
     with tempfile.TemporaryDirectory() as tmp:
-        src = os.path.join(tmp, 'body-plans-practice-questions.docx'); d.save(src)
+        src = os.path.join(tmp, name + '.docx'); d.save(src)
         subprocess.run(['soffice', '--headless', '--convert-to', 'pdf', '--outdir', HERE, src], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+# ---------------------------------------------------------------- PDF: the question paper of the sample assignment (no memo)
+def assignment():
+    d = doc_base()
+    para(d, FOOT, 9.5, False, MUTED, 14)
+    para(d, 'Assignment: Comparing Body Plans', 19, True, DEEP, 4)
+    para(d, 'Answer all the questions. Write on paper or type your answers. Total: 30 marks.', 11.5, False, MUTED, 16)
+    qs = [('1.', 'Explain what each term means.', ['1.1  Radial symmetry  (2)', '1.2  Cephalisation  (2)', '1.3  Coelom  (2)']),
+          ('2.', 'Draw a table that compares Porifera, Cnidaria, Platyhelminthes and Annelida under these headings: symmetry, number of tissue layers and number of gut openings.  (12)', []),
+          ('3.', 'Explain two advantages of a through gut over a blind gut.  (4)', []),
+          ('4.', 'A flatworm and an earthworm are both bilaterally symmetrical and triploblastic. Explain how their body cavities differ, and why this difference matters for the earthworm.  (4)', []),
+          ('5.', 'Explain why bilateral symmetry and cephalisation suit an animal that moves actively in one direction.  (4)', [])]
+    for n, q, subs in qs:
+        para(d, n + '  ' + q, 11.5, True, INK, 4, 10)
+        for s in subs: para(d, s, 11.5, False, INK, 3).paragraph_format.left_indent = Cm(.9)
+        if not subs: para(d, '', 11.5, False, INK, 14)
+    as_pdf(d, 'comparing-body-plans-assignment')
 
 # ---------------------------------------------------------------- Excel: a table for the learner to fill in
 def sheet():
@@ -267,6 +288,8 @@ def bundle():
         fh.write('// Made by make-samples.py: the Office sample files as base64 text.\nwindow.SXP_SAMPLES=' + json.dumps(out) + ';\n')
 
 if __name__ == '__main__':
-    slides(); notes(); questions(); sheet(); bundle()
+    jobs = {'slides': slides, 'notes': notes, 'questions': questions, 'sheet': sheet, 'assignment': assignment}
+    for name in (sys.argv[1:] or list(jobs)): jobs[name]()
+    bundle()
     for f in sorted(os.listdir(HERE)):
         if not f.endswith('.py'): print(f, os.path.getsize(os.path.join(HERE, f)))

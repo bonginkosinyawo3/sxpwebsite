@@ -40,6 +40,40 @@ const SXP_BODY_PLANS = [
   { t:'XLS', n:'Phyla comparison table', src:'files/phyla-comparison-table.xlsx', edit:true },
   { t:'PDF', n:'Practice questions',     src:'files/body-plans-practice-questions.pdf' }
 ];
+// The kinds of step a tutor can put in a topic's list (owner, 9 Dec 2026). A plain name is the usual lesson: a recording,
+// a line of text and its files. Otherwise a step is one of:
+//   { t, parts:[…] }   a page the tutor builds from parts in their own order: {text:[…]}, {video:'1 h 12 min'}, {files:[…]}.
+//                      In text, a string is a paragraph, {h:'…'} a sub-heading and {ul:[[term, meaning], …]} a list.
+//   { t, file:'…' }    one file, shown on the page itself in the file viewer.
+//   { assess:'id' }    a quiz or assignment from SXP.assessments: the step is its preview and it is done on assessment.html.
+// This one topic shows every kind. All of it is made-up sample content.
+const SXP_ANIMAL_STEPS = [
+  { t:'Body plans', parts:[
+    { video:'1 h 28 min' },
+    { text:['This lesson looks at how animals are grouped by their body plans: symmetry, tissue layers, the gut and the body cavity.',
+            'Watch the recording first. Then read the lesson notes and fill in the phyla comparison table as you go.'] },
+    { files:SXP_BODY_PLANS.slice(1) } ] },
+  { t:'Key words for body plans', parts:[
+    { text:['Learn these words before the live lesson. Each one comes up in the exam questions on this topic.',
+            { h:'Symmetry' },
+            { ul:[['Asymmetrical.','The body cannot be divided into equal halves, as in most sponges.'],
+                  ['Radial symmetry.','The body can be divided into equal halves through more than one plane, as in a jellyfish.'],
+                  ['Bilateral symmetry.','Only one plane divides the body into a left half and a right half, as in an earthworm.']] },
+            { h:'Tissue Layers' },
+            { ul:[['Diploblastic.','Two tissue layers form in the embryo: the ectoderm and the endoderm.'],
+                  ['Triploblastic.','Three tissue layers form, with the mesoderm between the other two.']] },
+            { h:'Gut And Body Cavity' },
+            { ul:[['Blind gut.','One opening takes in food and lets out waste.'],
+                  ['Through gut.','Food moves in one direction, from a mouth to an anus.'],
+                  ['Coelom.','A fluid-filled body cavity inside the mesoderm.']] },
+            'Cephalisation means that sense organs and nerve tissue are grouped at the front end of the body, forming a head.'] } ] },
+  { t:'Body plans class slides', file:'files/body-plans-class-slides.pptx' },
+  { t:'Phyla overview', parts:[
+    { text:['Before you watch, open the comparison table from the Body plans lesson. In the recording we go through the six phyla one at a time, from sponges to chordates, and fill in the table together.'] },
+    { video:'1 h 12 min' } ] },
+  { assess:'ls-q1' },
+  { assess:'ls-a1' }
+];
 // Weekly timetable (admin-editable in the real system). day: 0 = Sunday, 1 = Monday … 6 = Saturday.
 // start and end are the lesson times; join is when learners can start joining (15 minutes before start when it is not given).
 // The days and times follow the owner's DRAFT 2027 CAPS Grade 12 timetable (8 Dec 2026, not final): there is no Grade 11
@@ -119,7 +153,7 @@ SXP.courses = {
   'Life Sciences': { tutor:'Lerato K.', colour:'#3d9f70', grad:'linear-gradient(150deg,#3d9f70,#4da77b)', short:'L', topics:[
     { t:'Biodiversity of microorganisms', lessons:['Viruses and bacteria','Protists and fungi','Diseases and immunity'] },
     { t:'Biodiversity of plants', lessons:['Bryophytes to angiosperms','Plant reproduction'] },
-    { t:'Biodiversity of animals', lessons:['Body plans','Phyla overview'], files:SXP_BODY_PLANS },
+    { t:'Biodiversity of animals', lessons:SXP_ANIMAL_STEPS },
     { t:'Photosynthesis', lessons:['Light and dark phases','Factors affecting the rate','Practical: starch test'] },
     { t:'Animal nutrition', lessons:['The human digestive system','Enzymes and absorption'] },
     { t:'Cellular respiration', lessons:['Aerobic respiration','Anaerobic respiration'] },
@@ -160,6 +194,36 @@ SXP.courses = {
 };
 // Progress: how many lessons are done per course (flat count across topics, in order)
 SXP.progress = { 'Mathematics': 11, 'Life Sciences': 6 };
+
+// Quizzes and assignments (made-up samples). A course step shows the preview; the learner does it on assessment.html?id=…
+// A quiz is marked as soon as it is submitted. An assignment is written on paper or in a document, then handed in as files.
+// The rules shown (no time limit, due date, marks) are Proposed: plan/requirements.md, section 3c.
+SXP.assessments = {
+  'ls-q1': { kind:'quiz', subject:'Life Sciences', topic:'Biodiversity of animals', title:'Body plans quiz',
+    about:['Five quick questions on symmetry, tissue layers, the gut and the body cavity. Use it to check what you remember after the two lessons.'],
+    questions:[
+      { q:'Which phylum has animals with no true tissues and, in most cases, no symmetry?',
+        options:['Porifera','Cnidaria','Platyhelminthes','Annelida'], answer:0,
+        why:'Sponges (Porifera) have no true tissues and most of them are asymmetrical.' },
+      { q:'A jellyfish can be divided into equal halves through more than one plane. What is this called?',
+        options:['Bilateral symmetry','Radial symmetry','Cephalisation','Segmentation'], answer:1,
+        why:'A body that can be divided into equal halves through more than one plane has radial symmetry.' },
+      { q:'What do we call an animal in which three tissue layers form in the embryo?',
+        options:['Diploblastic','Acoelomate','Triploblastic','Asymmetrical'], answer:2,
+        why:'Triploblastic animals have an ectoderm, a mesoderm and an endoderm.' },
+      { q:'Which of these phyla has a true coelom and a segmented body?',
+        options:['Porifera','Cnidaria','Platyhelminthes','Annelida'], answer:3,
+        why:'Annelids, such as the earthworm, have a true coelom and a body made of segments.' },
+      { q:'Which description fits a through gut?',
+        options:['One opening takes in food and lets out waste','Two openings: a mouth and an anus','No gut: water moves through pores in the body wall','A gut that only young animals have'], answer:1,
+        why:'A through gut runs from a mouth to an anus, so food moves in one direction.' }
+    ] },
+  'ls-a1': { kind:'assignment', subject:'Life Sciences', topic:'Biodiversity of animals', title:'Comparing body plans',
+    about:['Answer the five questions in the question paper. Write on paper or type your answers, and show your reasoning.',
+           'When you are done, hand in clear photos of each page or one PDF.'],
+    due:new Date(2027,1,12,18,0), marks:30,
+    paper:{ t:'PDF', n:'Question paper', src:'files/comparing-body-plans-assignment.pdf' } }
+};
 
 // ---- Parent, billing and subscription (mock) ----
 SXP.learner.phone = '071 555 0199';

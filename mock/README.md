@@ -18,7 +18,8 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `plan-form.html`, `checkout.html` | Plan form and payment mock |
 | `login.html` | Log in with the role switch and forgot-password steps. Stands alone: `body.auth`, no header, footer or `{{scripts}}` partial (that script needs the header) |
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
-| `courses.html`, `course.html` | My Courses, and the immersive course page |
+| `courses.html`, `course.html` | My Courses, and the immersive course page (`?subject=Life Sciences&l=7` opens a step) |
+| `assessment.html` | The page where a quiz or an assignment is done (`?id=ls-q1`, `?id=ls-a1`). Reached from a course step |
 | `live.html`, `timetable.html` | Upcoming Live Lessons, and Timetable For The Week |
 | `announcements.html` | Announcements for either role, each shown in full (`#a6` scrolls to that one) |
 | `parent.html` | Parent home. Forces the parent role |
@@ -39,6 +40,14 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `partials/dash-ann.html` (`{{dash-ann}}`, after `{{dash-scripts}}` and `{{dash-viewer}}`) holds `DASH.annPosts(list)`: each announcement in full on its own card (`.post`). It is on `dashboard.html` and `parent.html` (the latest two, `.posts.two`) and on `announcements.html` (all of them, six at a time). Opening `announcements.html` calls `readAll()`, which clears the number.
 - The phone bar's Home tab is also marked active on `announcements.html`.
 
+## Course steps
+- A topic's `lessons` in `data.js` hold its steps. A plain name is the usual lesson. An object is one of the kinds the owner listed on 9 Dec: `{t, parts:[{text}, {video}, {files}]}` (a page in the tutor's own order), `{t, file}` (one file shown on the page) or `{assess:'id'}` (a quiz or assignment from `SXP.assessments`). The comment above `SXP_ANIMAL_STEPS` in `data.js` has the details. Only Life Sciences, Biodiversity of animals, uses them; it shows every kind.
+- `DASH.courseLessons(subject)` gives every step in one shape: `kind` (`page`, `file`, `quiz`, `assignment`), `icon`, `parts`, `src`, `assess`. `li` is the lesson number in its topic (a quiz or assignment has none).
+- A file step puts the file viewer inside the page: `DASH.dockFile(host, {name, src})`. **Call `DASH.undockFile()` before redrawing that part of the page**, or the viewer is thrown away with it. `course.html` does this at the top of `render()`. Expand shows the same file over the page; Back or Escape returns it to the step. `.fv.in` is the in-page look.
+- The "Mock only" line on a file step sends the picked file to `DASH.onPick`, which the course page sets to put the file in the step.
+- Quiz and assignment results are kept in `localStorage` `sxp-assess-v1` through `DASH.assess` (`get`, `set`, `clear`, `score`, `stamp`, `link`). A step with a result counts as done. The "Mock only" line on `assessment.html` clears it.
+- `files/comparing-body-plans-assignment.pdf` is the sample question paper (`python3 make-samples.py assignment` makes only that file).
+
 ## Timetable
 - `SXP.timetable` in `data.js` is one week of lessons: `{subject, day (0 = Sunday), start, end, join, tutor, plan}`. `end` and `join` are optional (1h30 and 15 minutes before the start when missing). The days and times follow the owner's draft 2027 CAPS Grade 12 timetable, which is not final (`assets/reference-docs/timetable-drafts-2027.md`).
 - `DASH.lessonOn(slot, date)` turns a slot into a lesson with `start`, `end` and `opens` (when joining opens). `DASH.upcoming()` gives the learner's own lessons; `timetable.html` shows every subject in the grade and puts the learner's own in bold (`tr.mine`; the rest are `tr.other`). The table is static since 9 Dec: it does not open the class details and the page no longer includes `{{dash-class}}` or `{{dash-viewer}}`. Class details open from `live.html`, `dashboard.html` and `parent.html`.
@@ -57,6 +66,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 - Typed spreadsheet changes are kept in `localStorage` `sxp-sheet-v1`, per file, sheet and cell. Formula cells cannot be typed in, and formulas are not recalculated. A parent sees the sheet without typing.
 - Download goes through `DASH.saveFile(blob, name, messages)`, shared with the timetable PDF. In the preview the first save of a file asks the viewer for permission.
 - The "Mock only" line under the sample files (`DASH.MOCK_PICK`) opens a file from the owner's device in the viewer. Nothing is uploaded. It goes when the mock does.
+- The viewer also sits inside a page for a file step in a course: see Course steps above.
 - pptx-preview does not draw every PowerPoint shape (a cloud shape was skipped). The real site should convert slides on upload (`plan/tech-stack.md`).
 
 ## Check, then publish

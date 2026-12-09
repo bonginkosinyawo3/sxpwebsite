@@ -138,6 +138,15 @@ Written from general knowledge of Tutor LMS and WordPress, not checked against t
   - Email goes through the site's sending service (already in the table above). WhatsApp needs the WhatsApp Business API through a provider, which costs a small amount per message and needs approved message templates, so keep it for Important announcements only if the owner wants it.
 - Size: small to medium. The reading side is small; the posting form, the audience rules and the email step are the larger part.
 
+## Course steps, quizzes and assignments (9 Dec 2026)
+What the owner asked for is in `plan/requirements.md`, section 3c. Everything here is **to confirm when the stack is chosen**.
+- **Pages (text, recording, files).** Any LMS has this: a lesson with a text editor, a video and attachments. In Tutor LMS a lesson has one video slot at the top, so "text, then the recording" means placing the video inside the text instead.
+- **A file as the step.** LMS lessons attach files as download links; they do not show them on the page. Showing the file needs the same viewer as the rest of the dashboard (see "Opening and editing files in the dashboard" above): PDF.js for PDFs, and Word, PowerPoint and Excel either converted to PDF on upload or drawn in the browser as the mock does.
+- **Quizzes.** Tutor LMS has a quiz builder with several question types, time limits and attempt limits; a quiz sits in the topic list as its own item, which matches the owner's "preview, then the quiz page".
+- **Assignments.** Tutor LMS Pro has assignments with a due date, total marks, file uploads from the learner and marking with feedback by the tutor. The upload size and file types are settings.
+- **In a custom build** the same things are four tables (steps, quizzes with questions, assignments, submissions) and file storage for uploads.
+- **What the mock keeps in the browser:** quiz answers and the names of the files handed in (`sxp-assess-v1`). The real site saves them to the learner's account and stores the files.
+
 ## The dashboard mock and Tutor LMS's dashboard
 Tutor LMS ships its own front-end learner dashboard (home, courses, notes, discussions, calendar, account). The mock is not a second dashboard next to it. It is the design the real one should have: the Tutor LMS dashboard is built from theme templates that a custom theme can override, so the launch site shows the mock's layout, menu and course page while Tutor LMS supplies the data (enrolments, lessons, progress, recordings, resources).
 

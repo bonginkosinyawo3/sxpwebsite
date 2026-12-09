@@ -137,11 +137,32 @@ window.DASH = (function(){
     if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
     const days=Math.round(mins/1440);return days+(days===1?' day':' days');
   }
-  function courseLessons(subject){ // flat list of lessons with status
+  // One step of a topic's list, in one shape whatever the tutor made it (the kinds are listed in data.js):
+  // kind 'page' has parts, 'file' has src, 'quiz' and 'assignment' have the id of their entry in SXP.assessments.
+  function step(l){
+    if(typeof l==='string')return {title:l,kind:'page',icon:'video',parts:[{video:'1 h 28 min'},
+      {text:[{h:'About This Lesson'},'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']},
+      {files:[{t:'PDF',n:'Lesson notes: '+l},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]}]};
+    if(l.assess){const a=SXP.assessments[l.assess]; return {title:a.title,kind:a.kind,icon:a.kind,assess:l.assess};}
+    if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
+    return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
+  }
+  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
+      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
     return list;
   }
+  // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
+  const assess=(function(){
+    const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
+    const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+      return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
+    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
+      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
+      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+  })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
@@ -192,7 +213,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -283,11 +304,32 @@ window.DASH = (function(){
     if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
     const days=Math.round(mins/1440);return days+(days===1?' day':' days');
   }
-  function courseLessons(subject){ // flat list of lessons with status
+  // One step of a topic's list, in one shape whatever the tutor made it (the kinds are listed in data.js):
+  // kind 'page' has parts, 'file' has src, 'quiz' and 'assignment' have the id of their entry in SXP.assessments.
+  function step(l){
+    if(typeof l==='string')return {title:l,kind:'page',icon:'video',parts:[{video:'1 h 28 min'},
+      {text:[{h:'About This Lesson'},'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']},
+      {files:[{t:'PDF',n:'Lesson notes: '+l},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]}]};
+    if(l.assess){const a=SXP.assessments[l.assess]; return {title:a.title,kind:a.kind,icon:a.kind,assess:l.assess};}
+    if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
+    return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
+  }
+  function courseLessons(subject){ // flat list of steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
     const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
-    c.topics.forEach((t,ti)=>t.lessons.forEach((l,li)=>{list.push({title:l,topic:t.t,ti,li,i,status:i<done?'done':i===done?'current':'todo'});i++;}));
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess;
+      list.push({...s,topic:t.t,ti,li:test?-1:li,i,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++; i++;});});
     return list;
   }
+  // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
+  const assess=(function(){
+    const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
+    const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+      return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
+    return { get:id=>got[id]||null, set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp,
+      score:id=>{ const a=SXP.assessments[id], r=got[id]; return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; },
+      link:id=>'assessment.html?id='+encodeURIComponent(id) };
+  })();
   const money=n=>n==null?'price to be confirmed':'R'+n;
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
@@ -338,7 +380,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,toast,ann,assess};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -377,11 +419,13 @@ window.DASH = (function(){
   });
 })();
 </script>
-. -->
+.
+     It shows a file over the whole page (DASH.openFile), or inside a page as part of it (DASH.dockFile, used by a file step in a course). -->
 <div class="fv" id="fv" role="dialog" aria-modal="true" aria-labelledby="fv-name" tabindex="-1" hidden>
   <header class="fv-bar">
     <button class="fv-back" type="button" id="fv-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
     <div class="fv-title"><b id="fv-name"></b><span id="fv-meta"></span></div>
+    <button class="btn btn-ghost fv-full" type="button" id="fv-full" aria-label="Expand"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg><span>Expand</span></button>
     <button class="btn btn-ghost" type="button" id="fv-dl" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download</span></button>
   </header>
   <div class="fv-main">
@@ -407,7 +451,18 @@ window.DASH = (function(){
   // The reading libraries load only when a file of that kind is opened
   const loading={};
   const load=src=>loading[src]||(loading[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete loading[src];no(new Error('load '+src));};document.head.appendChild(s);}));
-  let cur=null, run=0, lastFocus=null, bodyOverflow='', g=null;
+  let cur=null, run=0, lastFocus=null, bodyOverflow='', g=null, locked=false;
+  let dock=null;                       // {host, f} while a file is shown inside the page
+  const inPage=()=>fv.classList.contains('in');
+  // Over the page the viewer is a dialog and the page behind it does not scroll. Inside a page it is a part of that page.
+  function mode(inline){
+    fv.classList.toggle('in',inline); fv.setAttribute('role',inline?'group':'dialog'); fv.setAttribute('aria-modal',inline?'false':'true');
+    if(inline){fv.removeAttribute('tabindex');}else fv.tabIndex=-1;
+    if(!inline&&!locked){bodyOverflow=document.body.style.overflow; document.body.style.overflow='hidden'; locked=true;}
+    if(inline&&locked){document.body.style.overflow=bodyOverflow; locked=false;}
+  }
+  // Refit after the viewer changes size, keeping the same part of the file in view
+  function refit(){ if(!cur||!cur.apply)return; const y=body.scrollTop/(body.scrollHeight||1); cur.apply(); body.scrollTop=y*body.scrollHeight; }
 
   // The file's bytes. Office samples travel inside files/office-samples.js because the preview host does not serve .docx, .xlsx or .pptx.
   async function bytesOf(src){
@@ -438,14 +493,14 @@ window.DASH = (function(){
   function zoomAt(z,mx,my){const f=spot(mx,my); setZoom(z); settle(f,mx,my);}
 
   // f = {name, src, edit} for a file on the site, or {name, file, ext, bytes, edit} for one picked from the device
-  async function open(f){
-    const id=++run; if(cur&&cur.cleanup)cur.cleanup();
+  async function open(f,inline){
+    const id=++run; if(cur&&cur.cleanup)cur.cleanup(); inline=!!(inline&&dock);
     const file=f.file||f.src.split('/').pop(), ext=(f.ext||file.split('.').pop()).toLowerCase();
-    g=null; cur={name:f.name,file,ext,key:f.src||null,edit:!!f.edit,zoom:1,steps:[1,1.5,2,3,4]};
+    g=null; cur={f,name:f.name,file,ext,key:f.src||null,edit:!!f.edit,zoom:1,steps:[1,1.5,2,3,4]};
     nameEl.textContent=f.name; metaEl.textContent=KIND[ext]||''; body.className='fv-body'; body.innerHTML='<p class="fv-msg">Opening</p>';
     foot.hidden=true; foot.innerHTML=''; zoomBox.hidden=true; dl.disabled=true;
-    if(fv.hidden){lastFocus=document.activeElement; bodyOverflow=document.body.style.overflow; document.body.style.overflow='hidden'; fv.hidden=false;}
-    fv.focus(); DASH.warmSave();
+    if(!inline&&(fv.hidden||inPage()))lastFocus=document.activeElement;
+    fv.hidden=false; mode(inline); if(!inline)fv.focus(); DASH.warmSave();
     try{
       if(!R[ext])throw new Error('kind');
       cur.bytes=f.bytes||await bytesOf(f.src); if(id!==run)return;
@@ -457,11 +512,21 @@ window.DASH = (function(){
       body.innerHTML=`<p class="fv-msg">${cur.bytes?'This file cannot be shown here. You can still download it.':'This file could not be opened. Please try again.'}</p>`;
     }
   }
-  function close(){
-    if(fv.hidden)return; run++; g=null; if(cur&&cur.cleanup)cur.cleanup(); cur=null;
-    fv.hidden=true; body.innerHTML=''; foot.innerHTML=''; document.body.style.overflow=bodyOverflow;
-    if(lastFocus&&lastFocus.focus)lastFocus.focus();
+  function shut(){
+    run++; g=null; if(cur&&cur.cleanup)cur.cleanup(); cur=null;
+    fv.hidden=true; body.innerHTML=''; foot.innerHTML=''; if(locked){document.body.style.overflow=bodyOverflow; locked=false;}
   }
+  // Back: closes the viewer. If the page has a file of its own, the viewer goes back into the page with that file.
+  function close(){
+    if(fv.hidden||inPage())return; const to=lastFocus;
+    if(dock){ if(cur&&cur.f===dock.f){mode(true); refit();} else open(dock.f,true); }
+    else shut();
+    if(to&&to.focus)to.focus();
+  }
+  // A file shown inside the page, in host. undock takes the viewer out again, before the page redraws that part.
+  function dockFile(host,f){ dock={host,f}; host.appendChild(fv); open(f,true); }
+  function undock(){ if(!dock)return; dock=null; shut(); fv.classList.remove('in'); document.body.appendChild(fv); }
+  function expand(){ if(!cur||!inPage())return; lastFocus=$('fv-full'); mode(false); refit(); fv.focus(); }
 
   const R={};
   // ----- PDF: each page is drawn on its own canvas, as it comes into view -----
@@ -630,7 +695,7 @@ window.DASH = (function(){
       if(!act)return;
       if(act.dataset.do==='ask'){state='ask'; bar(); return;}
       if(act.dataset.do==='keep'){state=''; bar(); return;}
-      delete store[cur.key]; persist(); DASH.toast('Your changes were cleared.'); open({name:cur.name,src:cur.key,edit:cur.edit});
+      delete store[cur.key]; persist(); DASH.toast('Your changes were cleared.'); open(cur.f,inPage());
     };
     body.addEventListener('keydown',onKey); body.addEventListener('focusout',onBlur); body.addEventListener('paste',onPaste); foot.addEventListener('click',onFoot);
     cur.cleanup=()=>{body.removeEventListener('keydown',onKey); body.removeEventListener('focusout',onBlur); body.removeEventListener('paste',onPaste); foot.removeEventListener('click',onFoot);};
@@ -690,7 +755,7 @@ window.DASH = (function(){
   fv.addEventListener('gesturestart',e=>{e.preventDefault(); if(touchy||g||!ready())return; const r=body.getBoundingClientRect(); begin(Math.max(r.left,Math.min(r.right,e.clientX)),Math.max(r.top,Math.min(r.bottom,e.clientY)),'gesture');});
   fv.addEventListener('gesturechange',e=>{e.preventDefault(); if(g&&g.src==='gesture')move(e.scale,g.mx,g.my);});
   fv.addEventListener('gestureend',e=>{e.preventDefault(); if(g&&g.src==='gesture')finish();});
-  $('fv-back').addEventListener('click',close);
+  $('fv-back').addEventListener('click',close); $('fv-full').addEventListener('click',expand);
   dl.addEventListener('click',async()=>{
     if(!cur||!cur.bytes||dl.disabled)return; dl.disabled=true;
     try{
@@ -701,7 +766,7 @@ window.DASH = (function(){
     if(cur)dl.disabled=false;
   });
   // Escape closes the viewer only, not the class details under it
-  window.addEventListener('keydown',e=>{if(e.key!=='Escape'||fv.hidden)return; const a=document.activeElement; if(a&&a.isContentEditable)return; e.stopPropagation(); close();},true);
+  window.addEventListener('keydown',e=>{if(e.key!=='Escape'||fv.hidden||inPage())return; const a=document.activeElement; if(a&&a.isContentEditable)return; e.stopPropagation(); close();},true);
   let rs=0; window.addEventListener('resize',()=>{clearTimeout(rs); rs=setTimeout(()=>{if(cur&&cur.apply&&!fv.hidden)cur.apply();},150);});
 
   // Any link marked data-file opens here. data-nofile is a material the mock has no sample for.
@@ -715,9 +780,11 @@ window.DASH = (function(){
   pick.addEventListener('change',async()=>{
     const f=pick.files&&pick.files[0]; if(!f)return; const ext=(f.name.split('.').pop()||'').toLowerCase();
     if(!R[ext]){DASH.toast('The viewer opens PDF, Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files.'); return;}
-    open({name:f.name.replace(/\.[^.]+$/,''),file:f.name,ext,bytes:await f.arrayBuffer(),edit:true});
+    const got={name:f.name.replace(/\.[^.]+$/,''),file:f.name,ext,bytes:await f.arrayBuffer(),edit:true};
+    if(DASH.onPick&&DASH.onPick(got))return;
+    open(got);
   });
-  DASH.openFile=open;
+  DASH.openFile=f=>open(f); DASH.dockFile=dockFile; DASH.undockFile=undock;
 })();
 </script>
 
@@ -730,40 +797,77 @@ window.DASH = (function(){
   document.title=`${subject} — ScienceXperts eTutoring (mock)`;
   document.querySelectorAll('.ctitle').forEach(e=>e.textContent=`${L.curric} Grade ${L.grade} ${subject}`);
   const nl=DASH.upcoming(7).find(u=>u.subject===subject); const tb=document.getElementById('topics-btn');
+  const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // The small sign beside each step in the topic list says what kind of step it is
+  const KIND={
+    video:'<svg class="kind" viewBox="0 0 24 24"><path d="M8.5 6v12l9.5-6z"/></svg>',
+    text:'<svg class="kind" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+    file:'<svg class="kind" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4"/></svg>',
+    quiz:'<svg class="kind" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.7a2.4 2.4 0 114 1.8c-.9.7-1.7 1.1-1.7 2.2M12 16.6v.1"/></svg>',
+    assignment:'<svg class="kind" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16.7 4.3a2 2 0 012.9 2.9L8.5 18.5l-4 1z"/></svg>'
+  };
+  // A quiz or assignment is done when it has been submitted, not with Mark As Complete
+  const A=DASH.assess; lessons.forEach(l=>{if(l.assess){A.get(l.assess)?done.add(l.i):done.delete(l.i);}});
   function renderTopics(){
     const pct=Math.round(done.size/lessons.length*100); const curL=lessons[cur];
     let h=`<div class="prog"><span>${done.size} of ${lessons.length} lessons done</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
     c.topics.forEach((t,ti)=>{
       const items=lessons.filter(l=>l.ti===ti); const allDone=items.every(l=>done.has(l.i)); const open=ti===curL.ti;
-      h+=`<div class="topic${open?' open':''}"><button type="button"><span class="n${allDone?' done':''}">${allDone?'<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':ti+1}</span>${t.t}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>`;
-      items.forEach(l=>{h+=`<li><a href="?subject=${encodeURIComponent(subject)}&l=${l.i}" class="${l.i===cur?'current':''}${done.has(l.i)?' done':''}" data-l="${l.i}">${done.has(l.i)&&l.i!==cur?'<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<span class="dot"></span>'}${l.title}</a></li>`;});
+      h+=`<div class="topic${open?' open':''}"><button type="button"><span class="n${allDone?' done':''}">${allDone?TICK:ti+1}</span>${t.t}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>`;
+      items.forEach(l=>{h+=`<li><a href="?subject=${encodeURIComponent(subject)}&l=${l.i}" class="${l.i===cur?'current':''}${done.has(l.i)?' done':''}" data-l="${l.i}">${done.has(l.i)&&l.i!==cur?TICK:KIND[l.icon]}${esc(l.title)}</a></li>`;});
       h+='</ul></div>';
     });
     const box=document.getElementById('topic-list'); box.innerHTML=h;
     box.querySelectorAll('.topic>button').forEach(b=>b.addEventListener('click',()=>b.parentElement.classList.toggle('open')));
     box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);if(innerWidth<=900){document.getElementById('topics').classList.remove('open');tb.setAttribute('aria-expanded',false);tb.lastChild.textContent='Topics';}window.scrollTo({top:0});}));
   }
+  // ----- the parts a tutor can put on a page, in the tutor's own order -----
+  const text=list=>`<div class="prose">${list.map(x=>typeof x==='string'?`<p>${esc(x)}</p>`:x.h?`<h3>${esc(x.h)}</h3>`:`<ul>${x.ul.map(i=>`<li><b>${esc(i[0])}</b> ${esc(i[1])}</li>`).join('')}</ul>`).join('')}</div>`;
+  const video=len=>`<div class="player"><img src="img/recording-lesson.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, ${len}</div></div>`
+    +(nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:'');
+  const files=list=>`<h3>Resources</h3><ul class="resources">${list.map(DASH.fileRow).join('')}</ul>${list.some(f=>f.src)?DASH.MOCK_PICK:''}`;
+  const part=p=>p.text?text(p.text):p.video?video(p.video):files(p.files);
+  // A file as the step itself: it shows on the page, in the file viewer
+  const fileStep=()=>`<div class="doc" id="doc"></div>
+    <p class="mock-tools">Mock only. <button type="button" data-pick-file>Put a file from your device in this step</button> to see how a tutor's upload would look. The file stays on your device.</p>`;
+  // A quiz or assignment: the step is a preview. It is done on its own page.
+  function preview(l){
+    const a=SXP.assessments[l.assess], r=A.get(l.assess), quiz=a.kind==='quiz', parent=DASH.role==='parent', who=SXP.learner.first;
+    let b, s, btn;
+    if(quiz){
+      const n=a.questions.length;
+      b=r?`${parent?who:'You'} got ${A.score(l.assess)} out of ${n}`:`${n} multiple choice questions`;
+      s=r?`Submitted ${A.stamp(r.at)}.`:parent?`${who} has not started this quiz yet.`:'Your mark shows as soon as you submit.';
+      btn=r?'View Your Answers':'Start Quiz';
+    }else{
+      b=r?`Submitted ${A.stamp(r.at)}`:`Due ${A.stamp(a.due.getTime()).replace(/^on /,'')}`;
+      s=r?`${parent?who+"'s":'Your'} tutor will mark it and return it here.`:parent?`${a.marks} marks. ${who} has not handed it in yet.`:`${a.marks} marks. Hand in clear photos or one PDF of your written work.`;
+      btn=r?'View Your Work':'Open Assignment';
+    }
+    return text(a.about)+`<div class="live assess"><div><b>${b}</b><span>${s}</span></div>${parent?'':`<a class="btn${r?' btn-ghost':''}" href="${A.link(l.assess)}&from=${l.i}">${btn}</a>`}</div>`;
+  }
   function render(){
-    const l=lessons[cur]; const isDone=done.has(l.i); const files=c.topics[l.ti].files;
+    DASH.undockFile();                                             // the viewer leaves the page before the page is redrawn
+    const l=lessons[cur]; const isDone=done.has(l.i); const test=!!l.assess;
+    const where=test?(l.kind==='quiz'?'Quiz':'Assignment')+' in '+l.topic:`Lesson ${l.li+1} in ${l.topic}`;
     document.getElementById('main').innerHTML=`
-      <div class="lesson-head"><div><h2>${l.title}</h2><p class="where">Lesson ${l.li+1} in ${l.topic}</p></div></div>
-      <div class="player"><img src="img/recording-lesson.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Lesson recording, 1 h 28 min</div></div>
-      ${nl?`<div class="live"><div><b>Next Live Lesson: ${DASH.dayLabel(nl.start)} at ${DASH.time(nl.start)}</b><span>${DASH.joinable(nl)?'You can join now on Microsoft Teams':`Join starts at ${DASH.time(DASH.opens(nl))}, in ${DASH.until(DASH.opens(nl))}`}</span></div><a class="btn" href="#" ${DASH.joinable(nl)?'':'aria-disabled="true"'}>${DASH.joinable(nl)?'Join On Teams':'Join'}</a></div>`:''}
-      <h3>About This Lesson</h3>
-      <p>Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&amp;A.</p>
-      <h3>Resources</h3>
-      <ul class="resources">${(files||[{t:'PDF',n:'Lesson notes: '+l.title},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]).map(DASH.fileRow).join('')}</ul>
-      ${files?DASH.MOCK_PICK:''}
+      <div class="lesson-head"><div><h2>${esc(l.title)}</h2><p class="where">${where}</p></div></div>
+      ${l.kind==='page'?l.parts.map(part).join(''):l.kind==='file'?fileStep():preview(l)}
       <div class="lesson-nav">
         <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
-        <div class="nav-right"><button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?'<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Completed':'Mark As Complete'}</button>
+        <div class="nav-right">${test?'':`<button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?TICK+'Completed':'Mark As Complete'}</button>`}
         <button class="btn btn-blue" type="button" id="nextl" ${cur===lessons.length-1?'disabled':''}>Next ›</button></div>
       </div>`;
-    document.getElementById('prev').onclick=()=>{cur--;render();renderTopics();window.scrollTo({top:0});};
-    document.getElementById('nextl').onclick=()=>{cur++;render();renderTopics();window.scrollTo({top:0});};
-    document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{isDone?done.delete(l.i):done.add(l.i);render();renderTopics();});
+    if(l.kind==='file')DASH.dockFile(document.getElementById('doc'),l.picked||{name:l.title,src:l.src});
+    const go=n=>{cur=n;render();history.replaceState(null,'',`?subject=${encodeURIComponent(subject)}&l=${cur}`);window.scrollTo({top:0});};
+    document.getElementById('prev').onclick=()=>go(cur-1);
+    document.getElementById('nextl').onclick=()=>go(cur+1);
+    document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{isDone?done.delete(l.i):done.add(l.i);render();});
     renderTopics();
   }
+  // Mock only: on a file step, a file picked from the device takes the step's place, as a tutor's upload would
+  DASH.onPick=f=>{const l=lessons[cur]; if(l.kind!=='file')return false; l.picked=f; l.title=f.name; render(); return true;};
   render();
   tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
   const menu=on=>document.body.classList.toggle('nav-open',on);
