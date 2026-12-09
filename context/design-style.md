@@ -16,7 +16,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - **No middle-dot separators (·)** anywhere in text.
 - No AI-generated images. Real photos only.
 - No pill-shaped buttons, no heavy drop shadows, no vivid or high-contrast gradients, no glow rings on focus or tap.
-- No green for "done" states; use blue.
+- No green for "done" states; use blue. (Green is the Life Sciences subject colour only.)
 - No clutter: tutor names on lessons, sub-text that repeats a heading, file sizes on resource rows, percentages beside progress bars.
 - Removed from the public site: the cart, the "renew subscription" menu item, the demo video submission page (it belongs in the tutor application, step 2).
 
@@ -37,6 +37,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Colour in use
 - The website blues lead. Logo teal and sky blue are used sparingly or not at all.
+- **Each subject has its own colour (owner, 9 Dec):** Mathematics blue, Physical Sciences purple, Life Sciences green, Accounting red, Geography gold, Economics pink. Soft shades, values in `context/brand.md`. They mark the subject only (its square on cards, sheets, announcements and the timetable), never a button or a state.
 - **Dashboard buttons are the main blue**, deeper blue on hover. The owner asked for darker buttons there twice. Public pages still use the bright blue for buttons and the owner has not asked to change them; whether they should match is an open question in `STATUS.md`.
 - Progress bars: a dark blue fade from deep blue to main blue.
 - Done states: a blue tick on a pale blue pill.
@@ -136,7 +137,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Same shell as the learner dashboard. Parent menu: Home, Courses, Timetable, Announcements, Subscription. Phones use the same bottom bar with four: Home, Courses, Timetable, Subscription.
 - Parent Home: greeting, a payment notice only when something needs attention, the learner's next live lesson, Announcements, the learner's courses, a one-line subscription summary with Manage Subscription. Nothing else.
 - Subscription page, one narrow column: Package (name, price, subject tiles, a few facts, Change Package, a quiet Cancel Subscription), Payment Method, Payments list with receipts.
-- Money states are small rounded chips with an icon and a word: Active, Payment Pending, Payment Failed, Cancelled. A failed payment gets one soft red-tinted notice with Retry Payment. No red anywhere else.
+- Money states are small rounded chips with an icon and a word: Active, Payment Pending, Payment Failed, Cancelled. A failed payment gets one soft red-tinted notice with Retry Payment. No red anywhere else, apart from the Accounting subject square.
 - Changing the package, cancelling, updating the card and receipts open in a sheet (centred box on desktop, bottom sheet on phones), never a new page.
 - Cancel Subscription is quiet grey text, not a button. In the confirm sheet, Keep Subscription is the main button.
 - The profile circle opens a small account menu: name, email, Account Settings, Subscription, Log Out.

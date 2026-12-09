@@ -51,11 +51,24 @@ Dashboard surfaces:
 |---|---|
 | Page background | #FBFCFF fading to #F5F8FD |
 | Next live lesson box | #7274EF fading to #7B85F1, white text |
-| Mathematics tile and timetable block | #7374FB fading to #8183FD |
-| Life Sciences tile and timetable block | #3A9CF2 fading to #43A2F2 |
+| Subject squares and timetable squares | One colour per subject, see "Subject colours" below |
 | Progress bar | #19578F fading to #2A72B2 on a #EAEFFA track |
 | Done pill | #E9F1FB with main blue text and tick |
 | Disabled button | #E6EBF4 with #9AA3B8 text |
+
+## Subject colours (owner, 2026-12-09)
+The owner chose the colour of each subject: "maths- blue, physics - purple, life science - green, accounting - red, geo - brownish yellow/yellow brown or gold, economics - pink". The exact shades below are Claude's, **Proposed**: soft, close in strength to each other, and dark enough for a white letter (contrast measured for white text; 3:1 is the mark for large bold letters).
+| Subject | Colour | Hex | Fades to | White letter |
+|---|---|---|---|---|
+| Mathematics | Blue | #3F86DC | #4E90DF | 3.7:1 |
+| Physical Sciences | Purple | #8A63D2 | #936FD6 | 4.4:1 |
+| Life Sciences | Green | #3D9F70 | #4DA77B | 3.3:1 |
+| Accounting | Red | #D85A5A | #DB6767 | 3.8:1 |
+| Geography | Gold (brownish yellow) | #B98A2E | #BF933F | 3.1:1 |
+| Economics | Pink | #D9619E | #DC6EA6 | 3.4:1 |
+- Where they show: the course square (home, My Courses, class details, subscription, announcements) and the small square beside each subject on the timetable.
+- The mock holds the same values in `mock/data.js` (`SXP.courses`). Economics has no course in the mock yet, so its colour is not on screen there.
+- A subject colour marks the subject only. It is never used for a button, a state or a notice.
 
 The first colour proposal (`assets/palette-proposal-v1.png`) is kept as history only.
 
