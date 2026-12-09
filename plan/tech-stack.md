@@ -99,7 +99,7 @@ These findings come from provider pages and third-party write-ups read on 8 Dec.
 Sources: [PayFast subscriptions](https://payfast.io/subscriptions/), [PayFast Subscriptions API listing](https://apis.io/apis/payfast/payfast-subscriptions-api/), [Paystack subscriptions docs](https://paystack.com/docs/payments/subscriptions/), [Paystack support: subscriptions and plans](https://support.paystack.com/en/articles/2130306), [Proration and plan upgrades with Paystack (third party)](https://mctaba.com/learn/paystack/proration-and-plan-upgrades-with-paystack), [Tutor LMS support forum topic](https://wordpress.org/support/topic/one-serious-issue/), [Paystack Subscription API reference](https://paystack.com/docs/api/subscription).
 
 ## Opening and editing files in the dashboard (9 Dec 2026)
-The owner asked for this on 9 Dec; the mock shows a working viewer (`plan/requirements.md`, section 3). **Everything below is written from general knowledge of these tools, not checked against their current documentation. Confirm each point before building.**
+The owner asked for this on 9 Dec, the mock shows a working viewer, and the owner accepted it the same day (`plan/requirements.md`, section 3). **Everything below is written from general knowledge of these tools, not checked against their current documentation. Confirm each point before building.**
 
 **Viewing PDF, Word, PowerPoint and Excel files**
 - PDF: PDF.js, the open-source reader that Firefox uses. It runs in the browser, works on phones, and the file can stay behind the log in. WordPress plugins wrap it (PDF Embedder, EmbedPress).
