@@ -48,6 +48,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Selected options are clear; unselected options are clearly greyed. Placeholder text is a lighter grey. Option boxes and cards are pure white.
 - Disabled buttons look disabled: grey fill, grey text, not tappable.
 - A link to a dashboard page that is not built yet (live site, 10 Dec, Claude's, **Proposed**): it stays in its place in the menu, in the disabled grey (`#9AA3B8`) with no fill, and cannot be tapped. Nothing is hidden, so the menu keeps the mock's shape while the pages arrive one by one.
+- The course page on the live site (10 Dec): the mock's page. Added by Claude, **Proposed**, for what a tutor's lesson can hold that the mock's sample lessons do not: a numbered list, a bigger and a smaller heading, a link (main blue, underlined), a picture and a table inside the text, each in the page's own type and spacing. The recording's real player fills the mock's dark rounded frame. "Completed" keeps the mock's pale blue look but is not a button, because Tutor LMS cannot undo it.
 
 ## Gradients
 - Page backgrounds are never flat white: always a very subtle gradient, like the current site.

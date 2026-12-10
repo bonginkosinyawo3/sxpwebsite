@@ -1,6 +1,7 @@
 // What the learner's dashboard does with each kind of visit, checked with the WordPress stand-in (shim.php).
 // No browser is needed. Home is Tutor LMS's dashboard page (/dashboard/): a learner gets this theme's page there,
-// staff and tutors keep Tutor LMS's own. My Courses is a page of ours. Each story starts with its own site.
+// staff and tutors keep Tutor LMS's own. My Courses is a page of ours. A lesson keeps Tutor LMS's address: an enrolled
+// learner gets this theme's course page there, and "Mark As Complete" is Tutor LMS's own form. Each story starts with its own site.
 // Usage: node site/tests/dash-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -150,6 +151,148 @@ expect(c[1] && c[1].foot === 'No lessons yet' && c[1].bar === '0,0' && c[1].topi
 expect(c[2] && c[2].foot === '1 of 3 lessons done' && c[2].bar === '33,33' && c[2].topic === 'DNA <b>& RNA</b>', `drafts left out: ${JSON.stringify(c[2])}`);
 expect(!/<b>& RNA<\/b>/.test(v.html) && /DNA &lt;b&gt;&amp; RNA&lt;\/b&gt;/.test(v.html), 'a name with code in it is printed as code');
 expect(c[3] && c[3].foot === '0 of 1 lessons done' && c[3].topic === 'Number patterns' && c[3].letter === 'M', `nothing started: ${JSON.stringify(c[3])}`);
+
+// ===================== the course page: a lesson at its own address =====================
+const idOf = (site, title) => Number(Object.keys(site.posts).find(id => site.posts[id].title === title && site.posts[id].type !== 'attachment'));
+const rail = html => ({
+  prog: (html.match(/<div class="prog"><span>([^<]*)<\/span><div class="bar"><i style="width:(\d+)%">/) || []).slice(1).join('|'),
+  topics: [...html.matchAll(/<div class="topic( open)?"><button type="button"><span class="n( done)?">(?:<svg class="tick"[\s\S]*?<\/svg>|(\d+))<\/span>([^<]*)<svg/g)].map(m => ({ open: !!m[1], done: !!m[2], n: m[3] || '', name: unescape(m[4]) })),
+  steps: [...html.matchAll(/<li><a href="([^"]*)"(?: class="([^"]*)")?( aria-current="page")?><svg class="(tick|kind)"[^>]*>([\s\S]*?)<\/svg>([^<]*)<\/a><\/li>/g)].map(m => ({ href: m[1], cls: m[2] || '', current: !!m[3], sign: m[4], path: m[5], title: unescape(m[6]) })),
+});
+const lesson = html => ({
+  ours: /<body class="[^"]*\bdash cpage\b/.test(html),
+  title: unescape((html.match(/<div class="lesson-head"><div><h2>([^<]*)<\/h2>/) || [])[1] || ''), where: unescape((html.match(/<p class="where">([^<]*)<\/p>/) || [])[1] || ''),
+  prev: (html.match(/id="prev" href="([^"]*)"/) || [])[1] || '', next: (html.match(/id="nextl" href="([^"]*)"/) || [])[1] || '',
+  prevOff: /<button class="btn btn-ghost" type="button" id="prev" disabled>/.test(html), nextOff: /<button class="btn btn-blue" type="button" id="nextl" disabled>/.test(html),
+  form: (html.match(/<form method="post" class="done-form">([\s\S]*?)<\/form>/) || [])[1] || '', done: /<span class="btn done-btn is-done">/.test(html),
+  frame: unescape((html.match(/<div class="player"><iframe src="([^"]*)"/) || [])[1] || ''), video: unescape((html.match(/<div class="player"><video src="([^"]*)"/) || [])[1] || ''), player: /<div class="player">/.test(html),
+  prose: (html.match(/<div class="prose">([\s\S]*?)<\/div>\s*(?:<h3>Resources|<div class="lesson-nav">)/) || [])[1] || '',
+  files: [...html.matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)].map(m => `${m[2]} ${unescape(m[3])} ${m[1]}`),
+});
+const FILE_SIGN = 'M7 3.5h7l4 4V20.5H7z', VIDEO_SIGN = 'M8.5 6v12l9.5-6z', TEXT_SIGN = 'M5 7h14M5 12h14M5 17h9';
+
+// ---------- the mock's learner on the mock's Life Sciences course ----------
+const lsSite = siteFromMock().site;
+const KEY = idOf(lsSite, 'Key words for body plans'), BODY = idOf(lsSite, 'Body plans'), SLIDES = idOf(lsSite, 'Body plans class slides'), QUIZ = idOf(lsSite, 'Body plans quiz');
+const at = id => `/courses/caps-11-life-sciences/step/${id}/`;
+begin('the course page', lsSite);
+v = visit(`step:${KEY}`, ['tutor']);
+expect(sentTo(v) === `/log-in/?redirect_to=${encodeURIComponent(at(KEY))}`, `not logged in, a lesson leads to "${sentTo(v) || v.html.slice(0, 60)}"`);
+v = visit(`step:${KEY}`, ['tutor', 'user=learner', 'admin-bar']);
+let l = lesson(v.html), r = rail(v.html);
+expect(l.ours, 'an enrolled learner does not get our course page on a lesson');
+expect(l.title === 'Key words for body plans' && l.where === 'Lesson 2 in Biodiversity of animals', `the lesson's top: "${l.title}", "${l.where}"`);
+expect(r.prog === '6 of 27 lessons done|22', `the progress above the topics: ${r.prog}`);
+expect(r.topics.length === 10 && r.topics.filter(x => x.open).map(x => x.name).join() === 'Biodiversity of animals' && r.topics.filter(x => x.done).length === 2 && r.topics.map(x => x.n).join() === ',,3,4,5,6,7,8,9,10', `the topics: ${JSON.stringify(r.topics.map(x => [x.n, x.open, x.done]))}`);
+expect(r.steps.length === 27 && new Set(r.steps.map(x => x.href)).size === 27, `${r.steps.length} steps in the topic list`);
+expect(r.steps.filter(x => x.current).map(x => `${x.title}|${x.cls}|${x.sign}`).join() === 'Key words for body plans|current|kind', `the open step in the list: ${JSON.stringify(r.steps.filter(x => x.current))}`);
+expect(r.steps.filter(x => x.sign === 'tick').length === 6 && r.steps.filter(x => /done/.test(x.cls)).length === 6 && r.steps.slice(0, 6).every(x => x.sign === 'tick'), 'the six finished steps do not carry the tick');
+expect(r.steps.find(x => x.title === 'Body plans class slides').path.includes(FILE_SIGN) && r.steps.find(x => x.title === 'Phyla overview').path.includes(VIDEO_SIGN) && r.steps.find(x => x.title === 'Key words for body plans').path.includes(TEXT_SIGN), 'the signs for a file, a recording and text');
+expect(l.prev === at(BODY) && l.next === at(SLIDES), `Previous and Next lead to ${l.prev} and ${l.next}`);
+expect(!l.player && l.files.length === 0 && l.prose.startsWith('<p>Learn these words before the live lesson.') && /<h3>Symmetry<\/h3><ul><li><b>Asymmetrical\.<\/b> /.test(l.prose), `the lesson's text: ${l.prose.slice(0, 80)}`);
+expect(/name="tutor_action" value="tutor_complete_lesson"/.test(l.form) && new RegExp(`name="lesson_id" value="${KEY}"`).test(l.form) && /name="_tutor_nonce"/.test(l.form) && /<button class="btn done-btn" type="submit">Mark As Complete<\/button>/.test(l.form) && !l.done, `Mark As Complete is not Tutor LMS's form: ${l.form}`);
+m = menu(v.html, 'side');
+expect(m.filter(x => x.active).map(x => x.key).join() === 'courses' && menu(v.html, 'bar').filter(x => x.active).map(x => x.key).join() === 'courses', 'the menu does not mark My Courses on the course page');
+expect(/<button class="side-close"/.test(v.html) && /<div class="menu-bg" id="menu-bg"><\/div>\s*<aside class="side">/.test(v.html), 'the menu is not printed as a drawer after the page');
+expect(!/tutor-frontend|tutor-script|wp-block-library/.test(v.html) && /id="sxp-dash-css"/.test(v.html) && /dash\.js/.test(v.html) && !/site\.js/.test(v.html), "the course page loads other styles or scripts than this theme's");
+expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="[^"]*noindex/.test(v.html) && !/id="wpadminbar"/.test(v.html), 'the course page may be saved as a copy, listed, or shows the toolbar');
+expect(/<noscript><style>/.test(v.html), 'nothing is said for a browser with JavaScript off');
+// a lesson with a recording, text and files, already done
+v = visit(`step:${BODY}`, ['tutor', 'user=learner']);
+l = lesson(v.html); r = rail(v.html);
+expect(l.where === 'Lesson 1 in Biodiversity of animals' && l.frame === 'https://www.youtube-nocookie.com/embed/SxpLesson01?rel=0', `a lesson with a recording: "${l.where}", "${l.frame}"`);
+expect(l.files.join('; ') === 'DOC Lesson notes /wp-content/uploads/2027/01/body-plans-lesson-notes.docx; XLS Phyla comparison table /wp-content/uploads/2027/01/phyla-comparison-table.xlsx; PDF Practice questions /wp-content/uploads/2027/01/body-plans-practice-questions.pdf', `its files: ${l.files.join('; ')}`);
+expect(l.done && l.form === '' && r.steps.filter(x => x.current).map(x => `${x.cls}|${x.sign}`).join() === 'current done|kind', `a finished lesson: done ${l.done}, form "${l.form.slice(0, 40)}", ${JSON.stringify(r.steps.filter(x => x.current))}`);
+// a lesson that is one file
+v = visit(`step:${SLIDES}`, ['tutor', 'user=learner']);
+l = lesson(v.html);
+expect(l.ours && !l.player && l.prose === '' && l.files.join() === 'PPT Body plans class slides /wp-content/uploads/2027/01/body-plans-class-slides.pptx' && l.where === 'Lesson 3 in Biodiversity of animals', `a lesson that is one file: ${JSON.stringify(l.files)}, "${l.where}"`);
+// the first and the last step of the course
+v = visit(`step:${idOf(lsSite, 'Viruses and bacteria')}`, ['tutor', 'user=learner']);
+l = lesson(v.html);
+expect(l.prevOff && l.prev === '' && l.next !== '' && rail(v.html).topics[0].open, 'the first step still has something before it');
+v = visit(`step:${idOf(lsSite, 'Solid waste')}`, ['tutor', 'user=learner']);
+l = lesson(v.html);
+expect(l.nextOff && l.next === '' && l.prev !== '' && l.where === 'Lesson 3 in Human impact on the environment', 'the last step still has something after it');
+// a quiz and an assignment open on Tutor LMS's own pages for now
+v = visit(`step:${QUIZ}`, ['tutor', 'user=learner']);
+expect(/^TUTOR its own page for this step/.test(v.html), `a quiz is not left to Tutor LMS: "${v.html.slice(0, 60)}"`);
+v = visit(`step:${idOf(lsSite, 'Comparing body plans')}`, ['tutor', 'user=learner']);
+expect(/^TUTOR /.test(v.html), 'an assignment is not left to Tutor LMS');
+
+// Mark As Complete: Tutor LMS's own form does the work, and the page follows
+v = visit(`step:${KEY}`, ['tutor', 'user=learner']);
+const nonce = (lesson(v.html).form.match(/name="_tutor_nonce" value="([^"]*)"/) || [])[1] || '';
+v = visit(`step:${KEY}`, ['tutor', 'user=learner', 'post=tutor_action:tutor_complete_lesson', `post=lesson_id:${KEY}`, `post=_tutor_nonce:${nonce}`]);
+expect(sentTo(v) === at(KEY), `after Mark As Complete the learner is sent to "${sentTo(v) || v.html.slice(0, 80)}"`);
+v = visit(`step:${KEY}`, ['tutor', 'user=learner']);
+l = lesson(v.html); r = rail(v.html);
+expect(l.done && l.form === '' && r.prog === '7 of 27 lessons done|26', `after Mark As Complete: done ${l.done}, ${r.prog}`);
+v = visit('dashboard', ['tutor', 'user=learner']);
+c = cards(v.html);
+expect(c[1] && c[1].foot === '7 of 27 lessons done' && c[1].link === at(SLIDES) && c[1].topic === 'Biodiversity of animals', `Home after Mark As Complete: ${JSON.stringify(c[1])}`);
+
+// ---------- who is left with Tutor LMS's own page ----------
+const strayTopic = next.id++, strayLesson = next.id++;
+odd.posts[strayTopic] = { type: 'topics', status: 'publish', title: 'A sample topic', parent: stray, order: 1 };
+odd.posts[strayLesson] = { type: 'lesson', status: 'publish', title: 'A sample lesson', parent: strayTopic, order: 1, link: '/courses/a-sample-course/lesson/a-sample-lesson/' };
+begin('lessons that are not for our course page', odd);
+for (const who of ['staff', 'tutor']) {
+  v = visit(`step:${idOf(odd, 'Arithmetic')}`, ['tutor', `user=${who}`]);
+  expect(/^TUTOR /.test(v.html), `${who} on a lesson do not keep Tutor LMS's own page`);
+}
+for (const [title, why] of [['Mid-latitude cyclones', 'a course the learner is not enrolled in'], ['Ledgers', 'a cancelled enrolment'], ['The circular flow', 'a course that is still a draft'], ['Draft lesson', 'a lesson still being written'], ['Phases', 'a lesson in a topic still being written'], ['A sample lesson', "a course that is not one of the year's"]]) {
+  v = visit(`step:${idOf(odd, title)}`, ['tutor', 'user=learner']);
+  expect(/^TUTOR /.test(v.html), `${why}: the learner gets our course page ("${v.html.slice(0, 60)}")`);
+}
+v = visit(`step:${idOf(odd, 'A sample lesson')}`, ['tutor']);
+expect(/^TUTOR /.test(v.html), "not logged in, on a lesson of a course that is not one of the year's: not left to Tutor LMS");
+v = visit(`step:${idOf(odd, 'Mid-latitude cyclones')}`, ['tutor']);
+expect(/^\/log-in\/\?redirect_to=/.test(sentTo(v)), "not logged in, on a lesson of one of the year's courses: not sent to Log In");
+v = visit(`step:${idOf(odd, 'Arithmetic')}`, ['user=learner']);
+expect(/^TUTOR /.test(v.html), 'with Tutor LMS off a lesson gets our course page');
+// an enrolled learner on a lesson whose name has code in it, in a topic whose name has code in it
+v = visit(`step:${idOf(odd, 'The code of life')}`, ['tutor', 'user=learner']);
+l = lesson(v.html); r = rail(v.html);
+expect(l.ours && l.where === 'Lesson 1 in DNA <b>& RNA</b>' && !/<b>& RNA<\/b>/.test(v.html), `a topic name with code in it: "${l.where}"`);
+expect(r.steps.map(x => x.title).join() === 'The code of life,DNA assignment,Mendel' && r.topics.map(x => x.name).join() === 'DNA <b>& RNA</b>,Genetics "basics"' && r.prog === '1 of 3 lessons done|33', `drafts in the topic list: ${r.steps.map(x => x.title)}; ${r.topics.map(x => x.name)}; ${r.prog}`);
+
+// ---------- the kinds of recording a lesson can carry ----------
+const recSite = empty(), recNext = { id: 200 };
+const embed = src => `<iframe width="640" height="360" src="${src}" frameborder="0" allowfullscreen></iframe>`;
+const REC = [
+  ['short YouTube address', { source: 'youtube', source_youtube: 'https://youtu.be/abc123XYZ_-' }, 'frame', 'https://www.youtube-nocookie.com/embed/abc123XYZ_-?rel=0'],
+  ['YouTube embed address', { source: 'youtube', source_youtube: 'https://www.youtube.com/embed/abc123XYZ_-?start=3' }, 'frame', 'https://www.youtube-nocookie.com/embed/abc123XYZ_-?rel=0'],
+  ['YouTube watch address', { source: 'youtube', source_youtube: 'https://www.youtube.com/watch?feature=share&v=abc123XYZ_-&t=4s' }, 'frame', 'https://www.youtube-nocookie.com/embed/abc123XYZ_-?rel=0'],
+  ['not a YouTube address', { source: 'youtube', source_youtube: 'https://example.com/"><script>alert(1)</script>' }, 'none', ''],
+  ['Vimeo address', { source: 'vimeo', source_vimeo: 'https://vimeo.com/123456789' }, 'frame', 'https://player.vimeo.com/video/123456789'],
+  ['private Vimeo address', { source: 'vimeo', source_vimeo: 'https://vimeo.com/123456789/ab12cd34ef' }, 'frame', 'https://player.vimeo.com/video/123456789?h=ab12cd34ef'],
+  ['uploaded video', { source: 'html5', source_video_id: 'VIDEO' }, 'video', '/wp-content/uploads/2027/01/recording.mp4'],
+  ['uploaded video that was deleted', { source: 'html5', source_video_id: 99999 }, 'none', ''],
+  ['link to a video file', { source: 'external_url', source_external_url: 'https://cdn.example.com/lesson.mp4' }, 'video', 'https://cdn.example.com/lesson.mp4'],
+  ['link that is code', { source: 'external_url', source_external_url: 'javascript:alert(1)' }, 'none', ''],
+  ['embed code', { source: 'embedded', source_embedded: embed('https://example.sharepoint.com/embed.aspx?UniqueId=abc&amp;x=1') }, 'frame', 'https://example.sharepoint.com/embed.aspx?UniqueId=abc&x=1'],
+  ['embed code with a script beside the frame', { source: 'embedded', source_embedded: '<script>alert(1)</script>' + embed('https://player.example.com/v/1') + '<p onclick="alert(2)">x</p>' }, 'frame', 'https://player.example.com/v/1'],
+  ['embed code that is only a script', { source: 'embedded', source_embedded: '<script>alert(1)</script>' }, 'none', ''],
+  ['embed code whose address is code', { source: 'embedded', source_embedded: embed('javascript:alert(1)') }, 'none', ''],
+  ['embed code over plain http', { source: 'embedded', source_embedded: embed('http://player.example.com/v/1') }, 'none', ''],
+  ['shortcode', { source: 'shortcode', source_shortcode: '[video id="3"]' }, 'none', ''],
+  ['no recording chosen', { source: '-1' }, 'none', ''],
+  ['a saved detail that is not a list', 'youtube', 'none', ''],
+];
+addCourse(recSite, recNext, { curric: 'CAPS', grade: 10, subject: 'Mathematics', topics: [{ t: 'Recordings', steps: REC.map(x => ({ title: x[0], kind: 'lesson', video: x[1], content: '<p>Words.</p>' })) }] });
+const recVideo = recNext.id++; recSite.posts[recVideo] = { type: 'attachment', status: 'inherit', title: 'recording', url: '/wp-content/uploads/2027/01/recording.mp4' };
+Object.values(recSite.meta).forEach(x => { if (x._video && x._video.source_video_id === 'VIDEO') x._video.source_video_id = recVideo; });
+begin('the kinds of recording', recSite);
+for (const [title, , kind, src] of REC) {
+  v = visit(`step:${idOf(recSite, title)}`, ['tutor', 'user=learner']);
+  l = lesson(v.html);
+  const got = l.frame ? 'frame' : l.video ? 'video' : l.player ? 'empty player' : 'none';
+  expect(l.ours && got === kind && (l.frame || l.video) === src, `${title}: ${got} "${l.frame || l.video}", expected ${kind} "${src}"`);
+  expect(!/<script>alert|onclick=|javascript:/.test(v.html), `${title}: code reached the page`);
+  const sign = rail(v.html).steps.find(x => x.title === title);
+  expect(sign && sign.path.includes(kind === 'none' ? TEXT_SIGN : VIDEO_SIGN), `${title}: the wrong sign in the topic list`);
+}
 
 console.log(`dashboard cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

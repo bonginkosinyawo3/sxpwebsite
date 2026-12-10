@@ -1,11 +1,13 @@
-// Draws, with the WordPress stand-in (shim.php), the dashboard pages the browser check (compare-dash.js) opens:
-// a learner's Home and My Courses with the mock's own sample learner (dash-data.js), the same two pages for a
-// learner with no courses yet, and Home with courses in every state (finished, no lessons yet, a long name).
+// Draws, with the WordPress stand-in (shim.php), the dashboard pages the browser checks open.
+// For compare-dash.js: a learner's Home and My Courses with the mock's own sample learner (dash-data.js), the same
+// two pages for a learner with no courses yet, and Home with courses in every state (finished, no lessons yet, a long name).
+// For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
+// on the first and the last step of a course, and on lessons that hold what the mock's do not.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, empty } = require('./dash-data.js');
+const { siteFromMock, addCourse, empty, RECORDING } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -34,6 +36,39 @@ addCourse(odd, next, { curric: 'CAPS', grade: 12, subject: 'Life Sciences', done
 addCourse(odd, next, { curric: 'CAPS', grade: 12, subject: 'Economics', topics: [T('Macroeconomics', ['The circular flow'])] });
 draw('dashboard', 'dash-home-odd.html', odd, ['hour=19']);
 draw('my-courses', 'dash-courses-odd.html', odd);
+
+// ----- the course page -----
+const mock = siteFromMock().site;
+const idOf = (site, title) => Number(Object.keys(site.posts).find(id => site.posts[id].title === title && site.posts[id].type !== 'attachment'));
+draw(`step:${idOf(mock, 'Key words for body plans')}`, 'dash-lesson-text.html', mock);      // the mock's ?subject=Life Sciences&l=6
+draw(`step:${idOf(mock, 'Body plans')}`, 'dash-lesson-video.html', mock);                   // l=5, done
+draw(`step:${idOf(mock, 'Viruses and bacteria')}`, 'dash-lesson-first.html', mock);         // nothing before it
+draw(`step:${idOf(mock, 'Solid waste')}`, 'dash-lesson-last.html', mock);                   // nothing after it
+
+// what a tutor's editor can put in a lesson beyond the mock's paragraphs, small headings and lists; and the other kinds of recording
+const rich = empty(), nextRich = { id: 200 };
+const LONG = 'Reproduction in vertebrates and the human reproductive system, with the hormonal control of the menstrual cycle';
+addCourse(rich, nextRich, { curric: 'CAPS', grade: 12, subject: 'Life Sciences', done: 1, topics: [
+  { t: 'Reproduction in vertebrates and the human reproductive system', steps: [
+    { title: 'Strategies', kind: 'lesson', content: '<p>One line.</p>' },
+    { title: LONG, kind: 'lesson', video: { source: 'html5', source_video_id: 'poster-less' },
+      content: '<h2>A Bigger Heading</h2><p>A paragraph with <a href="https://www.siyavula.com/">a link to the textbook</a>, <strong>bold words</strong> and <em>slanted words</em>.</p>'
+        + '<ol><li>First, read the question twice.</li><li>Then underline the instruction word.</li><li>Then plan the answer before writing.</li></ol>'
+        + '<h4>A Smaller Heading</h4><ul><li>A plain point in a list.</li><li>Another plain point, a little longer than the first so that it wraps on a phone screen.</li></ul>'
+        + '<blockquote><p>Words quoted from the exam guidelines.</p></blockquote>'
+        + '<table><thead><tr><th>Hormone</th><th>Made By</th><th>What It Does</th></tr></thead><tbody><tr><td>FSH</td><td>Pituitary gland</td><td>Starts the growth of a follicle in the ovary</td></tr><tr><td>LH</td><td>Pituitary gland</td><td>Triggers ovulation</td></tr><tr><td>Oestrogen</td><td>Follicle</td><td>Thickens the lining of the uterus</td></tr></tbody></table>'
+        + '<p><img src="/wp-content/themes/sciencexperts/assets/img/logo.svg" alt="A picture in a lesson" width="1200" height="400"></p>',
+      files: [{ name: 'A file with a very long name that a tutor did not shorten before uploading it to the lesson', file: 'long-name.pdf' }, { name: 'Marks sheet', file: 'marks.csv' }, { name: 'Diagram', file: 'diagram.png' }, { name: 'Something else', file: 'thing.odt' }] },
+    { title: 'A recording from Microsoft Stream', kind: 'lesson', video: { source: 'embedded', source_embedded: '<iframe width="640" height="360" src="https://example.sharepoint.com/embed.aspx?UniqueId=abc&amp;embed=%7B%22ust%22%3Atrue%7D" frameborder="0" allowfullscreen></iframe>' } },
+    { title: 'A lesson with nothing in it yet', kind: 'lesson' },
+    { title: 'Hormones quiz', kind: 'tutor_quiz' },
+  ] } ] });
+// the uploaded video is a file in the media library
+const vid = nextRich.id++; rich.posts[vid] = { type: 'attachment', status: 'inherit', title: 'lesson-recording', url: '/wp-content/uploads/2027/01/lesson-recording.mp4' };
+Object.values(rich.meta).forEach(m => { if (m._video && m._video.source_video_id === 'poster-less') m._video.source_video_id = vid; });
+draw(`step:${idOf(rich, LONG)}`, 'dash-lesson-rich.html', rich);
+draw(`step:${idOf(rich, 'A recording from Microsoft Stream')}`, 'dash-lesson-embed.html', rich);
+draw(`step:${idOf(rich, 'A lesson with nothing in it yet')}`, 'dash-lesson-empty.html', rich);
 
 if (!failed) console.log('dashboard pages drawn');
 process.exit(failed ? 1 : 0);

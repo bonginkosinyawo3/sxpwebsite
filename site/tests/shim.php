@@ -20,6 +20,8 @@
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
  *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
+ *   slug=step:231       a step of a course (a lesson, a quiz, an assignment) by its number, at its own address. With no
+ *                       file of the theme's for it, the out file holds one line: TUTOR its own page for this step
  *   db=<file.json>      what a real site keeps between visits (registrations, settings, counters) and what it
  *                       sent (emails, calls to Paystack), kept in this file from one run to the next. Files the
  *                       site keeps are written to a folder named uploads beside this file
@@ -327,7 +329,10 @@ function sanitize_text_field( $text ) {
 	$text = preg_replace( '/%[a-f0-9]{2}/i', '', strip_tags( (string) $text ) );
 	return trim( preg_replace( '/\s+/', ' ', $text ) );
 }
-function esc_url_raw( $url ) {
+function esc_url_raw( $url, $protocols = null ) {
+	if ( $protocols && ! preg_match( '#^(' . implode( '|', $protocols ) . ')://#i', $url ) ) {
+		return '';
+	}
 	return preg_match( '#^(https?://|/)#i', $url ) ? preg_replace( '/[\s<>"\']/', '', $url ) : '';
 }
 function wp_parse_url( $url, $part = -1 ) {
@@ -361,7 +366,7 @@ function get_permalink( $id ) {
 }
 function get_the_title( $id ) {
 	global $shim;
-	return $shim['db']['posts'][ $id ]['title'] ?? '';
+	return $shim['db']['posts'][ is_object( $id ) ? $id->ID : $id ]['title'] ?? '';
 }
 if ( $shim['tutor'] ) {
 	function tutor_utils() {
@@ -396,6 +401,30 @@ if ( $shim['tutor'] ) {
 	function tutor() {
 		return (object) array( 'course_post_type' => 'courses' );
 	}
+	// Tutor LMS's own check for its forms, and what it does with "Mark As Complete": for someone enrolled in the
+	// lesson's course it notes the lesson on their account and sends them back to the lesson.
+	function tutor_nonce_field() {
+		echo '<input type="hidden" name="_tutor_nonce" value="' . md5( 'shim-nonce-tutor' . get_current_user_id() ) . '">';
+	}
+	add_action(
+		'template_redirect',
+		function () {
+			global $shim;
+			if ( 'tutor_complete_lesson' !== ( $_POST['tutor_action'] ?? '' ) ) {
+				return;
+			}
+			if ( ( $_POST['_tutor_nonce'] ?? '' ) !== md5( 'shim-nonce-tutor' . get_current_user_id() ) ) {
+				wp_die( 'Tutor LMS: the form has expired.' );
+			}
+			$lesson = (int) ( $_POST['lesson_id'] ?? 0 );
+			$course = (int) wp_get_post_parent_id( (int) wp_get_post_parent_id( $lesson ) );
+			if ( ! is_user_logged_in() || ! in_array( (string) $course, tutor_utils()->get_enrolled_courses_ids_by_user( get_current_user_id() ), true ) ) {
+				wp_die( 'Tutor LMS: not enrolled.' );
+			}
+			$shim['db']['usermeta'][ get_current_user_id() ][ '_tutor_completed_lesson_id_' . $lesson ] = (string) time();
+			wp_safe_redirect( get_permalink( $lesson ) );
+		}
+	);
 	// Tutor LMS adds styles and a script of its own to every page of its dashboard.
 	add_action(
 		'wp_enqueue_scripts',
@@ -460,6 +489,9 @@ function is_404() {
 function is_page( $slug = '' ) {
 	global $shim;
 	$slugs = array( 'packages' => 'packages', 'login' => 'log-in', 'named' => $shim['slug'] );
+	if ( get_queried_object_id() ) {
+		return false; // a step of a course is not a page
+	}
 	if ( isset( $slugs[ $shim['view'] ] ) ) {
 		// Page 7 is Tutor LMS's dashboard page, at /dashboard/.
 		$asked = array_map(
@@ -563,6 +595,9 @@ function get_posts( $args ) {
 		if ( isset( $args['post_parent'] ) && (int) ( $post['parent'] ?? 0 ) !== (int) $args['post_parent'] ) {
 			continue;
 		}
+		if ( isset( $args['post_parent__in'] ) && ! in_array( (int) ( $post['parent'] ?? 0 ), array_map( 'intval', $args['post_parent__in'] ), true ) ) {
+			continue;
+		}
 		$found[ (int) $id ] = (int) ( $post['order'] ?? 0 );
 	}
 	if ( 'menu_order' === ( $args['orderby'] ?? '' ) ) {
@@ -572,7 +607,73 @@ function get_posts( $args ) {
 		$found = array_keys( $found );
 		'ASC' === ( $args['order'] ?? 'DESC' ) ? sort( $found ) : rsort( $found );
 	}
-	return -1 === (int) $args['posts_per_page'] ? $found : array_slice( $found, 0, $args['posts_per_page'] );
+	$found = -1 === (int) $args['posts_per_page'] ? $found : array_slice( $found, 0, $args['posts_per_page'] );
+	// WordPress hands back whole records unless only their numbers are asked for.
+	return 'ids' === ( $args['fields'] ?? '' ) ? $found : array_map( 'get_post', $found );
+}
+function get_post( $id ) {
+	global $shim;
+	if ( ! isset( $shim['db']['posts'][ $id ] ) ) {
+		return null;
+	}
+	$post = $shim['db']['posts'][ $id ];
+	return (object) array(
+		'ID'           => (int) $id,
+		'post_type'    => $post['type'],
+		'post_status'  => $post['status'],
+		'post_title'   => $post['title'] ?? '',
+		'post_parent'  => (int) ( $post['parent'] ?? 0 ),
+		'post_content' => $post['content'] ?? '',
+		'menu_order'   => (int) ( $post['order'] ?? 0 ),
+	);
+}
+function wp_get_post_parent_id( $id ) {
+	global $shim;
+	return isset( $shim['db']['posts'][ $id ] ) ? (int) ( $shim['db']['posts'][ $id ]['parent'] ?? 0 ) : false;
+}
+// A file in the media library: its address, or false when there is no such file.
+function wp_get_attachment_url( $id ) {
+	global $shim;
+	$post = $shim['db']['posts'][ $id ] ?? null;
+	return ( $post && 'attachment' === $post['type'] ) ? $post['url'] : false;
+}
+function maybe_unserialize( $value ) {
+	return $value;
+}
+// WordPress's steps for making a post's text ready. The lessons the tests use are saved as finished HTML, so
+// each step hands the text on as it is; the last marks the text, so a test can see that the steps were taken.
+function has_blocks( $text ) {
+	return false !== strpos( $text, '<!-- wp:' );
+}
+function do_blocks( $text ) {
+	return preg_replace( '/<!--\s*\/?wp:[^>]*-->/', '', $text );
+}
+function wpautop( $text ) {
+	return $text;
+}
+function wptexturize( $text ) {
+	return $text;
+}
+function shortcode_unautop( $text ) {
+	return $text;
+}
+function do_shortcode( $text ) {
+	return $text;
+}
+function wp_filter_content_tags( $text ) {
+	return str_replace( '<img ', '<img loading="lazy" ', $text );
+}
+// The record the address stands for: a step of a course (slug=step:<number>), or nothing the stand-in keeps.
+function get_queried_object_id() {
+	global $shim;
+	return 0 === strpos( (string) $shim['slug'], 'step:' ) ? (int) substr( $shim['slug'], 5 ) : 0;
+}
+function get_queried_object() {
+	return get_queried_object_id() ? get_post( get_queried_object_id() ) : null;
+}
+function is_singular( $types = '' ) {
+	$id = get_queried_object_id();
+	return $id && ( '' === $types || in_array( get_post_type( $id ), (array) $types, true ) );
 }
 function get_transient( $key ) {
 	global $shim;
@@ -838,6 +939,8 @@ function wp_head() {
 		// What WordPress adds for a signed-in user: room for its toolbar, which is fixed above 600px and scrolls below.
 		echo "<style>html{margin-top:32px!important}#wpadminbar{position:fixed;top:0;left:0;right:0;height:32px;background:#1d2327;z-index:99999}@media screen and (max-width:782px){html{margin-top:46px!important}#wpadminbar{height:46px}}@media screen and (max-width:600px){#wpadminbar{position:absolute}}</style>\n";
 	}
+	// What the theme itself adds to the head, after the styles (as WordPress orders them).
+	do_action( 'wp_head' );
 }
 function wp_body_open() {
 	global $shim;
@@ -851,11 +954,11 @@ function wp_footer() {
 		echo '<script id="' . $handle . '-js" src="' . $s[0] . '?ver=' . $s[1] . '"' . ( ( $s[2]['strategy'] ?? '' ) === 'defer' ? ' defer' : '' ) . "></script>\n";
 	}
 }
-function get_header( $name = null ) {
+function get_header( $name = null, $args = array() ) {
 	global $shim;
 	require $shim['theme'] . '/header' . ( $name ? '-' . $name : '' ) . '.php';
 }
-function get_footer( $name = null ) {
+function get_footer( $name = null, $args = array() ) {
 	global $shim;
 	require $shim['theme'] . '/footer' . ( $name ? '-' . $name : '' ) . '.php';
 }
@@ -958,10 +1061,10 @@ $template = array(
 
 // Tutor LMS's dashboard page has no file in the theme: Tutor LMS names its own, and then the theme has its say
 // (template_include). When the theme leaves it be, the out file holds one line in place of Tutor LMS's page.
-if ( 'named' === $shim['view'] && 'dashboard' === $shim['slug'] ) {
+if ( 'named' === $shim['view'] && ( 'dashboard' === $shim['slug'] || get_queried_object_id() ) ) {
 	$shim_file = apply_filters( 'template_include', 'TUTOR' );
 	if ( 'TUTOR' === $shim_file ) {
-		file_put_contents( $shim['out'], "TUTOR its own dashboard\n" );
+		file_put_contents( $shim['out'], get_queried_object_id() ? "TUTOR its own page for this step\n" : "TUTOR its own dashboard\n" );
 		fwrite( STDERR, 'left to Tutor LMS, notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
 		exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 	}

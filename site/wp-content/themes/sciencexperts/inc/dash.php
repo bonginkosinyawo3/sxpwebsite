@@ -8,6 +8,8 @@
  *
  * Home is Tutor LMS's dashboard page at /dashboard/. For a learner this theme draws it (dash-home.php);
  * staff and tutors keep Tutor LMS's own dashboard there, with its course tools. My Courses is a page of ours.
+ * A lesson keeps Tutor LMS's address too: for a learner enrolled in its course this theme draws the course page
+ * around it (dash-course.php), and everyone else is left with what Tutor LMS shows them.
  * The menu's other pages are built later (plan/tech-stack.md, step 6): until then their links are switched off.
  */
 
@@ -40,16 +42,24 @@ function sxp_dash_is_staff() {
 }
 
 /**
- * Which dashboard page of ours is being shown: 'home', 'courses' or '' for any other page.
+ * Which dashboard page of ours is being shown: 'home', 'courses', 'course' (a lesson on the course page)
+ * or '' for any other page.
  * Home counts only for a learner, and only for the dashboard's first page, not Tutor LMS's pages under it.
+ * The course page counts only for a learner who may open the lesson (the plugin's sxp_lesson_is_open()).
  */
 function sxp_dash_page() {
 	if ( is_page( 'my-courses' ) ) {
 		return 'courses';
 	}
+	if ( ! is_user_logged_in() || sxp_dash_is_staff() ) {
+		return '';
+	}
 	$home = sxp_dash_home_id();
-	if ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) && is_user_logged_in() && ! sxp_dash_is_staff() ) {
+	if ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) ) {
 		return 'home';
+	}
+	if ( is_singular( 'lesson' ) && function_exists( 'sxp_lesson_is_open' ) && sxp_lesson_is_open( get_queried_object_id(), get_current_user_id() ) ) {
+		return 'course';
 	}
 	return '';
 }
@@ -96,9 +106,58 @@ function sxp_dash_menu_link( $key, $item, $short = false ) {
 	if ( '' === $url ) {
 		$attrs .= ' aria-disabled="true"';
 	} else {
-		$attrs .= ' href="' . esc_url( $url ) . '"' . ( sxp_dash_page() === $key ? ' class="active"' : '' );
+		// On the course page, My Courses is the page the person is in.
+		$page   = sxp_dash_page();
+		$attrs .= ' href="' . esc_url( $url ) . '"' . ( ( $page === $key || ( 'course' === $page && 'courses' === $key ) ) ? ' class="active"' : '' );
 	}
 	echo '<a' . $attrs . '>' . $svg . $label . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
+}
+
+/**
+ * Prints the side menu. On the course page it is a drawer that slides in over the page, with a cross to close it.
+ */
+function sxp_dash_side() {
+	?>
+<aside class="side">
+  <button class="side-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <a href="<?php echo esc_url( sxp_dash_home_url() ); ?>" aria-label="Dashboard home"><img class="logo" src="<?php sxp_img( 'logo.svg' ); ?>" alt="ScienceXperts eTutoring"></a>
+  <nav aria-label="Dashboard">
+	<?php
+	foreach ( sxp_dash_menu() as $key => $item ) {
+		echo '    ';
+		sxp_dash_menu_link( $key, $item );
+		echo "\n";
+	}
+	?>
+  </nav>
+  <div class="side-foot">
+	<?php
+	foreach ( sxp_dash_foot_menu() as $key => $item ) {
+		echo '    ';
+		sxp_dash_menu_link( $key, $item );
+		echo "\n";
+	}
+	?>
+  </div>
+</aside>
+	<?php
+}
+
+/**
+ * Prints "Mark As Complete" for a lesson: Tutor LMS's own form, so Tutor LMS records the lesson as done
+ * exactly as its own page would, and brings the person back to the lesson.
+ *
+ * @return bool False when Tutor LMS's form cannot be made; nothing is printed then.
+ */
+function sxp_dash_done_form( $lesson_id ) {
+	if ( ! function_exists( 'tutor_nonce_field' ) ) {
+		return false;
+	}
+	echo '<form method="post" class="done-form">';
+	tutor_nonce_field();
+	echo '<input type="hidden" name="tutor_action" value="tutor_complete_lesson"><input type="hidden" name="lesson_id" value="' . (int) $lesson_id . '">';
+	echo '<button class="btn done-btn" type="submit">Mark As Complete</button></form>';
+	return true;
 }
 
 /**
@@ -189,11 +248,16 @@ function sxp_dash_who( $courses ) {
 	return 1 === count( $sets ) ? (string) array_key_first( $sets ) : '';
 }
 
-// A learner's Home: this theme's page in place of Tutor LMS's own. It runs after Tutor LMS has chosen its file.
+// A learner's Home, and a lesson on the course page: this theme's files in place of Tutor LMS's own.
+// It runs after Tutor LMS has chosen its file.
 add_filter(
 	'template_include',
 	function ( $template ) {
-		return 'home' === sxp_dash_page() ? get_theme_file_path( 'dash-home.php' ) : $template;
+		$page = sxp_dash_page();
+		if ( 'home' === $page ) {
+			return get_theme_file_path( 'dash-home.php' );
+		}
+		return 'course' === $page ? get_theme_file_path( 'dash-course.php' ) : $template;
 	},
 	1000
 );
@@ -204,13 +268,20 @@ add_action(
 	function () {
 		// Home is the dashboard's first page. Tutor LMS's own pages under it (its password page among them) are left to it.
 		$home = sxp_dash_home_id();
-		$ours = is_page( 'my-courses' ) || ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) );
-		if ( ! $ours ) {
+		$back = '';
+		if ( is_page( 'my-courses' ) ) {
+			$back = sxp_url( 'courses' );
+		} elseif ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) ) {
+			$back = sxp_dash_home_url();
+		} elseif ( is_singular( 'lesson' ) && function_exists( 'sxp_is_year_course' ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
+			// A lesson of one of the year's courses.
+			$back = (string) get_permalink( get_queried_object_id() );
+		}
+		if ( '' === $back ) {
 			return;
 		}
 		// Someone who is not logged in is sent to the Log In page, and comes back here afterwards.
 		if ( ! is_user_logged_in() ) {
-			$back = is_page( 'my-courses' ) ? sxp_url( 'courses' ) : sxp_dash_home_url();
 			wp_safe_redirect( sxp_url( 'login', array( 'redirect_to' => rawurlencode( $back ) ) ) );
 			exit;
 		}
@@ -230,5 +301,16 @@ add_filter(
 	'show_admin_bar',
 	function ( $show ) {
 		return ( ! is_admin() && '' !== sxp_dash_page() ) ? false : $show;
+	}
+);
+
+// The course page without JavaScript: the topic list cannot be opened by its buttons, so it shows in full,
+// and the buttons that need JavaScript are left out.
+add_action(
+	'wp_head',
+	function () {
+		if ( 'course' === sxp_dash_page() ) {
+			echo '<noscript><style>.topic ul{display:grid;gap:2px}.icon-btn.focus-btn,.menu-btn,.icon-btn.topics-btn,body.cpage .side{display:none}@media (max-width:900px){.rail{display:block}}</style></noscript>' . "\n";
+		}
 	}
 );

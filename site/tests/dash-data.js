@@ -30,7 +30,14 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
     site.posts[tid] = { type: 'topics', status: topic.status || 'publish', title: topic.t, parent: id, order: ti + 1 };
     topic.steps.forEach((step, si) => {
       const sid = next.id++;
-      site.posts[sid] = { type: step.kind, status: step.status || 'publish', title: step.title, parent: tid, order: si + 1, link: `/courses/${key(curric, grade, subject)}/step/${sid}/` };
+      site.posts[sid] = { type: step.kind, status: step.status || 'publish', title: step.title, parent: tid, order: si + 1, link: `/courses/${key(curric, grade, subject)}/step/${sid}/`, content: step.content || '' };
+      // what a lesson holds, as Tutor LMS keeps it: the recording as one saved detail, the files as numbers of files in the media library
+      if (step.video) (site.meta[sid] = site.meta[sid] || {})._video = step.video;
+      if (step.files && step.files.length) (site.meta[sid] = site.meta[sid] || {})._tutor_attachments = step.files.map(f => {
+        const fid = next.id++;
+        site.posts[fid] = { type: 'attachment', status: 'inherit', title: f.name, url: `/wp-content/uploads/2027/01/${f.file}` };
+        return fid;
+      });
       if ((topic.status || 'publish') === 'publish' && (step.status || 'publish') === 'publish' && n++ < done) {
         if (step.kind === 'lesson') (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {})['_tutor_completed_lesson_id_' + sid] = '1';
         else site.handed_in.push(`${LEARNER}:${sid}`);
@@ -41,14 +48,30 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
   return id;
 }
 
-// The mock's topics for a subject, with each step's name and kind as Tutor LMS would hold it.
+// A lesson's text as the tutor's editor would save it, from the mock's own shape for text
+// (a string is a paragraph, {h} a small heading, {ul} a list of a term and its meaning).
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const textHtml = list => list.map(x => typeof x === 'string' ? `<p>${esc(x)}</p>` : x.h ? `<h3>${esc(x.h)}</h3>` : `<ul>${x.ul.map(i => `<li><b>${esc(i[0])}</b> ${esc(i[1])}</li>`).join('')}</ul>`).join('');
+const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const RECORDING = { source: 'youtube', source_youtube: 'https://www.youtube.com/watch?v=SxpLesson01', runtime: { hours: '01', minutes: '28', seconds: '00' } };
+// A file of the mock's as a file in the media library. A link (the mock's "LINK" rows) is not a file and is left out.
+const mockFiles = list => list.filter(f => f.t !== 'LINK').map(f => ({ name: f.n, file: f.src ? path.basename(f.src) : `${slug(f.n)}.${f.t.toLowerCase()}` }));
+
+// The mock's topics for a subject, with each step's name, kind and content as Tutor LMS would hold it.
+// A plain name is the mock's usual lesson: a recording, a few words and its files (mock/partials/dash-scripts.html, step()).
 function mockTopics(SXP, subject) {
   return SXP.courses[subject].topics.map(t => ({
     t: t.t,
     steps: t.lessons.map(l => {
-      if (typeof l === 'string') return { title: l, kind: 'lesson' };
+      if (typeof l === 'string') return { title: l, kind: 'lesson', video: RECORDING,
+        content: textHtml([{ h: 'About This Lesson' }, 'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']),
+        files: mockFiles([{ t: 'PDF', n: 'Lesson notes: ' + l }, { t: 'PDF', n: 'Worksheet with memo' }]) };
       if (l.assess) return { title: SXP.assessments[l.assess].title, kind: SXP.assessments[l.assess].kind === 'quiz' ? 'tutor_quiz' : 'tutor_assignments' };
-      return { title: l.t, kind: 'lesson' };
+      if (l.file) return { title: l.t, kind: 'lesson', files: [{ name: l.t, file: path.basename(l.file) }] };
+      return { title: l.t, kind: 'lesson',
+        video: l.parts.some(p => p.video) ? RECORDING : null,
+        content: textHtml(l.parts.filter(p => p.text).flatMap(p => p.text)),
+        files: mockFiles(l.parts.filter(p => p.files).flatMap(p => p.files)) };
     }),
   }));
 }
@@ -63,4 +86,4 @@ function siteFromMock() {
   return { site, SXP, ids, next };
 }
 
-module.exports = { mockData, siteFromMock, addCourse, mockTopics, empty, LEARNER, key };
+module.exports = { mockData, siteFromMock, addCourse, mockTopics, empty, LEARNER, key, textHtml, RECORDING };

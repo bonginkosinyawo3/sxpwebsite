@@ -1,0 +1,128 @@
+<?php
+/**
+ * The course page: one lesson, with the course's topics beside it. Shown at the lesson's own address in
+ * Tutor LMS, to a learner enrolled in the course (see inc/dash.php for who gets this page).
+ * The mock: mock/course.html. There one page holds the whole course and changes the step in place; here
+ * every step has an address of its own, so the topic list, Previous and Next are links.
+ *
+ * A lesson shows what the tutor gave it in Tutor LMS, in this order: the recording, the text, the files.
+ * A quiz or an assignment opens on Tutor LMS's own page for now. "Next live lesson" joins the page with the
+ * timetable (plan/tech-stack.md, step 6).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$sxp_lesson = get_queried_object();
+$sxp_view   = sxp_course_view( sxp_step_course_id( $sxp_lesson->ID ), get_current_user_id() );
+$sxp_steps  = $sxp_view['steps'];
+$sxp_cur    = 0;
+foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
+	if ( $sxp_step['id'] === (int) $sxp_lesson->ID ) {
+		$sxp_cur = $sxp_at;
+	}
+}
+$sxp_now   = $sxp_steps[ $sxp_cur ];
+$sxp_total = count( $sxp_steps );
+$sxp_video = sxp_lesson_video( $sxp_lesson->ID );
+$sxp_files = sxp_lesson_files( $sxp_lesson->ID );
+$sxp_text  = sxp_lesson_text( $sxp_lesson );
+
+// The small sign beside each step in the topic list says what kind of step it is. A blue tick takes its place once the step is done.
+$sxp_tick  = '<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+$sxp_signs = array(
+	'video'      => '<svg class="kind" viewBox="0 0 24 24"><path d="M8.5 6v12l9.5-6z"/></svg>',
+	'text'       => '<svg class="kind" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+	'file'       => '<svg class="kind" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4"/></svg>',
+	'quiz'       => '<svg class="kind" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.7a2.4 2.4 0 114 1.8c-.9.7-1.7 1.1-1.7 2.2M12 16.6v.1"/></svg>',
+	'assignment' => '<svg class="kind" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16.7 4.3a2 2 0 012.9 2.9L8.5 18.5l-4 1z"/></svg>',
+);
+$sxp_full  = '<svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full Screen</span>';
+
+// The steps by topic, in the tutor's order. A topic with no step to show is left out.
+$sxp_topics = array();
+foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
+	$sxp_topics[ $sxp_step['topic_id'] ]['name']             = $sxp_step['topic'];
+	$sxp_topics[ $sxp_step['topic_id'] ]['steps'][ $sxp_at ] = $sxp_step;
+}
+
+get_header( 'dash', array( 'course' => true ) );
+?>
+<aside class="rail" id="topics">
+  <div class="rail-top"><a class="back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1>
+  <div id="topic-list">
+    <div class="prog"><span><?php echo esc_html( $sxp_view['done'] . ' of ' . $sxp_total . ' lessons done' ); ?></span><div class="bar"><i style="width:<?php echo (int) round( $sxp_view['done'] / $sxp_total * 100 ); ?>%"></i></div></div>
+<?php
+$sxp_n = 0;
+foreach ( $sxp_topics as $sxp_topic ) :
+	++$sxp_n;
+	$sxp_all_done = true;
+	foreach ( $sxp_topic['steps'] as $sxp_step ) {
+		$sxp_all_done = $sxp_all_done && $sxp_step['done'];
+	}
+	?>
+    <div class="topic<?php echo isset( $sxp_topic['steps'][ $sxp_cur ] ) ? ' open' : ''; ?>"><button type="button"><span class="n<?php echo $sxp_all_done ? ' done' : ''; ?>"><?php echo $sxp_all_done ? $sxp_tick : (int) $sxp_n; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></span><?php echo esc_html( $sxp_topic['name'] ); ?><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><ul>
+	<?php
+	foreach ( $sxp_topic['steps'] as $sxp_at => $sxp_step ) :
+		$sxp_class = trim( ( $sxp_at === $sxp_cur ? 'current' : '' ) . ( $sxp_step['done'] ? ' done' : '' ) );
+		?>
+      <li><a href="<?php echo esc_url( get_permalink( $sxp_step['id'] ) ); ?>"<?php echo '' !== $sxp_class ? ' class="' . esc_attr( $sxp_class ) . '"' : ''; ?><?php echo $sxp_at === $sxp_cur ? ' aria-current="page"' : ''; ?>><?php echo ( $sxp_step['done'] && $sxp_at !== $sxp_cur ) ? $sxp_tick : $sxp_signs[ $sxp_step['icon'] ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><?php echo esc_html( $sxp_step['title'] ); ?></a></li>
+	<?php endforeach; ?>
+    </ul></div>
+<?php endforeach; ?>
+  </div>
+</aside>
+<main class="content">
+  <div class="course-top">
+    <div>
+      <div class="crumb"><a href="<?php echo esc_url( sxp_dash_home_url() ); ?>">Dashboard</a> › <a href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>">My Courses</a></div>
+      <h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1>
+    </div>
+    <div class="tools">
+      <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false" aria-controls="topics"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
+      <button class="icon-btn focus-btn" type="button"><?php echo $sxp_full; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></button>
+    </div>
+  </div>
+  <section class="card lesson-main">
+    <button class="icon-btn focus-btn desk" type="button"><?php echo $sxp_full; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></button>
+    <div id="main">
+      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( 'Lesson ' . $sxp_now['n'] . ' in ' . $sxp_now['topic'] ); ?></p></div></div>
+<?php if ( $sxp_video && 'frame' === $sxp_video['kind'] ) : ?>
+      <div class="player"><iframe src="<?php echo esc_url( $sxp_video['src'] ); ?>" title="Lesson recording" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+<?php elseif ( $sxp_video ) : ?>
+      <div class="player"><video src="<?php echo esc_url( $sxp_video['src'] ); ?>"<?php echo '' !== $sxp_video['poster'] ? ' poster="' . esc_url( $sxp_video['poster'] ) . '"' : ''; ?> controls preload="metadata" playsinline></video></div>
+<?php endif; ?>
+<?php if ( '' !== $sxp_text ) : ?>
+      <div class="prose"><?php echo $sxp_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the lesson's own text, as WordPress saved it and made it ready (sxp_lesson_text()). ?></div>
+<?php endif; ?>
+<?php if ( $sxp_files ) : ?>
+      <h3>Resources</h3><ul class="resources">
+	<?php foreach ( $sxp_files as $sxp_file ) : ?>
+        <li><a href="<?php echo esc_url( $sxp_file['url'] ); ?>" target="_blank" rel="noopener"><span class="ft"><?php echo esc_html( $sxp_file['word'] ); ?></span><?php echo esc_html( $sxp_file['name'] ); ?></a></li>
+	<?php endforeach; ?>
+      </ul>
+<?php endif; ?>
+      <div class="lesson-nav">
+<?php if ( $sxp_cur > 0 ) : ?>
+        <a class="btn btn-ghost" id="prev" href="<?php echo esc_url( get_permalink( $sxp_steps[ $sxp_cur - 1 ]['id'] ) ); ?>">‹ Previous</a>
+<?php else : ?>
+        <button class="btn btn-ghost" type="button" id="prev" disabled>‹ Previous</button>
+<?php endif; ?>
+        <div class="nav-right"><?php
+		if ( $sxp_now['done'] ) {
+			echo '<span class="btn done-btn is-done">' . $sxp_tick . 'Completed</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above.
+		} else {
+			sxp_dash_done_form( $sxp_lesson->ID );
+		}
+		?>
+
+<?php if ( $sxp_cur < $sxp_total - 1 ) : ?>
+        <a class="btn btn-blue" id="nextl" href="<?php echo esc_url( get_permalink( $sxp_steps[ $sxp_cur + 1 ]['id'] ) ); ?>">Next ›</a></div>
+<?php else : ?>
+        <button class="btn btn-blue" type="button" id="nextl" disabled>Next ›</button></div>
+<?php endif; ?>
+      </div>
+    </div>
+  </section>
+<?php
+get_footer( 'dash', array( 'course' => true ) );
