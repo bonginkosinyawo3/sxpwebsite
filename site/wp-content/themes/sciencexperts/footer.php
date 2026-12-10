@@ -49,7 +49,7 @@ $sxp_arrow = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
     </div>
     <div class="copy">
       <span>© <?php echo esc_html( wp_date( 'Y' ) ); ?> ScienceXperts eTutoring. All rights reserved.</span>
-      <span class="legal"><a href="<?php sxp_link( 'privacy' ); ?>">Privacy Policy</a><a href="<?php sxp_link( 'terms' ); ?>">Terms &amp; Conditions</a><a href="<?php sxp_link( 'refund' ); ?>">Refund Policy</a></span>
+      <span class="legal"><a href="<?php sxp_link( 'privacy' ); ?>">Privacy Policy</a><a href="<?php sxp_link( 'terms' ); ?>">Terms &amp; Conditions</a><a href="<?php sxp_link( 'cancellation' ); ?>">Cancellation Policy</a><a href="<?php sxp_link( 'refund' ); ?>">Refund Policy</a></span>
     </div>
   </div>
 </footer>

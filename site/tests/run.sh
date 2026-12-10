@@ -6,6 +6,8 @@
 #   4. the Log In page does the right thing with each kind of visit (login-cases.js)
 #   5. Home, 2027 Packages and Log In match the mock at five screen sizes; menus and switches work;
 #      the plain page and "not found" hold up; the sale date line goes away on the day
+#   6. the pages that have no mock hold up at five screen sizes: the four legal pages (check-legal.js)
+#      and About Us (check-about.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -34,6 +36,11 @@ php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-forgot.html" get=step:forgot
 php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-sent.html" post=sxp_form:forgot post=sxp_email:thabo@example.com
 php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-wrong.html" post=sxp_form:login post=log:thabo@example.com post=pwd:wrong
 php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-bar.html" user=staff admin-bar
+for SLUG in terms-and-conditions privacy-policy cancellation-policy refund-policy about-us; do
+  php "$HERE/shim.php" "$THEME" named "$ROOT/$SLUG.html" slug=$SLUG
+done
+# a new WordPress site comes with a draft "Privacy Policy" page: the theme publishes it and does not add a second one
+php "$HERE/shim.php" "$THEME" named "$ROOT/privacy-draft.html" slug=privacy-policy draft=privacy-policy 2>&1 | grep -q 'terms-and-conditions "Terms & Conditions" publish; page 3 set to publish; cancellation-policy' || echo "errors: a draft Privacy Policy page was not published"
 node "$HERE/login-cases.js" "$THEME" "$OUT/login-cases" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -42,6 +49,8 @@ sleep 1
 node "$HERE/compare-home.js" "$OUT/shots" || true
 node "$HERE/compare-packages.js" "$OUT/shots" || true
 node "$HERE/compare-login.js" "$OUT/shots" || true
+node "$HERE/check-legal.js" "$THEME" "$OUT/shots" || true
+node "$HERE/check-about.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

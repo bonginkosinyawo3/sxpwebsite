@@ -14,7 +14,11 @@ Source: the live site's About page, read 2026-12-04.
 | Bonginkosi Nyawo | Co-Founder, Director, Mathematics Subject Advisor and Tutor | UCT medical student; former KwaZulu-Natal provincial top achiever |
 | Lebogang Selepe | Co-Founder, Director, Physical Sciences Subject Advisor and Tutor | UCT medical student; former Gauteng and Kutlwanong provincial top achiever |
 
-The full tutor list (13+ tutors with short bios) is on the current About page and moves to the new site's About / Tutors page.
+## Tutors (the current About page, read 10 Dec 2026: nine tutors under "Our Tutors")
+Ndivhuwo Mukhaninga, Ncha Anucha, Kamogelo Mokale, Anele Buthelezi, Vincent Phangisa, Yurisha Govender, Arthur Lukhozi, Thabiso Masuku, Ndumiso Mtambo. Their words and photos are on the new site's About Us page (`site/wp-content/themes/sciencexperts/inc/team.php`).
+- Real photos on the page: the two directors and six tutors. Yurisha Govender has a stock picture and Arthur Lukhozi and Ndumiso Mtambo have drawn avatars; these were not carried over (real photos only, `context/design-style.md`).
+- **TBD:** the photo shown above Thabiso Masuku's name is a file named after Ndumiso, and Thabiso's words are the same as Kamogelo Mokale's. Which photo and which words are his?
+- **TBD:** "Our Story" says "We currently tutor on weekends but we can tutor on weekdays" and offers "group tutoring and 1-on-1 private tutoring". The 2027 packages are group classes running through the week (`context/offer.md`). The text is kept as it is until the owner says.
 
 ## Mission ("Our Commitment", verbatim)
 "We are dedicated to helping students achieve their academic goals and foster a passion for learning. Our approach, and experienced tutors ensure that every student receives the support they need to succeed."

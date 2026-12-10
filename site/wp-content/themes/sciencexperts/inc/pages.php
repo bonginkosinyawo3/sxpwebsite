@@ -2,9 +2,10 @@
 /**
  * The pages this theme needs to exist on the site.
  *
- * WordPress shows a designed page (page-packages.php, page-log-in.php) only when a page with that address
- * exists. This file adds any that are missing, once, so nobody has to create them by hand.
+ * WordPress shows a designed page (page-packages.php, page-log-in.php, page-about-us.php, the legal pages) only when a page
+ * with that address exists. This file adds any that are missing, once, so nobody has to create them by hand.
  * The page's content is left empty: the design and wording come from the theme's file.
+ * A page that is there already as a draft is published, and nothing else about it is changed.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -16,7 +17,8 @@ function sxp_pages() {
 	return array(
 		'packages' => sxp_fact( 'year' ) . ' Packages',
 		'log-in'   => 'Log In',
-	);
+		'about-us' => 'About Us',
+	) + sxp_legal_pages();
 }
 
 /**
@@ -31,7 +33,18 @@ function sxp_ensure_pages() {
 	update_option( 'sxp_pages_made', $want );
 
 	foreach ( sxp_pages() as $slug => $title ) {
-		if ( get_page_by_path( $slug ) ) {
+		$page = get_page_by_path( $slug );
+		if ( $page && 'page' === $page->post_type ) {
+			// A draft holds the address but shows "Page Not Found". A new WordPress site comes with one: a draft
+			// "Privacy Policy". It is published so that the theme's page shows; what the draft says is not used.
+			if ( in_array( $page->post_status, array( 'draft', 'pending' ), true ) ) {
+				wp_update_post(
+					array(
+						'ID'          => $page->ID,
+						'post_status' => 'publish',
+					)
+				);
+			}
 			continue;
 		}
 		wp_insert_post(

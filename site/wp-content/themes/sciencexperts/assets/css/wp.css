@@ -31,3 +31,76 @@
 .plain .content>*+*{margin-top:1em}
 .plain .content h2{font-size:clamp(24px,3vw,30px);color:var(--deep);margin-top:1.6em}
 .plain .content ul,.plain .content ol{padding-left:1.3em;max-width:62ch}
+
+/* The legal pages (Terms & Conditions and the three policies): a title and one column of text that is easy to read.
+   The summary sits in the page's one soft white box. */
+.doc .col{max-width:760px;margin:0 auto}
+.doc p,.doc li,.doc td,.doc th{font-size:18px;line-height:1.65}
+.doc p{max-width:none}
+.doc .col>p,.doc .col>ul,.doc-summary>p{margin-top:16px}
+.doc p.doc-meta{font-size:16px;color:var(--muted);margin-top:18px}
+.doc h2{font-size:clamp(23px,2.6vw,27px);line-height:1.25;color:var(--deep);margin-top:clamp(44px,5vw,60px)}
+.doc h3{font-size:19px;line-height:1.35;color:var(--ink);margin-top:30px}
+.doc ul{padding-left:1.25em}
+.doc li+li{margin-top:10px}
+.doc li::marker{color:#9db2cc}
+.doc a{font-weight:700;overflow-wrap:anywhere}
+.doc a:hover{color:var(--deep)}
+.doc-summary{margin-top:36px;padding:clamp(24px,3.4vw,36px);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px rgba(25,87,143,.05)}
+.doc-summary h2{margin-top:0}
+.doc-summary+h2{margin-top:clamp(48px,5.5vw,64px)}
+
+/* The table in the Privacy Policy: three columns on a laptop. On a phone each row stacks, and each cell says which column it is. */
+.doc table{width:100%;margin-top:24px;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.doc th,.doc td{text-align:left;vertical-align:top;padding:18px 20px;font-size:17px;line-height:1.55}
+.doc thead th{background:var(--pale);color:var(--deep);font-size:16px}
+.doc tbody th{font-weight:700;color:var(--ink);width:30%}
+.doc tbody td:last-child{width:26%}
+.doc tbody th,.doc tbody td{border-top:1px solid var(--line)}
+@media (max-width:720px){
+  .doc p,.doc li{font-size:17px}
+  .doc table,.doc tbody,.doc tr,.doc tbody th,.doc tbody td{display:block;width:auto}
+  .doc thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .doc tr{padding:20px 20px 22px}
+  .doc tr+tr{border-top:1px solid var(--line)}
+  .doc tbody th,.doc tbody td{padding:0;border-top:0}
+  .doc tbody td{margin-top:12px}
+  .doc tbody td:last-child{width:auto}
+  .doc tbody td::before{content:attr(data-label);display:block;font-size:15px;font-weight:700;color:var(--muted)}
+}
+
+/* About Us. Our Story and Our Approach: the heading on the left and its text on the right; one under the other on a phone. */
+.about-top{padding:clamp(56px,8vw,96px) 0 clamp(64px,8vw,104px)}
+.about-top .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:clamp(28px,6vw,88px);align-items:start}
+.about-top .row+.row{margin-top:clamp(44px,6vw,72px);padding-top:clamp(44px,6vw,72px);border-top:1px solid var(--line)}
+.about-top h1,.about-top h2{font-size:clamp(32px,4.4vw,46px);line-height:1.12;color:var(--deep);text-shadow:none}
+.about-top p{max-width:none;font-size:19px;line-height:1.7}
+
+/* The team: two wide cards for the executive team, then the tutors three in a row. Real photos only;
+   a person without one gets the first letter of their name on a flat pale square. */
+.team .lead{margin-top:16px}
+.team h3{text-align:center;margin-top:clamp(48px,6vw,72px)}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.people.executive{grid-template-columns:repeat(2,minmax(0,1fr))}
+.person{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 6px 18px rgba(25,87,143,.05)}
+.person .face{display:grid;place-items:center;width:96px;height:96px;border-radius:16px;object-fit:cover;background:#e3edfb;color:var(--deep);font-size:38px;font-weight:700}
+.person h4{font-size:20px;line-height:1.25;color:var(--ink);margin-top:20px}
+.person p{max-width:none;font-size:17px;line-height:1.6;margin-top:10px}
+.person p.role{font-size:16px;font-weight:700;color:var(--blue);margin-top:6px}
+.people.executive .person{display:flex;gap:24px;align-items:flex-start}
+.people.executive .face{flex:none;width:128px;height:128px}
+.people.executive h4{font-size:22px;margin-top:0}
+@media (max-width:960px){
+  .people{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .people.executive{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .about-top .row{grid-template-columns:minmax(0,1fr);gap:16px}
+  .about-top p{font-size:17px;line-height:1.65}
+  .people{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:22px}
+  .person,.people.executive .person{display:flex;gap:16px;align-items:flex-start;padding:20px}
+  .person .face,.people.executive .face{flex:none;width:68px;height:68px;border-radius:14px;font-size:28px}
+  .person h4,.people.executive h4{font-size:19px;margin-top:0}
+  .person p{font-size:16px}
+  .person p.role{font-size:15px}
+}

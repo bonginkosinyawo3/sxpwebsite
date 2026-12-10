@@ -198,7 +198,7 @@ The owner bought the WordPress.com Business plan, the Tutor LMS Pro Individual a
 **Steps**
 1. Owner, now: keep the site on Coming Soon; create the staging site; install Tutor LMS, upload Tutor LMS Pro and enter the licence key. **Licence activated on 9 Dec.** The staging site moves to step 2.
 2. **Done on 9 Dec.** Claude: the theme and plugin folders. Owner: created the staging site and connected this repository to it under Deployments (`site/README.md`).
-3. Claude: the theme with the public pages and the log in page, from the mock. Owner reviews on the staging site as with the mock. **Started on 9 Dec: Home is built. 10 Dec: 2027 Packages and Log In are built.** The theme is a classic PHP theme; how it is laid out and tested is in `site/README.md`.
+3. Claude: the theme with the public pages and the log in page, from the mock. Owner reviews on the staging site as with the mock. **Started on 9 Dec: Home is built. 10 Dec: 2027 Packages, Log In, About Us and the four legal pages are built.** The theme is a classic PHP theme; how it is laid out and tested is in `site/README.md`.
 4. Both: set up Tutor LMS. One course per curriculum, grade and subject; topics and steps; the dashboard and course page in the mock's look.
 5. Both: registration fee and packages with Paystack (owner's choice, 9 Dec; see "Connecting Paystack" above). The owner's Paystack account is set up. Still to hear: whether it is approved for live payments.
 6. Claude, in order of need: live lessons and the timetable, parent accounts, Assessments, Resources and Help, the file viewer, announcements to parents.

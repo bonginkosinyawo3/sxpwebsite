@@ -9,6 +9,8 @@ require get_theme_file_path( 'inc/facts.php' );
 require get_theme_file_path( 'inc/links.php' );
 require get_theme_file_path( 'inc/pages.php' );
 require get_theme_file_path( 'inc/login.php' );
+require get_theme_file_path( 'inc/legal.php' );
+require get_theme_file_path( 'inc/team.php' );
 
 add_action(
 	'after_setup_theme',

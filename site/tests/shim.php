@@ -6,7 +6,7 @@
  * run from the command line and its HTML compared with the mock. It is not WordPress: it proves
  * that the templates run without errors and print the right page, not that WordPress agrees.
  *
- * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages|login> <out.html> [options]
+ * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages|login|named> <out.html> [options]
  *        (site/tests/run.sh does this)
  * Options:
  *   admin-bar           draw the page as signed-in staff see it, with WordPress's toolbar
@@ -15,6 +15,8 @@
  *   post=name:value     a value sent by a form; any of these makes the visit a form being sent
  *   user=learner|staff  the visitor is already logged in
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
+ *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
+ *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
  * The stand-in knows two accounts, both with the password "correct-horse": thabo@example.com (a learner)
  * and owner@example.com (staff). blocked@example.com is refused as a login protection plugin would;
  * a reset email to nomail@example.com fails to send.
@@ -51,6 +53,8 @@ $shim = array(
 	'filters' => array(),
 	'sent'    => array(),
 	'nocache' => false,
+	'slug'    => '',
+	'draft'   => '',
 );
 foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'curric=' ) ) {
@@ -68,6 +72,12 @@ foreach ( $argv as $shim_arg ) {
 	}
 	if ( 0 === strpos( $shim_arg, 'user=' ) ) {
 		$shim['user'] = substr( $shim_arg, 5 );
+	}
+	if ( 0 === strpos( $shim_arg, 'draft=' ) ) {
+		$shim['draft'] = substr( $shim_arg, 6 );
+	}
+	if ( 0 === strpos( $shim_arg, 'slug=' ) ) {
+		$shim['slug'] = substr( $shim_arg, 5 );
 	}
 	if ( 0 === strpos( $shim_arg, 'today=' ) ) {
 		$shim['today'] = substr( $shim_arg, 6 );
@@ -237,7 +247,7 @@ function is_404() {
 }
 function is_page( $slug = '' ) {
 	global $shim;
-	$slugs = array( 'packages' => 'packages', 'login' => 'log-in' );
+	$slugs = array( 'packages' => 'packages', 'login' => 'log-in', 'named' => $shim['slug'] );
 	if ( isset( $slugs[ $shim['view'] ] ) ) {
 		return '' === $slug || in_array( $slugs[ $shim['view'] ], (array) $slug, true );
 	}
@@ -253,7 +263,14 @@ function update_option( $name, $value ) {
 	return true;
 }
 function get_page_by_path( $slug ) {
-	return null;
+	global $shim;
+	return $slug === $shim['draft'] ? (object) array( 'ID' => 3, 'post_type' => 'page', 'post_status' => 'draft' ) : null;
+}
+function wp_update_post( $post ) {
+	global $shim;
+	$shim['made'][] = 'page ' . $post['ID'] . ' set to ' . $post['post_status'];
+	$shim['draft']  = '';
+	return $post['ID'];
 }
 function wp_insert_post( $post ) {
 	global $shim;
@@ -382,6 +399,7 @@ $template = array(
 	'page'  => 'index.php',
 	'packages' => 'page-packages.php',
 	'login'    => 'page-log-in.php',
+	'named'    => 'page-' . $shim['slug'] . '.php',
 )[ $shim['view'] ];
 
 ob_start();

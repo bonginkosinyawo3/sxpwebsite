@@ -223,7 +223,7 @@ footer{background:
 .foot-list p{color:var(--muted);font-size:16px}
 .foot-list .links{display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px}
 .copy{margin-top:clamp(40px,5vw,56px);padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:15px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.copy .legal a{color:var(--muted);margin-left:22px}
+.copy .legal a{color:var(--muted);margin-left:22px;white-space:nowrap;display:inline-block}
 .copy .legal a:hover{color:var(--blue)}
 
 /* menu drawer (as on the current site; full screen on phones, Fourthwall style) */
@@ -378,7 +378,7 @@ footer{background:
   .foot-list{margin-top:36px;padding-top:30px;gap:16px}
   .foot-list .links{grid-template-columns:1fr 1fr 1fr}
   .copy{margin-top:36px;padding-top:22px;font-size:13px;gap:10px}
-  .copy .legal a{margin:0 14px 0 0}
+  .copy .legal a{margin:0 14px 0 0;padding:3px 0}
 }
 
 /* ---------- registration, plans and plan form ---------- */
