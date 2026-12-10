@@ -6,10 +6,9 @@
  * a photo, and their Grade 12 certificate. Records are a private kind of post: staff see them under
  * Registrations, Tutor Applications in WP Admin, and nothing about them can be reached from the public site.
  *
- * The three files are personal documents, so they are not kept the way a Proof of Payment is. Each is locked
- * (encrypted) before it is written to the site's files, under a name nobody can guess, and it has no address
- * of its own: a file opens only for staff, from the application's screen. Deleting an application for good
- * deletes its files.
+ * The three files are personal documents. Each is locked (encrypted) before it is written to the site's
+ * files, under a name nobody can guess, and it has no address of its own: a file opens only for staff, from
+ * the application's screen (see files.php). Deleting an application for good deletes its files.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -122,153 +121,11 @@ function sxp_application_get( $id ) {
 	$record['files'] = array();
 	foreach ( array_keys( sxp_application_files() ) as $box ) {
 		$kept = json_decode( $record[ 'file_' . $box ], true );
-		if ( is_array( $kept ) && isset( $kept['file'], $kept['type'], $kept['ext'] ) && preg_match( '/^[a-f0-9]{32}\.bin$/', (string) $kept['file'] ) ) {
+		if ( sxp_file_is_kept( $kept ) ) {
 			$record['files'][ $box ] = $kept;
 		}
 	}
 	return $record;
-}
-
-// ---------- The files: checked, then locked away ----------
-
-/**
- * The kinds of file the application form takes: a document may be a PDF or a picture, the photo a picture.
- */
-function sxp_application_kinds( $box ) {
-	$pictures = array(
-		'jpg|jpeg' => 'image/jpeg',
-		'png'      => 'image/png',
-	);
-	return 'photo' === $box ? $pictures : array( 'pdf' => 'application/pdf' ) + $pictures;
-}
-
-/**
- * Looks at one file sent with a form, without keeping it.
- *
- * @param string $box   The file box's name.
- * @param array  $kinds The kinds allowed: endings => kind, as WordPress writes them ('jpg|jpeg' => 'image/jpeg').
- * @return array|WP_Error|null The file (tmp, ext, type), a problem to show, or null when no file was sent.
- */
-function sxp_upload_check( $box, $kinds ) {
-	// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- a public form, see sxp_form_ok(); every part is checked below.
-	if ( empty( $_FILES[ $box ] ) || ! is_array( $_FILES[ $box ] ) || ! isset( $_FILES[ $box ]['error'] ) || is_array( $_FILES[ $box ]['error'] ) ) {
-		return null;
-	}
-	$file = $_FILES[ $box ];
-	// phpcs:enable
-	if ( UPLOAD_ERR_NO_FILE === (int) $file['error'] ) {
-		return null;
-	}
-	if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) || (int) $file['size'] > 8 * MB_IN_BYTES ) {
-		return new WP_Error( 'sxp_too_big', 'The file is too big. The limit is 8 MB.' );
-	}
-	$tmp = isset( $file['tmp_name'] ) && is_string( $file['tmp_name'] ) ? $file['tmp_name'] : '';
-	// Only a file PHP itself received with this form is read. (The project's tests hand files over differently.)
-	$received = '' !== $tmp && ( is_uploaded_file( $tmp ) || ( defined( 'SXP_TESTING' ) && SXP_TESTING && is_file( $tmp ) ) );
-	if ( UPLOAD_ERR_OK !== (int) $file['error'] || ! $received || (int) $file['size'] < 1 ) {
-		return new WP_Error( 'sxp_upload', 'The file did not upload. Please try again.' );
-	}
-	// The file's ending and what the file really is must both be one of the kinds allowed.
-	$found = wp_check_filetype_and_ext( $tmp, isset( $file['name'] ) && is_string( $file['name'] ) ? $file['name'] : '', $kinds );
-	if ( empty( $found['ext'] ) || empty( $found['type'] ) || ! in_array( $found['type'], $kinds, true ) ) {
-		return new WP_Error( 'sxp_file_type', isset( $kinds['pdf'] ) ? 'Upload a PDF, JPG or PNG file.' : 'Upload a JPG or PNG file.' );
-	}
-	return array(
-		'tmp'  => $tmp,
-		'ext'  => 'jpeg' === $found['ext'] ? 'jpg' : $found['ext'],
-		'type' => $found['type'],
-	);
-}
-
-/**
- * The key the files are locked with. Made once, on the first application, and kept with the site's settings.
- * It is not loaded with every page.
- */
-function sxp_file_key() {
-	$read = function () {
-		$stored = get_option( 'sxp_file_key', '' );
-		$key    = is_string( $stored ) ? base64_decode( $stored, true ) : false;
-		return ( is_string( $key ) && SODIUM_CRYPTO_SECRETBOX_KEYBYTES === strlen( $key ) ) ? $key : '';
-	};
-	$key  = $read();
-	if ( '' !== $key ) {
-		return $key;
-	}
-	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a key is not text; this stores it as text.
-	if ( ! add_option( 'sxp_file_key', base64_encode( random_bytes( SODIUM_CRYPTO_SECRETBOX_KEYBYTES ) ), '', false ) ) {
-		// Another visit saved a key at the same moment: read that one, past what this visit remembers.
-		wp_cache_delete( 'sxp_file_key', 'options' );
-		wp_cache_delete( 'notoptions', 'options' );
-	}
-	return $read();
-}
-
-/**
- * The folder the locked files are kept in, inside the uploads folder.
- */
-function sxp_application_dir() {
-	$uploads = wp_upload_dir( null, false );
-	return rtrim( $uploads['basedir'], '/' ) . '/sxp-applications';
-}
-
-/**
- * Locks a checked file and writes it to the folder.
- *
- * @param array $checked From sxp_upload_check().
- * @return array|null Where it is kept (file, ext, type), or null when it could not be kept.
- */
-function sxp_application_lock_file( $checked ) {
-	$key = sxp_file_key();
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file PHP just received, read from this server's own disk.
-	$plain = file_get_contents( $checked['tmp'] );
-	if ( '' === $key || false === $plain || '' === $plain ) {
-		return null;
-	}
-	$nonce  = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
-	$locked = $nonce . sodium_crypto_secretbox( $plain, $nonce, $key );
-	$dir    = sxp_application_dir();
-	$name   = sxp_random_code() . '.bin';
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- written to the uploads folder, the one place the site may write.
-	if ( ! wp_mkdir_p( $dir ) || strlen( $locked ) !== file_put_contents( $dir . '/' . $name, $locked ) ) {
-		return null;
-	}
-	return array(
-		'file' => $name,
-		'ext'  => $checked['ext'],
-		'type' => $checked['type'],
-	);
-}
-
-/**
- * Unlocks a kept file.
- *
- * @param array $kept From a record's 'files'.
- * @return string|null What the file holds, or null when it is missing or cannot be unlocked.
- */
-function sxp_application_open_file( $kept ) {
-	$path = sxp_application_dir() . '/' . $kept['file'];
-	$key  = sxp_file_key();
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file this plugin wrote, read from this server's own disk.
-	$locked = is_file( $path ) ? file_get_contents( $path ) : false;
-	if ( '' === $key || false === $locked || strlen( $locked ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
-		return null;
-	}
-	$plain = sodium_crypto_secretbox_open( substr( $locked, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $locked, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), $key );
-	return false === $plain ? null : $plain;
-}
-
-/**
- * Removes kept files from the folder. Used when an application could not be saved, and when one is deleted.
- *
- * @param array[] $files Each as in a record's 'files'.
- */
-function sxp_application_remove_files( $files ) {
-	foreach ( $files as $kept ) {
-		$path = sxp_application_dir() . '/' . $kept['file'];
-		if ( preg_match( '/^[a-f0-9]{32}\.bin$/', (string) $kept['file'] ) && is_file( $path ) ) {
-			wp_delete_file( $path );
-		}
-	}
 }
 
 // Deleting an application for good deletes its files. (Moving it to the bin keeps them.)
@@ -277,7 +134,7 @@ add_action(
 	function ( $id ) {
 		$record = sxp_application_get( $id );
 		if ( $record ) {
-			sxp_application_remove_files( $record['files'] );
+			sxp_file_remove( $record['files'], 'sxp-applications' );
 		}
 	}
 );
@@ -302,20 +159,7 @@ add_action(
 		}
 		check_admin_referer( 'sxp_application_file_' . $id . '_' . $box );
 		$record = sxp_application_get( $id );
-		$kept   = $record && isset( $record['files'][ $box ] ) ? $record['files'][ $box ] : null;
-		$plain  = $kept ? sxp_application_open_file( $kept ) : null;
-		// Only the kinds the form takes are ever sent back, whatever the record says.
-		if ( null === $plain || ! in_array( $kept['type'], array( 'application/pdf', 'image/jpeg', 'image/png' ), true ) ) {
-			wp_die( 'This file is no longer on the site.', '', array( 'response' => 404 ) );
-		}
-		nocache_headers();
-		header( 'Content-Type: ' . $kept['type'] );
-		header( 'Content-Length: ' . strlen( $plain ) );
-		header( 'Content-Disposition: inline; filename="application-' . $id . '-' . str_replace( '_', '-', $box ) . '.' . preg_replace( '/[^a-z]/', '', $kept['ext'] ) . '"' );
-		header( 'X-Content-Type-Options: nosniff' );
-		header( 'X-Robots-Tag: noindex' );
-		echo $plain; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the file itself, sent as a file.
-		exit;
+		sxp_file_send( $record && isset( $record['files'][ $box ] ) ? $record['files'][ $box ] : null, 'sxp-applications', 'application-' . $id . '-' . str_replace( '_', '-', $box ) );
 	}
 );
 

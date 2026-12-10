@@ -15,7 +15,12 @@ fs.mkdirSync(out, { recursive: true });
 let visits = 0, stories = 0, db = '';
 const errors = [];
 let story = '';
-function begin(name) { story = name; stories++; db = path.join(out, `site-${stories}.json`); }
+const proofs = path.join(out, 'uploads', 'sxp-proofs');
+// each story starts with an empty site: its own db file, and no files kept
+function begin(name) { story = name; stories++; db = path.join(out, `site-${stories}.json`); fs.rmSync(path.join(out, 'uploads'), { recursive: true, force: true }); }
+// the Proof of Payment files the site keeps: locked, in a folder of their own
+const kept = () => (fs.existsSync(proofs) && fs.statSync(proofs).isDirectory() ? fs.readdirSync(proofs).filter(f => fs.statSync(path.join(proofs, f)).isFile()) : []);
+const held = record => { try { const list = JSON.parse(record.proof_file); return Array.isArray(list) ? list : []; } catch (e) { return []; } };
 function visit(slug, args = []) {
   const file = path.join(out, `visit-${++visits}.html`);
   const run = spawnSync('php', [shim, theme, 'named', file, `slug=${slug}`, `db=${db}`, ...args], { encoding: 'utf8' });
@@ -107,7 +112,14 @@ expect(r.length === 1, `${r.length} registrations saved`);
 expect(sentTo(v) === `/register/?step=done&r=${r[0] && r[0].token}`, `goes to "${sentTo(v)}"`);
 expect(r[0] && r[0].status === 'proof_uploaded' && r[0].method === 'eft' && r[0].year === '2027', `saved as ${JSON.stringify(r[0])}`);
 expect(r[0] && r[0].learner_email === 'thabo@example.com' && r[0].parent_phone === '083 555 0102' && /UTC$/.test(r[0].terms_at), 'the details are not all saved');
-expect(r[0] && /^https:\/\/sciencexperts\.test\/wp-content\/uploads\/sxp-proofs\/2026\/12\/proof-[a-f0-9]{32}\.pdf$/.test(r[0].proof_url), `proof saved as "${r[0] && r[0].proof_url}"`);
+// the Proof of Payment: locked, under a name nobody can guess, with no address of its own
+let files = kept();
+expect(files.length === 1 && /^[a-f0-9]{32}\.bin$/.test(files[0]), `the files kept: ${files}`);
+expect(held(r[0]).length === 1 && held(r[0])[0].file === files[0] && held(r[0])[0].ext === 'pdf' && held(r[0])[0].type === 'application/pdf' && !r[0].proof_url, `proof saved as ${r[0] && r[0].proof_file}, address "${r[0] && r[0].proof_url}"`);
+const lying = fs.readFileSync(path.join(proofs, files[0]));
+expect(!lying.includes('stand-in for') && !lying.includes('%PDF'), 'the Proof of Payment can be read as it lies on the site');
+expect(!JSON.stringify(v.site.meta).includes('My Proof') && !JSON.stringify(v.site.meta).includes('uploads/'), "the file's own name or an address is kept with the record");
+expect(!v.site.mail.some(m => /\.bin|sxp-proofs|My Proof/.test(m.message)), 'an email points at the file');
 expect(v.site.posts[r[0].id].status === 'private' && v.site.posts[r[0].id].title === 'Thabo Nkosi', 'the record is not private or not named after the learner');
 expect(v.site.mail.length === 2, `${v.site.mail.length} emails sent, expected 2`);
 const [family, staff] = v.site.mail;
@@ -124,11 +136,46 @@ expect(!/Packages go on sale/.test(v.html), 'the sale date line still shows on t
 v = visit('register', ['get=step:pay', `get=r:${eftToken}`]);
 expect(sentTo(v) === `/register/?step=done&r=${eftToken}`, 'a settled registration can be paid again');
 v = visit('register', [...post({ sxp_form: 'pay', r: eftToken, paymethod: 'eft' }), 'file=proof:again.pdf']);
-expect(sentTo(v) === `/register/?step=done&r=${eftToken}` && v.site.uploads.length === 1 && v.site.mail.length === 2, 'a settled registration took a second proof or sent more emails');
+expect(sentTo(v) === `/register/?step=done&r=${eftToken}` && kept().length === 1 && v.site.mail.length === 2, 'a settled registration took a second proof or sent more emails');
 // the same learner again
 v = visit('register', register({ paymethod: 'eft', parent_name: 'Someone Else' }, ['file=proof:pop.pdf']));
 expect(shown(v.html) === 'form' && lineUnder(v.html, 'learner_email') === 'This learner is already registered for 2027. Go back and choose Yes to continue.', `registering the same learner twice: step "${shown(v.html)}", line "${lineUnder(v.html, 'learner_email')}"`);
-expect(records(v).length === 1 && v.site.uploads.length === 1, 'the second try saved a record or a file');
+expect(records(v).length === 1 && kept().length === 1, 'the second try saved a record or a file');
+// staff open the Proof of Payment; nobody else can
+const proofNonce = (id, n) => crypto.createHash('md5').update('shim-nonce' + `sxp_proof_file_${id}_${n}`).digest('hex');
+const openProof = (id, n, more = []) => visit('register', ['admin-post=sxp_proof_file', `get=id:${id}`, `get=n:${n}`, `get=_wpnonce:${proofNonce(id, n)}`, ...more]);
+v = openProof(r[0].id, 1, ['user=staff']);
+expect(v.html === '%PDF-1.4\nstand-in for My Proof.PDF', `staff open the Proof of Payment and get "${v.html.slice(0, 60)}"`);
+v = openProof(r[0].id, 1, ['user=learner']);
+expect(/^DIED You are not allowed to open this file\./.test(v.html), `a learner who is logged in gets "${v.html.slice(0, 60)}"`);
+v = openProof(r[0].id, 1);
+expect(/^DIED Not signed in\./.test(v.html), `someone who is not logged in gets "${v.html.slice(0, 60)}"`);
+v = visit('register', ['admin-post=sxp_proof_file', `get=id:${r[0].id}`, 'get=n:1', 'get=_wpnonce:made-up', 'user=staff']);
+expect(/^DIED The link you followed has expired\./.test(v.html), `a made-up link gets "${v.html.slice(0, 60)}"`);
+for (const n of [0, 2, -1]) {
+  v = openProof(r[0].id, n, ['user=staff']);
+  expect(/^DIED This file is no longer on the site\./.test(v.html), `file number ${n}, which the registration does not have, gets "${v.html.slice(0, 60)}"`);
+}
+v = openProof(999, 1, ['user=staff']);
+expect(/^DIED This file is no longer on the site\./.test(v.html), 'a registration that does not exist gives a file');
+// a file that was changed on the site's disk does not open
+const onDisk = path.join(proofs, files[0]);
+const asKept = fs.readFileSync(onDisk);
+const changed = Buffer.from(asKept); changed[changed.length - 1] ^= 1;
+fs.writeFileSync(onDisk, changed);
+v = openProof(r[0].id, 1, ['user=staff']);
+expect(/^DIED This file is no longer on the site\./.test(v.html), 'a Proof of Payment that was changed on the disk still opens');
+fs.writeFileSync(onDisk, asKept);
+// deleting the registration for good deletes its file, and one kept the earlier way under an address of its own
+const earlier = path.join(proofs, '2026', '12', 'proof-' + 'ab'.repeat(16) + '.pdf');
+const beside = path.join(proofs, '2026', '12', 'other.pdf');
+fs.mkdirSync(path.dirname(earlier), { recursive: true });
+fs.writeFileSync(earlier, 'an earlier proof'); fs.writeFileSync(beside, 'not ours to remove');
+const site = JSON.parse(fs.readFileSync(db, 'utf8'));
+site.meta[r[0].id]._sxp_proof_url = 'https://sciencexperts.test/wp-content/uploads/sxp-proofs/2026/12/proof-' + 'ab'.repeat(16) + '.pdf';
+fs.writeFileSync(db, JSON.stringify(site));
+v = visit('register', [`cron=before_delete_post:${r[0].id}`]);
+expect(kept().length === 0 && !fs.existsSync(earlier) && fs.existsSync(beside), `after the registration is deleted: ${kept().length} locked files stay, the earlier file ${fs.existsSync(earlier) ? 'stays' : 'is gone'}, another file ${fs.existsSync(beside) ? 'stays' : 'is gone'}`);
 
 begin('EFT problems');
 v = visit('register', register({ paymethod: 'eft' }));
@@ -138,7 +185,7 @@ v = visit('register', register({ paymethod: 'eft' }, ['file=proof:virus.exe']));
 expect(uploadLine(v.html, 'r-proof') === 'Upload a PDF, JPG or PNG file.', `wrong kind of file: "${uploadLine(v.html, 'r-proof')}"`);
 v = visit('register', register({ paymethod: 'eft' }, ['file=proof:scan.png:9000000']));
 expect(uploadLine(v.html, 'r-proof') === 'The file is too big. The limit is 8 MB.', `big file: "${uploadLine(v.html, 'r-proof')}"`);
-expect(records(v).length === 0 && v.site.uploads.length === 0 && v.site.mail.length === 0, 'a refused file still saved something');
+expect(records(v).length === 0 && kept().length === 0 && v.site.mail.length === 0, 'a refused file still saved something');
 v = visit('register', register({ paymethod: 'online' }));
 expect(shown(v.html) === 'pay' && formLine(v.html, 'pay') === 'Online payment is not switched on yet. Please pay by EFT.', `online with no key: "${formLine(v.html, 'pay')}"`);
 expect(records(v).length === 0, 'online with no key saved a record');
@@ -152,15 +199,15 @@ v = visit('register', [...post({ sxp_form: 'register', ...DETAILS, paymethod: 'e
 expect(formLine(v.html, 'pay') === 'Something went wrong while sending the form. Please try again.', 'a made-up time was accepted');
 v = visit('register', [...post({ sxp_form: 'register', ...DETAILS, paymethod: 'eft' }), 'file=proof:pop.pdf']);
 expect(formLine(v.html, 'pay') === 'Something went wrong while sending the form. Please try again.', 'a form with no time was accepted');
-expect(records(v).length === 0 && v.site.uploads.length === 0 && v.site.mail.length === 0, 'a refused form saved a record, a file or sent an email');
+expect(records(v).length === 0 && kept().length === 0 && v.site.mail.length === 0, 'a refused form saved a record, a file or sent an email');
 v = visit('register', [...post({ sxp_form: 'proof', email: 'thabo@example.com', sxp_extra: 'x' }), drawn(), 'file=proof:pop.pdf']);
-expect(shown(v.html) === 'proof' && formLine(v.html, 'proof') === 'Something went wrong while sending the form. Please try again.' && v.site.uploads.length === 0, 'the "already registered" form took a file from a program');
+expect(shown(v.html) === 'proof' && formLine(v.html, 'proof') === 'Something went wrong while sending the form. Please try again.' && kept().length === 0, 'the "already registered" form took a file from a program');
 
 begin('too many forms from one connection');
 for (let i = 0; i < 60; i++) v = visit('register', register({ paymethod: 'eft', learner_email: `learner${i}@example.com` }));
 expect(uploadLine(v.html, 'r-proof') !== '', 'the 60th form was not looked at');
 v = visit('register', register({ paymethod: 'eft', learner_email: 'learner61@example.com' }, ['file=proof:pop.pdf']));
-expect(formLine(v.html, 'pay') === 'Too many forms were sent from this connection. Please try again in an hour.' && records(v).length === 0 && v.site.uploads.length === 0, `the 61st form in an hour: "${formLine(v.html, 'pay')}"`);
+expect(formLine(v.html, 'pay') === 'Too many forms were sent from this connection. Please try again in an hour.' && records(v).length === 0 && kept().length === 0, `the 61st form in an hour: "${formLine(v.html, 'pay')}"`);
 
 // ---------- paying online ----------
 function startOnline(more = []) {
@@ -252,10 +299,10 @@ begin('already registered, not in our list');
 v = visit('register', [...post({ sxp_form: 'proof', email: 'old@example.com' }), drawn(), 'file=proof:pop.pdf']);
 r = records(v);
 expect(sentTo(v) === '/packages/', `goes to "${sentTo(v)}"`);
-expect(r.length === 1 && r[0].method === 'returning' && r[0].status === 'proof_uploaded' && r[0].learner_email === 'old@example.com' && /proof-[a-f0-9]{32}\.pdf$/.test(r[0].proof_url), `saved as ${JSON.stringify(r[0])}`);
-expect(v.site.mail.length === 1 && v.site.mail[0].to.join() === 'admin@example.com' && /earlier registration: old@example\.com/.test(v.site.mail[0].subject) && v.site.mail[0].message.includes(r[0].proof_url), 'staff were not told');
+expect(r.length === 1 && r[0].method === 'returning' && r[0].status === 'proof_uploaded' && r[0].learner_email === 'old@example.com' && held(r[0]).length === 1 && kept().join() === held(r[0])[0].file && !r[0].proof_url, `saved as ${JSON.stringify(r[0])}`);
+expect(v.site.mail.length === 1 && v.site.mail[0].to.join() === 'admin@example.com' && /earlier registration: old@example\.com/.test(v.site.mail[0].subject) && v.site.mail[0].message.includes('Open it there: /wp-admin/post.php?post=101&action=edit') && !/\.bin|uploads|pop\.pdf/.test(v.site.mail[0].message), `staff were not told, or were sent the file: ${JSON.stringify(v.site.mail[0])}`);
 v = visit('register', [...post({ sxp_form: 'proof', email: '' }), drawn(), 'file=proof:pop.pdf']);
-expect(shown(v.html) === 'proof' && lineUnder(v.html, 'email') === 'Enter the email you registered with.' && v.site.uploads.length === 1, `no email: "${lineUnder(v.html, 'email')}"`);
+expect(shown(v.html) === 'proof' && lineUnder(v.html, 'email') === 'Enter the email you registered with.' && kept().length === 1, `no email: "${lineUnder(v.html, 'email')}"`);
 v = visit('register', [...post({ sxp_form: 'proof', email: 'old@example' }), drawn(), 'file=proof:pop.pdf']);
 expect(lineUnder(v.html, 'email') === 'This email address does not look right.' && /name="email"[^>]*value="old@example"/.test(v.html), `bad email: "${lineUnder(v.html, 'email')}"`);
 v = visit('register', [...post({ sxp_form: 'proof', email: 'old@example.com' }), drawn()]);
@@ -268,6 +315,41 @@ r = records(v);
 expect(sentTo(v) === '/packages/' && r.length === 1 && r[0].status === 'proof_uploaded' && r[0].method === 'eft' && v.site.mail.length === 2, `the waiting registration was not completed: ${JSON.stringify(r.map(x => x.status))}, ${v.site.mail.length} emails`);
 v = visit('register', [...post({ sxp_form: 'proof', email: 'thabo@example.com' }), drawn(), 'file=proof:pop2.png']);
 expect(sentTo(v) === '/packages/' && records(v).length === 1 && v.site.mail.length === 3 && /earlier registration/.test(v.site.mail[2].subject), 'a second proof for a settled registration was not just passed on to staff');
+// the second file is kept with the same registration, and staff open each by its number
+r = records(v);
+expect(held(r[0]).length === 2 && kept().length === 2 && held(r[0])[1].type === 'image/png', `the registration holds ${held(r[0]).length} files, the site ${kept().length}`);
+// the registration's own screen in WP Admin lists both, each with a link only staff can use
+v = visit('register', [`admin-page=sxp_registration_box:${r[0].id}`, 'user=staff']);
+const links = [...v.html.matchAll(/<th scope="row">(Proof of Payment[^<]*)<\/th><td><a href="([^"]*)"[^>]*>Open the file<\/a>/g)].map(m => [m[1], unescape(m[2])]);
+expect(links.length === 2 && links[0][0] === 'Proof of Payment' && links[1][0] === 'Proof of Payment 2', `the screen lists ${JSON.stringify(links.map(l => l[0]))}`);
+expect(links.every((l, i) => l[1] === `/wp-admin/admin-post.php?action=sxp_proof_file&id=${r[0].id}&n=${i + 1}&_wpnonce=${proofNonce(r[0].id, i + 1)}`), `the links: ${JSON.stringify(links.map(l => l[1]))}`);
+expect(!/\.bin|uploads/.test(v.html), 'the screen prints where a file lies');
+v = openProof(r[0].id, 2, ['user=staff']);
+expect(v.html.endsWith('stand-in for pop2.png'), `staff open the second file and get "${v.html.slice(0, 60)}"`);
+v = openProof(r[0].id, 1, ['user=staff']);
+expect(v.html.endsWith('stand-in for pop.png'), 'the first file no longer opens');
+// a registration holds five files at most: a sixth is not kept, and staff are not written to again
+for (let n = 3; n <= 5; n++) v = visit('register', [...post({ sxp_form: 'proof', email: 'thabo@example.com' }), drawn(), `file=proof:pop${n}.pdf`]);
+expect(held(records(v)[0]).length === 5 && kept().length === 5 && v.site.mail.length === 6, `after five: ${held(records(v)[0]).length} with the registration, ${kept().length} on the site, ${v.site.mail.length} emails`);
+v = visit('register', [...post({ sxp_form: 'proof', email: 'thabo@example.com' }), drawn(), 'file=proof:pop6.pdf']);
+expect(sentTo(v) === '/packages/' && held(records(v)[0]).length === 5 && kept().length === 5 && v.site.mail.length === 6 && records(v).length === 1, `a sixth file: goes to "${sentTo(v)}", ${kept().length} on the site, ${v.site.mail.length} emails`);
+
+// ---------- the site cannot keep a file ----------
+begin('the file cannot be kept');
+// something else sits where the folder for the files should be
+fs.mkdirSync(path.join(out, 'uploads'), { recursive: true });
+fs.writeFileSync(proofs, 'in the way');
+v = visit('register', register({ paymethod: 'eft' }, ['file=proof:pop.pdf']));
+r = records(v);
+expect(r.length === 1 && r[0].status === 'awaiting_payment' && held(r[0]).length === 0 && v.site.mail.length === 0, `saved as ${JSON.stringify(r.map(x => [x.status, x.proof_file]))}, ${v.site.mail.length} emails`);
+expect(shown(v.html) === 'pay' && formLine(v.html, 'pay') === 'We could not save your Proof of Payment just now. Please try again in a few minutes.' && new RegExp(`name="r" value="${r[0] && r[0].token}"`).test(v.html), `the fee step: "${shown(v.html)}", line "${formLine(v.html, 'pay')}"`);
+v = visit('register', [...post({ sxp_form: 'proof', email: 'old@example.com' }), drawn(), 'file=proof:pop.pdf']);
+expect(shown(v.html) === 'proof' && formLine(v.html, 'proof') === 'We could not save your Proof of Payment just now. Please try again in a few minutes.' && /name="email"[^>]*value="old@example.com"/.test(v.html), `"already registered": "${shown(v.html)}", line "${formLine(v.html, 'proof')}"`);
+expect(records(v).length === 1 && v.site.mail.length === 0, `a claim with no file was kept: ${records(v).length} records, ${v.site.mail.length} emails`);
+// once the site can keep files again, the same registration is finished from the fee step
+fs.rmSync(proofs);
+v = visit('register', [...post({ sxp_form: 'pay', r: r[0].token, paymethod: 'eft' }), 'file=proof:pop.pdf']);
+expect(sentTo(v) === `/register/?step=done&r=${r[0].token}` && records(v).length === 1 && records(v)[0].status === 'proof_uploaded' && held(records(v)[0]).length === 1 && kept().length === 1 && v.site.mail.length === 2, `the second try: "${sentTo(v)}", ${records(v)[0].status}, ${kept().length} files, ${v.site.mail.length} emails`);
 
 // ---------- Contact Us ----------
 begin('contact, plain visit');

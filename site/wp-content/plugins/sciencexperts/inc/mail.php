@@ -73,15 +73,15 @@ function sxp_mail_registered( $record ) {
 
 /**
  * Tells staff that someone who says they registered before has sent in a Proof of Payment.
+ * The file itself is never put in an email: staff open it from the registration's screen.
  */
-function sxp_mail_returning( $record, $proof_url ) {
+function sxp_mail_returning( $record ) {
 	$lines = array(
 		'Someone who says they have registered already sent a Proof of Payment of the registration fee.',
 		'',
 		'Email they gave: ' . $record['learner_email'],
-		'The file: ' . $proof_url,
 		'',
-		'The registration it was matched to, or the new one made for it: ' . admin_url( 'post.php?post=' . (int) $record['id'] . '&action=edit' ),
+		'The file is kept with the registration it was matched to, or the new one made for it. Open it there: ' . admin_url( 'post.php?post=' . (int) $record['id'] . '&action=edit' ),
 	);
 	wp_mail( sxp_setting( 'notify_email' ), 'Proof of Payment from an earlier registration: ' . $record['learner_email'], implode( "\n", $lines ) );
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Small tools the forms share: reading what was typed, slowing down misuse, and taking an uploaded file.
+ * Small tools the forms share: reading what was typed and slowing down misuse. (Files people send: files.php.)
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -156,68 +156,6 @@ function sxp_limit_key( $what ) {
  */
 function sxp_random_code() {
 	return bin2hex( random_bytes( 16 ) );
-}
-
-/**
- * The folder Proof of Payment files go to: a folder of their own inside the uploads folder.
- */
-function sxp_proof_dir( $dirs ) {
-	$dirs['subdir'] = '/sxp-proofs' . $dirs['subdir'];
-	$dirs['path']   = $dirs['basedir'] . $dirs['subdir'];
-	$dirs['url']    = $dirs['baseurl'] . $dirs['subdir'];
-	return $dirs;
-}
-
-/**
- * Takes an uploaded Proof of Payment: a PDF, JPG or PNG of at most 8 MB. WordPress checks that the file is
- * what its name says. It is saved under a random name, so its address cannot be guessed.
- *
- * @param string $field The name of the file box in the form.
- * @return array|WP_Error|null The file's 'url' and 'file' (its place on the server), a problem, or null when no file was sent.
- */
-function sxp_take_proof( $field ) {
-	// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- handed to wp_handle_upload(), which checks it.
-	if ( empty( $_FILES[ $field ] ) || ! is_array( $_FILES[ $field ] ) || ! isset( $_FILES[ $field ]['error'] ) || is_array( $_FILES[ $field ]['error'] ) ) {
-		return null;
-	}
-	$file = $_FILES[ $field ];
-	// phpcs:enable
-	if ( UPLOAD_ERR_NO_FILE === (int) $file['error'] ) {
-		return null;
-	}
-	$limit = 8 * MB_IN_BYTES;
-	if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) || (int) $file['size'] > $limit ) {
-		return new WP_Error( 'sxp_too_big', 'The file is too big. The limit is 8 MB.' );
-	}
-	if ( UPLOAD_ERR_OK !== (int) $file['error'] ) {
-		return new WP_Error( 'sxp_upload', 'The file did not upload. Please try again.' );
-	}
-	if ( ! function_exists( 'wp_handle_upload' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-	}
-	add_filter( 'upload_dir', 'sxp_proof_dir' );
-	$moved = wp_handle_upload(
-		$file,
-		array(
-			'test_form'                => false,
-			'mimes'                    => array(
-				'pdf'      => 'application/pdf',
-				'jpg|jpeg' => 'image/jpeg',
-				'png'      => 'image/png',
-			),
-			'unique_filename_callback' => function ( $dir, $name, $ext ) {
-				return 'proof-' . sxp_random_code() . strtolower( $ext );
-			},
-		)
-	);
-	remove_filter( 'upload_dir', 'sxp_proof_dir' );
-	if ( ! is_array( $moved ) || ! empty( $moved['error'] ) || empty( $moved['url'] ) ) {
-		return new WP_Error( 'sxp_file_type', 'Upload a PDF, JPG or PNG file.' );
-	}
-	return array(
-		'url'  => $moved['url'],
-		'file' => $moved['file'],
-	);
 }
 
 /**

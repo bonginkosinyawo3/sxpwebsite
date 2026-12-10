@@ -5,6 +5,10 @@
  * A record holds the learner's and the parent's details, how the fee was paid and where that stands.
  * Records are kept as a private kind of post: staff see them under Registrations in WP Admin,
  * and nothing about them can be reached from the public site.
+ *
+ * A Proof of Payment that came with a registration is locked away (see files.php): it has no address of
+ * its own and opens only for staff, from the registration's screen. Deleting a registration for good
+ * deletes its files.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -161,6 +165,103 @@ function sxp_registration_settled( $record ) {
 	return in_array( $record['status'], array( 'paid', 'confirmed', 'proof_uploaded' ), true );
 }
 
+// ---------- Proof of Payment files ----------
+
+/**
+ * Looks at the Proof of Payment sent with a form, without keeping it: a PDF, JPG or PNG of at most 8 MB.
+ *
+ * @return array|WP_Error|null See sxp_upload_check().
+ */
+function sxp_proof_check( $box ) {
+	return sxp_upload_check( $box, sxp_file_kinds() );
+}
+
+/**
+ * The Proof of Payment files a registration holds, oldest first: each as sxp_file_lock() gave it back.
+ * (A registration from before the files were locked has an address in 'proof_url' instead.)
+ */
+function sxp_registration_proofs( $record ) {
+	$list = json_decode( (string) $record['proof_file'], true );
+	return is_array( $list ) ? array_values( array_filter( $list, 'sxp_file_is_kept' ) ) : array();
+}
+
+/**
+ * A registration holds five Proof of Payment files at most.
+ */
+function sxp_registration_proofs_full( $record ) {
+	return count( sxp_registration_proofs( $record ) ) >= 5;
+}
+
+/**
+ * Locks a checked Proof of Payment away and adds it to a registration.
+ *
+ * @param int   $id      The registration.
+ * @param array $checked From sxp_proof_check().
+ * @return bool False when the file was not kept. Nothing is left behind then.
+ */
+function sxp_registration_keep_proof( $id, $checked ) {
+	$record = sxp_registration_get( $id );
+	if ( ! $record || sxp_registration_proofs_full( $record ) ) {
+		return false;
+	}
+	$kept = sxp_file_lock( $checked, 'sxp-proofs' );
+	if ( ! $kept ) {
+		return false;
+	}
+	sxp_registration_set( $id, array( 'proof_file' => wp_json_encode( array_merge( sxp_registration_proofs( $record ), array( $kept ) ) ) ) );
+	return true;
+}
+
+/**
+ * The addresses staff open a registration's Proof of Payment files with, oldest first.
+ * Each works only for a signed-in administrator.
+ */
+function sxp_registration_proof_links( $record ) {
+	// From before the files were locked: that file still has an address of its own.
+	$links = '' !== $record['proof_url'] ? array( $record['proof_url'] ) : array();
+	foreach ( array_keys( sxp_registration_proofs( $record ) ) as $at ) {
+		$n       = $at + 1;
+		$links[] = wp_nonce_url( admin_url( 'admin-post.php?action=sxp_proof_file&id=' . (int) $record['id'] . '&n=' . $n ), 'sxp_proof_file_' . (int) $record['id'] . '_' . $n );
+	}
+	return $links;
+}
+
+// Staff open a Proof of Payment: WordPress runs this for signed-in people only.
+add_action(
+	'admin_post_sxp_proof_file',
+	function () {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- checked by check_admin_referer() below.
+		$id = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
+		$n  = isset( $_GET['n'] ) ? (int) $_GET['n'] : 0;
+		// phpcs:enable
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'You are not allowed to open this file.', '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'sxp_proof_file_' . $id . '_' . $n );
+		$record = sxp_registration_get( $id );
+		$proofs = $record ? sxp_registration_proofs( $record ) : array();
+		sxp_file_send( $proofs[ $n - 1 ] ?? null, 'sxp-proofs', 'proof-of-payment-' . $id . ( $n > 1 ? '-' . $n : '' ) );
+	}
+);
+
+// Deleting a registration for good deletes its Proof of Payment files. (Moving it to the bin keeps them.)
+add_action(
+	'before_delete_post',
+	function ( $id ) {
+		$record = sxp_registration_get( $id );
+		if ( ! $record ) {
+			return;
+		}
+		sxp_file_remove( sxp_registration_proofs( $record ), 'sxp-proofs' );
+		// A file from before they were locked sits in the uploads folder under its own address.
+		$uploads = wp_upload_dir( null, false );
+		$start   = rtrim( $uploads['baseurl'], '/' ) . '/sxp-proofs/';
+		if ( 0 === strpos( $record['proof_url'], $start ) && preg_match( '#^\d{4}/\d{2}/proof-[a-f0-9]{32}\.(?:pdf|jpe?g|png)$#', substr( $record['proof_url'], strlen( $start ) ), $found ) ) {
+			wp_delete_file( rtrim( $uploads['basedir'], '/' ) . '/sxp-proofs/' . $found[0] );
+		}
+	}
+);
+
 // ---------- What staff see in WP Admin ----------
 
 add_filter(
@@ -191,8 +292,8 @@ add_action(
 		} elseif ( 'sxp_payment' === $column ) {
 			$statuses = sxp_registration_statuses();
 			echo '<strong>' . esc_html( $statuses[ $record['status'] ] ?? 'Not set' ) . '</strong>';
-			if ( $record['proof_url'] ) {
-				echo '<br><a href="' . esc_url( $record['proof_url'] ) . '" target="_blank" rel="noopener">View Proof of Payment</a>';
+			foreach ( sxp_registration_proof_links( $record ) as $at => $link ) {
+				echo '<br><a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">View Proof of Payment' . ( $at ? ' ' . ( (int) $at + 1 ) : '' ) . '</a>';
 			}
 			if ( $record['reference'] ) {
 				echo '<br>' . esc_html( $record['reference'] );
@@ -244,8 +345,8 @@ function sxp_registration_box( $post ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
 		}
 	}
-	if ( $record['proof_url'] ) {
-		echo '<tr><th scope="row">Proof of Payment</th><td><a href="' . esc_url( $record['proof_url'] ) . '" target="_blank" rel="noopener">Open the file</a></td></tr>';
+	foreach ( sxp_registration_proof_links( $record ) as $at => $link ) {
+		echo '<tr><th scope="row">Proof of Payment' . ( $at ? ' ' . ( (int) $at + 1 ) : '' ) . '</th><td><a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">Open the file</a></td></tr>';
 	}
 	echo '<tr><th scope="row"><label for="sxp-status">Registration Fee</label></th><td><select id="sxp-status" name="sxp_status">';
 	foreach ( sxp_registration_statuses() as $key => $label ) {

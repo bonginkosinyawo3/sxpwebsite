@@ -19,13 +19,15 @@
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
  *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
  *   db=<file.json>      what a real site keeps between visits (registrations, settings, counters) and what it
- *                       sent (emails, calls to Paystack, files taken), kept in this file from one run to the next
+ *                       sent (emails, calls to Paystack), kept in this file from one run to the next. Files the
+ *                       site keeps are written to a folder named uploads beside this file
  *   file=proof:pop.pdf  a file sent with the form, in the box named proof; file=proof:pop.pdf:9000000 gives its size.
  *                       A small file of that kind is really written, so the plugin can read it. A fourth part,
  *                       file=photo:me.jpg::fake, makes it a file that is not what its ending says
- *   admin-post=<action> staff open an address under WP Admin (the files of a tutor application) in place of a page:
+ *   admin-post=<action> staff open an address under WP Admin (a Proof of Payment, a tutor application's file) in place of a page:
  *                       the out file holds what was sent back, or one line: DIED <the message>
- *   admin-page=<function>  a screen of WP Admin is drawn in place of a page: the function that prints it is called
+ *   admin-page=<function>  a screen of WP Admin is drawn in place of a page: the function that prints it is called;
+ *                       admin-page=<function>:101 draws the box on record 101's own screen
  *   tutor               Tutor LMS is switched on (a stand-in that knows its dashboard page and its kind of course)
  *   ask=<function>:<a>,<b>  a function of the plugin is called in place of drawing a page (true, false and whole
  *                       numbers are read as such); the out file holds one line: JSON <every answer, in order>
@@ -76,7 +78,7 @@ $shim = array(
 	'slug'    => '',
 	'draft'   => '',
 	'dbfile'  => '',
-	'db'      => array( 'posts' => array(), 'meta' => array(), 'options' => array(), 'transients' => array(), 'mail' => array(), 'http' => array(), 'cron' => array(), 'uploads' => array(), 'paid' => array() ),
+	'db'      => array( 'posts' => array(), 'meta' => array(), 'options' => array(), 'transients' => array(), 'mail' => array(), 'http' => array(), 'cron' => array(), 'paid' => array() ),
 	'paystack' => 'success',
 	'maildown' => in_array( 'mail=down', $argv, true ),
 	'cron'    => '',
@@ -490,24 +492,7 @@ function wp_mail( $to, $subject, $message, $headers = '' ) {
 	$shim['db']['mail'][] = array( 'to' => (array) $to, 'subject' => $subject, 'message' => $message, 'headers' => (array) $headers );
 	return true;
 }
-// The file is not really moved: the stand-in checks its ending against the kinds allowed and names it as the plugin asks.
-function wp_handle_upload( $file, $overrides ) {
-	global $shim;
-	$ext  = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
-	$kind = '';
-	foreach ( $overrides['mimes'] as $endings => $mime ) {
-		if ( in_array( $ext, explode( '|', $endings ), true ) ) {
-			$kind = $mime;
-		}
-	}
-	if ( '' === $kind ) {
-		return array( 'error' => 'Sorry, you are not allowed to upload this file type.' );
-	}
-	$name                    = $overrides['unique_filename_callback']( '/srv/uploads/sxp-proofs/2026/12', pathinfo( $file['name'], PATHINFO_FILENAME ), '.' . $ext );
-	$shim['db']['uploads'][] = $name;
-	return array( 'file' => '/srv/uploads/sxp-proofs/2026/12/' . $name, 'url' => 'https://sciencexperts.test/wp-content/uploads/sxp-proofs/2026/12/' . $name, 'type' => $kind );
-}
-// --- what tutor applications call: the kind a file really is, the uploads folder, and staff opening a file ---
+// --- what locked files call: the kind a file really is, the uploads folder, and staff opening a file ---
 function wp_check_filetype_and_ext( $file, $filename, $mimes ) {
 	$ext   = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
 	$start = (string) file_get_contents( $file, false, null, 0, 8 );
@@ -525,7 +510,15 @@ function wp_upload_dir() {
 	return array( 'basedir' => $base, 'baseurl' => 'https://sciencexperts.test/wp-content/uploads' );
 }
 function wp_mkdir_p( $dir ) {
-	return is_dir( $dir ) || mkdir( $dir, 0777, true );
+	// As WordPress does: something else under that name means no folder, without a notice.
+	return file_exists( $dir ) ? is_dir( $dir ) : mkdir( $dir, 0777, true );
+}
+// Deleting a record for good: what hangs on "before_delete_post" runs first, then the record and its details go.
+function wp_delete_post( $id, $force = false ) {
+	global $shim;
+	do_action( 'before_delete_post', (int) $id );
+	unset( $shim['db']['posts'][ $id ], $shim['db']['meta'][ $id ] );
+	return true;
 }
 function wp_delete_file( $file ) {
 	return is_file( $file ) && unlink( $file );
@@ -624,6 +617,14 @@ function wp_redirect( $url ) {
 	file_put_contents( $shim['out'], 'REDIRECT ' . $url . "\n" );
 	fwrite( STDERR, 'redirect -> ' . $url . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
+// A choice in a list, marked as the one chosen.
+function selected( $chosen, $current = true, $display = true ) {
+	$mark = (string) $chosen === (string) $current ? " selected='selected'" : '';
+	if ( $display ) {
+		echo $mark;
+	}
+	return $mark;
 }
 function wp_json_encode( $value ) {
 	return json_encode( $value );
@@ -781,8 +782,14 @@ if ( $shim['ask'] ) {
 
 // A screen of WP Admin: what its function prints goes to the out file.
 if ( $shim['adminpage'] ) {
+	// admin-page=<function>:<record number> hands the function that record, as WordPress hands a box its post.
+	list( $shim_screen, $shim_record ) = array_pad( explode( ':', $shim['adminpage'], 2 ), 2, '' );
 	ob_start();
-	call_user_func( $shim['adminpage'] );
+	if ( '' === $shim_record ) {
+		call_user_func( $shim_screen );
+	} else {
+		call_user_func( $shim_screen, (object) array( 'ID' => (int) $shim_record ) );
+	}
 	file_put_contents( $shim['out'], ob_get_clean() );
 	fwrite( STDERR, 'admin screen ' . $shim['adminpage'] . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );

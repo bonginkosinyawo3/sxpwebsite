@@ -281,7 +281,7 @@ function sxp_apply_handle() {
 	$files    = array();
 	$if_empty = sxp_apply_file_messages();
 	foreach ( array_keys( sxp_application_files() ) as $box ) {
-		$checked = sxp_upload_check( $box, sxp_application_kinds( $box ) );
+		$checked = sxp_upload_check( $box, sxp_file_kinds( 'photo' === $box ) );
 		if ( null === $checked ) {
 			$errors[ $box ] = $if_empty[ $box ];
 		} elseif ( is_wp_error( $checked ) ) {
@@ -330,9 +330,9 @@ function sxp_apply_handle() {
 function sxp_apply_save( $values, $birth, $files ) {
 	$kept = array();
 	foreach ( $files as $box => $checked ) {
-		$kept[ $box ] = sxp_application_lock_file( $checked );
+		$kept[ $box ] = sxp_file_lock( $checked, 'sxp-applications' );
 		if ( ! $kept[ $box ] ) {
-			sxp_application_remove_files( array_filter( $kept ) );
+			sxp_file_remove( array_filter( $kept ), 'sxp-applications' );
 			return 0;
 		}
 	}
@@ -354,7 +354,7 @@ function sxp_apply_save( $values, $birth, $files ) {
 	}
 	$id = sxp_application_create( $data );
 	if ( ! $id ) {
-		sxp_application_remove_files( $kept );
+		sxp_file_remove( $kept, 'sxp-applications' );
 	}
 	return $id;
 }

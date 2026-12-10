@@ -148,8 +148,8 @@ function sxp_register_over_limit() {
 }
 
 /**
- * Reads the payment choice that came with a form. For an EFT it takes the Proof of Payment and returns
- * the saved file. A problem is added to $errors.
+ * Reads the payment choice that came with a form. For an EFT it looks at the Proof of Payment and returns
+ * the checked file, which is kept once the registration itself is saved. A problem is added to $errors.
  */
 function sxp_register_payment( $method, &$errors ) {
 	if ( 'eft' !== $method ) {
@@ -158,7 +158,7 @@ function sxp_register_payment( $method, &$errors ) {
 		}
 		return null;
 	}
-	$proof = sxp_take_proof( 'proof' );
+	$proof = sxp_proof_check( 'proof' );
 	if ( null === $proof ) {
 		$errors['proof'] = 'Attach your Proof of Payment. A PDF, JPG or PNG file.';
 	} elseif ( is_wp_error( $proof ) ) {
@@ -266,6 +266,7 @@ function sxp_register_submit() {
 	}
 	if ( 'eft' === $method ) {
 		sxp_register_settle_by_proof( $record, $proof );
+		return;
 	}
 	sxp_register_send_to_paystack( $record );
 }
@@ -304,21 +305,33 @@ function sxp_register_pay_later() {
 	}
 	if ( 'eft' === $method ) {
 		sxp_register_settle_by_proof( $record, $proof );
+		return;
 	}
 	sxp_register_send_to_paystack( $record );
 }
 
 /**
- * A Proof of Payment came with a registration: keep it, tell everyone, and show "Registration Successful".
+ * A Proof of Payment came with a registration: lock it away, tell everyone, and show "Registration Successful".
+ * If the file cannot be kept, the registration stays saved and waits for its payment, and the person is asked
+ * to send the file again.
  */
 function sxp_register_settle_by_proof( $record, $proof ) {
+	if ( ! sxp_registration_keep_proof( $record['id'], $proof ) ) {
+		sxp_register_state(
+			array(
+				'step'   => 'pay',
+				'token'  => $record['token'],
+				'method' => 'eft',
+				'errors' => array( 'form' => 'We could not save your Proof of Payment just now. Please try again in a few minutes.' ),
+			)
+		);
+		return;
+	}
 	sxp_registration_set(
 		$record['id'],
 		array(
-			'method'     => 'eft',
-			'status'     => 'proof_uploaded',
-			'proof_url'  => $proof['url'],
-			'proof_file' => $proof['file'],
+			'method' => 'eft',
+			'status' => 'proof_uploaded',
 		)
 	);
 	sxp_register_tell( $record['id'] );
@@ -459,7 +472,7 @@ function sxp_register_returning() {
 		if ( '' !== $refusal ) {
 			$errors['form'] = $refusal;
 		} else {
-			$proof = sxp_take_proof( 'proof' );
+			$proof = sxp_proof_check( 'proof' );
 			if ( null === $proof ) {
 				$errors['proof'] = 'Attach your Proof of Payment. A PDF, JPG or PNG file.';
 			} elseif ( is_wp_error( $proof ) ) {
@@ -481,44 +494,46 @@ function sxp_register_returning() {
 	$ids    = sxp_registration_find( 'learner_email', $email );
 	$ids    = $ids ? $ids : sxp_registration_find( 'parent_email', $email );
 	$record = $ids ? sxp_registration_get( $ids[0] ) : null;
-	if ( $record && 'awaiting_payment' === $record['status'] ) {
+	$made   = 0;
+	if ( ! $record ) {
+		// Not in our list: most likely registered on the previous website. Keep the claim for staff to match.
+		$made   = sxp_registration_create(
+			array(
+				'learner_email' => $email,
+				'year'          => sxp_fact( 'year' ),
+				'method'        => 'returning',
+				'status'        => 'proof_uploaded',
+			)
+		);
+		$record = $made ? sxp_registration_get( $made ) : null;
+	}
+	// A registration that holds five files already takes no more: staff have been told about it before.
+	$full = $record && sxp_registration_proofs_full( $record );
+	if ( ! $record || ( ! $full && ! sxp_registration_keep_proof( $record['id'], $proof ) ) ) {
+		if ( $made ) {
+			wp_delete_post( $made, true );
+		}
+		sxp_register_state(
+			array(
+				'step'   => 'proof',
+				'values' => array( 'email' => $email ),
+				'errors' => array( 'form' => 'We could not save your Proof of Payment just now. Please try again in a few minutes.' ),
+			)
+		);
+		return;
+	}
+	if ( ! $full && 'awaiting_payment' === $record['status'] ) {
 		// They filled in the form here earlier and have now paid by EFT: this completes that registration.
 		sxp_registration_set(
 			$record['id'],
 			array(
-				'method'     => 'eft',
-				'status'     => 'proof_uploaded',
-				'proof_url'  => $proof['url'],
-				'proof_file' => $proof['file'],
+				'method' => 'eft',
+				'status' => 'proof_uploaded',
 			)
 		);
 		sxp_register_tell( $record['id'] );
-	} else {
-		if ( ! $record ) {
-			// Not in our list: most likely registered on the previous website. Keep the claim for staff to match.
-			$id     = sxp_registration_create(
-				array(
-					'learner_email' => $email,
-					'year'          => sxp_fact( 'year' ),
-					'method'        => 'returning',
-					'status'        => 'proof_uploaded',
-					'proof_url'     => $proof['url'],
-					'proof_file'    => $proof['file'],
-				)
-			);
-			$record = $id ? sxp_registration_get( $id ) : null;
-		} elseif ( '' === $record['proof_url'] ) {
-			sxp_registration_set(
-				$record['id'],
-				array(
-					'proof_url'  => $proof['url'],
-					'proof_file' => $proof['file'],
-				)
-			);
-		}
-		if ( $record ) {
-			sxp_mail_returning( $record, $proof['url'] );
-		}
+	} elseif ( ! $full ) {
+		sxp_mail_returning( $record );
 	}
 	wp_safe_redirect( sxp_page_url( 'packages' ) );
 	exit;
