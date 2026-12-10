@@ -19,8 +19,6 @@ function sxp_fact( $key ) {
 			'year'          => '2027',
 			'fee'           => 'R125',
 			'sale_date'     => '15 Dec 2026',
-			'caps_from'     => 'R300',
-			'ieb_from'      => 'R500',
 			'phone'         => '063 881 8244',
 			'phone_link'    => 'tel:+27638818244',
 			'whatsapp_link' => 'https://wa.me/27638818244',
@@ -29,6 +27,55 @@ function sxp_fact( $key ) {
 		);
 	}
 	return isset( $facts[ $key ] ) ? $facts[ $key ] : '';
+}
+
+/**
+ * The monthly group packages, per curriculum. A price of null means "not confirmed yet".
+ * Each subject brings 3 live lessons a week, 12 a month.
+ */
+function sxp_plans() {
+	return array(
+		'caps' => array(
+			array( 'key' => 'caps-1', 'subjects' => 1, 'price' => 300 ),
+			array( 'key' => 'caps-2', 'subjects' => 2, 'price' => 500 ),
+			array( 'key' => 'caps-3', 'subjects' => 3, 'price' => 700 ),
+			array( 'key' => 'caps-4', 'subjects' => 4, 'price' => 850 ),
+		),
+		'ieb'  => array(
+			array( 'key' => 'ieb-1', 'subjects' => 1, 'price' => 500 ),
+			array( 'key' => 'ieb-2', 'subjects' => 2, 'price' => null ),
+			array( 'key' => 'ieb-3', 'subjects' => 3, 'price' => null ),
+		),
+	);
+}
+
+/**
+ * Live lessons a week for each subject in a package.
+ */
+function sxp_lessons_per_week() {
+	return 3;
+}
+
+/**
+ * The lowest confirmed monthly price for a curriculum, for example "R300".
+ */
+function sxp_from_price( $curric ) {
+	$plans  = sxp_plans();
+	$prices = array();
+	foreach ( isset( $plans[ $curric ] ) ? $plans[ $curric ] : array() as $plan ) {
+		if ( null !== $plan['price'] ) {
+			$prices[] = $plan['price'];
+		}
+	}
+	return $prices ? 'R' . min( $prices ) : '';
+}
+
+/**
+ * The name of a curriculum as it is written on the pages, for example "CAPS".
+ */
+function sxp_curric_label( $curric ) {
+	$catalogue = sxp_catalogue();
+	return isset( $catalogue[ $curric ] ) ? $catalogue[ $curric ]['label'] : '';
 }
 
 /**

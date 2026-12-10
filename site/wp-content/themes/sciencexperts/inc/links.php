@@ -20,6 +20,7 @@ function sxp_url( $key, $args = array() ) {
 		'home'         => '/',
 		'register'     => '/register/',
 		'packages'     => '/packages/',
+		'plan_form'    => '/choose-subjects/',
 		'login'        => '/log-in/',
 		'about'        => '/about-us/',
 		'team'         => '/our-team/',

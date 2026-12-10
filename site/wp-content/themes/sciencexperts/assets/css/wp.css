@@ -13,6 +13,9 @@
   .admin-bar .drawer{top:0;z-index:100000}
 }
 
+/* 2027 Packages: the theme prints the CAPS and the IEB cards and shows one set. The grid's own display rule would show both. */
+.plans-grid[hidden]{display:none}
+
 /* A plain page: a title and text. Used by pages that have no design of their own yet, and by "not found". */
 .plain{padding:clamp(56px,8vw,96px) 0 clamp(72px,10vw,120px)}
 .plain h1{color:var(--deep);text-shadow:none;font-size:clamp(34px,5vw,48px)}

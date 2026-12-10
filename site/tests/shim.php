@@ -6,7 +6,8 @@
  * run from the command line and its HTML compared with the mock. It is not WordPress: it proves
  * that the templates run without errors and print the right page, not that WordPress agrees.
  *
- * Usage: php site/tests/shim.php <theme folder> <front|404|page> <out.html> [admin-bar]   (site/tests/run.sh does this)
+ * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages> <out.html> [admin-bar] [curric=IEB]
+ *        (site/tests/run.sh does this)
  */
 
 error_reporting( E_ALL );
@@ -31,7 +32,14 @@ $shim = array(
 	'scripts' => array(),
 	'posts'   => 'page' === $argv[2] ? array( array( 'title' => 'Sample Page', 'content' => '<p>This is a sample page with one paragraph of text.</p><h2>A Heading</h2><p>Another paragraph.</p>' ) ) : array(),
 	'post'    => null,
+	'options' => array(),
+	'made'    => array(),
 );
+foreach ( $argv as $shim_arg ) {
+	if ( 0 === strpos( $shim_arg, 'curric=' ) ) {
+		$_GET['curric'] = substr( $shim_arg, 7 );
+	}
+}
 
 function add_action( $hook, $fn, $priority = 10 ) {
 	global $shim;
@@ -88,7 +96,37 @@ function is_404() {
 	return '404' === $shim['view'];
 }
 function is_page( $slug = '' ) {
-	return false;
+	global $shim;
+	if ( 'packages' === $shim['view'] ) {
+		return '' === $slug || in_array( 'packages', (array) $slug, true );
+	}
+	return 'page' === $shim['view'] && '' === $slug;
+}
+function get_option( $name ) {
+	global $shim;
+	return $shim['options'][ $name ] ?? false;
+}
+function update_option( $name, $value ) {
+	global $shim;
+	$shim['options'][ $name ] = $value;
+	return true;
+}
+function get_page_by_path( $slug ) {
+	return null;
+}
+function wp_insert_post( $post ) {
+	global $shim;
+	$shim['made'][] = $post['post_name'] . ' "' . $post['post_title'] . '" ' . $post['post_status'];
+	return count( $shim['made'] );
+}
+function wp_json_encode( $value ) {
+	return json_encode( $value );
+}
+function sanitize_key( $key ) {
+	return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+}
+function wp_unslash( $value ) {
+	return $value;
 }
 function home_url( $path = '' ) {
 	return '/' . ltrim( $path, '/' );
@@ -117,6 +155,9 @@ function wp_date( $format ) {
 function body_class() {
 	global $shim;
 	$classes = array( 'front' === $shim['view'] ? 'home blog' : ( '404' === $shim['view'] ? 'error404' : 'page' ), 'wp-theme-sciencexperts' );
+	if ( 'packages' === $shim['view'] ) {
+		$classes[] = 'page-id-2';
+	}
 	if ( $shim['bar'] ) {
 		$classes[] = 'logged-in admin-bar';
 	}
@@ -174,14 +215,19 @@ function the_content() {
 
 require $shim['theme'] . '/functions.php';
 
+// WordPress fires "init" on every visit. The theme adds its missing pages there; run it twice to see it adds them once.
+do_action( 'init' );
+do_action( 'init' );
+
 $template = array(
 	'front' => 'front-page.php',
 	'404'   => '404.php',
 	'page'  => 'index.php',
+	'packages' => 'page-packages.php',
 )[ $shim['view'] ];
 
 ob_start();
 require $shim['theme'] . '/' . $template;
 file_put_contents( $shim['out'], ob_get_clean() );
-fwrite( STDERR, 'rendered ' . $template . ' -> ' . basename( $shim['out'] ) . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+fwrite( STDERR, 'rendered ' . $template . ' -> ' . basename( $shim['out'] ) . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . ', pages added: ' . implode( '; ', $shim['made'] ) . "\n" );
 exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );

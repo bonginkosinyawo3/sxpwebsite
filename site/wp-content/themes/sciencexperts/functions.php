@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 require get_theme_file_path( 'inc/facts.php' );
 require get_theme_file_path( 'inc/links.php' );
+require get_theme_file_path( 'inc/pages.php' );
 
 add_action(
 	'after_setup_theme',
@@ -41,8 +42,21 @@ add_action(
 			)
 		);
 
+		if ( is_page( 'packages' ) ) {
+			wp_enqueue_script(
+				'sxp-packages',
+				get_theme_file_uri( 'assets/js/packages.js' ),
+				array( 'sxp-site' ),
+				sxp_asset_version( 'assets/js/packages.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The pages built in this theme use none of the block editor's styles.
-		if ( is_front_page() || is_404() ) {
+		if ( is_front_page() || is_404() || is_page( array_keys( sxp_pages() ) ) ) {
 			wp_dequeue_style( 'wp-block-library' );
 			wp_dequeue_style( 'classic-theme-styles' );
 			wp_dequeue_style( 'global-styles' );

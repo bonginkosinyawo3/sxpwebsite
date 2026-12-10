@@ -19,16 +19,20 @@ Status: **working since 9 Dec 2026.** The first deployment to the staging site s
 |---|---|
 | `style.css` | Only the lines WordPress reads (name, version). No styles. |
 | `functions.php` | Set-up, and which styles and scripts load. |
-| `inc/facts.php` | The figures and contact details the pages show (fee, "from" prices, dates, phone, the subjects per grade). They mirror `context/offer.md` and `context/business.md`. **Change a figure here, never in a page.** |
+| `inc/facts.php` | The figures and contact details the pages show (fee, the packages and their prices, dates, phone, the subjects per grade). Home's "from" prices are worked out from the package list. They mirror `context/offer.md` and `context/business.md`. **Change a figure here, never in a page.** |
 | `inc/links.php` | Every address the theme links to. A page not built yet already has its address, and shows "Page Not Found" until it is built. |
+| `inc/pages.php` | The list of pages the theme needs on the site. A missing one is added to the site's Pages list by itself, once, with empty content: the design and wording come from the theme's file. |
 | `header.php`, `footer.php` | The header bar, the menu drawer and the footer. From `mock/partials/`. |
 | `front-page.php` | Home. From `mock/templates/index.html`. |
+| `page-packages.php`, `assets/js/packages.js` | 2027 Packages, at `/packages/`. From `mock/templates/plans.html`. The theme prints the CAPS and the IEB cards and shows one set; `?curric=IEB` opens on IEB, also with JavaScript off. |
 | `index.php` | The plain page: title and content. Used by any page with no design of its own yet, including the pages Tutor LMS made. |
 | `404.php` | "Page Not Found". |
 | `assets/css/wp.css` | Styles only WordPress needs: room for the staff toolbar, the plain page. Written by hand. |
 | `assets/css/site.css`, `assets/js/site.js`, `assets/fonts/`, `assets/img/` | Copies made by `build.py`. Do not edit them. |
 
-Pages built so far: **Home** (9 Dec). Next, one at a time: 2027 Packages, Register, the plan form and checkout, Log In, About Us and the legal pages (`plan/tech-stack.md`, step 3).
+Pages built so far: **Home** (9 Dec), **2027 Packages** (10 Dec). Next: Log In, Register, the plan form and checkout, which need working parts behind them (accounts, payment), then About Us and the legal pages (`plan/tech-stack.md`, steps 3 to 5).
+
+A new designed page takes four things: its address in `inc/links.php`, its line in `inc/pages.php`, a file named `page-<address>.php`, and a comparison in `tests/`.
 
 ## One source for the look
 While the mock is still in use, the public pages' styles and script have one source: `mock/styles.css` and `mock/partials/scripts.html`.
@@ -78,14 +82,17 @@ Switch the theme on, once per site: WP Admin, Appearance, Themes, hover ScienceX
 - the theme has the mock's latest styles, and every PHP file is free of syntax errors;
 - the pages render without a PHP notice through `tests/shim.php`, a small stand-in for the WordPress functions the theme calls;
 - `tests/compare-home.js` lays the theme's Home beside the mock's at five screen sizes: the same boxes in the same places, the same text, every picture loaded, the menus and the CAPS and IEB switch working, the header and menu clear of the staff toolbar, and no page still linking to a mock file.
+- `tests/compare-packages.js` does the same for 2027 Packages, for CAPS and for IEB, and checks the switch, the address following it, and the page with JavaScript off.
 
-**What this does not prove.** The stand-in is not WordPress. A real WordPress could not be run in Claude's session on 9 Dec (a safety check stopped it), so how the theme behaves inside WordPress, beside Tutor LMS and WordPress.com's own additions, is checked on the staging site by looking at it.
+**What this does not prove.** The stand-in is not WordPress. A real WordPress could not be run in Claude's session on 9 Dec (a safety check stopped it), so how the theme behaves inside WordPress, beside Tutor LMS and WordPress.com's own additions, is checked on the staging site by looking at it. Home passed that look on 10 Dec (the owner: "its showing").
 
 After a push: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
 
 ## To settle before the public site opens
+- IEB prices for 2 and 3 subjects. Until the owner confirms them the cards say "Price to be confirmed" and still have a Select button (`context/offer.md`).
+- The line "Packages go on sale on 15 Dec 2026" on 2027 Packages goes out of date on that day. Decide what it says afterwards.
 - Links with no destination yet (they are `#`): Instagram, Groups, and the six subject links in the footer.
-- Pages the menu and footer link to that do not exist yet: Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
+- Pages the menu and footer link to that do not exist yet: Register, Log In, the page where subjects are chosen (`/choose-subjects/`), Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
 - The site's title is still the name WordPress.com gave it. Set it under Settings, General, with the tagline and the site icon.
 - A description for search engines on Home, and a check for a second one added by Jetpack.
 - The plain page loads the block editor's styles beside ours. Look at the legal pages and Tutor LMS's pages for clashes when they are built.

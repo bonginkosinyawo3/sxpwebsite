@@ -91,14 +91,14 @@ get_header();
       <div class="card caps">
         <h3>CAPS</h3>
         <div class="from">from</div>
-        <div class="price"><?php echo esc_html( sxp_fact( 'caps_from' ) ); ?><small>per month</small></div>
+        <div class="price"><?php echo esc_html( sxp_from_price( 'caps' ) ); ?><small>per month</small></div>
         <a class="btn" href="<?php sxp_link( 'packages', array( 'curric' => 'CAPS' ) ); ?>">Learn more</a>
         <p class="fine">Cancel Anytime</p>
       </div>
       <div class="card ieb">
         <h3>IEB</h3>
         <div class="from">from</div>
-        <div class="price"><?php echo esc_html( sxp_fact( 'ieb_from' ) ); ?><small>per month</small></div>
+        <div class="price"><?php echo esc_html( sxp_from_price( 'ieb' ) ); ?><small>per month</small></div>
         <a class="btn" href="<?php sxp_link( 'packages', array( 'curric' => 'IEB' ) ); ?>">Learn more</a>
         <p class="fine">Cancel Anytime</p>
       </div>

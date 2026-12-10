@@ -3,7 +3,8 @@
 #   1. the theme has the mock's latest styles (site/build.py --check)
 #   2. every PHP file is free of syntax errors
 #   3. the pages render with the WordPress stand-in (shim.php) without a PHP notice
-#   4. Home matches the mock at five screen sizes; menus work; the plain page and "not found" hold up
+#   4. Home and 2027 Packages match the mock at five screen sizes; menus and switches work;
+#      the plain page and "not found" hold up
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -21,11 +22,15 @@ php "$HERE/shim.php" "$THEME" front "$ROOT/index.html"
 php "$HERE/shim.php" "$THEME" front "$ROOT/index-bar.html" admin-bar
 php "$HERE/shim.php" "$THEME" 404 "$ROOT/404.html"
 php "$HERE/shim.php" "$THEME" page "$ROOT/page.html"
+php "$HERE/shim.php" "$THEME" packages "$ROOT/packages.html"
+php "$HERE/shim.php" "$THEME" packages "$ROOT/packages-ieb.html" curric=IEB
+php "$HERE/shim.php" "$THEME" packages "$ROOT/packages-bad.html" curric=nonsense
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
 (cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)
 sleep 1
 node "$HERE/compare-home.js" "$OUT/shots" || true
+node "$HERE/compare-packages.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

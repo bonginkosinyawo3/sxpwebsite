@@ -32,6 +32,13 @@ IMAGES = {
     'recording.png': 'recording.webp',
     'community.jpg': None,
     'commitment.jpg': None,
+    'plan-caps-1.jpg': None,
+    'plan-caps-2.jpg': None,
+    'plan-caps-3.jpg': None,
+    'plan-caps-4.jpg': None,
+    'plan-ieb-1.jpg': None,
+    'plan-ieb-2.jpg': None,
+    'plan-ieb-3.jpg': None,
 }
 
 NOTE = 'Copied from {src} by site/build.py. Do not edit here: change the mock file and run the script.'
