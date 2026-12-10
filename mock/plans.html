@@ -77,7 +77,7 @@
     </div>
     <div class="plans-grid" id="plans"></div>
     <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at 063 881 8244 and we'll help you find a suitable package for you.</p>
-    <p class="note center">Packages go on sale on 15 Dec 2026. Cancel anytime.</p>
+    <p class="note center"><span data-hide-from="2026-12-15">Packages go on sale on 15 Dec 2026. </span>Cancel anytime.</p>
   </div>
 </section>
 </main>
@@ -146,6 +146,12 @@
     t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>set(b)));
     const on=t.querySelector('button[aria-pressed="true"]');if(on)t.dataset.active=(on.dataset.curric||'').toLowerCase();
   });
+  // a line marked data-hide-from="2026-12-15" goes away from that day on, by the date in South Africa
+  (function(){
+    const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+    const today=p.year+'-'+p.month+'-'+p.day;
+    document.querySelectorAll('[data-hide-from]').forEach(el=>{if(today>=el.dataset.hideFrom)el.remove();});
+  })();
   // header: slightly see-through once scrolled, fades away scrolling down, returns scrolling up
   (function(){
     const h=document.querySelector('body>header'); if(!h)return;

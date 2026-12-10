@@ -8,6 +8,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 - Run `cd mock && python3 build.py`. Each template is assembled: `{{name}}` becomes `partials/name.html`, and `<a data-page="x|y" ` gets `class="active"` on the pages named x or y.
 - Subject colours live on each course in `data.js` (`SXP.courses[subject].colour` for the timetable square, `.grad` for the course square) and mirror `context/brand.md`. Change them there and every page follows.
 - `data.js` holds the shared sample data (global `SXP`). "Today" is fixed at Tuesday 9 February 2027, 14:10, so time-based states are repeatable. Prices mirror `context/offer.md`.
+- A line that must go away on a set day carries `data-hide-from="2026-12-15"`: `partials/scripts.html` removes it from that day on, by the date in South Africa. Used for "Packages go on sale on 15 Dec 2026" on `plans.html` and at the end of `register.html` (`context/offer.md`). This one follows the real date, not the mock's fixed "today".
 - `styles.css` is loaded on every page. `dash.css` adds the dashboard styles and applies under `body.dash`.
 
 ## Pages

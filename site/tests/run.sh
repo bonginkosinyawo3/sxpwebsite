@@ -4,7 +4,7 @@
 #   2. every PHP file is free of syntax errors
 #   3. the pages render with the WordPress stand-in (shim.php) without a PHP notice
 #   4. Home and 2027 Packages match the mock at five screen sizes; menus and switches work;
-#      the plain page and "not found" hold up
+#      the plain page and "not found" hold up; the sale date line goes away on the day
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -25,6 +25,8 @@ php "$HERE/shim.php" "$THEME" page "$ROOT/page.html"
 php "$HERE/shim.php" "$THEME" packages "$ROOT/packages.html"
 php "$HERE/shim.php" "$THEME" packages "$ROOT/packages-ieb.html" curric=IEB
 php "$HERE/shim.php" "$THEME" packages "$ROOT/packages-bad.html" curric=nonsense
+php "$HERE/shim.php" "$THEME" packages "$ROOT/packages-before.html" today=2026-12-14
+php "$HERE/shim.php" "$THEME" packages "$ROOT/packages-after.html" today=2026-12-15
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
 (cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)

@@ -1,6 +1,7 @@
 // Compares the theme's 2027 Packages page (WordPress stand-in, port 8771) with the mock's plans.html (port 8765),
 // for CAPS and for IEB: the same visible boxes in the same places, the same text, the switch working,
-// the address following the switch, and the right cards shown even with JavaScript off.
+// the address following the switch, the right cards shown even with JavaScript off, and the line with the
+// sale date gone from 15 Dec 2026 (South African time).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const out = process.argv[2];
@@ -82,7 +83,31 @@ function diff(errors, label, A, B) {
   const vis = await q.locator('.plans-grid[data-curric="ieb"] .plan').first().isVisible();
   const hid = await q.locator('.plans-grid[data-curric="caps"] .plan').first().isVisible();
   if (!vis || hid) errors.push(`without JavaScript: IEB visible ${vis}, CAPS visible ${hid}`);
+  // The sale date line. With JavaScript off the server's date decides: there the day before, gone on the day.
+  const SALE = 'Packages go on sale on 15 Dec 2026.';
+  const note = p => p.evaluate(() => document.querySelector('.plans-page .note').textContent.replace(/\s+/g, ' ').trim());
+  for (const [file, want] of [['packages-before.html', SALE + ' Cancel anytime.'], ['packages-after.html', 'Cancel anytime.']]) {
+    const s = await plain.newPage(); await s.goto(THEME + file);
+    const got = await note(s);
+    if (got !== want) errors.push(`server date, ${file}: note reads "${got}"`);
+    await s.close();
+  }
   await plain.close();
+  // A copy of the page saved the day before still drops the line once the visitor's clock passes midnight in South Africa.
+  // The mock follows the same rule, on its packages page and at the end of its registration.
+  for (const [when, gone] of [['2026-12-14T21:59:00Z', false], ['2026-12-14T22:00:00Z', true]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    for (const [name, url] of [['theme', THEME + 'packages-before.html'], ['mock packages', MOCK], ['mock register', MOCK.replace('plans.html', 'register.html')]]) {
+      const s = await ctx.newPage();
+      await s.clock.setFixedTime(new Date(when));
+      await s.goto(url); await settle(s);
+      const left = await s.evaluate(() => document.querySelectorAll('[data-hide-from]').length);
+      if ((left === 0) !== gone) errors.push(`clock ${when}, ${name}: ${left} sale date line(s) on the page`);
+      if (name !== 'mock register') { const got = await note(s), want = gone ? 'Cancel anytime.' : SALE + ' Cancel anytime.'; if (got !== want) errors.push(`clock ${when}, ${name}: note reads "${got}"`); }
+      await s.close();
+    }
+    await ctx.close();
+  }
   await b.close();
   console.log('packages errors', JSON.stringify(errors, null, 1));
 })();

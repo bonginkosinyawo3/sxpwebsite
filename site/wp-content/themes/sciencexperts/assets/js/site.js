@@ -17,6 +17,12 @@ const s=document.getElementById('signin');
     t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>set(b)));
     const on=t.querySelector('button[aria-pressed="true"]');if(on)t.dataset.active=(on.dataset.curric||'').toLowerCase();
   });
+  // a line marked data-hide-from="2026-12-15" goes away from that day on, by the date in South Africa
+  (function(){
+    const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+    const today=p.year+'-'+p.month+'-'+p.day;
+    document.querySelectorAll('[data-hide-from]').forEach(el=>{if(today>=el.dataset.hideFrom)el.remove();});
+  })();
   // header: slightly see-through once scrolled, fades away scrolling down, returns scrolling up
   (function(){
     const h=document.querySelector('body>header'); if(!h)return;

@@ -153,7 +153,7 @@
       <h2>Registration Successful, Proceed to Choose Plan</h2>
       <p class="sub">You are registered for 2027 enrolment at ScienceXperts eTutoring. We've sent your proof of registration and payment via email.</p>
       <a class="btn btn-blue" href="plans.html">Continue to Choose Your Plan<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
-      <p class="note">Packages go on sale on 15 Dec 2026.</p>
+      <p class="note" data-hide-from="2026-12-15">Packages go on sale on 15 Dec 2026.</p>
     </div>
   </section>
 
@@ -224,6 +224,12 @@
     t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>set(b)));
     const on=t.querySelector('button[aria-pressed="true"]');if(on)t.dataset.active=(on.dataset.curric||'').toLowerCase();
   });
+  // a line marked data-hide-from="2026-12-15" goes away from that day on, by the date in South Africa
+  (function(){
+    const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+    const today=p.year+'-'+p.month+'-'+p.day;
+    document.querySelectorAll('[data-hide-from]').forEach(el=>{if(today>=el.dataset.hideFrom)el.remove();});
+  })();
   // header: slightly see-through once scrolled, fades away scrolling down, returns scrolling up
   (function(){
     const h=document.querySelector('body>header'); if(!h)return;

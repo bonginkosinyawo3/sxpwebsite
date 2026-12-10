@@ -2,6 +2,8 @@
 /**
  * 2027 Packages. From mock/templates/plans.html. The wording is the owner's: change it there first, then here.
  * The prices and the lessons per week come from inc/facts.php.
+ * The line with the sale date is left out from that day on: here by the server's date, and by site.js
+ * (data-hide-from) for a copy of the page that was saved before midnight.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -64,7 +66,7 @@ foreach ( $sxp_plans as $sxp_curric => $sxp_list ) :
     </div>
 <?php endforeach; ?>
     <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at <?php echo esc_html( sxp_fact( 'phone' ) ); ?> and we'll help you find a suitable package for you.</p>
-    <p class="note center">Packages go on sale on <?php echo esc_html( sxp_fact( 'sale_date' ) ); ?>. Cancel anytime.</p>
+    <p class="note center"><?php if ( ! sxp_on_sale() ) : ?><span data-hide-from="<?php echo esc_attr( sxp_fact( 'sale_starts' ) ); ?>">Packages go on sale on <?php echo esc_html( sxp_fact( 'sale_date' ) ); ?>. </span><?php endif; ?>Cancel anytime.</p>
   </div>
 </section>
 </main>

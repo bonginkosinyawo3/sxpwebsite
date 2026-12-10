@@ -19,7 +19,7 @@ Status: **working since 9 Dec 2026.** The first deployment to the staging site s
 |---|---|
 | `style.css` | Only the lines WordPress reads (name, version). No styles. |
 | `functions.php` | Set-up, and which styles and scripts load. |
-| `inc/facts.php` | The figures and contact details the pages show (fee, the packages and their prices, dates, phone, the subjects per grade). Home's "from" prices are worked out from the package list. They mirror `context/offer.md` and `context/business.md`. **Change a figure here, never in a page.** |
+| `inc/facts.php` | The figures and contact details the pages show (fee, the packages and their prices, dates, phone, the subjects per grade). Home's "from" prices are worked out from the package list. `sxp_on_sale()` says whether the sale date has come; from that day the line that announces it is left out (`context/offer.md`). They mirror `context/offer.md` and `context/business.md`. **Change a figure here, never in a page.** |
 | `inc/links.php` | Every address the theme links to. A page not built yet already has its address, and shows "Page Not Found" until it is built. |
 | `inc/pages.php` | The list of pages the theme needs on the site. A missing one is added to the site's Pages list by itself, once, with empty content: the design and wording come from the theme's file. |
 | `header.php`, `footer.php` | The header bar, the menu drawer and the footer. From `mock/partials/`. |
@@ -82,14 +82,15 @@ Switch the theme on, once per site: WP Admin, Appearance, Themes, hover ScienceX
 - the theme has the mock's latest styles, and every PHP file is free of syntax errors;
 - the pages render without a PHP notice through `tests/shim.php`, a small stand-in for the WordPress functions the theme calls;
 - `tests/compare-home.js` lays the theme's Home beside the mock's at five screen sizes: the same boxes in the same places, the same text, every picture loaded, the menus and the CAPS and IEB switch working, the header and menu clear of the staff toolbar, and no page still linking to a mock file.
-- `tests/compare-packages.js` does the same for 2027 Packages, for CAPS and for IEB, and checks the switch, the address following it, and the page with JavaScript off.
+- `tests/compare-packages.js` does the same for 2027 Packages, for CAPS and for IEB, and checks the switch, the address following it, the page with JavaScript off, and the sale date line: there on 14 Dec, gone on 15 Dec, both by the server's date and by the visitor's clock.
 
 **What this does not prove.** The stand-in is not WordPress. A real WordPress could not be run in Claude's session on 9 Dec (a safety check stopped it), so how the theme behaves inside WordPress, beside Tutor LMS and WordPress.com's own additions, is checked on the staging site by looking at it. Home passed that look on 10 Dec (the owner: "its showing").
 
 After a push: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
 
 ## To settle before the public site opens
-- The line "Packages go on sale on 15 Dec 2026" on 2027 Packages goes out of date on that day. Decide what it says afterwards.
+- The two Home sentences that end "from 15 Dec 2026" (step 2 of How To Join, and the closing band). The owner has not said whether those words go on that day too.
+- The site's own Timezone setting (Settings, General). The theme does not depend on it, but Tutor LMS will show lesson and payment times by it.
 - Links with no destination yet (they are `#`): Instagram, Groups, and the six subject links in the footer.
 - Pages the menu and footer link to that do not exist yet: Register, Log In, the page where subjects are chosen (`/choose-subjects/`), Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
 - The site's title is still the name WordPress.com gave it. Set it under Settings, General, with the tagline and the site icon.

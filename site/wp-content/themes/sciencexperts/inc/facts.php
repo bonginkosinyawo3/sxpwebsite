@@ -18,15 +18,33 @@ function sxp_fact( $key ) {
 		$facts = array(
 			'year'          => '2027',
 			'fee'           => 'R125',
-			'sale_date'     => '15 Dec 2026',
+			'sale_starts'   => '2026-12-15',
 			'phone'         => '063 881 8244',
 			'phone_link'    => 'tel:+27638818244',
 			'whatsapp_link' => 'https://wa.me/27638818244',
 			'youtube'       => 'https://www.youtube.com/@ScienceXperts',
 			'tiktok'        => 'https://www.tiktok.com/@sciencexperts',
 		);
+		// The sale date as the pages write it: "15 Dec 2026".
+		$facts['sale_date'] = gmdate( 'j M Y', strtotime( $facts['sale_starts'] . ' 00:00:00 UTC' ) );
 	}
 	return isset( $facts[ $key ] ) ? $facts[ $key ] : '';
+}
+
+/**
+ * Today's date in South Africa, written like 2026-12-15.
+ */
+function sxp_today() {
+	$now = new DateTimeImmutable( 'now', new DateTimeZone( 'Africa/Johannesburg' ) );
+	return apply_filters( 'sxp_today', $now->format( 'Y-m-d' ) );
+}
+
+/**
+ * Are the packages on sale yet? True from the sale date onwards.
+ * Lines that announce the sale date are left out from that day (owner, 10 Dec 2026).
+ */
+function sxp_on_sale() {
+	return sxp_today() >= sxp_fact( 'sale_starts' );
 }
 
 /**

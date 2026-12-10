@@ -15,6 +15,8 @@ Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD
 ## 2027 group packages (on sale from 15 Dec 2026; not purchasable yet)
 Each class is 1h30, running through the week. (Open point, 8 Dec: the draft 2027 timetable has lessons of different lengths and 2 lessons a week for Economics and Geography, see `assets/reference-docs/timetable-drafts-2027.md`.) Every package includes termly assessments with personalised feedback and access to recorded video lessons.
 
+**From 15 Dec 2026 the line "Packages go on sale on 15 Dec 2026" disappears from the pages**, because the packages can then be bought (owner, 10 Dec 2026). It goes on the day itself, by the date in South Africa. On 2027 Packages the words after it, "Cancel anytime.", stay (Claude's reading; the owner to say if they should go too). Not yet asked: whether the two Home sentences that end "from 15 Dec 2026" lose those words on the same day.
+
 Card wording (owner's new version, 2026-12-06), three lines per package, scaled by subject count:
 "Get 12x Online Tutoring Lessons Every Month" / "12 Live lessons (3 per week)" / "Includes additional access to Recorded Video Lessons".
 

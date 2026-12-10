@@ -6,7 +6,7 @@
  * run from the command line and its HTML compared with the mock. It is not WordPress: it proves
  * that the templates run without errors and print the right page, not that WordPress agrees.
  *
- * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages> <out.html> [admin-bar] [curric=IEB]
+ * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages> <out.html> [admin-bar] [curric=IEB] [today=2026-12-15]
  *        (site/tests/run.sh does this)
  */
 
@@ -34,10 +34,14 @@ $shim = array(
 	'post'    => null,
 	'options' => array(),
 	'made'    => array(),
+	'today'   => null,
 );
 foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'curric=' ) ) {
 		$_GET['curric'] = substr( $shim_arg, 7 );
+	}
+	if ( 0 === strpos( $shim_arg, 'today=' ) ) {
+		$shim['today'] = substr( $shim_arg, 6 );
 	}
 }
 
@@ -56,6 +60,11 @@ function do_action( $hook ) {
 			$fn();
 		}
 	}
+}
+function apply_filters( $hook, $value ) {
+	global $shim;
+	// The one filter the tests use: the date the theme takes as today.
+	return ( 'sxp_today' === $hook && null !== $shim['today'] ) ? $shim['today'] : $value;
 }
 function add_theme_support() {}
 function get_theme_file_path( $path = '' ) {
