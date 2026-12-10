@@ -104,3 +104,50 @@
   .person p{font-size:16px}
   .person p.role{font-size:15px}
 }
+
+/* Register and Contact Us: what the working forms add to the mock's look.
+   .hp is a box people never see (programs that fill in every box give themselves away).
+   .err is the short line under a box that needs fixing and .msg a line about the whole form,
+   both in the soft red the log in page uses. */
+.hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.err{max-width:none;margin-top:6px;font-size:14px;line-height:1.45;color:#b8433a}
+.err[hidden],.msg[hidden]{display:none}
+.field input[aria-invalid="true"],.field textarea[aria-invalid="true"]{border-color:#d7a09a}
+.msg{max-width:none;margin-top:14px;font-size:15px;line-height:1.5;color:var(--muted)}
+.msg.bad{color:#b8433a}
+.panel.fee .sub+.msg{margin-top:18px}
+.check+.err{margin-left:32px}
+.upload+.err{text-align:left}
+.eft .upload+.err{margin-top:8px}
+/* The file box: the browser's own control stays out of sight but can still be reached with the keyboard.
+   Without JavaScript nothing would show the chosen file's name, so there the control itself shows. */
+.upload{position:relative}
+.js .upload input{display:block;position:absolute;left:0;top:0;width:1px;height:1px;opacity:0}
+.upload:has(input:focus-visible){border-color:#3b84c7}
+html:not(.js) .upload input{display:block;margin:0 auto 12px;max-width:100%;font:inherit;font-size:14px}
+.upload strong{overflow-wrap:anywhere}
+.opt.dis input{accent-color:#9aa3b5}
+
+/* Contact Us (no mock): the ways to reach us on the left, a short form in a white panel on the right. */
+.contact{padding:clamp(56px,8vw,96px) 0 clamp(72px,10vw,120px);min-height:70vh}
+.contact .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,88px);align-items:start}
+.contact h1{font-size:clamp(34px,5vw,48px);line-height:1.12;color:var(--deep);text-shadow:none}
+.contact .lead{margin-top:16px;max-width:30ch}
+.contact .ways{display:grid;gap:18px;justify-items:start;margin-top:36px}
+.contact .ways a,.contact .ways span{display:inline-flex;align-items:center;gap:14px;font-size:19px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.contact .ways a:hover{color:var(--deep)}
+.contact .ways svg{flex:none;width:24px;height:24px;color:var(--deep);fill:var(--deep)}
+.contact .ways svg[fill="none"]{fill:none}
+.contact .panel{margin-top:0}
+.contact .panel h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:0}
+.contact .field{margin-top:18px}
+.field textarea{display:block;width:100%;min-height:150px;resize:vertical;font:inherit;font-size:17px;line-height:1.5;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);transition:border-color .2s ease,box-shadow .2s ease}
+.field textarea:focus{outline:none;border-color:#3b84c7;box-shadow:0 0 0 1px #3b84c7}
+.contact .panel.done{padding-top:clamp(40px,5vw,56px);padding-bottom:clamp(40px,5vw,56px)}
+.contact .panel.done .sub{margin-bottom:0}
+@media (max-width:860px){
+  .contact .row{grid-template-columns:minmax(0,1fr);gap:36px}
+  .contact .lead{max-width:none}
+  .contact .ways{margin-top:26px;gap:14px}
+  .contact .ways a,.contact .ways span{font-size:17px}
+}

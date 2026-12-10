@@ -1,0 +1,283 @@
+<?php
+/**
+ * Registrations: one record for each learner who registers for the year.
+ *
+ * A record holds the learner's and the parent's details, how the fee was paid and where that stands.
+ * Records are kept as a private kind of post: staff see them under Registrations in WP Admin,
+ * and nothing about them can be reached from the public site.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Where a registration's fee stands, and the words staff see for it.
+ */
+function sxp_registration_statuses() {
+	return array(
+		'awaiting_payment' => 'Awaiting Payment',
+		'proof_uploaded'   => 'Proof Uploaded, To Check',
+		'paid'             => 'Paid Online',
+		'confirmed'        => 'Confirmed by Staff',
+	);
+}
+
+/**
+ * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
+ */
+function sxp_registration_fields() {
+	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at' );
+}
+
+add_action(
+	'init',
+	function () {
+		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ), 'manage_options' );
+		register_post_type(
+			'sxp_registration',
+			array(
+				'labels'              => array(
+					'name'               => 'Registrations',
+					'singular_name'      => 'Registration',
+					'edit_item'          => 'Registration',
+					'search_items'       => 'Search Registrations',
+					'not_found'          => 'No registrations yet.',
+					'not_found_in_trash' => 'No registrations in the bin.',
+					'all_items'          => 'All Registrations',
+				),
+				'public'              => false,
+				'show_ui'             => true,
+				'show_in_menu'        => true,
+				'show_in_rest'        => false,
+				'exclude_from_search' => true,
+				'publicly_queryable'  => false,
+				'has_archive'         => false,
+				'rewrite'             => false,
+				'query_var'           => false,
+				'menu_icon'           => 'dashicons-clipboard',
+				'menu_position'       => 26,
+				'supports'            => array( 'title' ),
+				// Only administrators see registrations, and nobody adds one by hand: they come from the form.
+				'capabilities'        => array_merge( $only_admins, array( 'create_posts' => 'do_not_allow' ) ),
+				'map_meta_cap'        => false,
+			)
+		);
+	}
+);
+
+/**
+ * Saves a new registration and returns its number, or 0 when it could not be saved.
+ *
+ * @param array $data Any of the fields in sxp_registration_fields().
+ */
+function sxp_registration_create( $data ) {
+	$name = trim( ( $data['learner_first'] ?? '' ) . ' ' . ( $data['learner_last'] ?? '' ) );
+	$id   = wp_insert_post(
+		array(
+			'post_type'      => 'sxp_registration',
+			'post_status'    => 'private',
+			'post_title'     => '' !== $name ? $name : ( $data['learner_email'] ?? 'Registration' ),
+			'post_content'   => '',
+			'comment_status' => 'closed',
+			'ping_status'    => 'closed',
+		)
+	);
+	if ( ! $id || is_wp_error( $id ) ) {
+		return 0;
+	}
+	$data['token'] = sxp_random_code();
+	sxp_registration_set( $id, $data );
+	return (int) $id;
+}
+
+/**
+ * Changes some of a registration's details.
+ */
+function sxp_registration_set( $id, $data ) {
+	foreach ( sxp_registration_fields() as $field ) {
+		if ( array_key_exists( $field, $data ) ) {
+			update_post_meta( $id, '_sxp_' . $field, wp_slash( (string) $data[ $field ] ) );
+		}
+	}
+}
+
+/**
+ * A registration's details, or null when there is no such registration.
+ */
+function sxp_registration_get( $id ) {
+	$id = (int) $id;
+	if ( ! $id || 'sxp_registration' !== get_post_type( $id ) ) {
+		return null;
+	}
+	$record = array( 'id' => $id );
+	foreach ( sxp_registration_fields() as $field ) {
+		$record[ $field ] = (string) get_post_meta( $id, '_sxp_' . $field, true );
+	}
+	return $record;
+}
+
+/**
+ * Finds registrations by one saved detail, newest first.
+ *
+ * @return int[] Their numbers.
+ */
+function sxp_registration_find( $field, $value, $limit = 1 ) {
+	if ( '' === (string) $value ) {
+		return array();
+	}
+	return array_map(
+		'intval',
+		get_posts(
+			array(
+				'post_type'        => 'sxp_registration',
+				'post_status'      => 'private',
+				'meta_key'         => '_sxp_' . $field, // phpcs:ignore WordPress.DB.SlowDBQuery -- a small list, looked up by one exact value.
+				'meta_value'       => $value, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'posts_per_page'   => $limit,
+				'orderby'          => 'ID',
+				'order'            => 'DESC',
+				'fields'           => 'ids',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		)
+	);
+}
+
+/**
+ * The registration that goes with the long random code in a person's own address, or null.
+ */
+function sxp_registration_by_token( $token ) {
+	if ( ! preg_match( '/^[a-f0-9]{32}$/', (string) $token ) ) {
+		return null;
+	}
+	$ids = sxp_registration_find( 'token', $token );
+	return $ids ? sxp_registration_get( $ids[0] ) : null;
+}
+
+/**
+ * Has the fee been dealt with: paid online, confirmed by staff, or proof sent in?
+ */
+function sxp_registration_settled( $record ) {
+	return in_array( $record['status'], array( 'paid', 'confirmed', 'proof_uploaded' ), true );
+}
+
+// ---------- What staff see in WP Admin ----------
+
+add_filter(
+	'manage_sxp_registration_posts_columns',
+	function ( $columns ) {
+		return array(
+			'cb'          => $columns['cb'] ?? '',
+			'title'       => 'Learner',
+			'sxp_learner' => 'Learner Contact',
+			'sxp_parent'  => 'Parent or Guardian',
+			'sxp_payment' => 'Registration Fee',
+			'date'        => 'Registered',
+		);
+	}
+);
+
+add_action(
+	'manage_sxp_registration_posts_custom_column',
+	function ( $column, $id ) {
+		$record = sxp_registration_get( $id );
+		if ( ! $record ) {
+			return;
+		}
+		if ( 'sxp_learner' === $column ) {
+			echo esc_html( $record['learner_email'] ) . '<br>' . esc_html( $record['learner_phone'] );
+		} elseif ( 'sxp_parent' === $column ) {
+			echo esc_html( $record['parent_name'] ) . '<br>' . esc_html( $record['parent_email'] ) . '<br>' . esc_html( $record['parent_phone'] );
+		} elseif ( 'sxp_payment' === $column ) {
+			$statuses = sxp_registration_statuses();
+			echo '<strong>' . esc_html( $statuses[ $record['status'] ] ?? 'Not set' ) . '</strong>';
+			if ( $record['proof_url'] ) {
+				echo '<br><a href="' . esc_url( $record['proof_url'] ) . '" target="_blank" rel="noopener">View Proof of Payment</a>';
+			}
+			if ( $record['reference'] ) {
+				echo '<br>' . esc_html( $record['reference'] );
+			}
+		}
+	},
+	10,
+	2
+);
+
+add_action(
+	'add_meta_boxes_sxp_registration',
+	function () {
+		add_meta_box( 'sxp-registration', 'Registration', 'sxp_registration_box', 'sxp_registration', 'normal', 'high' );
+	}
+);
+
+/**
+ * The box on a registration's own screen: every detail, and the one thing staff change, where the fee stands.
+ */
+function sxp_registration_box( $post ) {
+	$record = sxp_registration_get( $post->ID );
+	if ( ! $record ) {
+		return;
+	}
+	$methods = array(
+		'online'    => 'Online, through Paystack',
+		'eft'       => 'EFT, with Proof of Payment',
+		'returning' => 'Said they had registered already, and sent proof',
+	);
+	$rows    = array(
+		'Learner'                 => trim( $record['learner_first'] . ' ' . $record['learner_last'] ),
+		'Learner Email'           => $record['learner_email'],
+		'Learner WhatsApp Number' => $record['learner_phone'],
+		'Parent Full Name'        => $record['parent_name'],
+		'Parent Email'            => $record['parent_email'],
+		'Parent WhatsApp Number'  => $record['parent_phone'],
+		'Registering For'         => $record['year'],
+		'Paid By'                 => $methods[ $record['method'] ] ?? '',
+		'Paystack Reference'      => $record['reference'],
+		'Amount Paid Online'      => $record['amount'] ? 'R' . ( (int) $record['amount'] / 100 ) : '',
+		'Paid At'                 => $record['paid_at'],
+		'Accepted the Terms At'   => $record['terms_at'],
+	);
+	wp_nonce_field( 'sxp_registration_' . $post->ID, 'sxp_registration_nonce' );
+	echo '<table class="form-table" role="presentation">';
+	foreach ( $rows as $label => $value ) {
+		if ( '' !== $value ) {
+			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
+		}
+	}
+	if ( $record['proof_url'] ) {
+		echo '<tr><th scope="row">Proof of Payment</th><td><a href="' . esc_url( $record['proof_url'] ) . '" target="_blank" rel="noopener">Open the file</a></td></tr>';
+	}
+	echo '<tr><th scope="row"><label for="sxp-status">Registration Fee</label></th><td><select id="sxp-status" name="sxp_status">';
+	foreach ( sxp_registration_statuses() as $key => $label ) {
+		echo '<option value="' . esc_attr( $key ) . '"' . selected( $record['status'], $key, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select><p class="description">After checking a Proof of Payment against the bank account, choose "Confirmed by Staff" and press Update.</p></td></tr>';
+	echo '</table>';
+}
+
+add_action(
+	'save_post_sxp_registration',
+	function ( $id ) {
+		if ( ! isset( $_POST['sxp_registration_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_registration_nonce'] ) ), 'sxp_registration_' . $id ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+			return;
+		}
+		$status = sxp_posted( 'sxp_status' );
+		if ( isset( sxp_registration_statuses()[ $status ] ) ) {
+			update_post_meta( $id, '_sxp_status', $status );
+		}
+	}
+);
+
+// A registration stays private whatever the Publish box is set to.
+add_filter(
+	'wp_insert_post_data',
+	function ( $data ) {
+		if ( 'sxp_registration' === $data['post_type'] && in_array( $data['post_status'], array( 'publish', 'future', 'pending', 'draft' ), true ) ) {
+			$data['post_status'] = 'private';
+		}
+		return $data;
+	}
+);

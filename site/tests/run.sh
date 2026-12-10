@@ -6,8 +6,11 @@
 #   4. the Log In page does the right thing with each kind of visit (login-cases.js)
 #   5. Home, 2027 Packages and Log In match the mock at five screen sizes; menus and switches work;
 #      the plain page and "not found" hold up; the sale date line goes away on the day
-#   6. the pages that have no mock hold up at five screen sizes: the four legal pages (check-legal.js)
-#      and About Us (check-about.js)
+#   6. the pages that have no mock hold up at five screen sizes: the four legal pages (check-legal.js),
+#      About Us (check-about.js) and Contact Us (check-contact.js)
+#   7. Register and Contact Us do the right thing with each form that is sent: what is saved, which emails
+#      go out, what Paystack is asked and what counts as paid (register-cases.js, with a stand-in for Paystack);
+#      and Register matches the mock step by step and checks its boxes in the browser (compare-register.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -42,6 +45,8 @@ done
 # a new WordPress site comes with a draft "Privacy Policy" page: the theme publishes it and does not add a second one
 php "$HERE/shim.php" "$THEME" named "$ROOT/privacy-draft.html" slug=privacy-policy draft=privacy-policy 2>&1 | grep -q 'terms-and-conditions "Terms & Conditions" publish; page 3 set to publish; cancellation-policy' || echo "errors: a draft Privacy Policy page was not published"
 node "$HERE/login-cases.js" "$THEME" "$OUT/login-cases" || true
+node "$HERE/register-cases.js" "$THEME" "$OUT/register-cases" || true
+node "$HERE/render-register.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
 (cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)
@@ -51,6 +56,8 @@ node "$HERE/compare-packages.js" "$OUT/shots" || true
 node "$HERE/compare-login.js" "$OUT/shots" || true
 node "$HERE/check-legal.js" "$THEME" "$OUT/shots" || true
 node "$HERE/check-about.js" "$OUT/shots" || true
+node "$HERE/compare-register.js" "$OUT/shots" || true
+node "$HERE/check-contact.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

@@ -29,7 +29,7 @@ Why: one system covers plans, checkout, learner dashboard, courses and live clas
 - Groups community (Wix Groups, 4 groups) → see the Community row above.
 - Cart used for the registration fee (Wix Stores) → the new checkout.
 - Packages page (embedded HTML widget) → native Plans page.
-- Footer contact form → simple form plugin, or the CRM's form.
+- Footer contact form → a short form of our own on the Contact Us page (built 10 Dec, in the plugin; Proposed).
 
 ## Feasibility by feature (honest view, 2026-12-05)
 | Feature | With WordPress + Tutor LMS Pro | Notes |
@@ -100,6 +100,23 @@ The owner chose Paystack on 9 Dec and has an account. Read on Tutor LMS's Paysta
 - **To test before launch:** that a Tutor LMS subscription paid through Paystack renews by itself. Neither Tutor LMS page says so in so many words.
 
 Sources: [Tutor LMS Paystack gateway](https://tutorlms.com/docs/native-ecommerce/payment-gateways/paystack/), [Tutor LMS Subscriptions](https://tutorlms.com/docs/subscriptions/fundamentals/), [Paystack South Africa payment channels](https://paystack.com/docs/v2/za/payments/channels), [Paystack: Pay with Bank South Africa (EFT and Capitec Pay)](https://support.paystack.com/en/articles/2132482), [Paystack: Pay with SnapScan](https://paystack.com/blog/product/snapscan).
+
+## The registration fee: our own Paystack connection (10 Dec 2026, Proposed)
+Built on 10 Dec in the plugin (`site/README.md`, "The plugin"), after the owner's "Continue and do the rest". **Proposed until one test payment has worked on the staging site.**
+
+- **What it is.** The once-off R125 fee is taken with two calls to Paystack: start a payment (the person pays on Paystack's own page, by card or any other way the account has switched on), then ask Paystack what happened. No card detail touches our site. Manual EFT with a Proof of Payment stays beside it.
+- **Why not Tutor LMS's checkout for the fee.** Tutor LMS sells courses and subscriptions to people who have an account. The fee is paid before there is an account or a course, by someone filling in our own form. Doing it ourselves keeps the mock's flow exactly, and is small: a registration record, two calls, and the check that only Paystack's own "success" for the full amount in rand counts.
+- **Where the key goes.** The owner pastes the Secret key under WP Admin, Registrations, Settings. Test key on staging, Live key on the real site. Tutor LMS's Paystack settings and its webhook address ("Connecting Paystack" above) are not used by the fee; they are only needed if packages go through Tutor LMS.
+- **Not checked against Paystack's documentation.** On 10 Dec Paystack's documentation site answered Claude's session with a robot check, and that was not worked around. The two calls are written as Claude knew them (`transaction/initialize`, `transaction/verify`). The test payment on staging is the check.
+- **No webhook.** If a person pays and closes the page before returning, the site asks Paystack again by itself after 15 minutes and after a further hour. A webhook would be quicker and can be added later.
+
+**Packages: the route is open again.** Two ways, to decide after the fee's test payment works:
+| Route | For | Against |
+|---|---|---|
+| **B, as planned: Tutor LMS's checkout with its Paystack gateway** | Subscriptions, renewals, the customer's own cancel button and the enrolment into courses are ready-made. | Its checkout pages must be restyled to the mock; changing a package and the owner's once-off rule for an added subject are our own code on top; whether renewals run by themselves is still to test. |
+| **C: our own Paystack connection, grown from the fee** (Plans and Subscriptions through Paystack's API) | The mock's plan form and checkout exactly; one place for registration and packages; the package change follows the owner's rule from the start. | We write and look after the billing: renewals, failed payments, cancelling, receipts, and the enrolments into Tutor LMS courses. More code, and money code. |
+
+Claude's recommendation: try route B first on staging (it is already paid for), and fall back to C only for what B cannot do.
 
 ## Managing a subscription from the dashboard (checked 8 Dec 2026)
 The owner asked whether parents can retry a payment, cancel, and change the package (number of subjects, or swap a subject) from the dashboard, with the courses following. **Yes, it is possible.** Retry, cancel and card update are standard. Changing the package from the dashboard is custom work on any of the routes.
@@ -198,9 +215,9 @@ The owner bought the WordPress.com Business plan, the Tutor LMS Pro Individual a
 **Steps**
 1. Owner, now: keep the site on Coming Soon; create the staging site; install Tutor LMS, upload Tutor LMS Pro and enter the licence key. **Licence activated on 9 Dec.** The staging site moves to step 2.
 2. **Done on 9 Dec.** Claude: the theme and plugin folders. Owner: created the staging site and connected this repository to it under Deployments (`site/README.md`).
-3. Claude: the theme with the public pages and the log in page, from the mock. Owner reviews on the staging site as with the mock. **Started on 9 Dec: Home is built. 10 Dec: 2027 Packages, Log In, About Us and the four legal pages are built.** The theme is a classic PHP theme; how it is laid out and tested is in `site/README.md`.
+3. Claude: the theme with the public pages and the log in page, from the mock. Owner reviews on the staging site as with the mock. **Started on 9 Dec: Home is built. 10 Dec: 2027 Packages, Log In, About Us, the four legal pages, Register and Contact Us are built.** Register and Contact Us have their working parts in the plugin and wait for a first try on staging. The theme is a classic PHP theme; how it is laid out and tested is in `site/README.md`.
 4. Both: set up Tutor LMS. One course per curriculum, grade and subject; topics and steps; the dashboard and course page in the mock's look.
-5. Both: registration fee and packages with Paystack (owner's choice, 9 Dec; see "Connecting Paystack" above). The owner's Paystack account is set up. Still to hear: whether it is approved for live payments.
+5. Both: registration fee and packages with Paystack (owner's choice, 9 Dec). **The registration fee was built with step 3 on 10 Dec** ("The registration fee" above); the owner saves a Test key and tries one payment. Packages: choose the route after that. The owner's Paystack account is set up. Still to hear: whether it is approved for live payments.
 6. Claude, in order of need: live lessons and the timetable, parent accounts, Assessments, Resources and Help, the file viewer, announcements to parents.
 7. Both: move the wording, files and members from Wix; set up the site's emails; test on phone and laptop; open the site; send sciencexpertstutoring.com on to the new address.
 Later phases stay as in `plan/site-map.md`: tutor and Subject Advisor dashboards, the exam room, director views.

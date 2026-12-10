@@ -17,6 +17,16 @@
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
  *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
+ *   db=<file.json>      what a real site keeps between visits (registrations, settings, counters) and what it
+ *                       sent (emails, calls to Paystack, files taken), kept in this file from one run to the next
+ *   file=proof:pop.pdf  a file sent with the form, in the box named proof; file=proof:pop.pdf:9000000 gives its size
+ *   key=test|live       a Paystack key is saved (a made-up one)
+ *   paystack=<answer>   how the stand-in for Paystack answers: success (the default), failed, abandoned, ongoing,
+ *                       short (less than the fee), usd, wrongref, down (no answer), refused, evil (a payment page elsewhere),
+ *                       first (only the first payment started was paid; later tries were left)
+ *   mail=down           emails fail to send
+ *   bank                the banking details are filled in under Registrations, Settings
+ *   cron=sxp_recheck_fee:101  run a scheduled check in place of drawing a page
  * The stand-in knows two accounts, both with the password "correct-horse": thabo@example.com (a learner)
  * and owner@example.com (staff). blocked@example.com is refused as a login protection plugin would;
  * a reset email to nomail@example.com fails to send.
@@ -55,7 +65,19 @@ $shim = array(
 	'nocache' => false,
 	'slug'    => '',
 	'draft'   => '',
+	'dbfile'  => '',
+	'db'      => array( 'posts' => array(), 'meta' => array(), 'options' => array(), 'transients' => array(), 'mail' => array(), 'http' => array(), 'cron' => array(), 'uploads' => array(), 'paid' => array() ),
+	'paystack' => 'success',
+	'maildown' => in_array( 'mail=down', $argv, true ),
+	'cron'    => '',
 );
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+define( 'MINUTE_IN_SECONDS', 60 );
+define( 'HOUR_IN_SECONDS', 3600 );
+define( 'DAY_IN_SECONDS', 86400 );
+define( 'MB_IN_BYTES', 1048576 );
+// The plugin folder that is sent to the site next to the theme.
+define( 'WP_PLUGIN_DIR', dirname( dirname( $shim['theme'] ) ) . '/plugins' );
 foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'curric=' ) ) {
 		$_GET['curric'] = substr( $shim_arg, 7 );
@@ -82,13 +104,48 @@ foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'today=' ) ) {
 		$shim['today'] = substr( $shim_arg, 6 );
 	}
+	if ( 0 === strpos( $shim_arg, 'db=' ) ) {
+		$shim['dbfile'] = substr( $shim_arg, 3 );
+		if ( file_exists( $shim['dbfile'] ) ) {
+			$shim['db'] = json_decode( file_get_contents( $shim['dbfile'] ), true );
+		}
+	}
+	if ( 0 === strpos( $shim_arg, 'paystack=' ) ) {
+		$shim['paystack'] = substr( $shim_arg, 9 );
+	}
+	if ( 0 === strpos( $shim_arg, 'cron=' ) ) {
+		$shim['cron'] = substr( $shim_arg, 5 );
+	}
+	if ( 0 === strpos( $shim_arg, 'file=' ) ) {
+		$shim_file = explode( ':', substr( $shim_arg, 5 ) );
+		$_FILES[ $shim_file[0] ] = array( 'name' => $shim_file[1], 'type' => '', 'tmp_name' => '/tmp/php-upload', 'error' => 0, 'size' => (int) ( $shim_file[2] ?? 48213 ) );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+	}
 }
+$shim['options'] = &$shim['db']['options'];
+$shim['options'] += array( 'admin_email' => 'admin@example.com' );
+if ( in_array( 'key=test', $argv, true ) || in_array( 'key=live', $argv, true ) ) {
+	// Made up, and put together here so that no file holds anything shaped like a real key.
+	$shim['options']['sxp_paystack_secret'] = 'sk_' . ( in_array( 'key=live', $argv, true ) ? 'live' : 'test' ) . '_' . str_repeat( 'shim', 4 );
+}
+if ( in_array( 'bank', $argv, true ) ) {
+	$shim['options']['sxp_settings'] = array( 'bank' => 'Example Bank', 'account_name' => 'ScienceXperts eTutoring', 'account_number' => '1234567890', 'branch_code' => '250655', 'notify_email' => 'office@example.com' );
+}
+// What the site keeps is written back when the run ends, however it ends.
+register_shutdown_function(
+	function () {
+		global $shim;
+		if ( $shim['dbfile'] ) {
+			file_put_contents( $shim['dbfile'], json_encode( $shim['db'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+		}
+	}
+);
 
 function add_action( $hook, $fn, $priority = 10 ) {
 	global $shim;
 	$shim['hooks'][ $hook ][ $priority ][] = $fn;
 }
-function do_action( $hook ) {
+function do_action( $hook, ...$args ) {
 	global $shim;
 	if ( empty( $shim['hooks'][ $hook ] ) ) {
 		return;
@@ -96,7 +153,7 @@ function do_action( $hook ) {
 	ksort( $shim['hooks'][ $hook ] );
 	foreach ( $shim['hooks'][ $hook ] as $fns ) {
 		foreach ( $fns as $fn ) {
-			$fn();
+			$fn( ...$args );
 		}
 	}
 }
@@ -114,11 +171,16 @@ function add_theme_support() {}
 // --- what the log in page calls ---
 class WP_Error {
 	private $code;
-	public function __construct( $code = '' ) {
-		$this->code = $code;
+	private $message;
+	public function __construct( $code = '', $message = '' ) {
+		$this->code    = $code;
+		$this->message = $message;
 	}
 	public function get_error_code() {
 		return $this->code;
+	}
+	public function get_error_message() {
+		return $this->message;
 	}
 }
 function is_wp_error( $thing ) {
@@ -190,8 +252,8 @@ function wp_safe_redirect( $url ) {
 	// The theme stops right after a redirect; so does the stand-in.
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 }
-function admin_url() {
-	return '/wp-admin/';
+function admin_url( $path = '' ) {
+	return '/wp-admin/' . $path;
 }
 function get_post_status( $id ) {
 	return 7 === $id ? 'publish' : false;
@@ -253,9 +315,13 @@ function is_page( $slug = '' ) {
 	}
 	return 'page' === $shim['view'] && '' === $slug;
 }
-function get_option( $name ) {
+function get_option( $name, $default = false ) {
 	global $shim;
-	return $shim['options'][ $name ] ?? false;
+	return $shim['options'][ $name ] ?? $default;
+}
+function delete_option( $name ) {
+	global $shim;
+	unset( $shim['options'][ $name ] );
 }
 function update_option( $name, $value ) {
 	global $shim;
@@ -274,8 +340,180 @@ function wp_update_post( $post ) {
 }
 function wp_insert_post( $post ) {
 	global $shim;
+	if ( 'page' !== $post['post_type'] ) {
+		// A record the plugin keeps (a registration). Numbered from 101.
+		$id                         = 101 + count( $shim['db']['posts'] );
+		$shim['db']['posts'][ $id ] = array( 'type' => $post['post_type'], 'status' => $post['post_status'], 'title' => $post['post_title'] );
+		return $id;
+	}
 	$shim['made'][] = $post['post_name'] . ' "' . $post['post_title'] . '" ' . $post['post_status'];
 	return count( $shim['made'] );
+}
+
+// --- what the ScienceXperts plugin calls (registrations, the forms, Paystack, emails) ---
+function register_post_type() {}
+function remove_filter() {}
+function wp_slash( $value ) {
+	return $value;
+}
+function get_post_type( $id ) {
+	global $shim;
+	return $shim['db']['posts'][ $id ]['type'] ?? false;
+}
+function update_post_meta( $id, $key, $value ) {
+	global $shim;
+	$shim['db']['meta'][ $id ][ $key ] = $value;
+	return true;
+}
+function add_post_meta( $id, $key, $value, $unique = false ) {
+	global $shim;
+	if ( $unique && isset( $shim['db']['meta'][ $id ][ $key ] ) ) {
+		return false;
+	}
+	$shim['db']['meta'][ $id ][ $key ] = $value;
+	return true;
+}
+function get_post_meta( $id, $key, $single = false ) {
+	global $shim;
+	return $shim['db']['meta'][ $id ][ $key ] ?? '';
+}
+// Only what the plugin asks for: records of one kind with one exact saved detail, newest first, as numbers.
+function get_posts( $args ) {
+	global $shim;
+	$found = array();
+	foreach ( $shim['db']['posts'] as $id => $post ) {
+		if ( $post['type'] === $args['post_type'] && $post['status'] === $args['post_status'] && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) === $args['meta_value'] ) {
+			$found[] = (int) $id;
+		}
+	}
+	rsort( $found );
+	return array_slice( $found, 0, $args['posts_per_page'] );
+}
+function get_transient( $key ) {
+	global $shim;
+	return $shim['db']['transients'][ $key ] ?? false;
+}
+function set_transient( $key, $value ) {
+	global $shim;
+	$shim['db']['transients'][ $key ] = $value;
+	return true;
+}
+function wp_hash( $data ) {
+	return md5( 'shim' . $data );
+}
+function wp_salt() {
+	return 'shim-salt';
+}
+function is_email( $email ) {
+	return (bool) preg_match( '/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$/', (string) $email );
+}
+function sanitize_email( $email ) {
+	$email = preg_replace( '/[^A-Za-z0-9._%+\-@]/', '', (string) $email );
+	return is_email( $email ) ? $email : '';
+}
+function sanitize_textarea_field( $text ) {
+	return trim( preg_replace( '/[ \t]+/', ' ', strip_tags( (string) $text ) ) );
+}
+function esc_textarea( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES );
+}
+function wp_mail( $to, $subject, $message, $headers = '' ) {
+	global $shim;
+	if ( $shim['maildown'] ) {
+		return false;
+	}
+	$shim['db']['mail'][] = array( 'to' => (array) $to, 'subject' => $subject, 'message' => $message, 'headers' => (array) $headers );
+	return true;
+}
+// The file is not really moved: the stand-in checks its ending against the kinds allowed and names it as the plugin asks.
+function wp_handle_upload( $file, $overrides ) {
+	global $shim;
+	$ext  = strtolower( pathinfo( $file['name'], PATHINFO_EXTENSION ) );
+	$kind = '';
+	foreach ( $overrides['mimes'] as $endings => $mime ) {
+		if ( in_array( $ext, explode( '|', $endings ), true ) ) {
+			$kind = $mime;
+		}
+	}
+	if ( '' === $kind ) {
+		return array( 'error' => 'Sorry, you are not allowed to upload this file type.' );
+	}
+	$name                    = $overrides['unique_filename_callback']( '/srv/uploads/sxp-proofs/2026/12', pathinfo( $file['name'], PATHINFO_FILENAME ), '.' . $ext );
+	$shim['db']['uploads'][] = $name;
+	return array( 'file' => '/srv/uploads/sxp-proofs/2026/12/' . $name, 'url' => 'https://sciencexperts.test/wp-content/uploads/sxp-proofs/2026/12/' . $name, 'type' => $kind );
+}
+function wp_next_scheduled( $hook, $args = array() ) {
+	global $shim;
+	foreach ( $shim['db']['cron'] as $job ) {
+		if ( $job['hook'] === $hook && $job['args'] === $args ) {
+			return $job['in'];
+		}
+	}
+	return false;
+}
+function wp_schedule_single_event( $when, $hook, $args = array() ) {
+	global $shim;
+	$shim['db']['cron'][] = array( 'hook' => $hook, 'args' => $args, 'in' => $when - time() );
+	return true;
+}
+// A stand-in for Paystack. It remembers the amount each payment was started for and answers as the paystack= option says.
+function wp_remote_request( $url, $args ) {
+	global $shim;
+	$mode = $shim['paystack'];
+	$body = isset( $args['body'] ) ? json_decode( $args['body'], true ) : null;
+	$shim['db']['http'][] = array(
+		'method' => $args['method'],
+		'url'    => $url,
+		'key'    => ( $args['headers']['Authorization'] ?? '' ) === 'Bearer ' . ( $shim['options']['sxp_paystack_secret'] ?? 'none' ) ? 'sent' : 'missing',
+		'body'   => $body,
+	);
+	if ( 'down' === $mode ) {
+		return new WP_Error( 'http_request_failed', 'The connection timed out.' );
+	}
+	if ( 'refused' === $mode ) {
+		return array( 'code' => 401, 'body' => '{"status":false,"message":"Invalid key"}' );
+	}
+	if ( false !== strpos( $url, 'https://api.paystack.co/transaction/initialize' ) ) {
+		$shim['db']['paid'][ $body['reference'] ] = $body['amount'];
+		$page = 'evil' === $mode ? 'https://paystack.com.example.org/pay/abc' : 'https://checkout.paystack.com/shim' . count( $shim['db']['paid'] );
+		return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Authorization URL created', 'data' => array( 'authorization_url' => $page, 'access_code' => 'shim', 'reference' => $body['reference'] ) ) ) );
+	}
+	if ( preg_match( '#^https://api\.paystack\.co/transaction/verify/(.+)$#', $url, $m ) ) {
+		$reference = rawurldecode( $m[1] );
+		if ( ! isset( $shim['db']['paid'][ $reference ] ) ) {
+			return array( 'code' => 400, 'body' => '{"status":false,"message":"Transaction reference not found"}' );
+		}
+		$data = array( 'status' => 'success', 'reference' => $reference, 'amount' => $shim['db']['paid'][ $reference ], 'currency' => 'ZAR', 'paid_at' => '2026-12-10T09:15:00.000Z' );
+		if ( in_array( $mode, array( 'failed', 'abandoned', 'ongoing' ), true ) ) {
+			$data['status']  = $mode;
+			$data['paid_at'] = null;
+		} elseif ( 'short' === $mode ) {
+			$data['amount'] = (int) ( $data['amount'] / 2 );
+		} elseif ( 'usd' === $mode ) {
+			$data['currency'] = 'USD';
+		} elseif ( 'wrongref' === $mode ) {
+			$data['reference'] = 'someone-elses-payment';
+		} elseif ( 'first' === $mode && array_key_first( $shim['db']['paid'] ) !== $reference ) {
+			// only the first payment that was started got paid; the later tries were left
+			$data['status']  = 'abandoned';
+			$data['paid_at'] = null;
+		}
+		return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Verification successful', 'data' => $data ) ) );
+	}
+	return array( 'code' => 404, 'body' => '{"status":false}' );
+}
+function wp_remote_retrieve_response_code( $response ) {
+	return $response['code'];
+}
+function wp_remote_retrieve_body( $response ) {
+	return $response['body'];
+}
+// Sends the visitor to an address without checking it is on this site (the plugin uses it for Paystack's page only).
+function wp_redirect( $url ) {
+	global $shim;
+	file_put_contents( $shim['out'], 'REDIRECT ' . $url . "\n" );
+	fwrite( STDERR, 'redirect -> ' . $url . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 }
 function wp_json_encode( $value ) {
 	return json_encode( $value );
@@ -389,6 +627,14 @@ require $shim['theme'] . '/functions.php';
 // WordPress fires "init" on every visit. The theme adds its missing pages there; run it twice to see it adds them once.
 do_action( 'init' );
 do_action( 'init' );
+
+// A scheduled job, run in place of a visit.
+if ( $shim['cron'] ) {
+	list( $shim_hook, $shim_id ) = explode( ':', $shim['cron'] );
+	do_action( $shim_hook, (int) $shim_id );
+	file_put_contents( $shim['out'], "CRON $shim_hook\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
 
 // What WordPress fires once it knows which page was asked for, before any of it is drawn.
 do_action( 'template_redirect' );

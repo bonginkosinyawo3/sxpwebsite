@@ -22,6 +22,8 @@ function sxp_fact( $key ) {
 			'phone'         => '063 881 8244',
 			'phone_link'    => 'tel:+27638818244',
 			'whatsapp_link' => 'https://wa.me/27638818244',
+			'email'         => 'sciencexpertstutoring@gmail.com',
+			'location'      => 'Observatory, Cape Town',
 			'youtube'       => 'https://www.youtube.com/@ScienceXperts',
 			'tiktok'        => 'https://www.tiktok.com/@sciencexperts',
 		);

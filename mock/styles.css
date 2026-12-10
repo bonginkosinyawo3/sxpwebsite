@@ -53,7 +53,7 @@ section{padding:clamp(72px,10vw,120px) 0}
   rgba(245,248,255,.7)}
 
 /* buttons */
-.btn{box-shadow:0 4px 12px rgba(25,87,143,.18);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 32px;border-radius:var(--r-btn);font-weight:600;font-size:19px;border:2px solid transparent;cursor:pointer;transition:background .15s,color .15s,border-color .15s;white-space:nowrap}
+.btn{font-family:inherit;box-shadow:0 4px 12px rgba(25,87,143,.18);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 32px;border-radius:var(--r-btn);font-weight:600;font-size:19px;border:2px solid transparent;cursor:pointer;transition:background .15s,color .15s,border-color .15s;white-space:nowrap}
 .btn-primary{background:var(--indigo);color:#fff}
 .btn-primary:hover{background:var(--indigo-dark)}
 .btn-blue{background:var(--bright);color:#fff}
