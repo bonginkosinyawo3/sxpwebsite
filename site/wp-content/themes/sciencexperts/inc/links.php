@@ -21,6 +21,8 @@ function sxp_url( $key, $args = array() ) {
 		'register'     => '/register/',
 		'packages'     => '/packages/',
 		'plan_form'    => '/choose-subjects/',
+		// Not /checkout/: that address is the page Tutor LMS makes for its own checkout.
+		'checkout'     => '/package-checkout/',
 		'login'        => '/log-in/',
 		'about'        => '/about-us/',
 		'team'         => '/about-us/#team',

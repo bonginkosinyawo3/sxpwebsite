@@ -12,7 +12,8 @@
  *   admin-bar           draw the page as signed-in staff see it, with WordPress's toolbar
  *   today=2026-12-15    the date the theme takes as today
  *   get=name:value      a value in the page's address, for example get=curric:IEB or get=as:parent
- *   post=name:value     a value sent by a form; any of these makes the visit a form being sent
+ *   post=name:value     a value sent by a form; any of these makes the visit a form being sent.
+ *                       post=subjects[]:Mathematics, given more than once, sends a list of ticked boxes
  *   user=learner|staff  the visitor is already logged in
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
@@ -88,7 +89,12 @@ foreach ( $argv as $shim_arg ) {
 		if ( 'get' === $shim_how ) {
 			$_GET[ $shim_name ] = $shim_value;
 		} else {
-			$_POST[ $shim_name ]       = $shim_value;
+			// a name that ends in [] is one of several ticked boxes: post=subjects[]:Mathematics post=subjects[]:Accounting
+			if ( '[]' === substr( $shim_name, -2 ) ) {
+				$_POST[ substr( $shim_name, 0, -2 ) ][] = $shim_value;
+			} else {
+				$_POST[ $shim_name ] = $shim_value;
+			}
 			$_SERVER['REQUEST_METHOD'] = 'POST';
 		}
 	}
@@ -334,6 +340,11 @@ function get_page_by_path( $slug ) {
 }
 function wp_update_post( $post ) {
 	global $shim;
+	if ( isset( $shim['db']['posts'][ $post['ID'] ] ) ) {
+		// a record the plugin keeps: only its title is ever changed
+		$shim['db']['posts'][ $post['ID'] ]['title'] = $post['post_title'];
+		return $post['ID'];
+	}
 	$shim['made'][] = 'page ' . $post['ID'] . ' set to ' . $post['post_status'];
 	$shim['draft']  = '';
 	return $post['ID'];
@@ -341,7 +352,7 @@ function wp_update_post( $post ) {
 function wp_insert_post( $post ) {
 	global $shim;
 	if ( 'page' !== $post['post_type'] ) {
-		// A record the plugin keeps (a registration). Numbered from 101.
+		// A record the plugin keeps (a registration or a package order). Numbered from 101.
 		$id                         = 101 + count( $shim['db']['posts'] );
 		$shim['db']['posts'][ $id ] = array( 'type' => $post['post_type'], 'status' => $post['post_status'], 'title' => $post['post_title'] );
 		return $id;

@@ -70,6 +70,21 @@ function sxp_plans() {
 }
 
 /**
+ * One package by its key, for example sxp_plan( 'caps-2' ), with its curriculum added as 'curric'.
+ * Null when there is no such package.
+ */
+function sxp_plan( $key ) {
+	foreach ( sxp_plans() as $curric => $plans ) {
+		foreach ( $plans as $plan ) {
+			if ( $plan['key'] === $key ) {
+				return $plan + array( 'curric' => $curric );
+			}
+		}
+	}
+	return null;
+}
+
+/**
  * Live lessons a week for each subject in a package.
  */
 function sxp_lessons_per_week() {

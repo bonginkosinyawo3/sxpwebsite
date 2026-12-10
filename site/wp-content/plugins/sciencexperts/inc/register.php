@@ -177,22 +177,7 @@ function sxp_register_submit() {
 	$values = array();
 	$errors = array();
 	foreach ( sxp_register_fields() as $field => $if_empty ) {
-		$is_email         = '_email' === substr( $field, -6 );
-		$values[ $field ] = sxp_posted( $field, $is_email ? 'email' : 'text' );
-		if ( '' === $values[ $field ] ) {
-			// An email address that was typed but is not one comes back empty from the clean-up: show what was typed.
-			$typed = sxp_posted( $field );
-			if ( $is_email && '' !== $typed ) {
-				$values[ $field ] = $typed;
-				$errors[ $field ] = 'This email address does not look right.';
-			} else {
-				$errors[ $field ] = $if_empty;
-			}
-		} elseif ( $is_email && ! is_email( $values[ $field ] ) ) {
-			$errors[ $field ] = 'This email address does not look right.';
-		} elseif ( '_phone' === substr( $field, -6 ) && strlen( preg_replace( '/\D/', '', $values[ $field ] ) ) < 10 ) {
-			$errors[ $field ] = 'Enter the full number, with at least 10 digits.';
-		}
+		$values[ $field ] = sxp_posted_box( $field, $if_empty, $errors );
 	}
 	$values['terms'] = '' !== sxp_posted( 'terms' ) ? '1' : '';
 	if ( '' === $values['terms'] ) {

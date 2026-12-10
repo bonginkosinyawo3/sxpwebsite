@@ -1,0 +1,376 @@
+<?php
+/**
+ * The working parts of the Choose Subjects page (the theme's page-choose-subjects.php) and of Checkout
+ * (page-package-checkout.php).
+ *
+ * Choose Subjects opens for one package (?plan=caps-2) and asks, a step at a time: who is filling in the form,
+ * their details, the grade, and the subjects, as many as the package holds. Then a summary.
+ * The whole page is one form. With JavaScript the steps change in the page and the form is sent once, from
+ * the summary. Without it every button sends the form and the server draws the next step.
+ * From the summary the choice is saved as a package order (inc/orders.php) and the person goes to Checkout,
+ * with a long random code in their address (?o=...) that stands for the order.
+ *
+ * Checkout (at /package-checkout/; /checkout/ is Tutor LMS's own page) shows the saved order. Taking the monthly payment is not built yet (plan/tech-stack.md, step 5).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The steps of the Choose Subjects page, in order.
+ */
+function sxp_choose_steps() {
+	return array( 'who', 'details', 'grade', 'subjects', 'summary' );
+}
+
+/**
+ * What the Choose Subjects page shows for this visit. Call with an array to change some of it.
+ */
+function sxp_choose_state( $set = null ) {
+	static $state = null;
+	if ( null === $state ) {
+		$state = array(
+			'step'   => 'who',
+			'plan'   => null,       // the package, from the theme's sxp_plan().
+			'values' => array(
+				'who'           => '',
+				'parent_name'   => '',
+				'parent_email'  => '',
+				'learner_first' => '',
+				'learner_last'  => '',
+				'learner_email' => '',
+				'grade'         => '',
+				'subjects'      => array(),
+			),
+			'errors' => array(),    // a message for each box or step that needs fixing.
+			'token'  => '',         // set when the choices of a saved order are being changed.
+		);
+	}
+	if ( is_array( $set ) ) {
+		$state = array_merge( $state, $set );
+	}
+	return $state;
+}
+
+/**
+ * The boxes of the details step, each with the message shown when it is left empty.
+ * The parent's boxes are asked for only when the parent fills in the form.
+ */
+function sxp_choose_fields() {
+	return array(
+		'parent_name'   => "Enter the parent's full name.",
+		'parent_email'  => "Enter the parent's email address.",
+		'learner_first' => "Enter the learner's first name.",
+		'learner_last'  => "Enter the learner's last name.",
+		'learner_email' => "Enter the learner's email address.",
+	);
+}
+
+/**
+ * The subjects offered in each grade for a package's curriculum: grade => list of subjects.
+ */
+function sxp_choose_offer( $plan ) {
+	$catalogue = sxp_catalogue();
+	return isset( $catalogue[ $plan['curric'] ] ) ? $catalogue[ $plan['curric'] ]['grades'] : array();
+}
+
+/**
+ * Which grades can take a package: grade => true when the grade has at least as many subjects as the package holds.
+ */
+function sxp_choose_grades( $plan ) {
+	$grades = array();
+	foreach ( sxp_choose_offer( $plan ) as $grade => $subjects ) {
+		$grades[ $grade ] = count( $subjects ) >= $plan['subjects'];
+	}
+	return $grades;
+}
+
+/**
+ * The step a box belongs to.
+ */
+function sxp_choose_step_of( $field ) {
+	return in_array( $field, array( 'who', 'grade', 'subjects' ), true ) ? $field : 'details';
+}
+
+/**
+ * Checks the grade and the subjects against what the package and the grade allow. Problems are added to $errors.
+ *
+ * @return array The chosen subjects, in the order the grade lists them.
+ */
+function sxp_choose_check_classes( $plan, $grade, $subjects, &$errors ) {
+	$grades = sxp_choose_grades( $plan );
+	if ( empty( $grades[ $grade ] ) ) {
+		$errors['grade'] = 'Choose a grade.';
+		return array();
+	}
+	$offer  = sxp_choose_offer( $plan );
+	$chosen = array_values( array_intersect( $offer[ $grade ], $subjects ) );
+	if ( count( $chosen ) !== $plan['subjects'] || count( array_unique( $subjects ) ) !== count( $chosen ) ) {
+		$errors['subjects'] = 'Choose ' . sxp_subject_words( $plan['subjects'] ) . '.';
+	}
+	return $chosen;
+}
+
+/**
+ * Sends the visitor to another of the theme's pages and stops.
+ */
+function sxp_choose_leave( $key, $args = array() ) {
+	wp_safe_redirect( sxp_page_url( $key, $args ) );
+	exit;
+}
+
+add_action( 'template_redirect', 'sxp_choose_handle' );
+
+/**
+ * Runs before the Choose Subjects page is drawn: finds the package, and deals with a form that was sent.
+ */
+function sxp_choose_handle() {
+	if ( ! is_page( 'choose-subjects' ) || ! function_exists( 'sxp_plan' ) ) {
+		return;
+	}
+	// What this page shows depends on the visit, so no copy of it is saved, and search engines leave it out.
+	nocache_headers();
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	add_filter( 'wp_robots', 'wp_robots_sensitive_page' );
+
+	$sent  = sxp_is_post() && 'choose' === sxp_posted( 'sxp_form' );
+	$order = sxp_order_by_token( $sent ? sxp_posted( 'o' ) : sxp_asked( 'o' ) );
+	if ( $order && 'awaiting_payment' !== $order['status'] ) {
+		// Paid for or cancelled: there is nothing left to change here.
+		if ( 'paid' === $order['status'] ) {
+			sxp_choose_leave( 'checkout', array( 'o' => $order['token'] ) );
+		}
+		sxp_choose_leave( 'packages' );
+	}
+	$plan = sxp_plan( $sent ? sxp_posted( 'plan' ) : sxp_asked( 'plan' ) );
+	if ( ! $plan && $order && ! $sent ) {
+		$plan = sxp_plan( $order['plan'] );
+	}
+	// No such package, one whose price is not confirmed, or one no grade can take: back to the packages.
+	if ( ! $plan || null === $plan['price'] || ! in_array( true, sxp_choose_grades( $plan ), true ) ) {
+		sxp_choose_leave( 'packages' );
+	}
+	// The code of a saved order counts only for the package it was saved for.
+	if ( $order && $order['plan'] !== $plan['key'] ) {
+		$order = null;
+	}
+	sxp_choose_state(
+		array(
+			'plan'  => $plan,
+			'token' => $order ? $order['token'] : '',
+		)
+	);
+
+	if ( $sent ) {
+		sxp_choose_submit( $plan, $order );
+		return;
+	}
+	if ( $order ) {
+		// Back from Checkout: show the summary of what was saved, ready to change.
+		$values = array_intersect_key( $order, sxp_choose_state()['values'] );
+		$errors = array();
+		$values['subjects'] = sxp_choose_check_classes( $plan, $values['grade'], $order['subject_list'], $errors );
+		if ( isset( $errors['grade'] ) ) {
+			$values['grade'] = '';
+		}
+		sxp_choose_state(
+			array(
+				'values' => $values,
+				// Should the subjects on offer have changed since, the person chooses again.
+				'step'   => isset( $errors['grade'] ) ? 'grade' : ( $errors ? 'subjects' : 'summary' ),
+			)
+		);
+	}
+}
+
+/**
+ * The form was sent: by one of its buttons when the page runs without JavaScript, or from the summary.
+ */
+function sxp_choose_submit( $plan, $order ) {
+	$steps  = array_merge( sxp_choose_steps(), array( 'checkout' ) );
+	$errors = array();
+	$values = sxp_choose_state()['values'];
+
+	// Who is filling in the form, and the grade: each from the button just pressed, or as chosen earlier.
+	$values['who'] = '' !== sxp_posted( 'sxp_who' ) ? sxp_posted( 'sxp_who' ) : sxp_posted( 'who' );
+	if ( ! in_array( $values['who'], array( 'parent', 'learner' ), true ) ) {
+		$values['who'] = '';
+		$errors['who'] = 'Choose who is filling in this form.';
+	}
+	foreach ( sxp_choose_fields() as $field => $if_empty ) {
+		if ( 'parent_' === substr( $field, 0, 7 ) && 'parent' !== $values['who'] ) {
+			continue;
+		}
+		$values[ $field ] = sxp_posted_box( $field, $if_empty, $errors );
+	}
+	$grade_before       = sxp_posted( 'grade' );
+	$values['grade']    = '' !== sxp_posted( 'sxp_grade' ) ? sxp_posted( 'sxp_grade' ) : $grade_before;
+	// The ticked subjects belong to the grade they were ticked for.
+	$ticked             = $values['grade'] === $grade_before ? sxp_posted_list( 'subjects' ) : array();
+	$values['subjects'] = sxp_choose_check_classes( $plan, $values['grade'], $ticked, $errors );
+	if ( isset( $errors['grade'] ) ) {
+		$values['grade'] = '';
+	}
+
+	// Where the button leads.
+	$at = array_search( sxp_posted( 'sxp_at' ), $steps, true );
+	$at = false === $at ? 0 : (int) $at;
+	$go = sxp_posted( 'sxp_go' );
+	if ( '' !== sxp_posted( 'sxp_who' ) ) {
+		$to = 1;
+	} elseif ( '' !== sxp_posted( 'sxp_grade' ) ) {
+		$to = 3;
+	} elseif ( in_array( $go, $steps, true ) ) {
+		$to = (int) array_search( $go, $steps, true );
+	} else {
+		// Enter was pressed in a box: the same as Continue on the step being shown.
+		$to = min( $at + 1, count( $steps ) - 1 );
+	}
+
+	// Going on, every step before the one asked for must be right. Going back, nothing is checked.
+	$stop = null;
+	foreach ( array_keys( $errors ) as $field ) {
+		$step = (int) array_search( sxp_choose_step_of( $field ), $steps, true );
+		if ( $step < $to && ( null === $stop || $step < $stop ) ) {
+			$stop = $step;
+		}
+	}
+	sxp_choose_state( array( 'values' => $values ) );
+	if ( null !== $stop ) {
+		$shown = array();
+		foreach ( $errors as $field => $message ) {
+			if ( sxp_choose_step_of( $field ) === $steps[ $stop ] ) {
+				$shown[ $field ] = $message;
+			}
+		}
+		sxp_choose_state(
+			array(
+				'step'   => $steps[ $stop ],
+				'errors' => $shown,
+			)
+		);
+		return;
+	}
+	if ( 'checkout' !== $steps[ $to ] ) {
+		sxp_choose_state( array( 'step' => $steps[ $to ] ) );
+		return;
+	}
+
+	// From here on the choice is being saved. First: is it a person, and within the hourly limit?
+	$refusal = '';
+	if ( ! sxp_form_ok() ) {
+		$refusal = 'Something went wrong while sending the form. Please try again.';
+	} elseif ( ! sxp_within_limit( 'order', 30 ) ) {
+		$refusal = 'Too many forms were sent from this connection. Please try again in an hour.';
+	}
+	$saved = '' === $refusal ? sxp_choose_save( $plan, $values, $order ) : null;
+	if ( ! $saved ) {
+		sxp_choose_state(
+			array(
+				'step'   => 'summary',
+				'errors' => array( 'form' => '' !== $refusal ? $refusal : 'We could not save your choice just now. Please try again in a few minutes.' ),
+			)
+		);
+		return;
+	}
+	sxp_choose_leave( 'checkout', array( 'o' => $saved['token'] ) );
+}
+
+/**
+ * Saves the choice as a package order: a new one, or the saved one the person came back to change.
+ *
+ * @return array|null The order, or null when it could not be saved.
+ */
+function sxp_choose_save( $plan, $values, $order ) {
+	$year = sxp_fact( 'year' );
+	$data = array(
+		'plan'     => $plan['key'],
+		'curric'   => $plan['curric'],
+		'size'     => $plan['subjects'],
+		// The price is the package's own, never one that came with the form.
+		'price'    => $plan['price'],
+		'grade'    => $values['grade'],
+		'subjects' => implode( '|', $values['subjects'] ),
+		'year'     => $year,
+		'status'   => 'awaiting_payment',
+	);
+	foreach ( array( 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email' ) as $field ) {
+		$data[ $field ] = $values[ $field ];
+	}
+	if ( 'parent' !== $values['who'] ) {
+		$data['parent_name']  = '';
+		$data['parent_email'] = '';
+	}
+	// The learner's registration for the year, when there is one under the same learner email.
+	$data['registration'] = '';
+	foreach ( sxp_registration_find( 'learner_email', $values['learner_email'], 10 ) as $id ) {
+		$registration = sxp_registration_get( $id );
+		if ( $registration && $registration['year'] === $year ) {
+			$data['registration'] = $id;
+			break;
+		}
+	}
+	if ( $order ) {
+		sxp_order_set( $order['id'], $data );
+		wp_update_post(
+			array(
+				'ID'         => $order['id'],
+				'post_title' => sxp_order_title( $data ),
+			)
+		);
+		return sxp_order_get( $order['id'] );
+	}
+	$id = sxp_order_create( $data );
+	return $id ? sxp_order_get( $id ) : null;
+}
+
+// ---------- Checkout ----------
+
+/**
+ * What the Checkout page shows for this visit: the order, and the step ('pay' or 'done').
+ */
+function sxp_checkout_state( $set = null ) {
+	static $state = array(
+		'step'  => 'pay',
+		'order' => null,
+	);
+	if ( is_array( $set ) ) {
+		$state = array_merge( $state, $set );
+	}
+	return $state;
+}
+
+/**
+ * Can a package be paid for on the website? Not yet: taking the monthly payment is the next part to build
+ * (plan/tech-stack.md, step 5). Until then Checkout shows the order and says so.
+ */
+function sxp_checkout_ready() {
+	return false;
+}
+
+add_action( 'template_redirect', 'sxp_checkout_handle' );
+
+/**
+ * Runs before the Checkout page is drawn: finds the order the code in the address stands for.
+ */
+function sxp_checkout_handle() {
+	if ( ! is_page( 'package-checkout' ) || ! function_exists( 'sxp_plan' ) ) {
+		return;
+	}
+	nocache_headers();
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	add_filter( 'wp_robots', 'wp_robots_sensitive_page' );
+	$order = sxp_order_by_token( sxp_asked( 'o' ) );
+	if ( ! $order || 'cancelled' === $order['status'] ) {
+		sxp_choose_leave( 'packages' );
+	}
+	sxp_checkout_state(
+		array(
+			'order' => $order,
+			'step'  => 'paid' === $order['status'] ? 'done' : 'pay',
+		)
+	);
+}

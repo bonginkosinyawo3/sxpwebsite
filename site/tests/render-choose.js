@@ -1,0 +1,49 @@
+// Draws, with the WordPress stand-in (shim.php), the Choose Subjects and Checkout pages the browser checks open:
+// the plain pages, the pages the server answers with after a problem, the summary of a saved order, and Checkout
+// for an order that is waiting and for one staff marked as paid.
+// Each little story has its own site (a db file), as in choose-cases.js.
+// Usage: node site/tests/render-choose.js <theme folder> <folder the pages go to>
+const { spawnSync } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const [theme, root] = process.argv.slice(2);
+const shim = path.join(__dirname, 'shim.php');
+const work = path.join(root, '..', 'choose-sites');
+fs.rmSync(work, { recursive: true, force: true });
+fs.mkdirSync(work, { recursive: true });
+
+let failed = 0;
+function draw(slug, file, site, args = []) {
+  const db = path.join(work, site + '.json');
+  const run = spawnSync('php', [shim, theme, 'named', path.join(root, file), `slug=${slug}`, `db=${db}`, ...args], { encoding: 'utf8' });
+  if (run.status !== 0) { failed++; console.log(`errors: ${file} gave a PHP notice or stopped: ${run.stderr.trim().slice(0, 300)}`); }
+  return JSON.parse(fs.readFileSync(db, 'utf8'));
+}
+const drawn = () => { const t = Math.floor(Date.now() / 1000) - 30; return `post=sxp_t:${t}.${crypto.createHash('md5').update('shim' + 'sxp-form-' + t).digest('hex')}`; };
+const post = fields => Object.entries(fields).flatMap(([k, v]) => Array.isArray(v) ? v.map(x => `post=${k}[]:${x}`) : [`post=${k}:${v}`]);
+const DETAILS = { who: 'parent', parent_name: 'Nomsa Nkosi', parent_email: 'nomsa@example.com', learner_first: 'Thabo', learner_last: 'Nkosi', learner_email: 'thabo@example.com' };
+const CHOICE = { ...DETAILS, grade: '11', subjects: ['Mathematics', 'Accounting'] };
+const form = { sxp_form: 'choose', plan: 'caps-2' };
+
+draw('choose-subjects', 'choose-subjects.html', 'plain', ['get=plan:caps-2']);
+draw('choose-subjects', 'choose-ieb3.html', 'plain', ['get=plan:ieb-3']);
+// what the server answers with when the page runs without JavaScript, or when something is not right
+draw('choose-subjects', 'choose-details.html', 'plain', [...post({ ...form, sxp_at: 'who', sxp_who: 'parent' })]);
+draw('choose-subjects', 'choose-details-errors.html', 'plain', [...post({ ...form, sxp_at: 'details', sxp_go: 'grade', who: 'parent', learner_first: 'Thabo', learner_email: 'thabo-at-example' })]);
+draw('choose-subjects', 'choose-subjects-errors.html', 'plain', [...post({ ...form, sxp_at: 'subjects', sxp_go: 'summary', ...DETAILS, grade: '11', subjects: ['Mathematics'] })]);
+draw('choose-subjects', 'choose-refused.html', 'plain', [...post({ ...form, sxp_at: 'summary', sxp_go: 'checkout', ...CHOICE, sxp_extra: 'x' }), drawn()]);
+
+// a saved order: Checkout, and the summary a person comes back to from Checkout
+let site = draw('choose-subjects', 'choose-saved-redirect.txt', 'saved', [...post({ ...form, sxp_at: 'summary', sxp_go: 'checkout', ...CHOICE }), drawn()]);
+const order = Object.keys(site.posts)[0], code = site.meta[order]._sxp_token;
+draw('package-checkout', 'checkout.html', 'saved', [`get=o:${code}`]);
+draw('choose-subjects', 'choose-summary.html', 'saved', ['get=plan:caps-2', `get=o:${code}`]);
+
+// the same order once staff have marked it as paid: "Payment successful"
+const db = path.join(work, 'saved.json');
+site = JSON.parse(fs.readFileSync(db, 'utf8'));
+site.meta[order]._sxp_status = 'paid';
+fs.writeFileSync(db, JSON.stringify(site));
+draw('package-checkout', 'checkout-done.html', 'saved', [`get=o:${code}`]);
+process.exit(failed ? 1 : 0);

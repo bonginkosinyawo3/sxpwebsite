@@ -25,6 +25,52 @@ function sxp_posted( $name, $kind = 'text' ) {
 }
 
 /**
+ * A list of values sent by a form (ticked boxes that share one name), each as plain text. At most 20 are read.
+ */
+function sxp_posted_list( $name ) {
+	// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- public forms, see sxp_form_ok(); cleaned below.
+	if ( ! isset( $_POST[ $name ] ) || ! is_array( $_POST[ $name ] ) ) {
+		return array();
+	}
+	$list = array();
+	foreach ( array_slice( wp_unslash( $_POST[ $name ] ), 0, 20 ) as $value ) {
+		if ( is_string( $value ) ) {
+			$list[] = sanitize_text_field( $value );
+		}
+	}
+	// phpcs:enable
+	return $list;
+}
+
+/**
+ * Reads one box of a form and checks it. A box whose name ends in _email must hold an email address, and one
+ * ending in _phone a number of at least 10 digits. A problem is added to $errors under the box's name.
+ *
+ * @param string $field    The box's name.
+ * @param string $if_empty The message when the box was left empty.
+ * @param array  $errors   The problems found so far.
+ * @return string What was typed, cleaned.
+ */
+function sxp_posted_box( $field, $if_empty, &$errors ) {
+	$is_email = '_email' === substr( $field, -6 );
+	$value    = sxp_posted( $field, $is_email ? 'email' : 'text' );
+	if ( '' === $value ) {
+		// An email address that was typed but is not one comes back empty from the clean-up: show what was typed.
+		$typed = sxp_posted( $field );
+		if ( $is_email && '' !== $typed ) {
+			$errors[ $field ] = 'This email address does not look right.';
+			return $typed;
+		}
+		$errors[ $field ] = $if_empty;
+	} elseif ( $is_email && ! is_email( $value ) ) {
+		$errors[ $field ] = 'This email address does not look right.';
+	} elseif ( '_phone' === substr( $field, -6 ) && strlen( preg_replace( '/\D/', '', $value ) ) < 10 ) {
+		$errors[ $field ] = 'Enter the full number, with at least 10 digits.';
+	}
+	return $value;
+}
+
+/**
  * A value in the page's address, as plain text.
  */
 function sxp_asked( $name ) {

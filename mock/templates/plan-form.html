@@ -30,7 +30,7 @@
 
   <!-- 2: details -->
   <section class="fstep" data-step="details" hidden>
-    <div class="panel">
+    <div class="panel compact">
       <div class="stepbar">Step 2 of 4</div>
       <h2>Your details</h2>
       <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
@@ -100,7 +100,11 @@
   const plan=SXP.plans[key]||SXP.plans['caps-1'];
   const priceTxt=plan.price===null?'price to be confirmed':'R'+plan.price+' per month';
   document.getElementById('plan-chip').innerHTML=`<span class="chip">${plan.curric}</span><span class="chip">${plan.subjects} ${plan.subjects===1?'subject':'subjects'}</span><span class="chip">${priceTxt}</span>`;
-  document.getElementById('grade-sub').textContent=`Your package is for the ${plan.curric} curriculum.`;
+  // A grade with fewer subjects than the package holds cannot take it: its button is off and the line says why.
+  const fits=[],short=[];
+  document.querySelectorAll('.grade-btn').forEach(b=>{const ok=SXP.catalogue[plan.curric][b.dataset.grade].length>=plan.subjects;b.disabled=!ok;(ok?fits:short).push('Grade '+b.dataset.grade);});
+  const named=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+  document.getElementById('grade-sub').textContent=`Your package is for the ${plan.curric} curriculum.`+(short.length?` ${plan.curric} ${named(short)} ${short.length>1?'do':'does'} not have ${plan.subjects} ${plan.subjects===1?'subject':'subjects'}, so this package is for ${named(fits)}.`:'');
   const steps=[...document.querySelectorAll('.fstep')];
   const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));

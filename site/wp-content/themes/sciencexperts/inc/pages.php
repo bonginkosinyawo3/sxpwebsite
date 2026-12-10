@@ -12,14 +12,18 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Address (slug) => title of each page built in this theme.
+ * Tutor LMS makes pages of its own at dashboard, cart, checkout, student-registration and instructor-registration:
+ * none of ours may take one of those addresses, or the theme's file would replace Tutor LMS's page.
  */
 function sxp_pages() {
 	return array(
-		'packages'   => sxp_fact( 'year' ) . ' Packages',
-		'log-in'     => 'Log In',
-		'about-us'   => 'About Us',
-		'register'   => 'Register',
-		'contact-us' => 'Contact Us',
+		'packages'         => sxp_fact( 'year' ) . ' Packages',
+		'log-in'           => 'Log In',
+		'about-us'         => 'About Us',
+		'register'         => 'Register',
+		'contact-us'       => 'Contact Us',
+		'choose-subjects'  => 'Your Package',
+		'package-checkout' => 'Package Checkout',
 	) + sxp_legal_pages();
 }
 
