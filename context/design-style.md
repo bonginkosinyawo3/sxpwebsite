@@ -104,6 +104,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - "Learn more" opens the packages page on the matching curriculum.
 - Packages: cards like the older Wix pricing cards, with photos; descriptions given as lesson counts.
 - Footer: current WhatsApp number, uniform icons, white "Register for 2027" link.
+- Under "Not sure what to choose?" the WhatsApp number is highlighted (owner, 10 Dec): bold, in the main blue like the question above it, kept on one line. Tapping it opens WhatsApp (Claude's addition). The same on Home and on 2027 Packages.
 
 ## Learner dashboard: decisions so far
 - Home is simple and never clustered: greeting, the heading "Upcoming Live Lessons" (owner, 9 Dec) with the next live lesson box under it, Announcements (owner, 9 Dec), My Courses, Live Lessons This Week. Nothing else.

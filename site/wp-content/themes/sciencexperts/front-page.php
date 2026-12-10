@@ -103,7 +103,7 @@ get_header();
         <p class="fine">Cancel Anytime</p>
       </div>
     </div>
-    <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at <?php echo esc_html( sxp_fact( 'phone' ) ); ?> and we'll help you find a suitable package for you.</p>
+    <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at <a href="<?php echo esc_url( sxp_fact( 'whatsapp_link' ) ); ?>"><?php echo esc_html( sxp_fact( 'phone' ) ); ?></a> and we'll help you find a suitable package for you.</p>
   </div>
 </section>
 

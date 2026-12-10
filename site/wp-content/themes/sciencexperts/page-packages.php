@@ -65,7 +65,7 @@ foreach ( $sxp_plans as $sxp_curric => $sxp_list ) :
 	<?php endforeach; ?>
     </div>
 <?php endforeach; ?>
-    <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at <?php echo esc_html( sxp_fact( 'phone' ) ); ?> and we'll help you find a suitable package for you.</p>
+    <p class="help"><strong>Not sure what to choose?</strong><br>WhatsApp Us at <a href="<?php echo esc_url( sxp_fact( 'whatsapp_link' ) ); ?>"><?php echo esc_html( sxp_fact( 'phone' ) ); ?></a> and we'll help you find a suitable package for you.</p>
     <p class="note center"><?php if ( ! sxp_on_sale() ) : ?><span data-hide-from="<?php echo esc_attr( sxp_fact( 'sale_starts' ) ); ?>">Packages go on sale on <?php echo esc_html( sxp_fact( 'sale_date' ) ); ?>. </span><?php endif; ?>Cancel anytime.</p>
   </div>
 </section>
