@@ -25,6 +25,10 @@
  *                       file=photo:me.jpg::fake, makes it a file that is not what its ending says
  *   admin-post=<action> staff open an address under WP Admin (the files of a tutor application) in place of a page:
  *                       the out file holds what was sent back, or one line: DIED <the message>
+ *   admin-page=<function>  a screen of WP Admin is drawn in place of a page: the function that prints it is called
+ *   tutor               Tutor LMS is switched on (a stand-in that knows its dashboard page and its kind of course)
+ *   ask=<function>:<a>,<b>  a function of the plugin is called in place of drawing a page (true, false and whole
+ *                       numbers are read as such); the out file holds one line: JSON <every answer, in order>
  *   key=test|live       a Paystack key is saved (a made-up one)
  *   paystack=<answer>   how the stand-in for Paystack answers: success (the default), failed, abandoned, ongoing,
  *                       short (less than the fee), usd, wrongref, down (no answer), refused, evil (a payment page elsewhere),
@@ -77,6 +81,8 @@ $shim = array(
 	'maildown' => in_array( 'mail=down', $argv, true ),
 	'cron'    => '',
 	'adminpost' => '',
+	'adminpage' => '',
+	'ask'       => array(),
 );
 // The plugin reads a sent file only when PHP itself received it with a form. The stand-in hands files over differently.
 define( 'SXP_TESTING', true );
@@ -143,6 +149,12 @@ foreach ( $argv as $shim_arg ) {
 	}
 	if ( 0 === strpos( $shim_arg, 'admin-post=' ) ) {
 		$shim['adminpost'] = substr( $shim_arg, 11 );
+	}
+	if ( 0 === strpos( $shim_arg, 'admin-page=' ) ) {
+		$shim['adminpage'] = substr( $shim_arg, 11 );
+	}
+	if ( 0 === strpos( $shim_arg, 'ask=' ) ) {
+		$shim['ask'][] = substr( $shim_arg, 4 );
 	}
 }
 $shim['options'] = &$shim['db']['options'];
@@ -275,6 +287,7 @@ function wp_validate_redirect( $url, $fallback = '' ) {
 }
 function wp_safe_redirect( $url ) {
 	global $shim;
+	$shim['died'] = true; // the one line below is the whole answer
 	file_put_contents( $shim['out'], 'REDIRECT ' . wp_validate_redirect( $url, '/wp-admin/' ) . "\n" );
 	fwrite( STDERR, 'redirect -> ' . $url . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
 	// The theme stops right after a redirect; so does the stand-in.
@@ -284,7 +297,8 @@ function admin_url( $path = '' ) {
 	return '/wp-admin/' . $path;
 }
 function get_post_status( $id ) {
-	return 7 === $id ? 'publish' : false;
+	global $shim;
+	return 7 === $id ? 'publish' : ( $shim['db']['posts'][ $id ]['status'] ?? false );
 }
 function get_permalink( $id ) {
 	return 7 === $id ? '/dashboard/' : false;
@@ -295,8 +309,17 @@ if ( $shim['tutor'] ) {
 			public function dashboard_page_id() {
 				return 7;
 			}
+			public function course_edit_link( $id, $where = null ) {
+				return '/wp-admin/admin.php?page=create-course&course_id=' . $id;
+			}
 		};
 	}
+	function tutor() {
+		return (object) array( 'course_post_type' => 'courses' );
+	}
+}
+function sanitize_title( $title ) {
+	return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $title ) ), '-' );
 }
 function get_theme_file_path( $path = '' ) {
 	global $shim;
@@ -383,8 +406,8 @@ function wp_update_post( $post ) {
 function wp_insert_post( $post ) {
 	global $shim;
 	if ( 'page' !== $post['post_type'] ) {
-		// A record the plugin keeps (a registration or a package order). Numbered from 101.
-		$id                         = 101 + count( $shim['db']['posts'] );
+		// A record the plugin keeps (a registration or a package order). Numbered from 101, never reusing a number.
+		$id                         = max( array_merge( array( 100 ), array_map( 'intval', array_keys( $shim['db']['posts'] ) ) ) ) + 1;
 		$shim['db']['posts'][ $id ] = array( 'type' => $post['post_type'], 'status' => $post['post_status'], 'title' => $post['post_title'] );
 		return $id;
 	}
@@ -424,7 +447,7 @@ function get_posts( $args ) {
 	global $shim;
 	$found = array();
 	foreach ( $shim['db']['posts'] as $id => $post ) {
-		if ( $post['type'] === $args['post_type'] && $post['status'] === $args['post_status'] && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) === $args['meta_value'] ) {
+		if ( $post['type'] === $args['post_type'] && in_array( $post['status'], (array) $args['post_status'], true ) && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) === $args['meta_value'] ) {
 			$found[] = (int) $id;
 		}
 	}
@@ -513,8 +536,11 @@ function wp_cache_delete() {
 function wp_nonce_url( $url, $action ) {
 	return $url . '&_wpnonce=' . md5( 'shim-nonce' . $action );
 }
+function wp_nonce_field( $action ) {
+	echo '<input type="hidden" name="_wpnonce" value="' . md5( 'shim-nonce' . $action ) . '">';
+}
 function check_admin_referer( $action ) {
-	if ( ( $_GET['_wpnonce'] ?? '' ) !== md5( 'shim-nonce' . $action ) ) {
+	if ( ( $_POST['_wpnonce'] ?? $_GET['_wpnonce'] ?? '' ) !== md5( 'shim-nonce' . $action ) ) {
 		wp_die( 'The link you followed has expired.' );
 	}
 	return 1;
@@ -729,6 +755,36 @@ if ( $shim['cron'] ) {
 	list( $shim_hook, $shim_id ) = explode( ':', $shim['cron'] );
 	do_action( $shim_hook, (int) $shim_id );
 	file_put_contents( $shim['out'], "CRON $shim_hook\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
+
+// Functions of the plugin, asked one after the other.
+if ( $shim['ask'] ) {
+	$shim_answers = array();
+	foreach ( $shim['ask'] as $shim_asked ) {
+		list( $shim_fn, $shim_args ) = array_pad( explode( ':', $shim_asked, 2 ), 2, '' );
+		$shim_args = '' === $shim_args ? array() : array_map(
+			function ( $arg ) {
+				if ( 'true' === $arg || 'false' === $arg ) {
+					return 'true' === $arg;
+				}
+				return ctype_digit( $arg ) ? (int) $arg : $arg;
+			},
+			explode( ',', $shim_args )
+		);
+		$shim_answers[] = call_user_func_array( $shim_fn, $shim_args );
+	}
+	file_put_contents( $shim['out'], 'JSON ' . json_encode( $shim_answers ) . "\n" );
+	fwrite( STDERR, 'asked, notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
+
+// A screen of WP Admin: what its function prints goes to the out file.
+if ( $shim['adminpage'] ) {
+	ob_start();
+	call_user_func( $shim['adminpage'] );
+	file_put_contents( $shim['out'], ob_get_clean() );
+	fwrite( STDERR, 'admin screen ' . $shim['adminpage'] . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 }
 

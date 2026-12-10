@@ -17,6 +17,8 @@
 #   9. Join Our Team and the tutor application form (no mock): the positions and each position's page, what is
 #      saved from an application, the three files locked away and opened by staff only, what is refused
 #      (join-cases.js); and the pages and the five parts of the form in the browser (check-join.js)
+#  10. Course Set-Up in WP Admin: the year's courses made in Tutor LMS as drafts, none twice, and who may be
+#      enrolled in one (course-cases.js, with a stand-in for Tutor LMS)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -57,6 +59,7 @@ node "$HERE/choose-cases.js" "$THEME" "$OUT/choose-cases" || true
 node "$HERE/render-choose.js" "$THEME" "$ROOT" || true
 node "$HERE/join-cases.js" "$THEME" "$OUT/join-cases" || true
 node "$HERE/render-join.js" "$THEME" "$ROOT" || true
+node "$HERE/course-cases.js" "$THEME" "$OUT/course-cases" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
 (cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)
