@@ -2,11 +2,12 @@
 // courses.html (port 8765): the side menu, the top bar, the course cards and the phone's tab bar, box by box
 // and word by word, at five screen sizes. The theme's pages are drawn for the mock's own sample learner
 // (render-dash.js), so the same courses and progress show on both.
-// The mock is given no live lessons and no announcements for this (those parts are built later), so that it
-// shows its own lines for "none", which are the lines the theme shows until then. Its "Show Me Around" button
-// is hidden too: the tour is not built on the live site yet.
+// Both show the mock's moment (Tuesday 9 February 2027, 14:10), with the next live lesson and the week's list
+// from the mock's timetable (other moments, and Class Details, are in compare-live.js). The mock is given no
+// announcements and no class plans for this, since neither is built yet, and its "Show Me Around" button is
+// hidden: the tour is not built on the live site yet.
 // Then what the mock cannot show: links to pages that are not built yet are switched off, the account menu
-// and "More" open and close, a learner with no courses, and courses in every state.
+// and "More" open and close, a learner with no courses (and so no live lessons), and courses in every state.
 // What each kind of visitor gets is checked in dash-cases.js.
 // Usage: node compare-dash.js <folder for the screenshots>
 const { chromium } = require('playwright');
@@ -15,7 +16,7 @@ const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
-const OFF = ['live', 'announcements', 'assessments', 'resources', 'help'];
+const OFF = ['announcements', 'assessments', 'resources', 'help'];
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');
@@ -69,8 +70,8 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     ctx.setDefaultTimeout(6000);
-    // the mock with no live lessons and no announcements; its bar-design picker and tour button are hidden below
-    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.timetable=[];SXP.announcements=[];' }); });
+    // the mock with no announcements and no class plans (neither is built yet); its bar-design picker and tour button are hidden below
+    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.timetable.forEach(function(s){delete s.plan;});SXP.announcements=[];' }); });
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
     t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
@@ -83,14 +84,14 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       await same(errors, `${w} ${name}`, m, t, '.app,.tabbar');
       await t.screenshot({ path: `${out}/dash-${name}-${w}.png`, fullPage: true });
       // the same type and colours where it matters: headings, the cards, the bar, the buttons, the open menu link
-      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.next.none h2', '.avatar']) {
+      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.avatar'].concat(name === 'home' ? ['.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
         const a = await look(m, sel), c = await look(t, sel);
         if (JSON.stringify(a) !== JSON.stringify(c)) errors.push(`${w} ${name} the look of ${sel} differs: mock ${JSON.stringify(a[0])} | theme ${JSON.stringify(c[0])}`);
       }
       // links to pages that are not built yet: switched off, greyed, and not to be followed
-      const off = await t.evaluate(() => [...document.querySelectorAll('[aria-disabled="true"]')].filter(e => e.getClientRects().length).map(e => [e.dataset.key || e.textContent.trim(), e.hasAttribute('href'), getComputedStyle(e).pointerEvents, getComputedStyle(e).color]));
+      const off = await t.evaluate(() => [...document.querySelectorAll('[aria-disabled="true"]:not(.next .btn):not(.lesson .btn)')].filter(e => e.getClientRects().length).map(e => [e.dataset.key || e.textContent.trim(), e.hasAttribute('href'), getComputedStyle(e).pointerEvents, getComputedStyle(e).color]));
       const offKeys = off.map(x => x[0]).filter(k => OFF.includes(k));
-      const expected = phone ? ['live'] : OFF;
+      const expected = phone ? [] : OFF;
       if (offKeys.join() !== expected.join()) errors.push(`${w} ${name} switched off in the menu: ${offKeys}, expected ${expected}`);
       if (off.some(x => x[1] || x[2] !== 'none' || x[3] !== 'rgb(154, 163, 184)')) errors.push(`${w} ${name} a switched-off link can be followed or does not look switched off: ${JSON.stringify(off.filter(x => x[1] || x[2] !== 'none' || x[3] !== 'rgb(154, 163, 184)'))}`);
 
@@ -116,7 +117,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
         if (name === 'home' && w === 390) await t.screenshot({ path: `${out}/dash-more-${w}.png` });
         await t.keyboard.press('Escape'); await m.keyboard.press('Escape');
         if (await t.evaluate(() => !document.querySelector('.more-sheet').hidden || document.body.style.overflow === 'hidden')) errors.push(`${w} ${name} Escape does not close More`);
-        await t.click('.tabbar [data-more]'); await t.click('.sheet-close');
+        await t.click('.tabbar [data-more]'); await t.click('.more-sheet .sheet-close');
         if (await t.evaluate(() => !document.querySelector('.more-sheet').hidden)) errors.push(`${w} ${name} the cross does not close More`);
       }
     }

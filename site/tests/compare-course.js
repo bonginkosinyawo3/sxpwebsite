@@ -2,8 +2,9 @@
 // of the mock's own lessons: one of text ("Key words for body plans", the learner's current step) and one with a
 // recording, text and files ("Body plans", already done). Box by box and word by word, at five screen sizes.
 // The theme's pages are drawn from the mock's sample course (render-dash.js).
-// For this the mock is given no live lessons (the "next live lesson" box comes with the timetable), and its
-// "Mock only" lines and bar-design picker are hidden. What is inside the recording's frame is not compared:
+// Both show the mock's moment (Tuesday 9 February 2027, 14:10), so the lesson with a recording has the mock's
+// "Next Live Lesson" box under it (other moments are in compare-live.js). The mock is given no announcements,
+// and its "Mock only" lines and bar-design picker are hidden. What is inside the recording's frame is not compared:
 // the mock has a still picture there and the live page a real player.
 // Then what the mock cannot show: the topic list, Previous and Next as links to each step's own address,
 // "Mark As Complete" as a form, the menu drawer, Full Screen, the page with JavaScript off, and lessons that hold
@@ -69,7 +70,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     ctx.setDefaultTimeout(6000);
-    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.timetable=[];SXP.announcements=[];' }); });
+    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.announcements=[];' }); });
     // the recording's player is not ours to load in a check
     await ctx.route(/youtube|vimeo|sharepoint|\.mp4/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' }));
     const m = await ctx.newPage(), t = await ctx.newPage();

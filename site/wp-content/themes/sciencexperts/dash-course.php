@@ -6,8 +6,8 @@
  * every step has an address of its own, so the topic list, Previous and Next are links.
  *
  * A lesson shows what the tutor gave it in Tutor LMS, in this order: the recording, the text, the files.
- * A quiz or an assignment opens on Tutor LMS's own page for now. "Next live lesson" joins the page with the
- * timetable (plan/tech-stack.md, step 6).
+ * A quiz or an assignment opens on Tutor LMS's own page for now. Under a recording the page says when the
+ * course's next live lesson is, with its Join button (inc/live.php), as the mock does.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -26,6 +26,7 @@ $sxp_total = count( $sxp_steps );
 $sxp_video = sxp_lesson_video( $sxp_lesson->ID );
 $sxp_files = sxp_lesson_files( $sxp_lesson->ID );
 $sxp_text  = sxp_lesson_text( $sxp_lesson );
+$sxp_live  = $sxp_video ? sxp_live_next_in( (string) get_post_meta( $sxp_view['id'], '_sxp_course_key', true ) ) : null;
 
 // The small sign beside each step in the topic list says what kind of step it is. A blue tick takes its place once the step is done.
 $sxp_tick  = '<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -91,6 +92,13 @@ foreach ( $sxp_topics as $sxp_topic ) :
       <div class="player"><iframe src="<?php echo esc_url( $sxp_video['src'] ); ?>" title="Lesson recording" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
 <?php elseif ( $sxp_video ) : ?>
       <div class="player"><video src="<?php echo esc_url( $sxp_video['src'] ); ?>"<?php echo '' !== $sxp_video['poster'] ? ' poster="' . esc_url( $sxp_video['poster'] ) . '"' : ''; ?> controls preload="metadata" playsinline></video></div>
+<?php endif; ?>
+<?php
+if ( $sxp_live ) :
+	sxp_live_drawn( $sxp_live );
+	list( $sxp_status, $sxp_count ) = sxp_live_status( $sxp_live );
+	?>
+      <div class="live"><div><b><?php echo esc_html( 'Next Live Lesson: ' . sxp_live_day( $sxp_live['start'] ) . ' at ' . $sxp_live['start']->format( 'H:i' ) ); ?></b><span<?php echo $sxp_count; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints. ?>><?php echo esc_html( $sxp_status ); ?></span></div><?php sxp_live_join( $sxp_live, 'btn', 'btn', 'Join' ); ?></div>
 <?php endif; ?>
 <?php if ( '' !== $sxp_text ) : ?>
       <div class="prose"><?php echo $sxp_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the lesson's own text, as WordPress saved it and made it ready (sxp_lesson_text()). ?></div>

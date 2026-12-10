@@ -21,13 +21,18 @@
 #      enrolled in one (course-cases.js, with a stand-in for Tutor LMS)
 #  11. the learner dashboard: who gets Home, My Courses and the course page and who is sent to log in or left
 #      with Tutor LMS's own page, what counts as a lesson done, what a lesson can hold, what "Mark As
-#      Complete" does, and where each of Tutor LMS's own screens sends a visitor or a learner (dash-cases.js); Home and My Courses match the mock box by box for the mock's own sample
-#      learner, with the menu links to pages not built yet switched off (compare-dash.js); and the course page
+#      Complete" does, and where each of Tutor LMS's own screens sends a visitor or a learner (dash-cases.js);
+#      Home and My Courses match the mock box by box for the mock's own sample learner at the mock's own
+#      moment, with the menu links to pages not built yet switched off (compare-dash.js); and the course page
 #      matches the mock on two of its lessons, with its topic list, menu drawer and Full Screen (compare-course.js)
 #  12. the timetable: the screen in WP Admin where staff set each grade's week, what is saved and what is
 #      refused, who may save, the first and last day of lessons and the breaks, which lessons count as ahead at
 #      a given moment, and the Timetable page for each kind of visitor (timetable-cases.js); the Timetable page
 #      matches the mock box by box and its PDF matches the mock's, instruction by instruction (compare-timetable.js)
+#  13. live lessons: what Home, Upcoming Live Lessons, My Courses and the course page say minute by minute around
+#      a lesson, from when to when the Teams link is on the page, and who gets it (live-cases.js); the same pages
+#      match the mock at three moments, with Class Details, the words counting down and the page asked for again
+#      when a lesson opens (compare-live.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -71,6 +76,7 @@ node "$HERE/render-join.js" "$THEME" "$ROOT" || true
 node "$HERE/course-cases.js" "$THEME" "$OUT/course-cases" || true
 node "$HERE/dash-cases.js" "$THEME" "$OUT/dash-cases" || true
 node "$HERE/timetable-cases.js" "$THEME" "$OUT/timetable-cases" || true
+node "$HERE/live-cases.js" "$THEME" "$OUT/live-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -88,6 +94,7 @@ node "$HERE/check-join.js" "$OUT/shots" || true
 node "$HERE/compare-dash.js" "$OUT/shots" || true
 node "$HERE/compare-course.js" "$OUT/shots" || true
 node "$HERE/compare-timetable.js" "$OUT/shots" || true
+node "$HERE/compare-live.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

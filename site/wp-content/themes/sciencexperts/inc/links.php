@@ -31,6 +31,7 @@ function sxp_url( $key, $args = array() ) {
 		'apply'        => '/tutor-application/',
 		// The learner's dashboard. Its Home is Tutor LMS's page at /dashboard/ (see inc/dash.php).
 		'courses'      => '/my-courses/',
+		'live'         => '/live-lessons/',
 		'timetable'    => '/timetable/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',

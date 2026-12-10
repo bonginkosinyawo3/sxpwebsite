@@ -364,7 +364,8 @@ function sxp_course_view( $course_id, $user_id ) {
 /**
  * A person's courses as the dashboard shows them.
  *
- * @return array[] Each: id, title, curric (as people read it: CAPS), grade, subject, total (steps), done (steps finished),
+ * @return array[] Each: id, key (the course's key, such as caps-11-mathematics), title, curric (as people read it: CAPS),
+ *                 grade, subject, total (steps), done (steps finished),
  *                 topic (the topic of the first step not yet finished, or of the last step when all are),
  *                 link (that step's address, or the course's own when it has no steps yet).
  */
@@ -375,9 +376,11 @@ function sxp_learner_courses( $user_id ) {
 		$view      = sxp_course_view( $id, $user_id );
 		$next      = null === $view['next'] ? null : $view['steps'][ $view['next'] ];
 		// The curriculum, grade and subject are the ones the course's key stands for.
-		$course    = $known[ (string) get_post_meta( $id, '_sxp_course_key', true ) ];
+		$key       = (string) get_post_meta( $id, '_sxp_course_key', true );
+		$course    = $known[ $key ];
 		$courses[] = array(
 			'id'      => $id,
+			'key'     => $key,
 			'title'   => $view['title'],
 			'curric'  => $course['label'],
 			'grade'   => (string) $course['grade'],

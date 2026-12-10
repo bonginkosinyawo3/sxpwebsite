@@ -13,6 +13,7 @@ require get_theme_file_path( 'inc/legal.php' );
 require get_theme_file_path( 'inc/team.php' );
 require get_theme_file_path( 'inc/jobs.php' );
 require get_theme_file_path( 'inc/dash.php' );
+require get_theme_file_path( 'inc/live.php' );
 require get_theme_file_path( 'inc/closed.php' );
 
 // The Register, Contact Us, Choose Subjects, Checkout and Tutor Application pages get their working parts from the ScienceXperts plugin, which is sent to
@@ -76,6 +77,20 @@ add_action(
 					)
 				);
 			}
+		}
+
+		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
+		if ( $dash && ! is_page( 'timetable' ) ) {
+			wp_enqueue_script(
+				'sxp-live',
+				get_theme_file_uri( 'assets/js/live.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/live.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
 		}
 
 		// The Timetable page makes its PDF with a script of its own, after dash.js.

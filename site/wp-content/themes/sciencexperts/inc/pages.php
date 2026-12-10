@@ -27,6 +27,7 @@ function sxp_pages() {
 		'join-our-team'     => 'Join Our Team',
 		'tutor-application' => 'Tutor Application',
 		'my-courses'        => 'My Courses',
+		'live-lessons'      => 'Upcoming Live Lessons',
 		'timetable'         => 'Timetable',
 	) + sxp_legal_pages();
 }

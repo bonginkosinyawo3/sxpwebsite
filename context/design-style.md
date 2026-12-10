@@ -126,6 +126,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Under the learner's name: curriculum and grade only.
 - Next live lesson box: subject, date and time, when joining starts and how long until then.
 - Join buttons stay shaded and untappable until 15 minutes before the lesson.
+- On the narrowest phones (up to 380px wide) "Join On Teams" in a lesson row sits under the lesson's name, not beside it (10 Dec, Claude's fix, not yet seen by the owner: beside the name it pushed the page wider than the screen). Wider phones and the grey "Join" keep the button on the right.
 - My Courses page: the enrolled courses, each with View Course, leading to the course page. The course name and its picture open the course too, not only the button.
 - Course cards carry a slightly lighter shadow than other cards. The profile circle in the top right is flat: one solid colour, no shadow.
 - Live Lessons page: upcoming lessons grouped by day; each opens the class details.

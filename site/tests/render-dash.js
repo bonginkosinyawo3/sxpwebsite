@@ -1,6 +1,9 @@
 // Draws, with the WordPress stand-in (shim.php), the dashboard pages the browser checks open.
 // For compare-dash.js: a learner's Home and My Courses with the mock's own sample learner (dash-data.js), the same
 // two pages for a learner with no courses yet, and Home with courses in every state (finished, no lessons yet, a long name).
+// Every page is drawn at the mock's own moment (Tuesday 9 February 2027, 14:10) unless it names another.
+// For compare-live.js: Home, Upcoming Live Lessons, My Courses and a lesson with a recording at three moments
+// (before joining opens, once it is open, and during the lesson), a lesson with no Teams link saved, and no lessons.
 // For compare-timetable.js: the Timetable page at the mock's moment (Tuesday 9 February 2027, 14:10), then for a
 // learner with no courses, with subjects in two grades, and in a week that starts on its Thursday.
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
@@ -17,15 +20,17 @@ fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });
 
 let failed = 0;
+const NOW = 'now=2027-02-09T14:10';
 function draw(slug, file, site, args = []) {
   const db = path.join(work, file.replace('.html', '.json'));
   fs.writeFileSync(db, JSON.stringify(site));
-  const run = spawnSync('php', [shim, theme, 'named', path.join(root, file), `slug=${slug}`, `db=${db}`, 'tutor', 'user=learner', ...args], { encoding: 'utf8' });
+  const clock = args.some(a => a.startsWith('now=')) ? [] : [NOW];
+  const run = spawnSync('php', [shim, theme, 'named', path.join(root, file), `slug=${slug}`, `db=${db}`, 'tutor', 'user=learner', ...clock, ...args], { encoding: 'utf8' });
   if (run.status !== 0) { failed++; console.log(`errors: ${file} gave a PHP notice or stopped: ${run.stderr.trim().slice(0, 300)}`); }
 }
 
 // the mock's "now" is a Tuesday at 14:10, so its greeting is "Good afternoon"
-draw('dashboard', 'dash-home.html', siteFromMock().site, ['hour=14']);
+draw('dashboard', 'dash-home.html', siteFromMock().site);
 draw('my-courses', 'dash-courses.html', siteFromMock().site);
 draw('dashboard', 'dash-home-none.html', empty(), ['hour=8']);
 draw('my-courses', 'dash-courses-none.html', empty());
@@ -40,7 +45,6 @@ draw('dashboard', 'dash-home-odd.html', odd, ['hour=19']);
 draw('my-courses', 'dash-courses-odd.html', odd);
 
 // ----- the Timetable page -----
-const NOW = 'now=2027-02-09T14:10';
 draw('timetable', 'dash-timetable.html', siteFromMock().site, [NOW]);
 draw('timetable', 'dash-timetable-none.html', empty(), [NOW]);
 const early = siteFromMock().site;
@@ -59,6 +63,25 @@ two.options.sxp_timetable = { first: '', last: '', breaks: [], slots: [
   S('ieb-11-physical-sciences', 2, '18:00', '19:30'), S('ieb-11-mathematics', 2, '19:45', '21:15'), S('ieb-11-physical-sciences', 7, '16:00', '17:30'),
 ] };
 draw('timetable', 'dash-timetable-two.html', two, [NOW]);
+
+// ----- live lessons -----
+const idIn = (site, title) => Number(Object.keys(site.posts).find(id => site.posts[id].title === title && site.posts[id].type !== 'attachment'));
+for (const [name, now] of [['', '14:10'], ['-open', '17:50'], ['-now', '18:30']]) {
+  const site = siteFromMock().site, at = [`now=2027-02-09T${now}`];
+  if (name) draw('dashboard', `dash-home${name}.html`, site, at);
+  if (name) draw('my-courses', `dash-courses${name}.html`, site, at);
+  if (name) draw(`step:${idIn(site, 'Body plans')}`, `dash-lesson-video${name}.html`, site, at);
+  draw('live-lessons', `dash-live${name}.html`, site, at);
+}
+draw('live-lessons', 'dash-live-none.html', empty());
+// joining is open and staff have not saved the lesson's Teams link yet
+const bare = siteFromMock().site;
+bare.options.sxp_timetable.slots.find(x => x.course === 'caps-11-life-sciences' && x.day === 2).link = '';
+draw('dashboard', 'dash-home-nolink.html', bare, ['now=2027-02-09T17:50']);
+draw('live-lessons', 'dash-live-nolink.html', bare, ['now=2027-02-09T17:50']);
+draw(`step:${idIn(bare, 'Body plans')}`, 'dash-lesson-video-nolink.html', bare, ['now=2027-02-09T17:50']);
+// a page that is about to change: joining opens in a minute
+draw('dashboard', 'dash-home-soon.html', siteFromMock().site, ['now=2027-02-09T17:44']);
 
 // ----- the course page -----
 const mock = siteFromMock().site;

@@ -20,7 +20,9 @@ let story = '';
 function begin(name, site = empty()) { story = name; stories++; db = path.join(out, `site-${stories}.json`); fs.writeFileSync(db, JSON.stringify(site)); }
 function visit(slug, args = []) {
   const file = path.join(out, `visit-${++visits}.html`);
-  const run = spawnSync('php', [shim, theme, 'named', file, `slug=${slug}`, `db=${db}`, ...args], { encoding: 'utf8' });
+  // every visit happens at the mock's own moment (Tuesday 9 February 2027, 14:10) unless it names another
+  const clock = args.some(a => a.startsWith('now=')) ? [] : ['now=2027-02-09T14:10'];
+  const run = spawnSync('php', [shim, theme, 'named', file, `slug=${slug}`, `db=${db}`, ...clock, ...args], { encoding: 'utf8' });
   const html = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   if (run.status !== 0) errors.push(`${story}: the page gave a PHP notice or stopped (${run.stderr.trim().slice(0, 300)})`);
   return { html, log: run.stderr };
@@ -59,7 +61,8 @@ expect(/^TUTOR /.test(v.html), `Tutor LMS's own page under the dashboard is not 
 const mock = siteFromMock();
 const steps = s => mock.SXP.courses[s].topics.reduce((n, t) => n + t.lessons.length, 0);
 const topicAt = (s, i) => { let n = 0; for (const t of mock.SXP.courses[s].topics) { n += t.lessons.length; if (i < n) return t.t; } return ''; };
-begin('a learner with two courses', mock.site);
+// with no timetable set yet: the live lesson parts say so in the mock's own words (live-cases.js has the rest)
+begin('a learner with two courses', { ...mock.site, options: { ...mock.site.options, sxp_timetable: undefined } });
 v = visit('dashboard', ['tutor', 'user=learner', 'hour=15']);
 expect(greeting(v.html) === 'Good afternoon, Thabo' && who(v.html) === 'CAPS Grade 11', `greeting "${greeting(v.html)}", under it "${who(v.html)}"`);
 let c = cards(v.html);
@@ -79,15 +82,15 @@ expect(/<h2>Live Lessons This Week<\/h2><a href="\/timetable\/">Full Timetable<\
 let m = menu(v.html, 'side');
 expect(m.map(x => x.name).join() === 'Home,My Courses,Live Lessons,Timetable,Announcements,Assessments,Resources,Help,Log Out', `the side menu: ${m.map(x => x.name)}`);
 expect(m.filter(x => x.active).map(x => x.key).join() === 'home', `marked as the open page: ${m.filter(x => x.active).map(x => x.key)}`);
-expect(m.filter(x => !x.off).map(x => `${x.key} ${x.href}`).join() === 'home /dashboard/,courses /my-courses/,timetable /timetable/,logout /wp-login.php?action=logout&amp;redirect_to=%2F&amp;_wpnonce=shim', `the links that work: ${m.filter(x => !x.off).map(x => `${x.key} ${x.href}`)}`);
-expect(m.filter(x => x.off).every(x => x.href === '') && m.filter(x => x.off).map(x => x.key).join() === 'live,announcements,assessments,resources,help', `switched off: ${m.filter(x => x.off).map(x => x.key)}`);
+expect(m.filter(x => !x.off).map(x => `${x.key} ${x.href}`).join() === 'home /dashboard/,courses /my-courses/,live /live-lessons/,timetable /timetable/,logout /wp-login.php?action=logout&amp;redirect_to=%2F&amp;_wpnonce=shim', `the links that work: ${m.filter(x => !x.off).map(x => `${x.key} ${x.href}`)}`);
+expect(m.filter(x => x.off).every(x => x.href === '') && m.filter(x => x.off).map(x => x.key).join() === 'announcements,assessments,resources,help', `switched off: ${m.filter(x => x.off).map(x => x.key)}`);
 m = menu(v.html, 'bar');
-expect(m.map(x => x.name).join() === 'Home,Courses,Live,Timetable,More' && m[0].active && m[2].off && !m[3].off && m[3].href === '/timetable/', `the phone's bar: ${JSON.stringify(m.map(x => [x.name, x.off]))}`);
+expect(m.map(x => x.name).join() === 'Home,Courses,Live,Timetable,More' && m[0].active && m.every(x => !x.off) && m[2].href === '/live-lessons/' && m[3].href === '/timetable/', `the phone's bar: ${JSON.stringify(m.map(x => [x.name, x.off]))}`);
 expect(/<button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false">T<\/button>/.test(v.html) && /<div class="acct-who"><b>Thabo Nkosi<\/b><span>thabo@example\.com<\/span><\/div>/.test(v.html), 'the profile circle or its menu is not as expected');
 // only this theme's styles and scripts, no copy kept, not for search engines, no WordPress toolbar
 const sheets = [...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join();
 const scripts = [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join();
-expect(sheets === 'sxp-site,sxp-dash,sxp-wp' && scripts === 'sxp-dash', `styles ${sheets}; scripts ${scripts}`);
+expect(sheets === 'sxp-site,sxp-dash,sxp-wp' && scripts === 'sxp-dash,sxp-live', `styles ${sheets}; scripts ${scripts}`);
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by a search engine');
 v = visit('dashboard', ['tutor', 'user=learner', 'admin-bar']);
 expect(!/wpadminbar/.test(v.html), "WordPress's toolbar shows on the dashboard");

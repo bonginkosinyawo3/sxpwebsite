@@ -1,7 +1,7 @@
 <?php
 /**
  * My Courses, at /my-courses/: every course the person is enrolled in, with how far they are.
- * The mock: mock/courses.html. "Next live lesson" joins each card with the timetable (plan/tech-stack.md, step 6).
+ * The mock: mock/courses.html. Each card also says when the course's next live lesson is (inc/live.php).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +12,7 @@ get_header( 'dash' );
 sxp_dash_topbar( 'My Courses' );
 ?>
   <div class="courses big">
-<?php sxp_dash_course_cards( $sxp_courses, 'View Course' ); ?>
+<?php sxp_dash_course_cards( $sxp_courses, 'View Course', true ); ?>
   </div>
 <?php
 get_footer( 'dash' );

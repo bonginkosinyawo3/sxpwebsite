@@ -47,8 +47,9 @@ function sxp_dash_is_staff() {
  */
 function sxp_dash_own_pages() {
 	return array(
-		'my-courses' => 'courses',
-		'timetable'  => 'timetable',
+		'my-courses'   => 'courses',
+		'live-lessons' => 'live',
+		'timetable'    => 'timetable',
 	);
 }
 
@@ -86,7 +87,7 @@ function sxp_dash_menu() {
 	return array(
 		'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
-		'live'          => array( 'Live Lessons', 'Live', '', '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
+		'live'          => array( 'Live Lessons', 'Live', sxp_url( 'live' ), '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
 		'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
 		'announcements' => array( 'Announcements', '', '', '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
 		'assessments'   => array( 'Assessments', '', '', '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
@@ -238,8 +239,9 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
  *
  * @param array[] $courses From sxp_learner_courses().
  * @param string  $button  The words on each card's button: "Continue" on Home, "View Course" on My Courses.
+ * @param bool    $live    True to say on each card when the course's next live lesson is, as My Courses does.
  */
-function sxp_dash_course_cards( $courses, $button ) {
+function sxp_dash_course_cards( $courses, $button, $live = false ) {
 	if ( ! $courses ) {
 		echo '<div class="card empty">Your courses will show here once your package is active.</div>';
 		return;
@@ -247,10 +249,15 @@ function sxp_dash_course_cards( $courses, $button ) {
 	foreach ( $courses as $course ) {
 		$look = sxp_subject_look( $course['subject'] );
 		$pct  = $course['total'] ? (int) round( $course['done'] / $course['total'] * 100 ) : 0;
+		$next = $live ? sxp_live_next_in( $course['key'] ) : null;
+		if ( $next ) {
+			sxp_live_drawn( $next );
+		}
 		?>
     <article class="card course">
       <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
-      <div class="facts"><?php if ( '' !== $course['topic'] ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b><?php echo esc_html( $course['topic'] ); ?></b></span></div><?php endif; ?></div>
+      <div class="facts"><?php if ( '' !== $course['topic'] ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b><?php echo esc_html( $course['topic'] ); ?></b></span></div><?php endif; ?>
+      <?php if ( $next ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b><?php echo esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ); ?></b></span></div><?php endif; ?></div>
       <div class="bar" aria-label="<?php echo esc_attr( $pct ); ?>% complete"><i style="width:<?php echo esc_attr( $pct ); ?>%"></i></div>
       <div class="foot"><span><?php echo $course['total'] ? esc_html( $course['done'] . ' of ' . $course['total'] . ' lessons done' ) : 'No lessons yet'; ?></span><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
     </article>
