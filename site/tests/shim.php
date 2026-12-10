@@ -20,8 +20,14 @@
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
  *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
- *   slug=step:231       a step of a course (a lesson, a quiz, an assignment) by its number, at its own address. With no
- *                       file of the theme's for it, the out file holds one line: TUTOR its own page for this step
+ *   slug=step:231       a step of a course (a lesson, a quiz, an assignment) or a course itself by its number, at its
+ *                       own address. With no file of the theme's for it, the out file holds one line:
+ *                       TUTOR its own page for this step
+ *   slug=list:courses   one of Tutor LMS's lists: every course (list:courses), a category (list:course-category)
+ *   slug=author:thabo   WordPress's page for one person
+ *   slug=student-registration, slug=instructor-registration   Tutor LMS's registration pages (pages 8 and 9)
+ *                       For each of these, when the theme leaves the screen be, the out file holds: TUTOR its own screen
+ *   tutor-pages=ours    Tutor LMS's settings name our own Register and Join Our Team as its registration pages
  *   db=<file.json>      what a real site keeps between visits (registrations, settings, counters) and what it
  *                       sent (emails, calls to Paystack), kept in this file from one run to the next. Files the
  *                       site keeps are written to a folder named uploads beside this file
@@ -222,7 +228,7 @@ function apply_filters( $hook, $value, ...$more ) {
 		return $shim['hour'];
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
-	if ( in_array( $hook, array( 'template_include', 'show_admin_bar' ), true ) ) {
+	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider' ), true ) ) {
 		$by_priority = $shim['filter_order'][ $hook ] ?? array();
 		ksort( $by_priority );
 		foreach ( $by_priority as $fns ) {
@@ -374,6 +380,11 @@ if ( $shim['tutor'] ) {
 			public function dashboard_page_id() {
 				return 7;
 			}
+			// Tutor LMS's own settings: the two registration pages it made.
+			public function get_option( $key, $default = false ) {
+				$pages = array( 'student_register_page' => 8, 'instructor_register_page' => 9 );
+				return $pages[ $key ] ?? $default;
+			}
 			public function course_edit_link( $id, $where = null ) {
 				return '/wp-admin/admin.php?page=create-course&course_id=' . $id;
 			}
@@ -489,14 +500,17 @@ function is_404() {
 function is_page( $slug = '' ) {
 	global $shim;
 	$slugs = array( 'packages' => 'packages', 'login' => 'log-in', 'named' => $shim['slug'] );
-	if ( get_queried_object_id() ) {
-		return false; // a step of a course is not a page
+	if ( get_queried_object_id() || false !== strpos( (string) $shim['slug'], ':' ) ) {
+		return false; // a step of a course, a list or a person's page is not a page
 	}
 	if ( isset( $slugs[ $shim['view'] ] ) ) {
-		// Page 7 is Tutor LMS's dashboard page, at /dashboard/.
+		// Page 7 is Tutor LMS's dashboard page, at /dashboard/. Pages 8 and 9 are its registration pages,
+		// unless its settings were pointed at our own (tutor-pages=ours).
+		$ours  = in_array( 'tutor-pages=ours', $GLOBALS['argv'], true );
+		$pages = array( 7 => 'dashboard', 8 => $ours ? 'register' : 'student-registration', 9 => $ours ? 'join-our-team' : 'instructor-registration' );
 		$asked = array_map(
-			function ( $one ) {
-				return 7 === $one ? 'dashboard' : $one;
+			function ( $one ) use ( $pages ) {
+				return ( is_int( $one ) && isset( $pages[ $one ] ) ) ? $pages[ $one ] : $one;
 			},
 			(array) $slug
 		);
@@ -506,6 +520,13 @@ function is_page( $slug = '' ) {
 }
 function get_option( $name, $default = false ) {
 	global $shim;
+	// As WordPress does: a filter may answer in place of what is stored.
+	foreach ( $shim['filters'][ 'pre_option_' . $name ] ?? array() as $fn ) {
+		$pre = $fn( false, $name, $default );
+		if ( false !== $pre ) {
+			return $pre;
+		}
+	}
 	return $shim['options'][ $name ] ?? $default;
 }
 function delete_option( $name ) {
@@ -670,6 +691,22 @@ function get_queried_object_id() {
 }
 function get_queried_object() {
 	return get_queried_object_id() ? get_post( get_queried_object_id() ) : null;
+}
+// Tutor LMS's lists (slug=list:courses, slug=list:course-category) and a person's page (slug=author:thabo).
+function is_post_type_archive( $types = '' ) {
+	global $shim;
+	return 0 === strpos( (string) $shim['slug'], 'list:' ) && in_array( substr( $shim['slug'], 5 ), array_intersect( (array) $types, array( 'courses' ) ), true );
+}
+function is_tax( $taxes = '' ) {
+	global $shim;
+	return 0 === strpos( (string) $shim['slug'], 'list:' ) && 'courses' !== substr( $shim['slug'], 5 ) && in_array( substr( $shim['slug'], 5 ), (array) $taxes, true );
+}
+function is_author() {
+	global $shim;
+	return 0 === strpos( (string) $shim['slug'], 'author:' );
+}
+function trailingslashit( $text ) {
+	return rtrim( $text, '/' ) . '/';
 }
 function is_singular( $types = '' ) {
 	$id = get_queried_object_id();
@@ -993,6 +1030,18 @@ if ( $shim['cron'] ) {
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 }
 
+// What is left in the lists WordPress makes for search engines, once the theme has had its say (ask=shim_sitemap).
+function shim_sitemap() {
+	$named = function ( $names ) {
+		return array_combine( $names, array_map( function ( $name ) { return (object) array( 'name' => $name ); }, $names ) );
+	};
+	return array(
+		'types'      => array_keys( apply_filters( 'wp_sitemaps_post_types', $named( array( 'post', 'page', 'courses', 'lesson', 'tutor_quiz', 'tutor_assignments' ) ) ) ),
+		'taxonomies' => array_keys( apply_filters( 'wp_sitemaps_taxonomies', $named( array( 'category', 'post_tag', 'course-category', 'course-tag' ) ) ) ),
+		'providers'  => array_values( array_filter( array( 'posts', 'taxonomies', 'users' ), function ( $name ) { return false !== apply_filters( 'wp_sitemaps_add_provider', (object) array(), $name ); } ) ),
+	);
+}
+
 // Functions of the plugin, asked one after the other.
 if ( $shim['ask'] ) {
 	$shim_answers = array();
@@ -1061,10 +1110,13 @@ $template = array(
 
 // Tutor LMS's dashboard page has no file in the theme: Tutor LMS names its own, and then the theme has its say
 // (template_include). When the theme leaves it be, the out file holds one line in place of Tutor LMS's page.
-if ( 'named' === $shim['view'] && ( 'dashboard' === $shim['slug'] || get_queried_object_id() ) ) {
+// The same goes for a step of a course, and for Tutor LMS's other screens: its lists, its registration pages,
+// a member's public page.
+$shim_screen = false !== strpos( (string) $shim['slug'], ':' ) || in_array( $shim['slug'], array( 'student-registration', 'instructor-registration' ), true ) || ! empty( $shim['qv']['tutor_profile_username'] );
+if ( 'named' === $shim['view'] && ( 'dashboard' === $shim['slug'] || $shim_screen ) ) {
 	$shim_file = apply_filters( 'template_include', 'TUTOR' );
 	if ( 'TUTOR' === $shim_file ) {
-		file_put_contents( $shim['out'], get_queried_object_id() ? "TUTOR its own page for this step\n" : "TUTOR its own dashboard\n" );
+		file_put_contents( $shim['out'], get_queried_object_id() ? "TUTOR its own page for this step\n" : ( $shim_screen ? "TUTOR its own screen\n" : "TUTOR its own dashboard\n" ) );
 		fwrite( STDERR, 'left to Tutor LMS, notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
 		exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 	}

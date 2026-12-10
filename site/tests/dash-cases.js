@@ -1,7 +1,9 @@
 // What the learner's dashboard does with each kind of visit, checked with the WordPress stand-in (shim.php).
 // No browser is needed. Home is Tutor LMS's dashboard page (/dashboard/): a learner gets this theme's page there,
 // staff and tutors keep Tutor LMS's own. My Courses is a page of ours. A lesson keeps Tutor LMS's address: an enrolled
-// learner gets this theme's course page there, and "Mark As Complete" is Tutor LMS's own form. Each story starts with its own site.
+// learner gets this theme's course page there, and "Mark As Complete" is Tutor LMS's own form. Tutor LMS's other
+// screens (its course list, a course's front page, its registration pages, its account pages, a member's public page)
+// send a visitor or a learner to a page of ours. Each story starts with its own site.
 // Usage: node site/tests/dash-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -101,9 +103,9 @@ expect(c.length === 2 && c.every(x => x.button === 'View Course') && c[0].foot =
 m = menu(v.html, 'side');
 expect(m.filter(x => x.active).map(x => x.key).join() === 'courses', `My Courses marks ${m.filter(x => x.active).map(x => x.key)} as open`);
 expect(!/No Live Lessons|Good (morning|afternoon|evening)/.test(v.html), 'My Courses shows parts of Home');
-// Tutor LMS's own pages under the dashboard are left to it for now
+// Tutor LMS's own pages under the dashboard are closed to a learner (more in the story "Tutor LMS's own screens")
 v = visit('dashboard', ['tutor', 'user=learner', 'qv=tutor_dashboard_page:enrolled-courses']);
-expect(/^TUTOR /.test(v.html), "a learner on one of Tutor LMS's own pages under the dashboard does not get Tutor LMS's page");
+expect(sentTo(v) === '/dashboard/', `a learner on one of Tutor LMS's own pages under the dashboard is sent to "${sentTo(v) || v.html.slice(0, 60)}"`);
 
 // ---------- staff and tutors ----------
 begin('staff and tutors', siteFromMock().site);
@@ -293,6 +295,109 @@ for (const [title, , kind, src] of REC) {
   const sign = rail(v.html).steps.find(x => x.title === title);
   expect(sign && sign.path.includes(kind === 'none' ? TEXT_SIGN : VIDEO_SIGN), `${title}: the wrong sign in the topic list`);
 }
+
+// ===================== Tutor LMS's own screens =====================
+// Where a visit ends: the address it is sent to, or TUTOR when the screen is left as Tutor LMS made it.
+const ends = v => sentTo(v) || (/^TUTOR /.test(v.html) ? 'TUTOR' : `a page (${v.html.slice(0, 40).replace(/\s+/g, ' ')})`);
+const closedSite = siteFromMock().site;
+const MATHS = idOf(closedSite, 'CAPS Grade 11 Mathematics'), LIFE = idOf(closedSite, 'CAPS Grade 11 Life Sciences');
+const PROFILE = ['profile', ['qv=tutor_profile_username:thabo']];
+begin("Tutor LMS's own screens, not logged in", closedSite);
+for (const [slug, more, to, what] of [
+  ['list:courses', [], '/packages/', 'the list of every course'],
+  ['list:course-category', [], '/packages/', 'the courses of a category'],
+  ['list:course-tag', [], '/packages/', 'the courses with a tag'],
+  [`step:${MATHS}`, [], '/log-in/?redirect_to=%2Fcourses%2Fcaps-11-mathematics%2F', "the front page of one of the year's courses"],
+  ['student-registration', [], '/register/', "Tutor LMS's registration page for learners"],
+  ['instructor-registration', [], '/join-our-team/', "Tutor LMS's registration page for tutors"],
+  ['dashboard', ['qv=tutor_dashboard_page:account'], '/log-in/?redirect_to=%2Fdashboard%2Faccount%2F', "Tutor LMS's account page"],
+  ['dashboard', ['qv=tutor_dashboard_page:my-courses', 'qv=tutor_dashboard_sub_page:draft'], '/log-in/?redirect_to=%2Fdashboard%2Fmy-courses%2F', "a tutor's page under the dashboard"],
+  ['dashboard', ['qv=tutor_dashboard_page:a b/../"><script>'], '/log-in/?redirect_to=%2Fdashboard%2Fa%2520b%252F..%252F%2522%253E%253Cscript%253E%2F', 'a made-up page under the dashboard'],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password'], 'TUTOR', 'the page a password is set anew on'],
+  ['dashboard', ['qv=tutor_dashboard_page:logout'], 'TUTOR', "Tutor LMS's log out address"],
+  [...PROFILE, '/', "a member's public page"],
+  ['author:thabo', [], '/', "WordPress's page for one person"],
+  [`step:${QUIZ}`, [], '/log-in/?redirect_to=%2Fcourses%2Fcaps-11-life-sciences%2Fstep%2F' + QUIZ + '%2F', "a quiz of one of the year's courses"],
+  [`step:${idOf(closedSite, 'Comparing body plans')}`, [], '/log-in/?redirect_to=%2Fcourses%2Fcaps-11-life-sciences%2Fstep%2F' + idOf(closedSite, 'Comparing body plans') + '%2F', "an assignment of one of the year's courses"],
+]) {
+  v = visit(slug, ['tutor', ...more]);
+  expect(ends(v) === to, `${what}: ends at "${ends(v)}", expected "${to}"`);
+}
+
+begin("Tutor LMS's own screens, a learner", closedSite);
+v = visit('my-courses', ['tutor', 'user=learner']);
+const lifeCard = cards(v.html).find(x => x.title === 'CAPS Grade 11 Life Sciences');
+for (const [slug, more, to, what] of [
+  ['list:courses', [], '/my-courses/', 'the list of every course'],
+  ['list:course-category', [], '/my-courses/', 'the courses of a category'],
+  [`step:${LIFE}`, [], lifeCard.link, 'the front page of a course the learner is in'],
+  [`step:${LIFE}`, ['get=subpage:info'], lifeCard.link, "Tutor LMS's own learning pages of that course"],
+  ['student-registration', [], '/register/', "Tutor LMS's registration page for learners"],
+  ['instructor-registration', [], '/join-our-team/', "Tutor LMS's registration page for tutors"],
+  ...['account', 'courses', 'discussions', 'enrolled-courses', 'settings', 'wishlist', 'my-quiz-attempts', 'purchase_history', 'something-new'].map(page => ['dashboard', [`qv=tutor_dashboard_page:${page}`], '/dashboard/', `Tutor LMS's page "${page}" under the dashboard`]),
+  ['dashboard', ['qv=tutor_dashboard_page:account', 'qv=tutor_dashboard_sub_page:settings'], '/dashboard/', "Tutor LMS's settings page"],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password'], 'TUTOR', 'the page a password is set anew on'],
+  ['dashboard', ['qv=tutor_dashboard_page:logout'], 'TUTOR', "Tutor LMS's log out address"],
+  [...PROFILE, '/dashboard/', "a member's public page"],
+  ['author:thabo', [], '/dashboard/', "WordPress's page for one person"],
+]) {
+  v = visit(slug, ['tutor', 'user=learner', ...more]);
+  expect(ends(v) === to, `${what}: ends at "${ends(v)}", expected "${to}"`);
+}
+expect(/^\/courses\/caps-11-life-sciences\/step\/\d+\/$/.test(lifeCard.link), `the learner's next lesson is at "${lifeCard.link}"`);
+// Home and a lesson are still ours, and a quiz is still Tutor LMS's
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(/Good (morning|afternoon|evening), Thabo/.test(v.html), 'Home is no longer drawn for a learner');
+v = visit(`step:${KEY}`, ['tutor', 'user=learner']);
+expect(lesson(v.html).ours, 'a lesson is no longer on our course page');
+v = visit(`step:${QUIZ}`, ['tutor', 'user=learner']);
+expect(ends(v) === 'TUTOR', `a quiz ends at "${ends(v)}"`);
+
+// courses the learner is not in, or that have nothing to open
+begin("Tutor LMS's own screens, a learner and the odd courses", odd);
+v = visit('my-courses', ['tutor', 'user=learner']);
+const doneCard = cards(v.html).find(x => x.title === 'CAPS Grade 12 Mathematics');
+for (const [title, to, what] of [
+  ['CAPS Grade 12 Mathematics', doneCard.link, 'a course with every step finished'],
+  ['CAPS Grade 12 Physical Sciences', '/my-courses/', 'a course with no steps yet'],
+  ['CAPS Grade 12 Geography', '/my-courses/', 'a course the learner is not enrolled in'],
+  ['CAPS Grade 12 Accounting', '/my-courses/', 'a course whose enrolment was cancelled'],
+  ['CAPS Grade 12 Economics', '/my-courses/', 'a course that is still a draft'],
+  ['A Sample Course', 'TUTOR', "a course that is not one of the year's"],
+]) {
+  v = visit(`step:${idOf(odd, title)}`, ['tutor', 'user=learner']);
+  expect(ends(v) === to, `${what}: ends at "${ends(v)}", expected "${to}"`);
+}
+expect(/^\/courses\/caps-12-mathematics\/step\/\d+\/$/.test(doneCard.link), `a finished course opens at "${doneCard.link}"`);
+// the heading of a course with no steps leads to the course's own address, which comes back to My Courses
+v = visit('my-courses', ['tutor', 'user=learner']);
+const noSteps = cards(v.html).find(x => x.title === 'CAPS Grade 12 Physical Sciences');
+expect(noSteps && noSteps.head === '/courses/caps-12-physical-sciences/', `a course with no steps has its heading leading to "${noSteps && noSteps.head}"`);
+v = visit(`step:${idOf(odd, 'A Sample Course')}`, ['tutor']);
+expect(ends(v) === 'TUTOR', `not logged in, a course that is not one of the year's ends at "${ends(v)}"`);
+
+// staff and tutors keep every screen; so does everyone when Tutor LMS is off, except people's public pages
+begin("Tutor LMS's own screens, staff and tutors", closedSite);
+for (const who of ['staff', 'tutor']) {
+  for (const [slug, more] of [['list:courses', []], ['list:course-category', []], [`step:${LIFE}`, []], ['student-registration', []], ['instructor-registration', []], ['dashboard', ['qv=tutor_dashboard_page:account']], ['dashboard', ['qv=tutor_dashboard_page:my-courses']], PROFILE, ['author:thabo', []]]) {
+    v = visit(slug, ['tutor', `user=${who}`, ...more]);
+    expect(ends(v) === 'TUTOR', `${who} on ${slug} ${more.join(' ')}: ends at "${ends(v)}"`);
+  }
+}
+for (const [slug, more, to] of [['list:courses', [], 'TUTOR'], [`step:${LIFE}`, [], 'TUTOR'], ['student-registration', [], 'TUTOR'], [...PROFILE, '/'], ['author:thabo', [], '/']]) {
+  v = visit(slug, more);
+  expect(ends(v) === to, `with Tutor LMS off, ${slug} ends at "${ends(v)}", expected "${to}"`);
+}
+// Tutor LMS's settings pointed at our own Register and Join Our Team: the pages are drawn, not sent to themselves
+for (const [slug, mark] of [['register', '<form'], ['join-our-team', 'Join Our Team']]) {
+  v = visit(slug, ['tutor', 'tutor-pages=ours']);
+  expect(sentTo(v) === '' && v.html.includes(mark), `Tutor LMS pointed at our ${slug} page: "${sentTo(v) || v.html.slice(0, 60)}"`);
+}
+// "Anyone can register" stays off whatever is saved, and the lists for search engines leave courses and people out
+const open = empty(); open.options.users_can_register = '1';
+begin('accounts and search engines', open);
+v = visit('x', ['tutor', 'ask=get_option:users_can_register', 'ask=shim_sitemap']);
+expect(v.html.trim() === 'JSON ["0",{"types":["post","page"],"taxonomies":["category","post_tag"],"providers":["posts","taxonomies"]}]', `open registration and the lists for search engines: ${v.html.trim()}`);
 
 console.log(`dashboard cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

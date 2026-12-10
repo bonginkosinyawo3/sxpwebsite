@@ -13,6 +13,7 @@ require get_theme_file_path( 'inc/legal.php' );
 require get_theme_file_path( 'inc/team.php' );
 require get_theme_file_path( 'inc/jobs.php' );
 require get_theme_file_path( 'inc/dash.php' );
+require get_theme_file_path( 'inc/closed.php' );
 
 // The Register, Contact Us, Choose Subjects, Checkout and Tutor Application pages get their working parts from the ScienceXperts plugin, which is sent to
 // the site together with this theme. When it has not been switched on under Plugins, the theme loads it itself,

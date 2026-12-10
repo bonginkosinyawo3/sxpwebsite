@@ -10,6 +10,7 @@
  * staff and tutors keep Tutor LMS's own dashboard there, with its course tools. My Courses is a page of ours.
  * A lesson keeps Tutor LMS's address too: for a learner enrolled in its course this theme draws the course page
  * around it (dash-course.php), and everyone else is left with what Tutor LMS shows them.
+ * Tutor LMS's other screens (its own pages under /dashboard/, its course list) are closed in inc/closed.php.
  * The menu's other pages are built later (plan/tech-stack.md, step 6): until then their links are switched off.
  */
 
@@ -266,15 +267,15 @@ add_filter(
 add_action(
 	'template_redirect',
 	function () {
-		// Home is the dashboard's first page. Tutor LMS's own pages under it (its password page among them) are left to it.
+		// Home is the dashboard's first page. Tutor LMS's own pages under it are closed in inc/closed.php.
 		$home = sxp_dash_home_id();
 		$back = '';
 		if ( is_page( 'my-courses' ) ) {
 			$back = sxp_url( 'courses' );
 		} elseif ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) ) {
 			$back = sxp_dash_home_url();
-		} elseif ( is_singular( 'lesson' ) && function_exists( 'sxp_is_year_course' ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
-			// A lesson of one of the year's courses.
+		} elseif ( function_exists( 'sxp_is_year_course' ) && is_singular( sxp_step_kinds() ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
+			// A lesson, a quiz or an assignment of one of the year's courses.
 			$back = (string) get_permalink( get_queried_object_id() );
 		}
 		if ( '' === $back ) {
