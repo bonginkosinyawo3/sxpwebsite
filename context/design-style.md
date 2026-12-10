@@ -104,6 +104,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - "Learn more" opens the packages page on the matching curriculum.
 - Packages: cards like the older Wix pricing cards, with photos; descriptions given as lesson counts. "Per month" sits on its own line straight under the price, in bold (owner, 10 Dec); the sentence about the classes follows in the lighter text.
 - Footer: current WhatsApp number, uniform icons, white "Register for 2027" link.
+- Log in page: a message about a problem (a wrong password) is one line of small text in the soft red the dashboard uses for a failed payment (#b8433a), between the role switch and the Email box. No box, no icon. (Claude's choice, 10 Dec.)
 - Under "Not sure what to choose?" the WhatsApp number is highlighted (owner, 10 Dec): bold, in the main blue like the question above it, kept on one line. Tapping it opens WhatsApp (Claude's addition). The same on Home and on 2027 Packages.
 
 ## Learner dashboard: decisions so far

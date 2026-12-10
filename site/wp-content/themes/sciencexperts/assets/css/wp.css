@@ -13,6 +13,12 @@
   .admin-bar .drawer{top:0;z-index:100000}
 }
 
+/* The log in page fills one screen. Leave room for the toolbar so staff do not get a scroll bar. */
+.admin-bar .auth-page{min-height:calc(100vh - 32px);min-height:calc(100svh - 32px)}
+@media screen and (max-width:782px){
+  .admin-bar .auth-page{min-height:calc(100vh - 46px);min-height:calc(100svh - 46px)}
+}
+
 /* 2027 Packages: the theme prints the CAPS and the IEB cards and shows one set. The grid's own display rule would show both. */
 .plans-grid[hidden]{display:none}
 

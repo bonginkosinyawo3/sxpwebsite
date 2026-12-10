@@ -25,12 +25,14 @@ Status: **working since 9 Dec 2026.** The first deployment to the staging site s
 | `header.php`, `footer.php` | The header bar, the menu drawer and the footer. From `mock/partials/`. |
 | `front-page.php` | Home. From `mock/templates/index.html`. |
 | `page-packages.php`, `assets/js/packages.js` | 2027 Packages, at `/packages/`. From `mock/templates/plans.html`. The theme prints the CAPS and the IEB cards and shows one set; `?curric=IEB` opens on IEB, also with JavaScript off. |
+| `page-log-in.php`, `inc/login.php`, `assets/js/login.js` | Log In, at `/log-in/`. From `mock/templates/login.html`. The page holds three steps and shows one: the log in form, "Forgot Your Password?" and "Check Your Email". `inc/login.php` does the work with WordPress's own functions (`wp_signon()`, `retrieve_password()`), so the site's login protection still applies. `?as=parent` chooses the role in the title; the account decides where the person lands: staff in the admin area, everyone else on Tutor LMS's dashboard page. |
+| `header-auth.php`, `footer-auth.php` | The top and end of a page that stands alone, without the site's header, menu and footer. Used by Log In. |
 | `index.php` | The plain page: title and content. Used by any page with no design of its own yet, including the pages Tutor LMS made. |
 | `404.php` | "Page Not Found". |
 | `assets/css/wp.css` | Styles only WordPress needs: room for the staff toolbar, the plain page. Written by hand. |
 | `assets/css/site.css`, `assets/js/site.js`, `assets/fonts/`, `assets/img/` | Copies made by `build.py`. Do not edit them. |
 
-Pages built so far: **Home** (9 Dec), **2027 Packages** (10 Dec). Next: Log In, Register, the plan form and checkout, which need working parts behind them (accounts, payment), then About Us and the legal pages (`plan/tech-stack.md`, steps 3 to 5).
+Pages built so far: **Home** (9 Dec), **2027 Packages** and **Log In** (10 Dec). Next: Register, the plan form and checkout, which need accounts and payment behind them, and About Us and the legal pages (`plan/tech-stack.md`, steps 3 to 5).
 
 A new designed page takes four things: its address in `inc/links.php`, its line in `inc/pages.php`, a file named `page-<address>.php`, and a comparison in `tests/`.
 
@@ -82,17 +84,21 @@ Switch the theme on, once per site: WP Admin, Appearance, Themes, hover ScienceX
 - the theme has the mock's latest styles, and every PHP file is free of syntax errors;
 - the pages render without a PHP notice through `tests/shim.php`, a small stand-in for the WordPress functions the theme calls;
 - `tests/compare-home.js` lays the theme's Home beside the mock's at five screen sizes: the same boxes in the same places, the same text, every picture loaded, the menus and the CAPS and IEB switch working, the header and menu clear of the staff toolbar, and no page still linking to a mock file.
+- `tests/login-cases.js` sends the Log In page 21 kinds of visit through the stand-in and checks what comes back: a right password leads to the dashboard, staff to the admin area, an address on another site is ignored, a wrong password and an unknown email get the same words, the password is never printed back, typed code is not run, a reset link is asked of WordPress, and an unknown email gets the same "Check Your Email" as a known one;
+- `tests/compare-login.js` lays the theme's Log In beside the mock's for the three steps, and checks the Parent, Learner and Tutor switch, Show and Hide, the steps with JavaScript off, the message after a wrong password, and that the page fits one laptop screen, with the staff toolbar too;
 - `tests/compare-packages.js` does the same for 2027 Packages, for CAPS and for IEB, and checks the switch, the address following it, the page with JavaScript off, and the sale date line: there on 14 Dec, gone on 15 Dec, both by the server's date and by the visitor's clock.
 
-**What this does not prove.** The stand-in is not WordPress. A real WordPress could not be run in Claude's session on 9 Dec (a safety check stopped it), so how the theme behaves inside WordPress, beside Tutor LMS and WordPress.com's own additions, is checked on the staging site by looking at it. Home passed that look on 10 Dec (the owner: "its showing").
+**What this does not prove.** The stand-in is not WordPress. A real WordPress could not be run in Claude's session on 9 Dec (a safety check stopped it), so how the theme behaves inside WordPress, beside Tutor LMS and WordPress.com's own additions, is checked on the staging site by looking at it. Home passed that look on 10 Dec (the owner: "its showing"), and 2027 Packages the same day ("I see the packages"). **Log In has only been tried against the stand-in's two made-up accounts.** A real log in, a real reset email and where each kind of account lands are checked on the staging site.
 
 After a push: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
 
 ## To settle before the public site opens
 - The two Home sentences that end "from 15 Dec 2026" (step 2 of How To Join, and the closing band). The owner has not said whether those words go on that day too.
 - The site's own Timezone setting (Settings, General). The theme does not depend on it, but Tutor LMS will show lesson and payment times by it.
+- Log In, what is not ours yet: the page a reset email leads to ("set a new password") is WordPress's own screen, or Tutor LMS's when its own login is switched on in its settings; the emails are WordPress's; Tutor LMS still shows its own log in form on its dashboard page to someone not logged in; `wp-login.php` is left as it is for staff. To bring into our look with the dashboard (step 4) and the emails (step 7).
+- Log In takes an email, not a username. Nothing limits how many reset emails can be asked for one address (the same as WordPress's own form).
 - Links with no destination yet (they are `#`): Instagram, Groups, and the six subject links in the footer.
-- Pages the menu and footer link to that do not exist yet: Register, Log In, the page where subjects are chosen (`/choose-subjects/`), Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
+- Pages the menu and footer link to that do not exist yet: Register, the page where subjects are chosen (`/choose-subjects/`), Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
 - The site's title is still the name WordPress.com gave it. Set it under Settings, General, with the tagline and the site icon.
 - A description for search engines on Home, and a check for a second one added by Jetpack.
 - The plain page loads the block editor's styles beside ours. Look at the legal pages and Tutor LMS's pages for clashes when they are built.

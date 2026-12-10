@@ -6,8 +6,19 @@
  * run from the command line and its HTML compared with the mock. It is not WordPress: it proves
  * that the templates run without errors and print the right page, not that WordPress agrees.
  *
- * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages> <out.html> [admin-bar] [curric=IEB] [today=2026-12-15]
+ * Usage: php site/tests/shim.php <theme folder> <front|404|page|packages|login> <out.html> [options]
  *        (site/tests/run.sh does this)
+ * Options:
+ *   admin-bar           draw the page as signed-in staff see it, with WordPress's toolbar
+ *   today=2026-12-15    the date the theme takes as today
+ *   get=name:value      a value in the page's address, for example get=curric:IEB or get=as:parent
+ *   post=name:value     a value sent by a form; any of these makes the visit a form being sent
+ *   user=learner|staff  the visitor is already logged in
+ *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
+ * The stand-in knows two accounts, both with the password "correct-horse": thabo@example.com (a learner)
+ * and owner@example.com (staff). blocked@example.com is refused as a login protection plugin would;
+ * a reset email to nomail@example.com fails to send.
+ * When the theme sends the visitor to another address, the out file holds one line: REDIRECT <address>.
  */
 
 error_reporting( E_ALL );
@@ -35,10 +46,28 @@ $shim = array(
 	'options' => array(),
 	'made'    => array(),
 	'today'   => null,
+	'user'    => null,
+	'tutor'   => in_array( 'tutor', $argv, true ),
+	'filters' => array(),
+	'sent'    => array(),
+	'nocache' => false,
 );
 foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'curric=' ) ) {
 		$_GET['curric'] = substr( $shim_arg, 7 );
+	}
+	if ( 0 === strpos( $shim_arg, 'get=' ) || 0 === strpos( $shim_arg, 'post=' ) ) {
+		list( $shim_how, $shim_pair ) = explode( '=', $shim_arg, 2 );
+		list( $shim_name, $shim_value ) = explode( ':', $shim_pair, 2 );
+		if ( 'get' === $shim_how ) {
+			$_GET[ $shim_name ] = $shim_value;
+		} else {
+			$_POST[ $shim_name ]       = $shim_value;
+			$_SERVER['REQUEST_METHOD'] = 'POST';
+		}
+	}
+	if ( 0 === strpos( $shim_arg, 'user=' ) ) {
+		$shim['user'] = substr( $shim_arg, 5 );
 	}
 	if ( 0 === strpos( $shim_arg, 'today=' ) ) {
 		$shim['today'] = substr( $shim_arg, 6 );
@@ -66,7 +95,109 @@ function apply_filters( $hook, $value ) {
 	// The one filter the tests use: the date the theme takes as today.
 	return ( 'sxp_today' === $hook && null !== $shim['today'] ) ? $shim['today'] : $value;
 }
+function add_filter( $hook, $fn ) {
+	global $shim;
+	$shim['filters'][ $hook ][] = $fn;
+}
 function add_theme_support() {}
+
+// --- what the log in page calls ---
+class WP_Error {
+	private $code;
+	public function __construct( $code = '' ) {
+		$this->code = $code;
+	}
+	public function get_error_code() {
+		return $this->code;
+	}
+}
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
+}
+function is_user_logged_in() {
+	global $shim;
+	return null !== $shim['user'];
+}
+function wp_get_current_user() {
+	global $shim;
+	return (object) array( 'role' => $shim['user'] );
+}
+function user_can( $user, $what ) {
+	return 'staff' === ( $user->role ?? '' );
+}
+function current_user_can( $what ) {
+	return user_can( wp_get_current_user(), $what );
+}
+function wp_signon() {
+	if ( empty( $_POST['log'] ) || empty( $_POST['pwd'] ) ) {
+		return new WP_Error( empty( $_POST['log'] ) ? 'empty_username' : 'empty_password' );
+	}
+	if ( 'blocked@example.com' === $_POST['log'] ) {
+		return new WP_Error( 'too_many_tries' ); // stands for a refusal by a login protection plugin.
+	}
+	$accounts = array( 'thabo@example.com' => 'learner', 'owner@example.com' => 'staff' );
+	if ( ! isset( $accounts[ $_POST['log'] ] ) ) {
+		return new WP_Error( 'invalid_email' );
+	}
+	if ( 'correct-horse' !== $_POST['pwd'] ) {
+		return new WP_Error( 'incorrect_password' );
+	}
+	return (object) array( 'role' => $accounts[ $_POST['log'] ] );
+}
+function retrieve_password( $login ) {
+	global $shim;
+	$shim['sent'][] = $login;
+	if ( 'nomail@example.com' === $login ) {
+		return new WP_Error( 'retrieve_password_email_failure' );
+	}
+	return 'thabo@example.com' === $login ? true : new WP_Error( 'invalidcombo' );
+}
+function nocache_headers() {
+	global $shim;
+	$shim['nocache'] = true;
+}
+function wp_robots_sensitive_page( $robots ) {
+	return array( 'noindex' => true, 'noarchive' => true );
+}
+function sanitize_text_field( $text ) {
+	$text = preg_replace( '/%[a-f0-9]{2}/i', '', strip_tags( (string) $text ) );
+	return trim( preg_replace( '/\s+/', ' ', $text ) );
+}
+function esc_url_raw( $url ) {
+	return preg_match( '#^(https?://|/)#i', $url ) ? preg_replace( '/[\s<>"\']/', '', $url ) : '';
+}
+function wp_parse_url( $url, $part = -1 ) {
+	return parse_url( $url, $part );
+}
+// An address is accepted when it is on this site: it starts with one slash, or with the site's own address.
+function wp_validate_redirect( $url, $fallback = '' ) {
+	return ( preg_match( '#^/(?!/)#', $url ) || 0 === strpos( $url, 'https://sciencexperts.test/' ) ) ? $url : $fallback;
+}
+function wp_safe_redirect( $url ) {
+	global $shim;
+	file_put_contents( $shim['out'], 'REDIRECT ' . wp_validate_redirect( $url, '/wp-admin/' ) . "\n" );
+	fwrite( STDERR, 'redirect -> ' . $url . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+	// The theme stops right after a redirect; so does the stand-in.
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
+function admin_url() {
+	return '/wp-admin/';
+}
+function get_post_status( $id ) {
+	return 7 === $id ? 'publish' : false;
+}
+function get_permalink( $id ) {
+	return 7 === $id ? '/dashboard/' : false;
+}
+if ( $shim['tutor'] ) {
+	function tutor_utils() {
+		return new class() {
+			public function dashboard_page_id() {
+				return 7;
+			}
+		};
+	}
+}
 function get_theme_file_path( $path = '' ) {
 	global $shim;
 	return $shim['theme'] . '/' . ltrim( $path, '/' );
@@ -106,8 +237,9 @@ function is_404() {
 }
 function is_page( $slug = '' ) {
 	global $shim;
-	if ( 'packages' === $shim['view'] ) {
-		return '' === $slug || in_array( 'packages', (array) $slug, true );
+	$slugs = array( 'packages' => 'packages', 'login' => 'log-in' );
+	if ( isset( $slugs[ $shim['view'] ] ) ) {
+		return '' === $slug || in_array( $slugs[ $shim['view'] ], (array) $slug, true );
 	}
 	return 'page' === $shim['view'] && '' === $slug;
 }
@@ -161,11 +293,17 @@ function bloginfo( $what ) {
 function wp_date( $format ) {
 	return date( $format );
 }
-function body_class() {
+function body_class( $extra = '' ) {
 	global $shim;
 	$classes = array( 'front' === $shim['view'] ? 'home blog' : ( '404' === $shim['view'] ? 'error404' : 'page' ), 'wp-theme-sciencexperts' );
 	if ( 'packages' === $shim['view'] ) {
 		$classes[] = 'page-id-2';
+	}
+	if ( 'login' === $shim['view'] ) {
+		$classes[] = 'page-id-3';
+	}
+	if ( $extra ) {
+		$classes[] = $extra;
 	}
 	if ( $shim['bar'] ) {
 		$classes[] = 'logged-in admin-bar';
@@ -177,6 +315,13 @@ function wp_head() {
 	do_action( 'after_setup_theme' );
 	do_action( 'wp_enqueue_scripts' );
 	echo "<title>ScienceXperts eTutoring</title>\n";
+	$robots = array();
+	foreach ( $shim['filters']['wp_robots'] ?? array() as $fn ) {
+		$robots = $fn( $robots );
+	}
+	if ( $robots ) {
+		echo '<meta name="robots" content="' . implode( ', ', array_keys( $robots ) ) . "\">\n";
+	}
 	foreach ( $shim['styles'] as $handle => $s ) {
 		echo '<link rel="stylesheet" id="' . $handle . '-css" href="' . $s[0] . '?ver=' . $s[1] . "\">\n";
 	}
@@ -197,13 +342,13 @@ function wp_footer() {
 		echo '<script id="' . $handle . '-js" src="' . $s[0] . '?ver=' . $s[1] . '"' . ( ( $s[2]['strategy'] ?? '' ) === 'defer' ? ' defer' : '' ) . "></script>\n";
 	}
 }
-function get_header() {
+function get_header( $name = null ) {
 	global $shim;
-	require $shim['theme'] . '/header.php';
+	require $shim['theme'] . '/header' . ( $name ? '-' . $name : '' ) . '.php';
 }
-function get_footer() {
+function get_footer( $name = null ) {
 	global $shim;
-	require $shim['theme'] . '/footer.php';
+	require $shim['theme'] . '/footer' . ( $name ? '-' . $name : '' ) . '.php';
 }
 function have_posts() {
 	global $shim;
@@ -228,15 +373,19 @@ require $shim['theme'] . '/functions.php';
 do_action( 'init' );
 do_action( 'init' );
 
+// What WordPress fires once it knows which page was asked for, before any of it is drawn.
+do_action( 'template_redirect' );
+
 $template = array(
 	'front' => 'front-page.php',
 	'404'   => '404.php',
 	'page'  => 'index.php',
 	'packages' => 'page-packages.php',
+	'login'    => 'page-log-in.php',
 )[ $shim['view'] ];
 
 ob_start();
 require $shim['theme'] . '/' . $template;
 file_put_contents( $shim['out'], ob_get_clean() );
-fwrite( STDERR, 'rendered ' . $template . ' -> ' . basename( $shim['out'] ) . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . ', pages added: ' . implode( '; ', $shim['made'] ) . "\n" );
+fwrite( STDERR, 'rendered ' . $template . ' -> ' . basename( $shim['out'] ) . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . ', pages added: ' . implode( '; ', $shim['made'] ) . ( $shim['sent'] ? ', reset link asked for: ' . implode( '; ', $shim['sent'] ) : '' ) . ( $shim['nocache'] ? ', not to be saved as a copy' : '' ) . "\n" );
 exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );

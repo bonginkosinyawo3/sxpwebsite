@@ -2,7 +2,7 @@
 /**
  * The pages this theme needs to exist on the site.
  *
- * WordPress shows a designed page (page-packages.php) only when a page with that address
+ * WordPress shows a designed page (page-packages.php, page-log-in.php) only when a page with that address
  * exists. This file adds any that are missing, once, so nobody has to create them by hand.
  * The page's content is left empty: the design and wording come from the theme's file.
  */
@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 function sxp_pages() {
 	return array(
 		'packages' => sxp_fact( 'year' ) . ' Packages',
+		'log-in'   => 'Log In',
 	);
 }
 

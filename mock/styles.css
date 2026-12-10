@@ -534,6 +534,7 @@ body.auth{background:#fff}
 .login .roles button[aria-selected="true"]{background:#fff;color:var(--deep);font-weight:700;box-shadow:0 2px 8px rgba(25,87,143,.14)}
 .login .note{margin-top:14px;font-size:14px;color:var(--muted);line-height:1.55}
 .login .note[hidden]{display:none}
+.login .note.bad{color:#b8433a}
 .login .field{margin-top:16px}
 .login .field label{margin-bottom:6px;font-size:15px}
 .login .field input{padding:10px 14px;font-size:16px}
@@ -552,7 +553,7 @@ body.auth{background:#fff}
 .login .btn.disabled{opacity:.45;cursor:not-allowed}
 .login .alt{text-align:center;margin-top:18px;color:#8b94a9;font-size:15px}
 .login .alt a{color:var(--blue);font-weight:700;margin-left:4px}
-.login .alt .link{margin-top:0}
+.login .alt .link{display:inline-block;margin-top:0;margin-left:0;font-weight:600}
 .login .done .ok{width:64px;height:64px;margin-bottom:20px}
 .login .done .ok svg{width:30px;height:30px}
 .login .done .sub{margin-bottom:26px;line-height:1.6}

@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 require get_theme_file_path( 'inc/facts.php' );
 require get_theme_file_path( 'inc/links.php' );
 require get_theme_file_path( 'inc/pages.php' );
+require get_theme_file_path( 'inc/login.php' );
 
 add_action(
 	'after_setup_theme',
@@ -31,11 +32,13 @@ add_action(
 		// site.css and site.js are copied from the mock by site/build.py. wp.css holds what only WordPress needs.
 		wp_enqueue_style( 'sxp-site', get_theme_file_uri( 'assets/css/site.css' ), array(), sxp_asset_version( 'assets/css/site.css' ) );
 		wp_enqueue_style( 'sxp-wp', get_theme_file_uri( 'assets/css/wp.css' ), array( 'sxp-site' ), sxp_asset_version( 'assets/css/wp.css' ) );
+		// The log in page stands alone, without the header and menu that site.js drives. It has its own script.
+		$script = is_page( 'log-in' ) ? 'login' : 'site';
 		wp_enqueue_script(
-			'sxp-site',
-			get_theme_file_uri( 'assets/js/site.js' ),
+			'sxp-' . $script,
+			get_theme_file_uri( 'assets/js/' . $script . '.js' ),
 			array(),
-			sxp_asset_version( 'assets/js/site.js' ),
+			sxp_asset_version( 'assets/js/' . $script . '.js' ),
 			array(
 				'strategy'  => 'defer',
 				'in_footer' => true,
