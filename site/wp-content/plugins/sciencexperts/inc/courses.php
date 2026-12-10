@@ -36,7 +36,8 @@ function sxp_course_key( $curric, $grade, $subject ) {
 }
 
 /**
- * Every course the year needs: key => curric, grade, subject and title ("CAPS Grade 11 Mathematics").
+ * Every course the year needs: key => curric (as the catalogue names it: caps), label (as people read it: CAPS),
+ * grade, subject and title ("CAPS Grade 11 Mathematics").
  */
 function sxp_courses_expected() {
 	$courses = array();
@@ -48,6 +49,7 @@ function sxp_courses_expected() {
 			foreach ( $subjects as $subject ) {
 				$courses[ sxp_course_key( $curric, $grade, $subject ) ] = array(
 					'curric'  => $curric,
+					'label'   => $set['label'],
 					'grade'   => (int) $grade,
 					'subject' => $subject,
 					'title'   => $set['label'] . ' Grade ' . (int) $grade . ' ' . $subject,

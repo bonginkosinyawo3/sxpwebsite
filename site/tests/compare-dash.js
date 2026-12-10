@@ -15,7 +15,7 @@ const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
-const OFF = ['live', 'timetable', 'announcements', 'assessments', 'resources', 'help'];
+const OFF = ['live', 'announcements', 'assessments', 'resources', 'help'];
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');
@@ -90,7 +90,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       // links to pages that are not built yet: switched off, greyed, and not to be followed
       const off = await t.evaluate(() => [...document.querySelectorAll('[aria-disabled="true"]')].filter(e => e.getClientRects().length).map(e => [e.dataset.key || e.textContent.trim(), e.hasAttribute('href'), getComputedStyle(e).pointerEvents, getComputedStyle(e).color]));
       const offKeys = off.map(x => x[0]).filter(k => OFF.includes(k));
-      const expected = phone ? ['live', 'timetable'] : OFF;
+      const expected = phone ? ['live'] : OFF;
       if (offKeys.join() !== expected.join()) errors.push(`${w} ${name} switched off in the menu: ${offKeys}, expected ${expected}`);
       if (off.some(x => x[1] || x[2] !== 'none' || x[3] !== 'rgb(154, 163, 184)')) errors.push(`${w} ${name} a switched-off link can be followed or does not look switched off: ${JSON.stringify(off.filter(x => x[1] || x[2] !== 'none' || x[3] !== 'rgb(154, 163, 184)'))}`);
 

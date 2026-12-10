@@ -11,6 +11,7 @@ mock/partials/scripts.html. This script copies them into the theme, so a change 
   mock/partials/scripts.html  -> theme/assets/js/site.js     (wrapped so its names stay private)
   mock/fonts/*                -> theme/assets/fonts/         (only the files styles.css names)
   mock/img/<IMAGES>           -> theme/assets/img/           (large PNGs become WebP)
+  mock/vendor/<VENDOR>        -> theme/assets/js/vendor/     (other people's scripts a page loads when it needs them)
 The copies are committed. Do not edit them in the theme. Theme-only styles go in assets/css/wp.css.
 """
 import os
@@ -41,6 +42,10 @@ IMAGES = {
     'plan-ieb-2.jpg': None,
     'plan-ieb-3.jpg': None,
 }
+
+# Scripts by other people that the theme's pages use as the mock's do: the Timetable page's PDF is made with jsPDF,
+# and logo-print.js is the logo as a picture for it.
+VENDOR = ['jspdf.umd.min.js', 'logo-print.js']
 
 NOTE = 'Copied from {src} by site/build.py. Do not edit here: change the mock file and run the script.'
 
@@ -99,6 +104,18 @@ def main():
             continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src):
+            shutil.copyfile(src, dst)
+            print('copied', name)
+
+    for name in VENDOR:
+        src, dst = os.path.join(MOCK, 'vendor', name), os.path.join(ASSETS, 'js', 'vendor', name)
+        same = os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src) and open(dst, 'rb').read() == open(src, 'rb').read()
+        if check:
+            if not same:
+                behind.append(os.path.relpath(dst, HERE))
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if not same:
             shutil.copyfile(src, dst)
             print('copied', name)
 

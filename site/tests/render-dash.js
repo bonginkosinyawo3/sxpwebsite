@@ -1,13 +1,15 @@
 // Draws, with the WordPress stand-in (shim.php), the dashboard pages the browser checks open.
 // For compare-dash.js: a learner's Home and My Courses with the mock's own sample learner (dash-data.js), the same
 // two pages for a learner with no courses yet, and Home with courses in every state (finished, no lessons yet, a long name).
+// For compare-timetable.js: the Timetable page at the mock's moment (Tuesday 9 February 2027, 14:10), then for a
+// learner with no courses, with subjects in two grades, and in a week that starts on its Thursday.
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
 // on the first and the last step of a course, and on lessons that hold what the mock's do not.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, empty, RECORDING } = require('./dash-data.js');
+const { siteFromMock, addCourse, empty, RECORDING, TEAMS } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -36,6 +38,27 @@ addCourse(odd, next, { curric: 'CAPS', grade: 12, subject: 'Life Sciences', done
 addCourse(odd, next, { curric: 'CAPS', grade: 12, subject: 'Economics', topics: [T('Macroeconomics', ['The circular flow'])] });
 draw('dashboard', 'dash-home-odd.html', odd, ['hour=19']);
 draw('my-courses', 'dash-courses-odd.html', odd);
+
+// ----- the Timetable page -----
+const NOW = 'now=2027-02-09T14:10';
+draw('timetable', 'dash-timetable.html', siteFromMock().site, [NOW]);
+draw('timetable', 'dash-timetable-none.html', empty(), [NOW]);
+const early = siteFromMock().site;
+early.options.sxp_timetable.first = '2027-02-11';
+draw('timetable', 'dash-timetable-early.html', early, [NOW]);
+const two = empty(), nextTwo = { id: 200 };
+addCourse(two, nextTwo, { curric: 'CAPS', grade: 12, subject: 'Mathematics', topics: [T('Sequences and series', ['Arithmetic'])] });
+addCourse(two, nextTwo, { curric: 'CAPS', grade: 12, subject: 'Economics', topics: [T('Macroeconomics', ['The circular flow'])] });
+addCourse(two, nextTwo, { curric: 'IEB', grade: 11, subject: 'Physical Sciences', topics: [T('Vectors', ['Resultants'])] });
+addCourse(two, nextTwo, { curric: 'CAPS', grade: 12, subject: 'Geography', enrolled: false, topics: [T('Climate', ['Cyclones'])] });
+addCourse(two, nextTwo, { curric: 'IEB', grade: 11, subject: 'Mathematics', enrolled: false, topics: [T('Number patterns', ['Quadratic sequences'])] });
+const S = (course, day, start, end) => ({ course, day, join: '', start, end, link: TEAMS(day) });
+two.options.sxp_timetable = { first: '', last: '', breaks: [], slots: [
+  S('caps-12-mathematics', 1, '18:00', '19:30'), S('caps-12-geography', 1, '18:00', '19:30'), S('caps-12-economics', 1, '19:45', '21:00'),
+  S('caps-12-economics', 3, '07:00', '08:15'), S('caps-12-mathematics', 4, '18:00', '19:30'), S('caps-12-geography', 6, '09:00', '10:30'),
+  S('ieb-11-physical-sciences', 2, '18:00', '19:30'), S('ieb-11-mathematics', 2, '19:45', '21:15'), S('ieb-11-physical-sciences', 7, '16:00', '17:30'),
+] };
+draw('timetable', 'dash-timetable-two.html', two, [NOW]);
 
 // ----- the course page -----
 const mock = siteFromMock().site;

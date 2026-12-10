@@ -364,21 +364,24 @@ function sxp_course_view( $course_id, $user_id ) {
 /**
  * A person's courses as the dashboard shows them.
  *
- * @return array[] Each: id, title, curric, grade, subject, total (steps), done (steps finished),
+ * @return array[] Each: id, title, curric (as people read it: CAPS), grade, subject, total (steps), done (steps finished),
  *                 topic (the topic of the first step not yet finished, or of the last step when all are),
  *                 link (that step's address, or the course's own when it has no steps yet).
  */
 function sxp_learner_courses( $user_id ) {
 	$courses = array();
+	$known   = sxp_courses_expected();
 	foreach ( sxp_learner_course_ids( $user_id ) as $id ) {
 		$view      = sxp_course_view( $id, $user_id );
 		$next      = null === $view['next'] ? null : $view['steps'][ $view['next'] ];
+		// The curriculum, grade and subject are the ones the course's key stands for.
+		$course    = $known[ (string) get_post_meta( $id, '_sxp_course_key', true ) ];
 		$courses[] = array(
 			'id'      => $id,
 			'title'   => $view['title'],
-			'curric'  => (string) get_post_meta( $id, '_sxp_curric', true ),
-			'grade'   => (string) get_post_meta( $id, '_sxp_grade', true ),
-			'subject' => (string) get_post_meta( $id, '_sxp_subject', true ),
+			'curric'  => $course['label'],
+			'grade'   => (string) $course['grade'],
+			'subject' => $course['subject'],
 			'total'   => count( $view['steps'] ),
 			'done'    => $view['done'],
 			'topic'   => $next ? $next['topic'] : '',

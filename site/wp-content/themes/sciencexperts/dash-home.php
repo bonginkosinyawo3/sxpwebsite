@@ -2,8 +2,8 @@
 /**
  * A learner's Home, at Tutor LMS's dashboard address (see inc/dash.php for who gets this page).
  * The mock: mock/dashboard.html. Live lessons and announcements come later (plan/tech-stack.md, step 6);
- * until then the two live lesson parts show the mock's own lines for "none", the link to the timetable is
- * switched off, and Announcements, which the mock leaves out when there are none, is left out.
+ * until then the two live lesson parts show the mock's own lines for "none", and Announcements, which the
+ * mock leaves out when there are none, is left out.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -28,7 +28,7 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
   </section>
 
   <section class="sec">
-    <div class="sec-head"><h2>Live Lessons This Week</h2><a aria-disabled="true">Full Timetable</a></div>
+    <div class="sec-head"><h2>Live Lessons This Week</h2><a href="<?php echo esc_url( sxp_url( 'timetable' ) ); ?>">Full Timetable</a></div>
     <div class="card lessons"><div class="empty">No live lessons in the next 7 days.</div></div>
   </section>
 <?php

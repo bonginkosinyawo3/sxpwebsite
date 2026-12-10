@@ -23,7 +23,8 @@ const key = (curric, grade, subject) => `${curric}-${grade}-${subject}`.toLowerC
 function addCourse(site, next, { curric, grade, subject, topics, status = 'publish', done = 0, enrolled = true, enrolment = 'completed' }) {
   const id = next.id++;
   site.posts[id] = { type: 'courses', status, title: `${curric} Grade ${grade} ${subject}`, link: `/courses/${key(curric, grade, subject)}/` };
-  site.meta[id] = { _sxp_course_key: key(curric, grade, subject), _sxp_curric: curric, _sxp_grade: String(grade), _sxp_subject: subject };
+  // as Course Set-Up writes them: the curriculum as the catalogue names it (caps, ieb)
+  site.meta[id] = { _sxp_course_key: key(curric, grade, subject), _sxp_curric: curric.toLowerCase(), _sxp_grade: String(grade), _sxp_subject: subject };
   let n = 0;
   topics.forEach((topic, ti) => {
     const tid = next.id++;
@@ -83,7 +84,16 @@ function siteFromMock() {
   const SXP = mockData(), L = SXP.learner, site = empty(), next = { id: 200 };
   const ids = {};
   L.subjects.forEach(s => { ids[s] = addCourse(site, next, { curric: L.curric, grade: L.grade, subject: s, topics: mockTopics(SXP, s), done: SXP.progress[s] || 0 }); });
+  site.options.sxp_timetable = { slots: mockSlots(SXP), first: '', last: '', breaks: [] };
   return { site, SXP, ids, next };
 }
 
-module.exports = { mockData, siteFromMock, addCourse, mockTopics, empty, LEARNER, key, textHtml, RECORDING };
+// The mock's weekly timetable as staff would save it under Registrations, Timetable: every subject of the mock
+// learner's grade, each lesson under its course's key, the day numbered Monday 1 to Sunday 7, and a made-up Teams link.
+const TEAMS = n => `https://teams.microsoft.com/l/meetup-join/19%3ameeting_sxp${n}%40thread.v2/0?context=%7b%22Tid%22%3a%22sxp%22%7d`;
+function mockSlots(SXP) {
+  const L = SXP.learner;
+  return SXP.timetable.map((s, n) => ({ course: key(L.curric, L.grade, s.subject), day: s.day === 0 ? 7 : s.day, join: s.join || '', start: s.start, end: s.end, link: TEAMS(n + 1) }));
+}
+
+module.exports = { mockData, siteFromMock, addCourse, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING };

@@ -42,7 +42,7 @@ function sxp_today() {
 }
 
 /**
- * How a subject shows on the dashboard: the letter in its square and the square's colour.
+ * How a subject shows on the dashboard: the letter in its square, the square's colour, and its colour in the timetable.
  * The colours are the owner's (context/brand.md, "Subject colours"); the mock holds the same in mock/data.js.
  */
 function sxp_subject_look( $subject ) {
@@ -59,6 +59,7 @@ function sxp_subject_look( $subject ) {
 	return array(
 		'letter' => strtoupper( substr( (string) $subject, 0, 1 ) ),
 		'grad'   => 'linear-gradient(150deg,' . $pair[0] . ',' . $pair[1] . ')',
+		'colour' => $pair[0], // the small square beside the subject in the timetable
 	);
 }
 

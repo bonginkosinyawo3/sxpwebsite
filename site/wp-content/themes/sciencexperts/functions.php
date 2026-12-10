@@ -78,6 +78,20 @@ add_action(
 			}
 		}
 
+		// The Timetable page makes its PDF with a script of its own, after dash.js.
+		if ( is_page( 'timetable' ) ) {
+			wp_enqueue_script(
+				'sxp-timetable',
+				get_theme_file_uri( 'assets/js/timetable.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/timetable.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The pages built in this theme use none of the block editor's styles.
 		if ( $dash || is_front_page() || is_404() || is_page( array_keys( sxp_pages() ) ) ) {
 			wp_dequeue_style( 'wp-block-library' );

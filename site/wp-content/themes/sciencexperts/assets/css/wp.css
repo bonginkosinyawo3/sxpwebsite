@@ -254,3 +254,8 @@ body.dash .card span.done-btn.is-done,body.dash .card span.done-btn.is-done:hove
 .lesson-main .prose blockquote{margin-left:0;margin-right:0;padding-left:18px;border-left:3px solid #d5dfee}
 .lesson-main .prose figure{margin-left:0;margin-right:0}
 .lesson-main .prose figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+
+/* The Timetable page (page-timetable.php). A learner with subjects in two grades gets one table per grade. */
+body.dash .card.tt-card+.card.tt-card{margin-top:24px}
+/* With no table yet, the one line sits where the table would. */
+body.dash .content>.card.empty{max-width:980px}

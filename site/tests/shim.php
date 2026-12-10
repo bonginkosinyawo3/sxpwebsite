@@ -16,6 +16,8 @@
  *                       post=subjects[]:Mathematics, given more than once, sends a list of ticked boxes
  *   user=learner|staff|tutor  the visitor is already logged in (the learner is Thabo Nkosi, number 21)
  *   hour=15             the hour of the day the dashboard's greeting goes by
+ *   now=2027-02-09T14:10  the moment in South Africa the timetable and live lessons go by; it also sets today= and
+ *                       hour= when those are not given
  *   qv=name:value       a value WordPress read from the address itself, for example qv=tutor_dashboard_page:enrolled-courses
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
@@ -96,6 +98,7 @@ $shim = array(
 	'adminpage' => '',
 	'ask'       => array(),
 	'hour'      => null,
+	'now'       => null,
 	'qv'        => array(),
 );
 // The plugin reads a sent file only when PHP itself received it with a form. The stand-in hands files over differently.
@@ -170,6 +173,9 @@ foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'ask=' ) ) {
 		$shim['ask'][] = substr( $shim_arg, 4 );
 	}
+	if ( 0 === strpos( $shim_arg, 'now=' ) ) {
+		$shim['now'] = str_replace( 'T', ' ', substr( $shim_arg, 4 ) );
+	}
 	if ( 0 === strpos( $shim_arg, 'hour=' ) ) {
 		$shim['hour'] = (int) substr( $shim_arg, 5 );
 	}
@@ -226,6 +232,17 @@ function apply_filters( $hook, $value, ...$more ) {
 	}
 	if ( 'sxp_hour' === $hook && null !== $shim['hour'] ) {
 		return $shim['hour'];
+	}
+	if ( null !== $shim['now'] ) {
+		if ( 'sxp_now' === $hook ) {
+			return $shim['now'];
+		}
+		if ( 'sxp_today' === $hook ) {
+			return substr( $shim['now'], 0, 10 );
+		}
+		if ( 'sxp_hour' === $hook ) {
+			return (int) substr( $shim['now'], 11, 2 );
+		}
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
 	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider' ), true ) ) {
@@ -882,8 +899,11 @@ function selected( $chosen, $current = true, $display = true ) {
 	}
 	return $mark;
 }
-function wp_json_encode( $value ) {
-	return json_encode( $value );
+function wp_json_encode( $value, $flags = 0 ) {
+	return json_encode( $value, $flags );
+}
+function submit_button( $text = 'Save Changes' ) {
+	echo '<p class="submit"><input type="submit" name="submit" id="submit" class="button button-primary" value="' . esc_attr( $text ) . '"></p>';
 }
 // An answer for a page's script in place of a page: the out file holds one line, JSON and the answer.
 function wp_send_json( $value ) {

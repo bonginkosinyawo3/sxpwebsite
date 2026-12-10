@@ -43,14 +43,26 @@ function sxp_dash_is_staff() {
 }
 
 /**
- * Which dashboard page of ours is being shown: 'home', 'courses', 'course' (a lesson on the course page)
- * or '' for any other page.
+ * The dashboard pages that are pages of this theme: the page's address => its name in the menu and in inc/links.php.
+ */
+function sxp_dash_own_pages() {
+	return array(
+		'my-courses' => 'courses',
+		'timetable'  => 'timetable',
+	);
+}
+
+/**
+ * Which dashboard page of ours is being shown: 'home', a name from sxp_dash_own_pages(), 'course' (a lesson on
+ * the course page) or '' for any other page.
  * Home counts only for a learner, and only for the dashboard's first page, not Tutor LMS's pages under it.
  * The course page counts only for a learner who may open the lesson (the plugin's sxp_lesson_is_open()).
  */
 function sxp_dash_page() {
-	if ( is_page( 'my-courses' ) ) {
-		return 'courses';
+	foreach ( sxp_dash_own_pages() as $slug => $key ) {
+		if ( is_page( $slug ) ) {
+			return $key;
+		}
 	}
 	if ( ! is_user_logged_in() || sxp_dash_is_staff() ) {
 		return '';
@@ -75,7 +87,7 @@ function sxp_dash_menu() {
 		'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 		'live'          => array( 'Live Lessons', 'Live', '', '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
-		'timetable'     => array( 'Timetable', 'Timetable', '', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
+		'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
 		'announcements' => array( 'Announcements', '', '', '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
 		'assessments'   => array( 'Assessments', '', '', '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
 		'resources'     => array( 'Resources', '', '', '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
@@ -184,8 +196,13 @@ function sxp_dash_hour() {
 
 /**
  * Prints the top bar: the page's title, an optional line under it, and the profile circle with its menu.
+ *
+ * @param string $title The page's heading.
+ * @param string $sub   A line under it, or ''.
+ * @param array  $more  'chip': words in a rounded box under the heading. 'link': array( words, address ) for a
+ *                      link beside the profile circle.
  */
-function sxp_dash_topbar( $title, $sub = '' ) {
+function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
 	$user  = wp_get_current_user();
 	$first = sxp_dash_first_name();
 	$icons = array(
@@ -200,8 +217,11 @@ function sxp_dash_topbar( $title, $sub = '' ) {
 <?php if ( '' !== $sub ) : ?>
       <p class="sub"><?php echo esc_html( $sub ); ?></p>
 <?php endif; ?>
+<?php if ( ! empty( $more['chip'] ) ) : ?>
+      <div class="chips"><span class="chip"><?php echo esc_html( $more['chip'] ); ?></span></div>
+<?php endif; ?>
     </div>
-    <div class="right has-acct"><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
+    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
         <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
@@ -270,8 +290,9 @@ add_action(
 		// Home is the dashboard's first page. Tutor LMS's own pages under it are closed in inc/closed.php.
 		$home = sxp_dash_home_id();
 		$back = '';
-		if ( is_page( 'my-courses' ) ) {
-			$back = sxp_url( 'courses' );
+		$own  = sxp_dash_page();
+		if ( in_array( $own, sxp_dash_own_pages(), true ) ) {
+			$back = sxp_url( $own );
 		} elseif ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) ) {
 			$back = sxp_dash_home_url();
 		} elseif ( function_exists( 'sxp_is_year_course' ) && is_singular( sxp_step_kinds() ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {

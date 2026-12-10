@@ -74,14 +74,15 @@ for (const [i, s] of ['Mathematics', 'Life Sciences'].entries()) {
 expect(/<section class="next none"><div><h2>No Live Lessons In The Next 7 Days<\/h2><p>Check your timetable for the full term\.<\/p><\/div><\/section>/.test(v.html), 'the line for no next live lesson is missing');
 expect(/<div class="card lessons"><div class="empty">No live lessons in the next 7 days\.<\/div><\/div>/.test(v.html), 'the line for no live lessons this week is missing');
 expect(!/Announcements<\/h2>/.test(v.html), 'Announcements shows with nothing in it');
+expect(/<h2>Live Lessons This Week<\/h2><a href="\/timetable\/">Full Timetable<\/a>/.test(v.html), 'the Full Timetable link on Home does not lead to the Timetable page');
 // the frame
 let m = menu(v.html, 'side');
 expect(m.map(x => x.name).join() === 'Home,My Courses,Live Lessons,Timetable,Announcements,Assessments,Resources,Help,Log Out', `the side menu: ${m.map(x => x.name)}`);
 expect(m.filter(x => x.active).map(x => x.key).join() === 'home', `marked as the open page: ${m.filter(x => x.active).map(x => x.key)}`);
-expect(m.filter(x => !x.off).map(x => `${x.key} ${x.href}`).join() === 'home /dashboard/,courses /my-courses/,logout /wp-login.php?action=logout&amp;redirect_to=%2F&amp;_wpnonce=shim', `the links that work: ${m.filter(x => !x.off).map(x => `${x.key} ${x.href}`)}`);
-expect(m.filter(x => x.off).every(x => x.href === '') && m.filter(x => x.off).map(x => x.key).join() === 'live,timetable,announcements,assessments,resources,help', `switched off: ${m.filter(x => x.off).map(x => x.key)}`);
+expect(m.filter(x => !x.off).map(x => `${x.key} ${x.href}`).join() === 'home /dashboard/,courses /my-courses/,timetable /timetable/,logout /wp-login.php?action=logout&amp;redirect_to=%2F&amp;_wpnonce=shim', `the links that work: ${m.filter(x => !x.off).map(x => `${x.key} ${x.href}`)}`);
+expect(m.filter(x => x.off).every(x => x.href === '') && m.filter(x => x.off).map(x => x.key).join() === 'live,announcements,assessments,resources,help', `switched off: ${m.filter(x => x.off).map(x => x.key)}`);
 m = menu(v.html, 'bar');
-expect(m.map(x => x.name).join() === 'Home,Courses,Live,Timetable,More' && m[0].active && m[2].off && m[3].off, `the phone's bar: ${JSON.stringify(m.map(x => [x.name, x.off]))}`);
+expect(m.map(x => x.name).join() === 'Home,Courses,Live,Timetable,More' && m[0].active && m[2].off && !m[3].off && m[3].href === '/timetable/', `the phone's bar: ${JSON.stringify(m.map(x => [x.name, x.off]))}`);
 expect(/<button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false">T<\/button>/.test(v.html) && /<div class="acct-who"><b>Thabo Nkosi<\/b><span>thabo@example\.com<\/span><\/div>/.test(v.html), 'the profile circle or its menu is not as expected');
 // only this theme's styles and scripts, no copy kept, not for search engines, no WordPress toolbar
 const sheets = [...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join();
