@@ -45,7 +45,7 @@ p{max-width:62ch}
 .lead{font-size:clamp(19px,2vw,22px);color:var(--muted)}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
 .center{text-align:center}
-.center p{margin-left:auto;margin-right:auto}
+.center p,p.center{margin-left:auto;margin-right:auto}
 section{padding:clamp(72px,10vw,120px) 0}
 .tint{background:
   radial-gradient(60% 60% at 15% 20%,rgba(109,158,251,.11),transparent 70%),
@@ -147,7 +147,7 @@ h1{font-size:clamp(40px,4.4vw,56px);font-weight:700;color:#fff;line-height:1.12;
 .card .btn{margin-top:28px;width:100%;background:#fff;color:var(--ink)}
 .card .btn:hover{background:var(--pale)}
 .card .fine{color:#fff;opacity:.9}
-.help{text-align:center;margin-top:clamp(40px,5vw,56px);color:var(--muted)}
+.help{text-align:center;margin:clamp(40px,5vw,56px) auto 0;color:var(--muted)}
 .help strong{color:var(--blue);font-size:18px}
 
 /* commitment (as on the existing site) */

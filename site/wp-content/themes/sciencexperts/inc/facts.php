@@ -43,8 +43,8 @@ function sxp_plans() {
 		),
 		'ieb'  => array(
 			array( 'key' => 'ieb-1', 'subjects' => 1, 'price' => 500 ),
-			array( 'key' => 'ieb-2', 'subjects' => 2, 'price' => null ),
-			array( 'key' => 'ieb-3', 'subjects' => 3, 'price' => null ),
+			array( 'key' => 'ieb-2', 'subjects' => 2, 'price' => 900 ),
+			array( 'key' => 'ieb-3', 'subjects' => 3, 'price' => 1250 ),
 		),
 	);
 }

@@ -20,9 +20,9 @@ Card wording (owner's new version, 2026-12-06), three lines per package, scaled 
 
 | Package | CAPS / month | IEB / month | Live lessons |
 |---|---|---|---|
-| 1 subject | R300 | **TBD** (blank on site) | 3 a week, 12 a month (4h30 a week) |
-| 2 subjects | R500 | **TBD** | 6 a week, 24 a month (9h a week) |
-| 3 subjects | R700 | **TBD** | 9 a week, 36 a month (13h30 a week) |
+| 1 subject | R300 | R500 (the home page card, "IEB from R500") | 3 a week, 12 a month (4h30 a week) |
+| 2 subjects | R500 | R900 (owner, 10 Dec 2026) | 6 a week, 24 a month (9h a week) |
+| 3 subjects | R700 | R1250 (owner, 10 Dec 2026) | 9 a week, 36 a month (13h30 a week) |
 | 4 subjects | R850 | not listed for IEB | 12 a week, 48 a month (18h a week) |
 
 The home page cards: CAPS from R300 per month, IEB from R500 per month, both now labelled **"Cancel Anytime"** (changed 2026-12-05 from "Available from 15 Dec").
@@ -52,7 +52,7 @@ Payment: **Paystack**, recurring monthly by card (owner, 9 Dec 2026: the Paystac
 - "1-on-1 Private Sessions from R300 per session: currently not available."
 
 ## TBD
-- IEB prices, and whether IEB has a 4-subject package.
+- Whether IEB has a 4-subject package (IEB prices for 2 and 3 subjects were confirmed on 10 Dec 2026).
 - **1-on-1 private tutoring:** mentioned on the About page, but no package or price is listed.
 - **Subjects offered** per curriculum. Tutor bios mention Mathematics, Physical Sciences, Life Sciences, Accounting, Business Studies, Geography and English FAL.
 - **Schedule:** the About page says "we currently tutor on weekends"; the home and packages pages say classes run "throughout the week". Which is current?

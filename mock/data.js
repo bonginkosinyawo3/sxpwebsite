@@ -11,7 +11,7 @@ const SXP = {
             11: ['Mathematics','Physical Sciences'],
             12: ['Mathematics','Physical Sciences','Accounting'] }
   },
-  // price null = not confirmed yet (shown as "price to be confirmed")
+  // price null = not confirmed yet (shown as "price to be confirmed"). Every price is confirmed as of 10 Dec 2026.
   // Live lessons: 3 a week per subject (1h30 each), 12 a month per subject (the packages as sold).
   // lessonMins is only the length used for a timetable slot that has no end time.
   lessonsPerWeek: 3,
@@ -22,8 +22,8 @@ const SXP = {
     'caps-3': { curric:'CAPS', subjects:3, price:700 },
     'caps-4': { curric:'CAPS', subjects:4, price:850 },
     'ieb-1':  { curric:'IEB',  subjects:1, price:500 },
-    'ieb-2':  { curric:'IEB',  subjects:2, price:null },
-    'ieb-3':  { curric:'IEB',  subjects:3, price:null }
+    'ieb-2':  { curric:'IEB',  subjects:2, price:900 },
+    'ieb-3':  { curric:'IEB',  subjects:3, price:1250 }
   }
 };
 

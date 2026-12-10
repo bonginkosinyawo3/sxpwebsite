@@ -89,7 +89,6 @@ Switch the theme on, once per site: WP Admin, Appearance, Themes, hover ScienceX
 After a push: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
 
 ## To settle before the public site opens
-- IEB prices for 2 and 3 subjects. Until the owner confirms them the cards say "Price to be confirmed" and still have a Select button (`context/offer.md`).
 - The line "Packages go on sale on 15 Dec 2026" on 2027 Packages goes out of date on that day. Decide what it says afterwards.
 - Links with no destination yet (they are `#`): Instagram, Groups, and the six subject links in the footer.
 - Pages the menu and footer link to that do not exist yet: Register, Log In, the page where subjects are chosen (`/choose-subjects/`), Join Our Team, About Us, Our Team, Contact Us, the four legal pages. Their addresses in `inc/links.php` are **Proposed**; matching the old Wix addresses would keep old links working.
