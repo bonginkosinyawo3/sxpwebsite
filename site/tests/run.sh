@@ -14,6 +14,9 @@
 #   8. Choose Subjects and Checkout do the right thing with each visit: the steps with JavaScript off, what is
 #      saved as a package order, what is refused, coming back to change a saved choice (choose-cases.js);
 #      and both match the mock step by step in the browser (compare-choose.js)
+#   9. Join Our Team and the tutor application form (no mock): the positions and each position's page, what is
+#      saved from an application, the three files locked away and opened by staff only, what is refused
+#      (join-cases.js); and the pages and the five parts of the form in the browser (check-join.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -52,6 +55,8 @@ node "$HERE/register-cases.js" "$THEME" "$OUT/register-cases" || true
 node "$HERE/render-register.js" "$THEME" "$ROOT" || true
 node "$HERE/choose-cases.js" "$THEME" "$OUT/choose-cases" || true
 node "$HERE/render-choose.js" "$THEME" "$ROOT" || true
+node "$HERE/join-cases.js" "$THEME" "$OUT/join-cases" || true
+node "$HERE/render-join.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
 (cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)
@@ -64,6 +69,7 @@ node "$HERE/check-about.js" "$OUT/shots" || true
 node "$HERE/compare-register.js" "$OUT/shots" || true
 node "$HERE/check-contact.js" "$OUT/shots" || true
 node "$HERE/compare-choose.js" "$OUT/shots" || true
+node "$HERE/check-join.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

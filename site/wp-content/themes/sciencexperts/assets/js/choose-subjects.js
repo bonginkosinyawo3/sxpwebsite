@@ -1,7 +1,9 @@
 /* Choose Subjects: moving between the steps without loading the page again, checking the details before
    going on, showing the chosen grade's subjects and counting the ticks, and writing the summary.
    Written for the theme (the mock has its own short script). Without it the page still works: every button
-   sends the form and the server draws the next step, and the server checks everything again in any case. */
+   sends the form and the server draws the next step, and the server checks everything again in any case.
+   Nobody chooses a package before registering: leaving the details step, the script asks the server whether
+   there is a registration under the emails typed, and stays on the step when there is none. */
 (function () {
   var form = document.getElementById('choose');
   if (!form) return;
@@ -16,6 +18,10 @@
   var lists = form.querySelectorAll('.subject-list');
   var toSummary = document.getElementById('to-summary');
   var payButton = document.getElementById('checkout');
+  var detailsStep = form.querySelector('.fstep[data-step="details"]');
+  var detailsButton = detailsStep.querySelector('[data-go="grade"]');
+  var registered = '';   // the details the server last found a registration for
+  var asking = false;
 
   function current() {
     for (var i = 0; i < steps.length; i++) if (!steps[i].hidden) return steps[i].dataset.step;
@@ -68,14 +74,63 @@
     if (first && !quiet) first.focus();
     return !first;
   }
+  // a line about a whole step: the one that says no registration was found keeps its own words, with their link
+  function line(name, message) {
+    var one = form.querySelector('[data-for="' + name + '"]');
+    if (!one) return;
+    if (name !== 'registration') one.textContent = message;
+    one.hidden = !message;
+  }
+  // a line the server wrote goes once the person chooses again
+  function clearLine(name) { line(name, ''); }
   form.querySelectorAll('.field input[data-empty]').forEach(function (input) {
     // the line under a box goes away as soon as the box is being corrected; it is checked again on the way on
-    input.addEventListener('input', function () { if (input.getAttribute('aria-invalid')) mark(input, ''); });
+    input.addEventListener('input', function () {
+      if (input.getAttribute('aria-invalid')) mark(input, '');
+      clearLine('registration');
+      clearLine('details');
+    });
   });
-  // a line the server wrote above a step's buttons goes once the person chooses again
-  function clearLine(name) {
-    var line = form.querySelector('[data-for="' + name + '"]');
-    if (line) { line.textContent = ''; line.hidden = true; }
+
+  // Is the person registered? The server is asked once for each set of details, on the way on from them.
+  function details() {
+    return [whoBox.value].concat(boxes().map(function (input) { return input.value.trim().toLowerCase(); })).join('|');
+  }
+  function ask(then) {
+    if (asking) return;
+    var asked = details();
+    // an old browser cannot ask from the page: the server checks when the choice is saved
+    if (!window.fetch || !window.FormData) { registered = asked; forward(then); return; }
+    var sent = new FormData(form);
+    sent.append('sxp_check', '1');
+    asking = true;
+    detailsButton.disabled = true;
+    clearLine('registration');
+    clearLine('details');
+    window.fetch(form.action, { method: 'POST', body: sent, credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (response) {
+        if (!response.ok) throw new Error('no answer');
+        return response.json();
+      })
+      .then(function (answer) {
+        asking = false;
+        detailsButton.disabled = false;
+        if (answer && answer.ok) { registered = asked; forward(then); return; }
+        var first = null;
+        Object.keys((answer && answer.errors) || {}).forEach(function (name) {
+          var input = detailsStep.querySelector('.field input[name="' + name + '"]');
+          if (input) { mark(input, answer.errors[name]); first = first || input; }
+          else line(name === 'registration' ? name : 'details', answer.errors[name]);
+        });
+        if (first) first.focus();
+      })
+      .catch(function () {
+        // No answer that can be read. The person goes on: the server checks again when the choice is saved.
+        asking = false;
+        detailsButton.disabled = false;
+        registered = asked;
+        forward(then);
+      });
   }
 
   // the subjects: the chosen grade's list, the ticks, and the count
@@ -130,7 +185,7 @@
   function reachable(name) {
     var want = order.indexOf(name);
     if (want > 0 && whoBox.value !== 'parent' && whoBox.value !== 'learner') return 'who';
-    if (want > 1 && !detailsRight(true)) return 'details';
+    if (want > 1 && (!detailsRight(true) || registered !== details())) return 'details';
     if (want > 2 && !list()) return 'grade';
     if (want > 3 && chosen().length !== size) return 'subjects';
     return want < 0 ? 'who' : name;
@@ -139,8 +194,8 @@
     var to = reachable(name);
     if (to === 'summary') writeSummary();
     if (to !== current()) go(to);
-    // held back at the details: say which boxes need fixing
-    if (to === 'details' && name !== 'details') detailsRight(false);
+    // held back at the details: say which boxes need fixing, or ask whether the person is registered
+    if (to === 'details' && name !== 'details' && detailsRight(false) && registered !== details()) ask(name);
   }
 
   // who is filling in the form
@@ -189,6 +244,8 @@
   window.addEventListener('pageshow', function () { payButton.disabled = false; });
 
   // The page as the server drew it: a fresh visit, a step with a line to fix, or the summary of a saved order.
+  // A step after the details means the server has found the registration already.
+  if (order.indexOf(current()) > 1) registered = details();
   update();
   try { window.history.replaceState({ step: current() }, '', address(current())); } catch (e) { /* as above */ }
   window.addEventListener('popstate', function (event) {

@@ -10,6 +10,11 @@
  * From the summary the choice is saved as a package order (inc/orders.php) and the person goes to Checkout,
  * with a long random code in their address (?o=...) that stands for the order.
  *
+ * Nobody chooses a package before registering (owner, 10 Dec 2026). The details step asks for the email the
+ * person registered with. Going on from it, the learner's and the parent's email are looked up among the
+ * registrations for the year whose fee is paid or has a Proof of Payment. Without one the form stays on the
+ * details step and says so, with a link to Register. Nothing is saved without a registration.
+ *
  * Checkout (at /package-checkout/; /checkout/ is Tutor LMS's own page) shows the saved order. Taking the monthly payment is not built yet (plan/tech-stack.md, step 5).
  */
 
@@ -108,6 +113,59 @@ function sxp_choose_check_classes( $plan, $grade, $subjects, &$errors ) {
 		$errors['subjects'] = 'Choose ' . sxp_subject_words( $plan['subjects'] ) . '.';
 	}
 	return $chosen;
+}
+
+/**
+ * The registration a package is linked to: the year's registration, with its fee paid or a Proof of Payment
+ * sent, that holds one of the emails typed on the details step. 0 when there is none.
+ *
+ * The learner's email is tried first. Both the learner's and the parent's box of a registration are searched,
+ * because people do not always remember which of the two emails they gave where. A parent with two children
+ * registered gets the child whose first name was typed.
+ */
+function sxp_choose_registration( $values ) {
+	$year   = sxp_fact( 'year' );
+	$emails = array( $values['learner_email'] );
+	if ( 'parent' === $values['who'] ) {
+		$emails[] = $values['parent_email'];
+	}
+	$found = array();
+	foreach ( array_unique( array_filter( $emails ) ) as $email ) {
+		foreach ( array( 'learner_email', 'parent_email' ) as $field ) {
+			foreach ( sxp_registration_find( $field, $email, 20 ) as $id ) {
+				$record = sxp_registration_get( $id );
+				if ( ! $record || $record['year'] !== $year || ! sxp_registration_settled( $record ) ) {
+					continue;
+				}
+				if ( 'learner_email' === $field || 0 === strcasecmp( $record['learner_first'], $values['learner_first'] ) ) {
+					return $id;
+				}
+				$found[] = $id;
+			}
+		}
+	}
+	return $found ? $found[0] : 0;
+}
+
+/**
+ * Looks for the registration, counting the look-ups that find nothing: after 30 in an hour from one connection
+ * no more are answered, so the form cannot be used to find out whose email is registered.
+ * A problem is added to $errors: 'registration' when there is none, 'details' when the limit is reached.
+ *
+ * @return int The registration, or 0.
+ */
+function sxp_choose_find_registration( $values, &$errors ) {
+	if ( sxp_limit_reached( 'registration_lookup', 30 ) ) {
+		$errors['details'] = 'Too many forms were sent from this connection. Please try again in an hour.';
+		return 0;
+	}
+	$id = sxp_choose_registration( $values );
+	if ( ! $id ) {
+		sxp_within_limit( 'registration_lookup', 30 );
+		// The page holds this line's words, with the link to Register in it.
+		$errors['registration'] = 'We could not find a registration under this email. Use the same email you registered with, or register first.';
+	}
+	return $id;
 }
 
 /**
@@ -213,6 +271,9 @@ function sxp_choose_submit( $plan, $order ) {
 		$values['grade'] = '';
 	}
 
+	// The page's script asks, before it leaves the details step, whether the details are right and registered.
+	$asking = '' !== sxp_posted( 'sxp_check' );
+
 	// Where the button leads.
 	$at = array_search( sxp_posted( 'sxp_at' ), $steps, true );
 	$at = false === $at ? 0 : (int) $at;
@@ -226,6 +287,31 @@ function sxp_choose_submit( $plan, $order ) {
 	} else {
 		// Enter was pressed in a box: the same as Continue on the step being shown.
 		$to = min( $at + 1, count( $steps ) - 1 );
+	}
+
+	// Going on from the details, the person must be registered. Looked up once the details themselves are right.
+	$registration = 0;
+	$details_done = '' !== $values['who'];
+	foreach ( array_keys( $errors ) as $field ) {
+		$details_done = $details_done && 'details' !== sxp_choose_step_of( $field );
+	}
+	if ( $details_done && ( $asking || $to > 1 ) ) {
+		$registration = sxp_choose_find_registration( $values, $errors );
+	}
+	if ( $asking ) {
+		$shown = array();
+		foreach ( $errors as $field => $message ) {
+			if ( in_array( sxp_choose_step_of( $field ), array( 'who', 'details' ), true ) ) {
+				$shown[ $field ] = $message;
+			}
+		}
+		nocache_headers();
+		wp_send_json(
+			array(
+				'ok'     => ! $shown,
+				'errors' => (object) $shown,
+			)
+		);
 	}
 
 	// Going on, every step before the one asked for must be right. Going back, nothing is checked.
@@ -264,7 +350,7 @@ function sxp_choose_submit( $plan, $order ) {
 	} elseif ( ! sxp_within_limit( 'order', 30 ) ) {
 		$refusal = 'Too many forms were sent from this connection. Please try again in an hour.';
 	}
-	$saved = '' === $refusal ? sxp_choose_save( $plan, $values, $order ) : null;
+	$saved = '' === $refusal ? sxp_choose_save( $plan, $values, $order, $registration ) : null;
 	if ( ! $saved ) {
 		sxp_choose_state(
 			array(
@@ -279,10 +365,15 @@ function sxp_choose_submit( $plan, $order ) {
 
 /**
  * Saves the choice as a package order: a new one, or the saved one the person came back to change.
+ * An order always belongs to a registration: without one nothing is saved.
  *
+ * @param int $registration The learner's registration, from sxp_choose_find_registration().
  * @return array|null The order, or null when it could not be saved.
  */
-function sxp_choose_save( $plan, $values, $order ) {
+function sxp_choose_save( $plan, $values, $order, $registration ) {
+	if ( ! $registration ) {
+		return null;
+	}
 	$year = sxp_fact( 'year' );
 	$data = array(
 		'plan'     => $plan['key'],
@@ -302,15 +393,7 @@ function sxp_choose_save( $plan, $values, $order ) {
 		$data['parent_name']  = '';
 		$data['parent_email'] = '';
 	}
-	// The learner's registration for the year, when there is one under the same learner email.
-	$data['registration'] = '';
-	foreach ( sxp_registration_find( 'learner_email', $values['learner_email'], 10 ) as $id ) {
-		$registration = sxp_registration_get( $id );
-		if ( $registration && $registration['year'] === $year ) {
-			$data['registration'] = $id;
-			break;
-		}
-	}
+	$data['registration'] = (string) (int) $registration;
 	if ( $order ) {
 		sxp_order_set( $order['id'], $data );
 		wp_update_post(

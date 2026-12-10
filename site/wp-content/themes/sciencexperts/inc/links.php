@@ -28,6 +28,7 @@ function sxp_url( $key, $args = array() ) {
 		'team'         => '/about-us/#team',
 		'contact'      => '/contact-us/',
 		'join'         => '/join-our-team/',
+		'apply'        => '/tutor-application/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

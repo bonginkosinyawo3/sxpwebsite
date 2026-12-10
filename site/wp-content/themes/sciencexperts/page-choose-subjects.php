@@ -8,6 +8,9 @@
  * the form, their details, the grade, the subjects, and a summary. All five sit in one form.
  * assets/js/choose-subjects.js moves between them without loading the page again; the form is then sent once,
  * from the summary. Without JavaScript every button sends the form and the server draws the next step.
+ *
+ * Nobody chooses a package before registering (owner, 10 Dec 2026): going on from the details step, the plugin
+ * looks for the registration under the emails typed. Without one the step stays, with a line that leads to Register.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -122,6 +125,8 @@ get_header();
       <div class="stepbar">Step 2 of 4</div>
       <h2>Your details</h2>
       <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
+      <p class="msg bad" role="alert" data-for="registration"<?php echo isset( $sxp_errors['registration'] ) ? '' : ' hidden'; ?>>We could not find a registration under this email. Use the same email you registered with, or <a href="<?php sxp_link( 'register' ); ?>">register first</a>.</p>
+<?php $sxp_line( 'details', 'msg bad' ); ?>
       <div id="parent-fields"<?php echo 'learner' === $sxp_values['who'] ? ' hidden' : ''; ?>>
         <h3 class="group">Parent (Account Holder)</h3>
         <div class="grid2">

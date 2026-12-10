@@ -1,6 +1,7 @@
 // What the Choose Subjects and Checkout pages do with each kind of visit, checked with the WordPress stand-in
 // (shim.php). No browser is needed. Each story below starts with an empty site (its own db file) and plays
 // visits one after the other; the stand-in keeps the package orders and registrations in that file.
+// Nobody chooses a package before registering (owner, 10 Dec 2026), so most stories register the learner first.
 // Usage: node site/tests/choose-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -45,6 +46,14 @@ function change(id, field, value) { const site = JSON.parse(fs.readFileSync(db, 
 const PARENT = { parent_name: 'Nomsa Nkosi', parent_email: 'nomsa@example.com' };
 const LEARNER = { learner_first: 'Thabo', learner_last: 'Nkosi', learner_email: 'thabo@example.com' };
 const base = (plan = 'caps-2') => ({ sxp_form: 'choose', plan });
+// Registers a learner the way the Register page does, paid by EFT with a Proof of Payment. Gives back the record.
+function register(more = {}, payment = ['file=proof:pop.pdf']) {
+  const r = visit('register', [...post({ sxp_form: 'register', ...LEARNER, learner_phone: '082 555 0101', parent_name: 'Nomsa Nkosi', parent_phone: '083 555 0102', parent_email: 'nomsa@example.com', terms: '1', paymethod: 'eft', ...more }), drawn(), ...payment]);
+  return records(r, 'sxp_registration').pop();
+}
+// the answer the page's script gets when it asks whether the details are right and registered
+const answer = v => { try { return JSON.parse((v.html.match(/^JSON (.*)$/m) || [])[1]); } catch (e) { return null; } };
+const NOT_REGISTERED = 'We could not find a registration under this email. Use the same email you registered with, or ';
 // everything the form holds when it is sent from the summary
 const whole = (more = {}, plan = 'caps-2') => [...post({ ...base(plan), sxp_at: 'summary', sxp_go: 'checkout', who: 'parent', ...PARENT, ...LEARNER, grade: '11', subjects: ['Mathematics', 'Accounting'], ...more }), drawn()];
 
@@ -85,6 +94,7 @@ expect(Object.keys(v.site.posts).length === 0, 'opening the page saved something
 
 // ---------- step by step, as the page works without JavaScript ----------
 begin('step by step without JavaScript');
+register();
 v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'who', sxp_who: 'parent' })]);
 expect(shown(v.html) === 'details' && hiddenBox(v.html, 'who') === 'parent' && hiddenBox(v.html, 'sxp_at') === 'details', `"I'm the parent" shows "${shown(v.html)}"`);
 expect(/<div id="parent-fields">/.test(v.html), "the parent's boxes should show");
@@ -122,9 +132,10 @@ v = visit('choose-subjects', [...post({ ...atSubjects, sxp_at: 'grade', sxp_grad
 expect(shown(v.html) === 'subjects' && hiddenBox(v.html, 'grade') === '12' && ticked(v.html) === '' && /CAPS Grade 12\. 0 of 2 chosen\./.test(v.html), 'another grade should start with nothing ticked');
 v = visit('choose-subjects', [...post({ ...atSubjects, sxp_at: 'grade', sxp_grade: '11', subjects: ['Mathematics', 'Accounting'] })]);
 expect(ticked(v.html) === 'Mathematics|Accounting', 'the same grade again should keep its ticks');
-expect(Object.keys(v.site.posts).length === 0, 'something was saved before the summary');
+expect(orders(v).length === 0, 'something was saved before the summary');
 
 begin('steps out of order');
+register();
 v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'grade', sxp_grade: '11' })]);
 expect(shown(v.html) === 'who' && stepLine(v.html, 'who') === 'Choose who is filling in this form.', `a grade before anything else shows "${shown(v.html)}"`);
 v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'who', sxp_who: 'admin' })]);
@@ -137,20 +148,23 @@ v = visit('choose-subjects', whole({ grade: '10', subjects: ['Mathematics', 'Phy
 expect(shown(v.html) === 'grade' && stepLine(v.html, 'grade') === 'Choose a grade.', 'IEB 3 subjects was taken for Grade 10, which has two');
 v = visit('choose-subjects', whole({}, 'caps-9'));
 expect(sentTo(v) === '/packages/', `a form for an unknown package goes to "${sentTo(v)}"`);
-expect(Object.keys(v.site.posts).length === 0, 'something was saved');
+expect(orders(v).length === 0, 'something was saved');
 
 // ---------- saving the choice ----------
 begin('sent from the summary');
-v = visit('choose-subjects', whole({ subjects: ['Accounting', 'Mathematics'], price: '1', status: 'paid' }));
+let registration = register();
+const mailBefore = registration ? JSON.parse(fs.readFileSync(db, 'utf8')).mail.length : 0;
+v = visit('choose-subjects', whole({ subjects: ['Accounting', 'Mathematics'], price: '1', status: 'paid', registration: '999' }));
 let o = orders(v);
 expect(o.length === 1, `${o.length} orders saved`);
 expect(sentTo(v) === `/package-checkout/?o=${o[0] && o[0].token}` && /^[a-f0-9]{32}$/.test(o[0] ? o[0].token : ''), `goes to "${sentTo(v)}"`);
 expect(o[0] && o[0].plan === 'caps-2' && o[0].curric === 'caps' && o[0].size === '2' && o[0].price === '500' && o[0].grade === '11' && o[0].subjects === 'Mathematics|Accounting' && o[0].year === '2027' && o[0].status === 'awaiting_payment', `saved as ${JSON.stringify(o[0])}`);
-expect(o[0] && o[0].who === 'parent' && o[0].parent_name === 'Nomsa Nkosi' && o[0].parent_email === 'nomsa@example.com' && o[0].learner_email === 'thabo@example.com' && o[0].title === 'Thabo Nkosi' && o[0].registration === '', 'the details are not all saved');
+expect(o[0] && o[0].who === 'parent' && o[0].parent_name === 'Nomsa Nkosi' && o[0].parent_email === 'nomsa@example.com' && o[0].learner_email === 'thabo@example.com' && o[0].title === 'Thabo Nkosi' && o[0].registration === String(registration.id), 'the details are not all saved, or the order is not linked to the registration');
 expect(v.site.posts[o[0].id].status === 'private', 'the order is not private');
-expect(v.site.mail.length === 0 && v.site.http.length === 0, 'an email went out or Paystack was called');
+expect(v.site.mail.length === mailBefore && v.site.http.length === 0, 'an email went out or Paystack was called');
 
 begin('the learner fills in the form');
+register();
 v = visit('choose-subjects', [...post({ ...base('ieb-1'), sxp_at: 'who', sxp_who: 'learner' })]);
 expect(shown(v.html) === 'details' && /<div id="parent-fields" hidden>/.test(v.html), "the parent's boxes should be out of sight");
 v = visit('choose-subjects', [...post({ ...base('ieb-1'), sxp_at: 'details', who: 'learner', sxp_go: 'grade', ...LEARNER })]);
@@ -159,17 +173,99 @@ v = visit('choose-subjects', whole({ who: 'learner', grade: '12', subjects: ['Ac
 o = orders(v);
 expect(o.length === 1 && o[0].who === 'learner' && o[0].parent_name === '' && o[0].parent_email === '' && o[0].price === '500' && o[0].curric === 'ieb' && o[0].subjects === 'Accounting', `saved as ${JSON.stringify(o[0])}`);
 
-begin('a learner who is registered');
-v = visit('register', [...post({ sxp_form: 'register', ...LEARNER, learner_phone: '082 555 0101', parent_name: 'Nomsa Nkosi', parent_phone: '083 555 0102', parent_email: 'nomsa@example.com', terms: '1', paymethod: 'eft' }), drawn(), 'file=proof:pop.pdf']);
-const registration = records(v, 'sxp_registration')[0];
+begin('nobody chooses a package before registering');
+const atDetails = { ...base(), sxp_at: 'details', who: 'parent', sxp_go: 'grade', ...PARENT, ...LEARNER };
+v = visit('choose-subjects', [...post(atDetails)]);
+expect(shown(v.html) === 'details' && stepLine(v.html, 'registration') === NOT_REGISTERED, `Continue from the details with no registration shows "${shown(v.html)}" and "${stepLine(v.html, 'registration')}"`);
+expect(/or <a href="\/register\/">register first<\/a>\.<\/p>/.test(v.html), 'the line does not lead to Register');
+expect(/name="learner_email"[^>]*value="thabo@example.com"/.test(v.html) && !/<p class="err" role="alert">/.test(v.html), 'what was typed is not kept, or a box is marked');
+v = visit('choose-subjects', [...post({ ...atDetails, sxp_go: 'who' })]);
+expect(shown(v.html) === 'who', 'Back from the details should not look for a registration');
+v = visit('choose-subjects', whole());
+expect(shown(v.html) === 'details' && stepLine(v.html, 'registration') === NOT_REGISTERED && orders(v).length === 0, `sent from the summary with no registration: shows "${shown(v.html)}", ${orders(v).length} orders`);
+v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'grade', who: 'parent', ...PARENT, ...LEARNER, sxp_grade: '11' })]);
+expect(shown(v.html) === 'details', `a grade chosen with no registration shows "${shown(v.html)}"`);
+// what the page's script is told
+v = visit('choose-subjects', [...post({ ...atDetails, sxp_go: '', sxp_check: '1' })]);
+expect(answer(v) && answer(v).ok === false && Object.keys(answer(v).errors).join() === 'registration', `the script is told ${v.html.trim()}`);
+v = visit('choose-subjects', [...post({ ...atDetails, sxp_go: '', sxp_check: '1', learner_email: 'thabo-at-example', parent_name: '' })]);
+expect(answer(v) && answer(v).ok === false && Object.keys(answer(v).errors).sort().join() === 'learner_email,parent_name', `with boxes to fix the script is told ${v.html.trim()}`);
+v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'details', sxp_check: '1', ...PARENT, ...LEARNER })]);
+expect(answer(v) && answer(v).ok === false && Object.keys(answer(v).errors).join() === 'who', `with nobody chosen the script is told ${v.html.trim()}`);
+expect(orders(v).length === 0 && records(v, 'sxp_registration').length === 0, 'asking saved something');
+
+// a registration whose fee is not paid does not count
+registration = register({}, ['post=paymethod:online', 'key=test']);
+expect(registration && registration.status === 'awaiting_payment', `the registration waiting for its payment is "${registration && registration.status}"`);
+v = visit('choose-subjects', whole());
+expect(shown(v.html) === 'details' && stepLine(v.html, 'registration') === NOT_REGISTERED && orders(v).length === 0, 'a registration whose fee is not paid was taken');
+// paid by EFT with a Proof of Payment: registered
+change(registration.id, 'status', 'proof_uploaded');
+v = visit('choose-subjects', [...post({ ...atDetails, sxp_go: '', sxp_check: '1' })]);
+expect(answer(v) && answer(v).ok === true && Object.keys(answer(v).errors).length === 0, `once registered the script is told ${v.html.trim()}`);
+v = visit('choose-subjects', [...post(atDetails)]);
+expect(shown(v.html) === 'grade' && !/data-for="registration">/.test(v.html), `once registered, Continue shows "${shown(v.html)}"`);
 v = visit('choose-subjects', whole());
 o = orders(v);
-expect(registration && o.length === 1 && o[0].registration === String(registration.id), `the order is not linked to the registration: ${o[0] && o[0].registration} against ${registration && registration.id}`);
-v = visit('choose-subjects', whole({ learner_email: 'someone-else@example.com' }));
+expect(o.length === 1 && o[0].registration === String(registration.id), `the order is not linked to the registration: ${o[0] && o[0].registration} against ${registration.id}`);
+for (const status of ['paid', 'confirmed']) {
+  change(registration.id, 'status', status);
+  v = visit('choose-subjects', [...post(atDetails)]);
+  expect(shown(v.html) === 'grade', `a registration that is "${status}" was not taken`);
+}
+// another year's registration does not count
+change(registration.id, 'year', '2026');
+v = visit('choose-subjects', [...post(atDetails)]);
+expect(shown(v.html) === 'details' && stepLine(v.html, 'registration') === NOT_REGISTERED, "last year's registration was taken");
+change(registration.id, 'year', '2027');
+
+// which email finds the registration
+v = visit('choose-subjects', whole({ learner_email: 'thabo.school@example.com' }));
 o = orders(v);
-expect(o.length === 2 && o.some(x => x.registration === ''), 'an order for another learner was linked to the registration');
+expect(o.length === 2 && o[1].registration === String(registration.id), "the parent's email did not find the registration");
+v = visit('choose-subjects', whole({ who: 'learner', learner_email: 'nomsa@example.com' }));
+expect(orders(v).length === 3, "the parent's email, typed by the learner, did not find the registration");
+v = visit('choose-subjects', whole({ who: 'learner', learner_email: 'thabo.school@example.com' }));
+expect(shown(v.html) === 'details' && orders(v).length === 3, "the learner filled in the form with an unknown email and the parent's boxes, which are not asked for, were used");
+v = visit('choose-subjects', whole({ learner_email: 'someone-else@example.com', parent_email: 'another@example.com' }));
+expect(shown(v.html) === 'details' && stepLine(v.html, 'registration') === NOT_REGISTERED && orders(v).length === 3, 'an order for a learner who is not registered was saved');
+// a parent with two children registered: the child named on the form
+const sister = register({ learner_first: 'Lerato', learner_email: 'lerato@example.com' });
+v = visit('choose-subjects', whole({ learner_first: 'lerato', learner_email: 'lerato.school@example.com' }));
+o = orders(v);
+expect(sister && o.length === 4 && o[3].registration === String(sister.id), `the sister's order went to registration ${o[3] && o[3].registration}, hers is ${sister && sister.id}`);
+v = visit('choose-subjects', whole({ learner_email: 'thabo.school@example.com' }));
+o = orders(v);
+expect(o.length === 5 && o[4].registration === String(registration.id), `the brother's order went to registration ${o[4] && o[4].registration}, his is ${registration.id}`);
+
+begin('registered on the previous website');
+// "Yes, already registered": the email and a Proof of Payment, kept for staff to match. It counts as registered.
+v = visit('register', [...post({ sxp_form: 'proof', email: 'old@example.com' }), drawn(), 'file=proof:pop.pdf']);
+const claim = records(v, 'sxp_registration')[0];
+expect(claim && claim.method === 'returning', `the claim was saved as ${JSON.stringify(claim)}`);
+v = visit('choose-subjects', whole({ learner_email: 'old@example.com' }));
+o = orders(v);
+expect(o.length === 1 && o[0].registration === String(claim.id), 'the email of a claim did not find it');
+v = visit('choose-subjects', whole({ parent_email: 'old@example.com', learner_email: 'child@example.com' }));
+expect(orders(v).length === 2, "the email of a claim, given as the parent's, did not find it");
+
+begin('guessing who is registered');
+register();
+const miss = n => [...post({ ...base(), sxp_at: 'details', who: 'learner', sxp_check: '1', ...LEARNER, learner_email: `guess${n}@example.com` })];
+for (let i = 0; i < 30; i++) v = visit('choose-subjects', miss(i));
+expect(answer(v) && Object.keys(answer(v).errors).join() === 'registration', `the 30th guess is told ${v.html.trim()}`);
+v = visit('choose-subjects', miss(31));
+expect(answer(v) && answer(v).ok === false && answer(v).errors.details === 'Too many forms were sent from this connection. Please try again in an hour.', `the 31st guess is told ${v.html.trim()}`);
+// from then on a registered email is told the same, so the answers say nothing about who is registered
+v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'details', who: 'learner', sxp_check: '1', ...LEARNER })]);
+expect(answer(v) && answer(v).ok === false && answer(v).errors.details && !answer(v).errors.registration, `after the limit a registered email is told ${v.html.trim()}`);
+v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'details', who: 'learner', sxp_go: 'grade', ...LEARNER })]);
+expect(shown(v.html) === 'details' && stepLine(v.html, 'details') === 'Too many forms were sent from this connection. Please try again in an hour.' && !/data-for="registration">/.test(v.html), `after the limit the page shows "${shown(v.html)}" and "${stepLine(v.html, 'details')}"`);
+v = visit('choose-subjects', whole());
+expect(shown(v.html) === 'details' && orders(v).length === 0, 'after the limit an order was saved');
 
 begin('not a person, or too many');
+register();
 v = visit('choose-subjects', whole({ sxp_extra: 'x' }));
 expect(shown(v.html) === 'summary' && stepLine(v.html, 'form') === 'Something went wrong while sending the form. Please try again.' && orders(v).length === 0, `the hidden box was ignored: "${stepLine(v.html, 'form')}"`);
 expect(summary(v.html) === 'CAPS Grade 11 Mathematics|CAPS Grade 11 Accounting', 'the summary is lost after a refusal');
@@ -184,6 +280,7 @@ expect(stepLine(v.html, 'form') === 'Too many forms were sent from this connecti
 
 // ---------- Checkout, and coming back to change the choice ----------
 begin('checkout');
+register();
 v = visit('package-checkout');
 expect(sentTo(v) === '/packages/', `with no code it goes to "${sentTo(v)}"`);
 v = visit('package-checkout', ['get=o:' + 'a'.repeat(32)]);
@@ -217,6 +314,7 @@ v = visit('choose-subjects', whole({ o: 'b'.repeat(32) }));
 expect(orders(v).length === 2, 'a form with an unknown code should be saved as a new order');
 
 begin('an order staff marked as paid, or cancelled');
+register();
 v = visit('choose-subjects', whole());
 const paid = orders(v)[0];
 change(paid.id, 'status', 'paid');

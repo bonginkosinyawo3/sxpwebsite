@@ -26,7 +26,7 @@ function sxp_order_statuses() {
 /**
  * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
  * 'subjects' is the chosen subjects with an upright bar between them; 'registration' is the number of the
- * learner's registration when one was found with the same learner email.
+ * learner's registration. Every order has one: nobody chooses a package before registering (inc/choose.php).
  */
 function sxp_order_fields() {
 	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token' );
@@ -220,7 +220,6 @@ add_action(
 		} elseif ( 'sxp_state' === $column ) {
 			$statuses = sxp_order_statuses();
 			echo '<strong>' . esc_html( $statuses[ $record['status'] ] ?? 'Not set' ) . '</strong>';
-			echo '<br>' . esc_html( $record['registration'] ? 'Registration found' : 'No registration found' );
 		}
 	},
 	10,
@@ -266,7 +265,7 @@ function sxp_order_box( $post ) {
 	if ( $registration ) {
 		echo '<a href="' . esc_url( $registration ) . '">Open the registration</a>';
 	} else {
-		echo 'No registration was found with this learner email.';
+		echo 'The registration this order was linked to is no longer on the site.';
 	}
 	echo '</td></tr>';
 	echo '<tr><th scope="row"><label for="sxp-order-status">Payment</label></th><td><select id="sxp-order-status" name="sxp_order_status">';

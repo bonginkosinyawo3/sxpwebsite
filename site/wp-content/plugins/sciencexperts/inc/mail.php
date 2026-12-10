@@ -85,3 +85,42 @@ function sxp_mail_returning( $record, $proof_url ) {
 	);
 	wp_mail( sxp_setting( 'notify_email' ), 'Proof of Payment from an earlier registration: ' . $record['learner_email'], implode( "\n", $lines ) );
 }
+
+/**
+ * A tutor application came in: staff are told, and the applicant gets a short confirmation.
+ * The applicant's files are never put in an email. Staff open them from the application's screen.
+ */
+function sxp_mail_application( $record ) {
+	if ( ! $record ) {
+		return;
+	}
+	$phone = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
+	$lines = array(
+		'Hello ' . $record['full_name'] . ',',
+		'',
+		'Thank you for applying for the position of ' . $record['job_title'] . ' at ScienceXperts eTutoring.',
+		'Your application number is ' . (int) $record['id'] . '.',
+		'',
+		'We will go through your application and contact you about the next step.',
+		'',
+		'If you have a question, WhatsApp us on ' . $phone . '.',
+		'',
+		'ScienceXperts eTutoring',
+	);
+	wp_mail( $record['personal_email'], 'We have your application: ' . $record['job_title'], implode( "\n", $lines ) );
+
+	$staff = array(
+		'New tutor application.',
+		'',
+		'Position: ' . $record['job_title'],
+		'Name: ' . $record['full_name'],
+		'Email: ' . $record['personal_email'],
+		'WhatsApp number: ' . $record['whatsapp_phone'],
+		'University: ' . $record['university'] . ', ' . $record['degree'] . ', ' . $record['study_year'],
+		'Grade 12 final mark for the subject: ' . $record['subject_mark'] . '%',
+		'Grade 12 final average: ' . $record['average'] . '%',
+		'',
+		'The full application and its three files: ' . admin_url( 'post.php?post=' . (int) $record['id'] . '&action=edit' ),
+	);
+	wp_mail( sxp_setting( 'notify_email' ), 'New tutor application: ' . $record['full_name'] . ', ' . $record['job_title'], implode( "\n", $staff ) );
+}

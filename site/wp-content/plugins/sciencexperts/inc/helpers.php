@@ -127,14 +127,28 @@ function sxp_form_ok() {
  * @param int    $max  How many times an hour.
  */
 function sxp_within_limit( $what, $max ) {
-	$from  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	$key   = 'sxp_lim_' . md5( $what . '|' . $from . '|' . wp_salt() );
+	$key   = sxp_limit_key( $what );
 	$count = (int) get_transient( $key );
 	if ( $count >= $max ) {
 		return false;
 	}
 	set_transient( $key, $count + 1, HOUR_IN_SECONDS );
 	return true;
+}
+
+/**
+ * Has this connection used up a limit? Asks without counting a use.
+ */
+function sxp_limit_reached( $what, $max ) {
+	return (int) get_transient( sxp_limit_key( $what ) ) >= $max;
+}
+
+/**
+ * Where the count for one limit and this connection is kept.
+ */
+function sxp_limit_key( $what ) {
+	$from = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	return 'sxp_lim_' . md5( $what . '|' . $from . '|' . wp_salt() );
 }
 
 /**

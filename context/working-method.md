@@ -1,6 +1,6 @@
 # How we work with Claude
 
-Sections 1 to 6 come from the video in `context/references.md`. Sections 7 and 8 were learned from working with the owner (2 to 7 Dec 2026).
+Sections 1 to 6 come from the video in `context/references.md`. Sections 7 to 9 were learned from working with the owner (2 to 10 Dec 2026).
 
 1. **Two kinds of instructions.** Use a step-by-step procedure when there is a set way to do something (e.g. new enquiry → log student → match subject and grade → send the right email). Use a goal when only the outcome is known.
 2. **Context files.** `CLAUDE.md` is a slim index; each topic has its own file; each fact lives in one place.
@@ -48,7 +48,13 @@ The owner's vocabulary:
 | looks like AI | a generic template pattern; replace it with something plain and human |
 | blurb, box | a card or panel |
 
-## 8. Keeping preferences current
+## 8. The mock comes first (owner, 10 Dec 2026)
+- **For a page already built in the mock, the mock's set up and wording take priority.** They come before the previous website's set up and wording, and before any new idea of Claude's. The owner said this holds for the pages built now and for every page built later.
+- When the live site is built, a page that has a mock is copied from the mock: the same steps, the same order, the same sentences and buttons. Lines the mock does not have (a message under a box, an email) are kept to the fewest needed and listed as Claude's in `context/tone-of-voice.md`.
+- The previous website is the source only for a page the mock does not have (About Us, the legal pages, Join Our Team). Even there, the parts every page shares follow the mock: the header, the menu, the footer, the form panels and buttons, and where things live (for example, the contact form is on Contact Us, not at the foot of each page).
+- If the mock and the previous website disagree on a fact (a price, a date), that is a question for the owner, not a wording choice.
+
+## 9. Keeping preferences current
 - A new preference is written into the right file in the same turn it appears: wording in `context/tone-of-voice.md`, look and feel in `context/design-style.md`, colour and type values in `context/brand.md`, working habits here.
 - "Remove this from your memory" means add the pattern to **Do not use** in `context/design-style.md`.
 - A decision the owner reverses replaces the old line; it is not added beside it.

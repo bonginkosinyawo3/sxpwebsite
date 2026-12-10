@@ -17,13 +17,15 @@ defined( 'ABSPATH' ) || exit;
  */
 function sxp_pages() {
 	return array(
-		'packages'         => sxp_fact( 'year' ) . ' Packages',
-		'log-in'           => 'Log In',
-		'about-us'         => 'About Us',
-		'register'         => 'Register',
-		'contact-us'       => 'Contact Us',
-		'choose-subjects'  => 'Your Package',
-		'package-checkout' => 'Package Checkout',
+		'packages'          => sxp_fact( 'year' ) . ' Packages',
+		'log-in'            => 'Log In',
+		'about-us'          => 'About Us',
+		'register'          => 'Register',
+		'contact-us'        => 'Contact Us',
+		'choose-subjects'   => 'Your Package',
+		'package-checkout'  => 'Package Checkout',
+		'join-our-team'     => 'Join Our Team',
+		'tutor-application' => 'Tutor Application',
 	) + sxp_legal_pages();
 }
 

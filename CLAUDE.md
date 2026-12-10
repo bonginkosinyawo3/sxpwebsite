@@ -40,5 +40,5 @@ A new website to replace the current Wix site. The flow must be simple: a visito
 - Dashboard buttons in the main blue (public pages use the brighter blue). Blue ticks for done. Disabled things look disabled.
 - No small labels above headings. No middle dots. No sub-text that repeats a heading. Plain sentences instead.
 - Headings, labels and buttons take a capital on each word. Body text is sentence case.
-- Keep the current site's wording and character; tweak, do not rewrite.
+- **A page already built in the mock follows the mock: its set up and its wording come first** (owner, 10 Dec). For a page the mock does not have, keep the current site's wording and character; tweak, do not rewrite.
 - Change in small steps, apply a fix everywhere the same pattern appears, check desktop and phone, then publish and reply briefly.

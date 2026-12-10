@@ -1,7 +1,7 @@
 <?php
 /**
  * About Us: Our Story, Our Approach and the team. The words are the ones on the previous website.
- * The people are listed in inc/team.php.
+ * The people, and the words of Our Story, are in inc/team.php.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,7 +14,7 @@ get_header();
   <div class="wrap">
     <div class="row">
       <h1>Our Story</h1>
-      <p>We are an online tutoring business in South Africa, founded by Provincial Top Achievers across different provinces in South Africa who currently study MBChB (Medicine) at the University of Cape Town (UCT). We offer affordable online tutoring services to cater for all needs of the student. We have a variety of packages, those in group tutoring and 1-on-1 private tutoring. We tutor grades 10, 11 and 12. We currently tutor on weekends but we can tutor on weekdays depending on the needs of the student. We are committed to providing quality and affordable tutoring services. The business was founded in 2023.</p>
+      <p><?php echo esc_html( sxp_story() ); ?></p>
     </div>
     <div class="row">
       <h2>Our Approach</h2>

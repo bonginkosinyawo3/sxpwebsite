@@ -20,7 +20,11 @@
  *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
  *   db=<file.json>      what a real site keeps between visits (registrations, settings, counters) and what it
  *                       sent (emails, calls to Paystack, files taken), kept in this file from one run to the next
- *   file=proof:pop.pdf  a file sent with the form, in the box named proof; file=proof:pop.pdf:9000000 gives its size
+ *   file=proof:pop.pdf  a file sent with the form, in the box named proof; file=proof:pop.pdf:9000000 gives its size.
+ *                       A small file of that kind is really written, so the plugin can read it. A fourth part,
+ *                       file=photo:me.jpg::fake, makes it a file that is not what its ending says
+ *   admin-post=<action> staff open an address under WP Admin (the files of a tutor application) in place of a page:
+ *                       the out file holds what was sent back, or one line: DIED <the message>
  *   key=test|live       a Paystack key is saved (a made-up one)
  *   paystack=<answer>   how the stand-in for Paystack answers: success (the default), failed, abandoned, ongoing,
  *                       short (less than the fee), usd, wrongref, down (no answer), refused, evil (a payment page elsewhere),
@@ -32,6 +36,7 @@
  * and owner@example.com (staff). blocked@example.com is refused as a login protection plugin would;
  * a reset email to nomail@example.com fails to send.
  * When the theme sends the visitor to another address, the out file holds one line: REDIRECT <address>.
+ * When it answers a page's script in place of drawing a page, the line is: JSON <the answer>.
  */
 
 error_reporting( E_ALL );
@@ -71,7 +76,10 @@ $shim = array(
 	'paystack' => 'success',
 	'maildown' => in_array( 'mail=down', $argv, true ),
 	'cron'    => '',
+	'adminpost' => '',
 );
+// The plugin reads a sent file only when PHP itself received it with a form. The stand-in hands files over differently.
+define( 'SXP_TESTING', true );
 $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
@@ -124,8 +132,17 @@ foreach ( $argv as $shim_arg ) {
 	}
 	if ( 0 === strpos( $shim_arg, 'file=' ) ) {
 		$shim_file = explode( ':', substr( $shim_arg, 5 ) );
-		$_FILES[ $shim_file[0] ] = array( 'name' => $shim_file[1], 'type' => '', 'tmp_name' => '/tmp/php-upload', 'error' => 0, 'size' => (int) ( $shim_file[2] ?? 48213 ) );
+		// A small file that starts the way a file of its kind does, or, with "fake", a web page under another name.
+		$shim_kind = strtolower( pathinfo( $shim_file[1], PATHINFO_EXTENSION ) );
+		$shim_body = array( 'pdf' => "%PDF-1.4\n", 'jpg' => "\xFF\xD8\xFF\xE0JFIF", 'jpeg' => "\xFF\xD8\xFF\xE0JFIF", 'png' => "\x89PNG\r\n\x1a\n" )[ $shim_kind ] ?? '';
+		$shim_body = 'fake' === ( $shim_file[3] ?? '' ) ? '<html><script>alert(1)</script></html>' : $shim_body . 'stand-in for ' . $shim_file[1];
+		$shim_tmp  = dirname( $shim['out'] ) . '/sent-' . $shim_file[0] . '-' . getmypid();
+		file_put_contents( $shim_tmp, $shim_body );
+		$_FILES[ $shim_file[0] ] = array( 'name' => $shim_file[1], 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => (int) ( ( $shim_file[2] ?? '' ) ?: 48213 ) );
 		$_SERVER['REQUEST_METHOD'] = 'POST';
+	}
+	if ( 0 === strpos( $shim_arg, 'admin-post=' ) ) {
+		$shim['adminpost'] = substr( $shim_arg, 11 );
 	}
 }
 $shim['options'] = &$shim['db']['options'];
@@ -137,10 +154,15 @@ if ( in_array( 'key=test', $argv, true ) || in_array( 'key=live', $argv, true ) 
 if ( in_array( 'bank', $argv, true ) ) {
 	$shim['options']['sxp_settings'] = array( 'bank' => 'Example Bank', 'account_name' => 'ScienceXperts eTutoring', 'account_number' => '1234567890', 'branch_code' => '250655', 'notify_email' => 'office@example.com' );
 }
-// What the site keeps is written back when the run ends, however it ends.
+// What the site keeps is written back when the run ends, however it ends. The files it was sent are cleared away.
 register_shutdown_function(
 	function () {
 		global $shim;
+		foreach ( $_FILES as $shim_sent ) {
+			if ( is_file( $shim_sent['tmp_name'] ) ) {
+				unlink( $shim_sent['tmp_name'] );
+			}
+		}
 		if ( $shim['dbfile'] ) {
 			file_put_contents( $shim['dbfile'], json_encode( $shim['db'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 		}
@@ -334,6 +356,15 @@ function update_option( $name, $value ) {
 	$shim['options'][ $name ] = $value;
 	return true;
 }
+// like WordPress: saves only when there is no option of this name yet
+function add_option( $name, $value = '' ) {
+	global $shim;
+	if ( isset( $shim['options'][ $name ] ) ) {
+		return false;
+	}
+	$shim['options'][ $name ] = $value;
+	return true;
+}
 function get_page_by_path( $slug ) {
 	global $shim;
 	return $slug === $shim['draft'] ? (object) array( 'ID' => 3, 'post_type' => 'page', 'post_status' => 'draft' ) : null;
@@ -453,6 +484,48 @@ function wp_handle_upload( $file, $overrides ) {
 	$shim['db']['uploads'][] = $name;
 	return array( 'file' => '/srv/uploads/sxp-proofs/2026/12/' . $name, 'url' => 'https://sciencexperts.test/wp-content/uploads/sxp-proofs/2026/12/' . $name, 'type' => $kind );
 }
+// --- what tutor applications call: the kind a file really is, the uploads folder, and staff opening a file ---
+function wp_check_filetype_and_ext( $file, $filename, $mimes ) {
+	$ext   = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+	$start = (string) file_get_contents( $file, false, null, 0, 8 );
+	$real  = 0 === strpos( $start, '%PDF-' ) ? 'application/pdf' : ( 0 === strpos( $start, "\xFF\xD8\xFF" ) ? 'image/jpeg' : ( 0 === strpos( $start, "\x89PNG" ) ? 'image/png' : 'text/html' ) );
+	foreach ( $mimes as $endings => $mime ) {
+		if ( in_array( $ext, explode( '|', $endings ), true ) && $mime === $real ) {
+			return array( 'ext' => $ext, 'type' => $mime, 'proper_filename' => false );
+		}
+	}
+	return array( 'ext' => false, 'type' => false, 'proper_filename' => false );
+}
+function wp_upload_dir() {
+	global $shim;
+	$base = dirname( $shim['dbfile'] ?: $shim['out'] ) . '/uploads';
+	return array( 'basedir' => $base, 'baseurl' => 'https://sciencexperts.test/wp-content/uploads' );
+}
+function wp_mkdir_p( $dir ) {
+	return is_dir( $dir ) || mkdir( $dir, 0777, true );
+}
+function wp_delete_file( $file ) {
+	return is_file( $file ) && unlink( $file );
+}
+function wp_cache_delete() {
+	return true;
+}
+function wp_nonce_url( $url, $action ) {
+	return $url . '&_wpnonce=' . md5( 'shim-nonce' . $action );
+}
+function check_admin_referer( $action ) {
+	if ( ( $_GET['_wpnonce'] ?? '' ) !== md5( 'shim-nonce' . $action ) ) {
+		wp_die( 'The link you followed has expired.' );
+	}
+	return 1;
+}
+function wp_die( $message = '' ) {
+	global $shim;
+	$shim['died'] = true;
+	file_put_contents( $shim['out'], 'DIED ' . $message . "\n" );
+	fwrite( STDERR, 'stopped: ' . $message . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
 function wp_next_scheduled( $hook, $args = array() ) {
 	global $shim;
 	foreach ( $shim['db']['cron'] as $job ) {
@@ -529,6 +602,13 @@ function wp_redirect( $url ) {
 function wp_json_encode( $value ) {
 	return json_encode( $value );
 }
+// An answer for a page's script in place of a page: the out file holds one line, JSON and the answer.
+function wp_send_json( $value ) {
+	global $shim;
+	file_put_contents( $shim['out'], 'JSON ' . json_encode( $value ) . "\n" );
+	fwrite( STDERR, 'json answer, notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
 function sanitize_key( $key ) {
 	return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
 }
@@ -580,7 +660,12 @@ function wp_head() {
 	global $shim;
 	do_action( 'after_setup_theme' );
 	do_action( 'wp_enqueue_scripts' );
-	echo "<title>ScienceXperts eTutoring</title>\n";
+	// The tab's title, as WordPress puts it together: the page's own part (when a filter of the theme names one), then the site.
+	$title = array( 'title' => '', 'site' => 'ScienceXperts eTutoring' );
+	foreach ( $shim['filters']['document_title_parts'] ?? array() as $fn ) {
+		$title = $fn( $title );
+	}
+	echo '<title>' . esc_html( implode( ' - ', array_filter( $title ) ) ) . "</title>\n";
 	$robots = array();
 	foreach ( $shim['filters']['wp_robots'] ?? array() as $fn ) {
 		$robots = $fn( $robots );
@@ -645,6 +730,24 @@ if ( $shim['cron'] ) {
 	do_action( $shim_hook, (int) $shim_id );
 	file_put_contents( $shim['out'], "CRON $shim_hook\n" );
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
+
+// Staff open an address under WP Admin: what is sent back goes to the out file.
+if ( $shim['adminpost'] ) {
+	ob_start(
+		function ( $sent ) use ( &$shim ) {
+			// a refusal has already written its one line (wp_die below)
+			if ( empty( $shim['died'] ) ) {
+				file_put_contents( $shim['out'], $sent );
+			}
+			return '';
+		}
+	);
+	// WordPress runs this for people who are signed in only.
+	if ( is_user_logged_in() ) {
+		do_action( 'admin_post_' . $shim['adminpost'] );
+	}
+	wp_die( 'Not signed in.' );
 }
 
 // What WordPress fires once it knows which page was asked for, before any of it is drawn.

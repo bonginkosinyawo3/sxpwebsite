@@ -2,7 +2,8 @@
 // plan-form.html and checkout.html (port 8765), step by step: who, the details, the grade, the subjects with
 // none, one and all chosen, the summary, Checkout, and "Payment successful". The same visible boxes in the same
 // places and the same text, at five screen sizes.
-// Then what only the theme has: the details are checked before the next step, Enter counts as Continue, one
+// Then what only the theme has: the details are checked before the next step, and the server is asked whether
+// the person is registered (nobody chooses a package before registering); Enter counts as Continue, one
 // subject too many is not taken, the browser's Back button goes back one step, the form is sent once and
 // carries the right things, the pages the server answers with, and the page with JavaScript off.
 // What happens once the form reaches the server is checked in choose-cases.js.
@@ -14,6 +15,7 @@ const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const DETAILS = { 'pf-name': 'Nomsa Nkosi', 'pf-email': 'nomsa@example.com', 'lf-first': 'Thabo', 'lf-last': 'Nkosi', 'lf-email': 'thabo@example.com' };
+const NOT_REGISTERED = 'We could not find a registration under this email. Use the same email you registered with, or register first.';
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');
@@ -58,6 +60,8 @@ async function same(errors, label, m, t, free, words) {
   if (footer < 0) errors.push(`${label} the footer shows on the first screen (${-footer}px of it)`);
 }
 const step = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.dataset.step).join(','));
+// the step shown once the page has had its answer from the server: waits for `name`, and says what shows if it never comes
+const stepAfter = async (p, name) => { await p.waitForFunction(n => { const s = document.querySelector(`.fstep[data-step="${n}"]`); return s && !s.hidden; }, name, { timeout: 4000 }).catch(() => {}); return step(p); };
 const lines = p => p.evaluate(() => [...document.querySelectorAll('.fstep:not([hidden]) .err, .fstep:not([hidden]) .msg')].filter(e => !e.hidden).map(e => e.textContent));
 const tick = (p, subject) => p.check(`.subject-list:not([hidden]) input[value="${subject}"]`);
 const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('main *')].filter(x => { const r = x.getBoundingClientRect(); return r.width && !x.closest('.hp') && (r.left < -1 || r.right > innerWidth + 1); }).length]);
@@ -71,9 +75,15 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     ctx.setDefaultTimeout(6000);
     const big = w === 390 || w === 1440;
     const shot = (p, name, full) => big ? p.screenshot({ path: `${out}/choose-${name}-${w}.png`, fullPage: !!full }) : null;
-    // a form that is sent is caught here: the stand-in's pages are plain files, with no server behind them
-    const posted = [];
-    await ctx.route(u => u.pathname === '/choose-subjects/', route => { posted.push(route.request().method()); route.fulfill({ status: 200, contentType: 'text/html', body: '<title>sent</title>sent' }); });
+    // a form that is sent is caught here: the stand-in's pages are plain files, with no server behind them.
+    // The page's script also asks, from the details step, whether the person is registered: `reply` is the answer.
+    const posted = [], asked = [];
+    let reply = { status: 200, body: { ok: true, errors: {} } };
+    await ctx.route(u => u.pathname === '/choose-subjects/', route => {
+      const request = route.request();
+      if (request.headers().accept === 'application/json') { asked.push(request.postData() || ''); return route.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body) }); }
+      posted.push(request.method()); route.fulfill({ status: 200, contentType: 'text/html', body: '<title>sent</title>sent' });
+    });
     const watch = (p, label) => {
       p.on('pageerror', e => errors.push(`${w} ${label} pageerror ${e.message}`));
       p.on('console', x => x.type() === 'error' && errors.push(`${w} ${label} console ${x.text()}`));
@@ -113,8 +123,43 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     if (said.join('|') !== 'This email address does not look right.') errors.push(`${w} bad email: ${said.join(' | ')}`);
     await t.fill('#lf-email', DETAILS['lf-email']);
     if ((await lines(t)).length) errors.push(`${w} the line stays after the box is fixed`);
+    if (asked.length) errors.push(`${w} the server was asked ${asked.length} times before the details were right`);
+    // nobody chooses a package before registering: the server says there is no registration, and the step stays
+    reply = { status: 200, body: { ok: false, errors: { registration: 'x' } } };
+    await t.click('.fstep[data-step="details"] [data-go="grade"]');
+    await t.waitForSelector('[data-for="registration"]:not([hidden])', { timeout: 4000 }).catch(() => {});
+    said = await lines(t);
+    if (await step(t) !== 'details' || said.join('|') !== NOT_REGISTERED || asked.length !== 1 || posted.length) errors.push(`${w} not registered: step ${await step(t)}, "${said.join(' | ')}", asked ${asked.length}, sent ${posted.length}`);
+    if (asked[0] && !(/name="sxp_check"\s+1/.test(asked[0]) && asked[0].includes('thabo@example.com') && asked[0].includes('name="who"'))) errors.push(`${w} what the script asked the server does not carry the details`);
+    const noReg = await t.evaluate(() => { const e = document.querySelector('[data-for="registration"]'), a = e.querySelector('a'); return [getComputedStyle(e).color, getComputedStyle(e).fontSize, a.getAttribute('href'), getComputedStyle(a).color, getComputedStyle(a).textDecorationLine, document.querySelector('.fstep[data-step="details"] [data-go="grade"]').disabled].join('|'); });
+    if (noReg !== 'rgb(184, 67, 58)|15px|/register/|rgb(184, 67, 58)|underline|false') errors.push(`${w} the line for someone who is not registered: ${noReg}`);
+    if (w >= 1024) {
+      const fits = await t.evaluate(() => Math.round(document.querySelector('.fstep[data-step="details"] .panel').getBoundingClientRect().bottom + scrollY - innerHeight));
+      if (fits > 0) errors.push(`${w} the details with the registration line are ${fits}px taller than one screen`);
+    }
+    const spill2 = await sticksOut(t);
+    if (spill2[0] > 0 || spill2[1]) errors.push(`${w} the details with the registration line scroll sideways by ${spill2[0]}px, ${spill2[1]} things stick out`);
+    await shot(t, 'details-not-registered', true);
+    await t.fill('#pf-email', 'nomsa.work@example.com'); // typing in a box takes the line away
+    if ((await lines(t)).length) errors.push(`${w} the registration line stays while a box is being corrected`);
+    // too many tries: the server's own words go in the step's second line
+    reply = { status: 200, body: { ok: false, errors: { details: 'Too many forms were sent from this connection. Please try again in an hour.' } } };
+    await t.click('.fstep[data-step="details"] [data-go="grade"]');
+    await t.waitForSelector('[data-for="details"]:not([hidden])', { timeout: 4000 }).catch(() => {});
+    said = await lines(t);
+    if (await step(t) !== 'details' || said.join('|') !== 'Too many forms were sent from this connection. Please try again in an hour.') errors.push(`${w} too many tries: step ${await step(t)}, "${said.join(' | ')}"`);
+    // the server finds a box to fix that the script let through
+    reply = { status: 200, body: { ok: false, errors: { parent_email: 'This email address does not look right.' } } };
+    await t.click('.fstep[data-step="details"] [data-go="grade"]');
+    await t.waitForSelector('#pf-email[aria-invalid="true"]', { timeout: 4000 }).catch(() => {});
+    said = await lines(t);
+    if (said.join('|') !== 'This email address does not look right.' || await t.evaluate(() => document.activeElement.id) !== 'pf-email') errors.push(`${w} a box the server wants fixed: "${said.join(' | ')}"`);
+    await t.fill('#pf-email', DETAILS['pf-email']);
+    // registered: on to the grade
+    reply = { status: 200, body: { ok: true, errors: {} } };
+    const before = asked.length;
     await t.press('#lf-email', 'Enter'); // Enter in a box counts as Continue
-    if (await step(t) !== 'grade' || posted.length) errors.push(`${w} Enter in the last box: step ${await step(t)}, sent ${posted.length}`);
+    if (await stepAfter(t, 'grade') !== 'grade' || posted.length || asked.length !== before + 1) errors.push(`${w} Enter in the last box: step ${await step(t)}, sent ${posted.length}, asked ${asked.length - before}`);
     await m.click('.fstep[data-step="details"] [data-go="grade"]');
 
     // 3. the grade
@@ -164,7 +209,10 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     const way = [];
     for (const from of ['summary', 'subjects', 'grade', 'details']) { await t.click(`.fstep[data-step="${from}"] .btn-ghost`); way.push(await step(t)); }
     if (way.join() !== 'subjects,grade,details,who' || posted.length) errors.push(`${w} Back, a step at a time: ${way}, sent ${posted.length}`);
+    // the same details again: the server is not asked a second time
+    const asks = asked.length;
     await t.click('[data-who="parent"]'); await t.click('.fstep[data-step="details"] [data-go="grade"]'); await t.click('[data-grade="12"]');
+    if (asked.length !== asks) errors.push(`${w} the server was asked again about details it had answered for`);
     const other = await t.evaluate(() => [document.querySelectorAll('.subject-list:not([hidden]) input:checked').length, document.querySelectorAll('.subject-list:not([hidden]) input').length, document.getElementById('subj-sub').textContent, document.querySelectorAll('.subject-list input:not(:disabled)').length]);
     if (other.join('|') !== '0|6|CAPS Grade 12. 0 of 2 chosen.|6') errors.push(`${w} another grade: ${other.join(' | ')}`);
 
@@ -175,11 +223,39 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     await shot(t, 'details-learner');
     for (const id of ['lf-first', 'lf-last', 'lf-email']) await t.fill('#' + id, DETAILS[id]);
     await t.click('.fstep[data-step="details"] [data-go="grade"]');
-    if (await step(t) !== 'grade') errors.push(`${w} the learner's own details were not enough: ${await step(t)}, ${(await lines(t)).join(' | ')}`);
+    if (await stepAfter(t, 'grade') !== 'grade') errors.push(`${w} the learner's own details were not enough: ${await step(t)}, ${(await lines(t)).join(' | ')}`);
+    // changed details are asked about again; and with no answer from the server the person goes on (the server
+    // checks again when the choice is saved)
+    if (big) {
+      const f = await ctx.newPage();
+      await f.goto(THEME + 'choose-subjects.html'); await settle(f);
+      await f.click('[data-who="learner"]');
+      for (const id of ['lf-first', 'lf-last', 'lf-email']) await f.fill('#' + id, DETAILS[id]);
+      const first = asked.length;
+      await f.click('.fstep[data-step="details"] [data-go="grade"]');
+      await stepAfter(f, 'grade');
+      await f.click('.fstep[data-step="grade"] .btn-ghost');
+      await f.fill('#lf-email', 'thabo.school@example.com');
+      reply = { status: 200, body: { ok: false, errors: { registration: 'x' } } };
+      await f.click('.fstep[data-step="details"] [data-go="grade"]');
+      await f.waitForSelector('[data-for="registration"]:not([hidden])', { timeout: 4000 }).catch(() => {});
+      if (await step(f) !== 'details' || asked.length !== first + 2) errors.push(`${w} another email after going back: step ${await step(f)}, asked ${asked.length - first}`);
+      // the address says a later step, but the person is not registered: the page stays where it may
+      await f.evaluate(() => window.history.pushState({ step: 'summary' }, '', '?step=summary'));
+      await f.goBack(); await f.goForward();
+      if (await step(f) !== 'details') errors.push(`${w} the browser's Forward button passed the registration: ${await step(f)}`);
+      reply = { status: 500, body: {} };
+      await f.fill('#lf-email', 'thabo.other@example.com');
+      await f.click('.fstep[data-step="details"] [data-go="grade"]');
+      if (await stepAfter(f, 'grade') !== 'grade') errors.push(`${w} with no answer from the server the person is stuck on ${await step(f)}`);
+      reply = { status: 200, body: { ok: true, errors: {} } };
+      await f.close();
+    }
 
     // 8. a package two of the grades cannot take: their buttons are off and the line says why
     await m.goto(MOCK + 'plan-form.html?plan=ieb-3'); await t.goto(THEME + 'choose-ieb3.html');
     for (const p of [m, t]) { await p.click('[data-who="learner"]'); for (const id of ['lf-first', 'lf-last', 'lf-email']) await p.fill('#' + id, DETAILS[id]); await p.click('.fstep[data-step="details"] [data-go="grade"]'); }
+    await stepAfter(t, 'grade');
     await same(errors, `${w} grade ieb-3`, m, t);
     await shot(t, 'grade-ieb3');
     const off = await t.evaluate(() => [...document.querySelectorAll('.grade-btn')].map(g => [g.disabled, getComputedStyle(g).opacity, getComputedStyle(g).cursor].join('/')).join());
@@ -195,6 +271,7 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     for (const [file, name, want, said0] of [
       ['choose-details.html', 'server-details', 'details', ''],
       ['choose-details-errors.html', 'server-details-lines', 'details', "Enter the parent's full name."],
+      ['choose-not-registered.html', 'server-not-registered', 'details', NOT_REGISTERED],
       ['choose-subjects-errors.html', 'server-subjects', 'subjects', 'Choose 2 subjects.'],
       ['choose-refused.html', 'server-refused', 'summary', 'Something went wrong while sending the form. Please try again.'],
       ['choose-summary.html', 'server-summary', 'summary', '']]) {
@@ -254,6 +331,10 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
       const drawnStep = await n.evaluate(() => [[...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.dataset.step).join(), document.getElementById('to-summary').disabled, [...document.querySelectorAll('.subject-list:not([hidden]) input')].filter(i => !i.disabled).length, document.querySelectorAll('.subject-list[hidden] input:not(:disabled)').length, document.documentElement.scrollWidth > innerWidth].join('|'));
       if (drawnStep !== 'subjects|false|5|0|false') errors.push(`${w} without JavaScript, the subjects as the server drew them: ${drawnStep}`);
       await n.screenshot({ path: `${out}/choose-nojs-subjects-${w}.png` });
+      await n.goto(THEME + 'choose-not-registered.html');
+      const noReg = await n.evaluate(() => { const e = document.querySelector('[data-for="registration"]'); return [[...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.dataset.step).join(), !e.hidden && e.getClientRects().length > 0, e.querySelector('a').getAttribute('href'), document.getElementById('lf-email').value, document.documentElement.scrollWidth > innerWidth].join('|'); });
+      if (noReg !== 'details|true|/register/|thabo@example.com|false') errors.push(`${w} without JavaScript, the details of someone who is not registered: ${noReg}`);
+      await n.screenshot({ path: `${out}/choose-nojs-not-registered-${w}.png` });
       await plain.close();
     }
   }

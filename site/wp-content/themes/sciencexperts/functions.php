@@ -11,8 +11,9 @@ require get_theme_file_path( 'inc/pages.php' );
 require get_theme_file_path( 'inc/login.php' );
 require get_theme_file_path( 'inc/legal.php' );
 require get_theme_file_path( 'inc/team.php' );
+require get_theme_file_path( 'inc/jobs.php' );
 
-// The Register, Contact Us, Choose Subjects and Checkout pages get their working parts from the ScienceXperts plugin, which is sent to
+// The Register, Contact Us, Choose Subjects, Checkout and Tutor Application pages get their working parts from the ScienceXperts plugin, which is sent to
 // the site together with this theme. When it has not been switched on under Plugins, the theme loads it itself,
 // so those pages work either way. (The plugin's own first lines stop it from loading twice.)
 if ( ! defined( 'SXP_PLUGIN_DIR' ) && defined( 'WP_PLUGIN_DIR' ) && file_exists( WP_PLUGIN_DIR . '/sciencexperts/sciencexperts.php' ) ) {
@@ -55,7 +56,7 @@ add_action(
 		);
 
 		// A page with a script of its own, after site.js.
-		foreach ( array( 'packages', 'register', 'choose-subjects' ) as $page ) {
+		foreach ( array( 'packages', 'register', 'choose-subjects', 'join-our-team', 'tutor-application' ) as $page ) {
 			if ( is_page( $page ) ) {
 				wp_enqueue_script(
 					'sxp-' . $page,

@@ -25,18 +25,24 @@ const post = fields => Object.entries(fields).flatMap(([k, v]) => Array.isArray(
 const DETAILS = { who: 'parent', parent_name: 'Nomsa Nkosi', parent_email: 'nomsa@example.com', learner_first: 'Thabo', learner_last: 'Nkosi', learner_email: 'thabo@example.com' };
 const CHOICE = { ...DETAILS, grade: '11', subjects: ['Mathematics', 'Accounting'] };
 const form = { sxp_form: 'choose', plan: 'caps-2' };
+// Nobody chooses a package before registering: a site where Thabo is registered, paid by EFT with a Proof of Payment.
+const register = site => draw('register', '../choose-sites/registered.txt', site, [...post({ sxp_form: 'register', learner_first: 'Thabo', learner_last: 'Nkosi', learner_email: 'thabo@example.com', learner_phone: '082 555 0101', parent_name: 'Nomsa Nkosi', parent_phone: '083 555 0102', parent_email: 'nomsa@example.com', terms: '1', paymethod: 'eft' }), drawn(), 'file=proof:pop.pdf']);
 
 draw('choose-subjects', 'choose-subjects.html', 'plain', ['get=plan:caps-2']);
 draw('choose-subjects', 'choose-ieb3.html', 'plain', ['get=plan:ieb-3']);
 // what the server answers with when the page runs without JavaScript, or when something is not right
 draw('choose-subjects', 'choose-details.html', 'plain', [...post({ ...form, sxp_at: 'who', sxp_who: 'parent' })]);
 draw('choose-subjects', 'choose-details-errors.html', 'plain', [...post({ ...form, sxp_at: 'details', sxp_go: 'grade', who: 'parent', learner_first: 'Thabo', learner_email: 'thabo-at-example' })]);
-draw('choose-subjects', 'choose-subjects-errors.html', 'plain', [...post({ ...form, sxp_at: 'subjects', sxp_go: 'summary', ...DETAILS, grade: '11', subjects: ['Mathematics'] })]);
-draw('choose-subjects', 'choose-refused.html', 'plain', [...post({ ...form, sxp_at: 'summary', sxp_go: 'checkout', ...CHOICE, sxp_extra: 'x' }), drawn()]);
+// the details of someone who has not registered: the step stays, with the line that leads to Register
+draw('choose-subjects', 'choose-not-registered.html', 'plain', [...post({ ...form, sxp_at: 'details', sxp_go: 'grade', ...DETAILS })]);
+register('registered');
+draw('choose-subjects', 'choose-subjects-errors.html', 'registered', [...post({ ...form, sxp_at: 'subjects', sxp_go: 'summary', ...DETAILS, grade: '11', subjects: ['Mathematics'] })]);
+draw('choose-subjects', 'choose-refused.html', 'registered', [...post({ ...form, sxp_at: 'summary', sxp_go: 'checkout', ...CHOICE, sxp_extra: 'x' }), drawn()]);
 
 // a saved order: Checkout, and the summary a person comes back to from Checkout
+register('saved');
 let site = draw('choose-subjects', 'choose-saved-redirect.txt', 'saved', [...post({ ...form, sxp_at: 'summary', sxp_go: 'checkout', ...CHOICE }), drawn()]);
-const order = Object.keys(site.posts)[0], code = site.meta[order]._sxp_token;
+const order = Object.keys(site.posts).find(id => site.posts[id].type === 'sxp_order'), code = site.meta[order]._sxp_token;
 draw('package-checkout', 'checkout.html', 'saved', [`get=o:${code}`]);
 draw('choose-subjects', 'choose-summary.html', 'saved', ['get=plan:caps-2', `get=o:${code}`]);
 
