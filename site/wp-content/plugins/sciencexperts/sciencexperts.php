@@ -32,3 +32,4 @@ require SXP_PLUGIN_DIR . '/inc/contact.php';
 require SXP_PLUGIN_DIR . '/inc/applications.php';
 require SXP_PLUGIN_DIR . '/inc/apply.php';
 require SXP_PLUGIN_DIR . '/inc/courses.php';
+require SXP_PLUGIN_DIR . '/inc/learning.php';

@@ -42,6 +42,27 @@ function sxp_today() {
 }
 
 /**
+ * How a subject shows on the dashboard: the letter in its square and the square's colour.
+ * The colours are the owner's (context/brand.md, "Subject colours"); the mock holds the same in mock/data.js.
+ */
+function sxp_subject_look( $subject ) {
+	$colours = array(
+		'Mathematics'       => array( '#3f86dc', '#4e90df' ),
+		'Physical Sciences' => array( '#8a63d2', '#936fd6' ),
+		'Life Sciences'     => array( '#3d9f70', '#4da77b' ),
+		'Accounting'        => array( '#d85a5a', '#db6767' ),
+		'Geography'         => array( '#b98a2e', '#bf933f' ),
+		'Economics'         => array( '#d9619e', '#dc6ea6' ),
+	);
+	// A subject with no colour of its own yet takes the main blue.
+	$pair = isset( $colours[ $subject ] ) ? $colours[ $subject ] : array( '#19578f', '#2a72b2' );
+	return array(
+		'letter' => strtoupper( substr( (string) $subject, 0, 1 ) ),
+		'grad'   => 'linear-gradient(150deg,' . $pair[0] . ',' . $pair[1] . ')',
+	);
+}
+
+/**
  * Are the packages on sale yet? True from the sale date onwards.
  * Lines that announce the sale date are left out from that day (owner, 10 Dec 2026).
  */

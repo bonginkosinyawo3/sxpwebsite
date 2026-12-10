@@ -14,7 +14,9 @@
  *   get=name:value      a value in the page's address, for example get=curric:IEB or get=as:parent
  *   post=name:value     a value sent by a form; any of these makes the visit a form being sent.
  *                       post=subjects[]:Mathematics, given more than once, sends a list of ticked boxes
- *   user=learner|staff  the visitor is already logged in
+ *   user=learner|staff|tutor  the visitor is already logged in (the learner is Thabo Nkosi, number 21)
+ *   hour=15             the hour of the day the dashboard's greeting goes by
+ *   qv=name:value       a value WordPress read from the address itself, for example qv=tutor_dashboard_page:enrolled-courses
  *   tutor               Tutor LMS is on, with its dashboard at /dashboard/
  *   draft=privacy-policy the site already has this page as a draft, as a new WordPress site does
  *   slug=privacy-policy the page asked for, with the named view (a page that has its own file: page-<slug>.php)
@@ -60,7 +62,7 @@ $shim = array(
 	'theme'   => rtrim( $argv[1], '/' ),
 	'view'    => $argv[2],
 	'out'     => $argv[3],
-	'bar'     => in_array( 'admin-bar', $argv, true ),
+	'bar'     => in_array( 'admin-bar', $argv, true ), // asked for; the theme may still leave it out (show_admin_bar)
 	'uri'     => '/wp-content/themes/sciencexperts',
 	'hooks'   => array(),
 	'styles'  => array(),
@@ -85,6 +87,8 @@ $shim = array(
 	'adminpost' => '',
 	'adminpage' => '',
 	'ask'       => array(),
+	'hour'      => null,
+	'qv'        => array(),
 );
 // The plugin reads a sent file only when PHP itself received it with a form. The stand-in hands files over differently.
 define( 'SXP_TESTING', true );
@@ -158,6 +162,13 @@ foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'ask=' ) ) {
 		$shim['ask'][] = substr( $shim_arg, 4 );
 	}
+	if ( 0 === strpos( $shim_arg, 'hour=' ) ) {
+		$shim['hour'] = (int) substr( $shim_arg, 5 );
+	}
+	if ( 0 === strpos( $shim_arg, 'qv=' ) ) {
+		list( $shim_name, $shim_value ) = explode( ':', substr( $shim_arg, 3 ), 2 );
+		$shim['qv'][ $shim_name ]       = $shim_value;
+	}
 }
 $shim['options'] = &$shim['db']['options'];
 $shim['options'] += array( 'admin_email' => 'admin@example.com' );
@@ -199,14 +210,31 @@ function do_action( $hook, ...$args ) {
 		}
 	}
 }
-function apply_filters( $hook, $value ) {
+function apply_filters( $hook, $value, ...$more ) {
 	global $shim;
-	// The one filter the tests use: the date the theme takes as today.
-	return ( 'sxp_today' === $hook && null !== $shim['today'] ) ? $shim['today'] : $value;
+	// What the tests set: the date and the hour the theme takes as now.
+	if ( 'sxp_today' === $hook && null !== $shim['today'] ) {
+		return $shim['today'];
+	}
+	if ( 'sxp_hour' === $hook && null !== $shim['hour'] ) {
+		return $shim['hour'];
+	}
+	// The filters the stand-in runs as WordPress would, in the order of their priority.
+	if ( in_array( $hook, array( 'template_include', 'show_admin_bar' ), true ) ) {
+		$by_priority = $shim['filter_order'][ $hook ] ?? array();
+		ksort( $by_priority );
+		foreach ( $by_priority as $fns ) {
+			foreach ( $fns as $fn ) {
+				$value = $fn( $value, ...$more );
+			}
+		}
+	}
+	return $value;
 }
-function add_filter( $hook, $fn ) {
+function add_filter( $hook, $fn, $priority = 10 ) {
 	global $shim;
-	$shim['filters'][ $hook ][] = $fn;
+	$shim['filters'][ $hook ][]                   = $fn;
+	$shim['filter_order'][ $hook ][ $priority ][] = $fn;
 }
 function add_theme_support() {}
 
@@ -234,10 +262,32 @@ function is_user_logged_in() {
 }
 function wp_get_current_user() {
 	global $shim;
-	return (object) array( 'role' => $shim['user'] );
+	$people = array(
+		'learner' => array( 'ID' => 21, 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'user_email' => 'thabo@example.com' ),
+		'staff'   => array( 'ID' => 1, 'display_name' => 'Site Owner', 'first_name' => 'Site', 'user_email' => 'owner@example.com' ),
+		'tutor'   => array( 'ID' => 31, 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'user_email' => 'sipho@example.com' ),
+	);
+	return (object) ( array( 'role' => $shim['user'] ) + ( $people[ $shim['user'] ] ?? array( 'ID' => 0, 'display_name' => '', 'first_name' => '', 'user_email' => '' ) ) );
 }
+function get_current_user_id() {
+	return (int) wp_get_current_user()->ID;
+}
+// Staff may do everything; a tutor may work on courses; a learner neither.
 function user_can( $user, $what ) {
-	return 'staff' === ( $user->role ?? '' );
+	$role = $user->role ?? '';
+	return 'staff' === $role || ( 'tutor' === $role && 'edit_tutor_course' === $what );
+}
+// A note kept on a person's account, for example Tutor LMS's note that a lesson was finished.
+function get_user_meta( $id, $key, $single = false ) {
+	global $shim;
+	return $shim['db']['usermeta'][ $id ][ $key ] ?? '';
+}
+function wp_logout_url( $redirect = '' ) {
+	return '/wp-login.php?action=logout&redirect_to=' . rawurlencode( $redirect ) . '&_wpnonce=shim';
+}
+function get_query_var( $name, $default = '' ) {
+	global $shim;
+	return $shim['qv'][ $name ] ?? $default;
 }
 function current_user_can( $what ) {
 	return user_can( wp_get_current_user(), $what );
@@ -303,7 +353,15 @@ function get_post_status( $id ) {
 	return 7 === $id ? 'publish' : ( $shim['db']['posts'][ $id ]['status'] ?? false );
 }
 function get_permalink( $id ) {
-	return 7 === $id ? '/dashboard/' : false;
+	global $shim;
+	if ( 7 === (int) $id ) {
+		return '/dashboard/';
+	}
+	return isset( $shim['db']['posts'][ $id ] ) ? ( $shim['db']['posts'][ $id ]['link'] ?? '/?p=' . (int) $id ) : false;
+}
+function get_the_title( $id ) {
+	global $shim;
+	return $shim['db']['posts'][ $id ]['title'] ?? '';
 }
 if ( $shim['tutor'] ) {
 	function tutor_utils() {
@@ -314,11 +372,38 @@ if ( $shim['tutor'] ) {
 			public function course_edit_link( $id, $where = null ) {
 				return '/wp-admin/admin.php?page=create-course&course_id=' . $id;
 			}
+			// The courses a person is enrolled in: Tutor LMS keeps one record per enrolment, by the learner, under the course.
+			public function get_enrolled_courses_ids_by_user( $user_id = 0 ) {
+				global $shim;
+				$ids = array();
+				foreach ( $shim['db']['posts'] as $post ) {
+					if ( 'tutor_enrolled' === $post['type'] && 'completed' === $post['status'] && (int) ( $post['author'] ?? 0 ) === (int) $user_id ) {
+						$ids[] = (string) $post['parent'];
+					}
+				}
+				return $ids;
+			}
+			public function has_attempted_quiz( $user_id, $quiz_id ) {
+				global $shim;
+				return in_array( $user_id . ':' . $quiz_id, $shim['db']['handed_in'] ?? array(), true );
+			}
+			public function is_assignment_submitted( $assignment_id = 0, $user_id = 0 ) {
+				global $shim;
+				return in_array( $user_id . ':' . $assignment_id, $shim['db']['handed_in'] ?? array(), true ) ? array( (object) array( 'comment_ID' => 1 ) ) : array();
+			}
 		};
 	}
 	function tutor() {
 		return (object) array( 'course_post_type' => 'courses' );
 	}
+	// Tutor LMS adds styles and a script of its own to every page of its dashboard.
+	add_action(
+		'wp_enqueue_scripts',
+		function () {
+			wp_enqueue_style( 'tutor-frontend', '/wp-content/plugins/tutor/assets/css/tutor-front.min.css', array(), '4.2.4' );
+			wp_enqueue_script( 'tutor-script', '/wp-content/plugins/tutor/assets/js/tutor.js', array(), '4.2.4' );
+		}
+	);
 }
 function sanitize_title( $title ) {
 	return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $title ) ), '-' );
@@ -348,6 +433,18 @@ function wp_dequeue_style( $handle ) {
 	global $shim;
 	unset( $shim['styles'][ $handle ] );
 }
+function wp_dequeue_script( $handle ) {
+	global $shim;
+	unset( $shim['scripts'][ $handle ] );
+}
+function wp_styles() {
+	global $shim;
+	return (object) array( 'queue' => array_keys( $shim['styles'] ) );
+}
+function wp_scripts() {
+	global $shim;
+	return (object) array( 'queue' => array_keys( $shim['scripts'] ) );
+}
 function wp_enqueue_script( $handle, $src = '', $deps = array(), $ver = false, $args = array() ) {
 	global $shim;
 	$shim['scripts'][ $handle ] = array( $src, $ver, $args );
@@ -364,7 +461,14 @@ function is_page( $slug = '' ) {
 	global $shim;
 	$slugs = array( 'packages' => 'packages', 'login' => 'log-in', 'named' => $shim['slug'] );
 	if ( isset( $slugs[ $shim['view'] ] ) ) {
-		return '' === $slug || in_array( $slugs[ $shim['view'] ], (array) $slug, true );
+		// Page 7 is Tutor LMS's dashboard page, at /dashboard/.
+		$asked = array_map(
+			function ( $one ) {
+				return 7 === $one ? 'dashboard' : $one;
+			},
+			(array) $slug
+		);
+		return '' === $slug || in_array( $slugs[ $shim['view'] ], $asked, true );
 	}
 	return 'page' === $shim['view'] && '' === $slug;
 }
@@ -444,17 +548,31 @@ function get_post_meta( $id, $key, $single = false ) {
 	global $shim;
 	return $shim['db']['meta'][ $id ][ $key ] ?? '';
 }
-// Only what the plugin asks for: records of one kind with one exact saved detail, newest first, as numbers.
+// Records as numbers: of one kind or several, with a status, and when asked with one exact saved detail or under one
+// parent. Newest first, or in the order their maker gave them (menu_order). posts_per_page -1 gives them all.
 function get_posts( $args ) {
 	global $shim;
 	$found = array();
 	foreach ( $shim['db']['posts'] as $id => $post ) {
-		if ( $post['type'] === $args['post_type'] && in_array( $post['status'], (array) $args['post_status'], true ) && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) === $args['meta_value'] ) {
-			$found[] = (int) $id;
+		if ( ! in_array( $post['type'], (array) $args['post_type'], true ) || ! in_array( $post['status'], (array) $args['post_status'], true ) ) {
+			continue;
 		}
+		if ( isset( $args['meta_key'] ) && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) !== $args['meta_value'] ) {
+			continue;
+		}
+		if ( isset( $args['post_parent'] ) && (int) ( $post['parent'] ?? 0 ) !== (int) $args['post_parent'] ) {
+			continue;
+		}
+		$found[ (int) $id ] = (int) ( $post['order'] ?? 0 );
 	}
-	rsort( $found );
-	return array_slice( $found, 0, $args['posts_per_page'] );
+	if ( 'menu_order' === ( $args['orderby'] ?? '' ) ) {
+		asort( $found );
+		$found = array_keys( $found );
+	} else {
+		$found = array_keys( $found );
+		'ASC' === ( $args['order'] ?? 'DESC' ) ? sort( $found ) : rsort( $found );
+	}
+	return -1 === (int) $args['posts_per_page'] ? $found : array_slice( $found, 0, $args['posts_per_page'] );
 }
 function get_transient( $key ) {
 	global $shim;
@@ -645,8 +763,16 @@ function wp_unslash( $value ) {
 function home_url( $path = '' ) {
 	return '/' . ltrim( $path, '/' );
 }
+// As WordPress does: the values are added as they are given, so the caller encodes any that need it.
 function add_query_arg( $args, $url ) {
-	return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . http_build_query( $args );
+	$pairs = array();
+	foreach ( $args as $name => $value ) {
+		$pairs[] = $name . '=' . $value;
+	}
+	return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . implode( '&', $pairs );
+}
+function is_admin() {
+	return false;
 }
 function esc_url( $url ) {
 	return htmlspecialchars( $url, ENT_QUOTES );
@@ -666,6 +792,11 @@ function bloginfo( $what ) {
 function wp_date( $format ) {
 	return date( $format );
 }
+// WordPress's toolbar shows when the visit asks for it (admin-bar) and the theme does not leave it out.
+function shim_bar() {
+	global $shim;
+	return $shim['bar'] && apply_filters( 'show_admin_bar', true );
+}
 function body_class( $extra = '' ) {
 	global $shim;
 	$classes = array( 'front' === $shim['view'] ? 'home blog' : ( '404' === $shim['view'] ? 'error404' : 'page' ), 'wp-theme-sciencexperts' );
@@ -678,7 +809,7 @@ function body_class( $extra = '' ) {
 	if ( $extra ) {
 		$classes[] = $extra;
 	}
-	if ( $shim['bar'] ) {
+	if ( shim_bar() ) {
 		$classes[] = 'logged-in admin-bar';
 	}
 	echo 'class="' . implode( ' ', $classes ) . '"';
@@ -703,14 +834,14 @@ function wp_head() {
 	foreach ( $shim['styles'] as $handle => $s ) {
 		echo '<link rel="stylesheet" id="' . $handle . '-css" href="' . $s[0] . '?ver=' . $s[1] . "\">\n";
 	}
-	if ( $shim['bar'] ) {
+	if ( shim_bar() ) {
 		// What WordPress adds for a signed-in user: room for its toolbar, which is fixed above 600px and scrolls below.
 		echo "<style>html{margin-top:32px!important}#wpadminbar{position:fixed;top:0;left:0;right:0;height:32px;background:#1d2327;z-index:99999}@media screen and (max-width:782px){html{margin-top:46px!important}#wpadminbar{height:46px}}@media screen and (max-width:600px){#wpadminbar{position:absolute}}</style>\n";
 	}
 }
 function wp_body_open() {
 	global $shim;
-	if ( $shim['bar'] ) {
+	if ( shim_bar() ) {
 		echo '<div id="wpadminbar"></div>';
 	}
 }
@@ -824,6 +955,18 @@ $template = array(
 	'login'    => 'page-log-in.php',
 	'named'    => 'page-' . $shim['slug'] . '.php',
 )[ $shim['view'] ];
+
+// Tutor LMS's dashboard page has no file in the theme: Tutor LMS names its own, and then the theme has its say
+// (template_include). When the theme leaves it be, the out file holds one line in place of Tutor LMS's page.
+if ( 'named' === $shim['view'] && 'dashboard' === $shim['slug'] ) {
+	$shim_file = apply_filters( 'template_include', 'TUTOR' );
+	if ( 'TUTOR' === $shim_file ) {
+		file_put_contents( $shim['out'], "TUTOR its own dashboard\n" );
+		fwrite( STDERR, 'left to Tutor LMS, notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+		exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+	}
+	$template = substr( $shim_file, strlen( $shim['theme'] ) + 1 );
+}
 
 ob_start();
 require $shim['theme'] . '/' . $template;

@@ -47,6 +47,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Dark sections use softened blues. Closing sections are light blue or white.
 - Selected options are clear; unselected options are clearly greyed. Placeholder text is a lighter grey. Option boxes and cards are pure white.
 - Disabled buttons look disabled: grey fill, grey text, not tappable.
+- A link to a dashboard page that is not built yet (live site, 10 Dec, Claude's, **Proposed**): it stays in its place in the menu, in the disabled grey (`#9AA3B8`) with no fill, and cannot be tapped. Nothing is hidden, so the menu keeps the mock's shape while the pages arrive one by one.
 
 ## Gradients
 - Page backgrounds are never flat white: always a very subtle gradient, like the current site.

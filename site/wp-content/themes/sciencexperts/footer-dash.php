@@ -1,0 +1,25 @@
+<?php
+/**
+ * The end of a dashboard page: the phone's tab bar, which holds the first four pages and "More".
+ * More opens the rest of the menu; assets/js/dash.js fills it from the side menu, so the menu is written once.
+ */
+
+defined( 'ABSPATH' ) || exit;
+?>
+</main>
+</div>
+<nav class="tabbar" aria-label="Dashboard">
+<?php
+foreach ( sxp_dash_menu() as $sxp_key => $sxp_item ) {
+	if ( '' !== $sxp_item[1] ) {
+		echo '  ';
+		sxp_dash_menu_link( $sxp_key, $sxp_item, true );
+		echo "\n";
+	}
+}
+?>
+  <a href="#more" role="button" data-more aria-haspopup="dialog" aria-expanded="false"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></a>
+</nav>
+<?php wp_footer(); ?>
+</body>
+</html>

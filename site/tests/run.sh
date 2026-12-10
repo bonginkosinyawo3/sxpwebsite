@@ -19,6 +19,10 @@
 #      (join-cases.js); and the pages and the five parts of the form in the browser (check-join.js)
 #  10. Course Set-Up in WP Admin: the year's courses made in Tutor LMS as drafts, none twice, and who may be
 #      enrolled in one (course-cases.js, with a stand-in for Tutor LMS)
+#  11. the learner dashboard: who gets Home and My Courses and who is sent to log in or left with Tutor LMS's
+#      own dashboard, and what counts as a lesson done (dash-cases.js); and both pages match the mock box by
+#      box for the mock's own sample learner, with the menu links to pages not built yet switched off
+#      (compare-dash.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -60,6 +64,8 @@ node "$HERE/render-choose.js" "$THEME" "$ROOT" || true
 node "$HERE/join-cases.js" "$THEME" "$OUT/join-cases" || true
 node "$HERE/render-join.js" "$THEME" "$ROOT" || true
 node "$HERE/course-cases.js" "$THEME" "$OUT/course-cases" || true
+node "$HERE/dash-cases.js" "$THEME" "$OUT/dash-cases" || true
+node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
 (cd "$ROOT" && python3 -m http.server 8771 > /dev/null 2>&1 &)
@@ -73,6 +79,7 @@ node "$HERE/compare-register.js" "$OUT/shots" || true
 node "$HERE/check-contact.js" "$OUT/shots" || true
 node "$HERE/compare-choose.js" "$OUT/shots" || true
 node "$HERE/check-join.js" "$OUT/shots" || true
+node "$HERE/compare-dash.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

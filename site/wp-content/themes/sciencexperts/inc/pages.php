@@ -26,6 +26,7 @@ function sxp_pages() {
 		'package-checkout'  => 'Package Checkout',
 		'join-our-team'     => 'Join Our Team',
 		'tutor-application' => 'Tutor Application',
+		'my-courses'        => 'My Courses',
 	) + sxp_legal_pages();
 }
 

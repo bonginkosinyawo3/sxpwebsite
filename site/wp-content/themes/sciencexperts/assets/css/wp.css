@@ -229,3 +229,6 @@ html:not(.js) .apply-form .fstep+.fstep .panel{margin-top:20px}
   .tick-list .opt .t{font-size:15px}
 }
 @media (max-height:820px){.panel.compact .field .upload.slim{padding:6px 14px}}
+
+/* The dashboard (inc/dash.php). A link whose page is not built yet is switched off: it looks it and cannot be followed. */
+body.dash .side nav a[aria-disabled="true"],body.dash .side .side-foot a[aria-disabled="true"],body.dash .tabbar a[aria-disabled="true"],body.dash .acct-menu a[aria-disabled="true"],body.dash .more-list a[aria-disabled="true"],body.dash .sec-head a[aria-disabled="true"]{color:#9aa3b8;background:none;pointer-events:none;cursor:default}

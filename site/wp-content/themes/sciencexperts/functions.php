@@ -12,6 +12,7 @@ require get_theme_file_path( 'inc/login.php' );
 require get_theme_file_path( 'inc/legal.php' );
 require get_theme_file_path( 'inc/team.php' );
 require get_theme_file_path( 'inc/jobs.php' );
+require get_theme_file_path( 'inc/dash.php' );
 
 // The Register, Contact Us, Choose Subjects, Checkout and Tutor Application pages get their working parts from the ScienceXperts plugin, which is sent to
 // the site together with this theme. When it has not been switched on under Plugins, the theme loads it itself,
@@ -41,9 +42,14 @@ add_action(
 	function () {
 		// site.css and site.js are copied from the mock by site/build.py. wp.css holds what only WordPress needs.
 		wp_enqueue_style( 'sxp-site', get_theme_file_uri( 'assets/css/site.css' ), array(), sxp_asset_version( 'assets/css/site.css' ) );
-		wp_enqueue_style( 'sxp-wp', get_theme_file_uri( 'assets/css/wp.css' ), array( 'sxp-site' ), sxp_asset_version( 'assets/css/wp.css' ) );
-		// The log in page stands alone, without the header and menu that site.js drives. It has its own script.
-		$script = is_page( 'log-in' ) ? 'login' : 'site';
+		// A dashboard page adds the dashboard's styles (dash.css, also copied from the mock) between the two.
+		$dash = '' !== sxp_dash_page();
+		if ( $dash ) {
+			wp_enqueue_style( 'sxp-dash', get_theme_file_uri( 'assets/css/dash.css' ), array( 'sxp-site' ), sxp_asset_version( 'assets/css/dash.css' ) );
+		}
+		wp_enqueue_style( 'sxp-wp', get_theme_file_uri( 'assets/css/wp.css' ), $dash ? array( 'sxp-site', 'sxp-dash' ) : array( 'sxp-site' ), sxp_asset_version( 'assets/css/wp.css' ) );
+		// The log in page and the dashboard stand alone, without the header and menu that site.js drives. Each has its own script.
+		$script = is_page( 'log-in' ) ? 'login' : ( $dash ? 'dash' : 'site' );
 		wp_enqueue_script(
 			'sxp-' . $script,
 			get_theme_file_uri( 'assets/js/' . $script . '.js' ),
@@ -72,11 +78,33 @@ add_action(
 		}
 
 		// The pages built in this theme use none of the block editor's styles.
-		if ( is_front_page() || is_404() || is_page( array_keys( sxp_pages() ) ) ) {
+		if ( $dash || is_front_page() || is_404() || is_page( array_keys( sxp_pages() ) ) ) {
 			wp_dequeue_style( 'wp-block-library' );
 			wp_dequeue_style( 'classic-theme-styles' );
 			wp_dequeue_style( 'global-styles' );
 		}
 	},
 	20
+);
+
+// A dashboard page carries this theme's styles and scripts and no others: what Tutor LMS and other plugins
+// add for their own pages would change the look. It runs after they have added theirs.
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		if ( '' === sxp_dash_page() ) {
+			return;
+		}
+		foreach ( wp_styles()->queue as $handle ) {
+			if ( 0 !== strpos( $handle, 'sxp-' ) ) {
+				wp_dequeue_style( $handle );
+			}
+		}
+		foreach ( wp_scripts()->queue as $handle ) {
+			if ( 0 !== strpos( $handle, 'sxp-' ) ) {
+				wp_dequeue_script( $handle );
+			}
+		}
+	},
+	1000
 );

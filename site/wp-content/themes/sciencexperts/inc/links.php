@@ -29,6 +29,8 @@ function sxp_url( $key, $args = array() ) {
 		'contact'      => '/contact-us/',
 		'join'         => '/join-our-team/',
 		'apply'        => '/tutor-application/',
+		// The learner's dashboard. Its Home is Tutor LMS's page at /dashboard/ (see inc/dash.php).
+		'courses'      => '/my-courses/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

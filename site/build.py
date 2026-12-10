@@ -7,6 +7,7 @@ Compare only:        python3 site/build.py --check   (exit code 1 when the theme
 While the mock is still in use, the public pages' look has one source: mock/styles.css and
 mock/partials/scripts.html. This script copies them into the theme, so a change is made once.
   mock/styles.css             -> theme/assets/css/site.css   (font paths rewritten)
+  mock/dash.css               -> theme/assets/css/dash.css   (the dashboard's styles, loaded after site.css)
   mock/partials/scripts.html  -> theme/assets/js/site.js     (wrapped so its names stay private)
   mock/fonts/*                -> theme/assets/fonts/         (only the files styles.css names)
   mock/img/<IMAGES>           -> theme/assets/img/           (large PNGs become WebP)
@@ -55,6 +56,11 @@ def site_css():
     return '/* ' + NOTE.format(src='mock/styles.css') + ' */\n' + css
 
 
+def dash_css():
+    css = read(os.path.join(MOCK, 'dash.css'))
+    return '/* ' + NOTE.format(src='mock/dash.css') + ' */\n' + css
+
+
 def site_js():
     html = read(os.path.join(MOCK, 'partials', 'scripts.html'))
     body = re.sub(r'^\s*<script>\s*\n?|\s*</script>\s*$', '', html)
@@ -70,6 +76,7 @@ def main():
     behind = []
     texts = {
         os.path.join(ASSETS, 'css', 'site.css'): site_css(),
+        os.path.join(ASSETS, 'css', 'dash.css'): dash_css(),
         os.path.join(ASSETS, 'js', 'site.js'): site_js(),
     }
     for path, text in texts.items():

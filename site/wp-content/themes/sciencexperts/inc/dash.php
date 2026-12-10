@@ -1,0 +1,234 @@
+<?php
+/**
+ * The learner's dashboard: the frame every dashboard page shares (side menu, top bar, the phone's tab bar)
+ * and the rules for who sees which page.
+ *
+ * The look is the mock's (mock/dash.css, copied to assets/css/dash.css by site/build.py). The mock draws its
+ * pages in the browser from sample data; here each page is drawn on the server from the learner's own records.
+ *
+ * Home is Tutor LMS's dashboard page at /dashboard/. For a learner this theme draws it (dash-home.php);
+ * staff and tutors keep Tutor LMS's own dashboard there, with its course tools. My Courses is a page of ours.
+ * The menu's other pages are built later (plan/tech-stack.md, step 6): until then their links are switched off.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Tutor LMS's dashboard page, or 0 when Tutor LMS is off or the page is not published.
+ */
+function sxp_dash_home_id() {
+	if ( ! function_exists( 'tutor_utils' ) || ! is_callable( array( tutor_utils(), 'dashboard_page_id' ) ) ) {
+		return 0;
+	}
+	$id = (int) tutor_utils()->dashboard_page_id();
+	return ( $id && 'publish' === get_post_status( $id ) ) ? $id : 0;
+}
+
+/**
+ * The address of the dashboard's Home.
+ */
+function sxp_dash_home_url() {
+	$id = sxp_dash_home_id();
+	return $id ? (string) get_permalink( $id ) : home_url( '/' );
+}
+
+/**
+ * Is the person a member of staff or a tutor? They keep Tutor LMS's own dashboard.
+ */
+function sxp_dash_is_staff() {
+	return current_user_can( 'manage_options' ) || current_user_can( 'edit_tutor_course' );
+}
+
+/**
+ * Which dashboard page of ours is being shown: 'home', 'courses' or '' for any other page.
+ * Home counts only for a learner, and only for the dashboard's first page, not Tutor LMS's pages under it.
+ */
+function sxp_dash_page() {
+	if ( is_page( 'my-courses' ) ) {
+		return 'courses';
+	}
+	$home = sxp_dash_home_id();
+	if ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) && is_user_logged_in() && ! sxp_dash_is_staff() ) {
+		return 'home';
+	}
+	return '';
+}
+
+/**
+ * The dashboard's menu for a learner, in the mock's order.
+ * Each: the page's name in the menu, its shorter name in the phone's bar ('' when it is not in the bar),
+ * its address ('' until the page is built) and its icon.
+ */
+function sxp_dash_menu() {
+	return array(
+		'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
+		'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
+		'live'          => array( 'Live Lessons', 'Live', '', '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
+		'timetable'     => array( 'Timetable', 'Timetable', '', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
+		'announcements' => array( 'Announcements', '', '', '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
+		'assessments'   => array( 'Assessments', '', '', '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
+		'resources'     => array( 'Resources', '', '', '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
+	);
+}
+
+/**
+ * The two links at the foot of the menu.
+ */
+function sxp_dash_foot_menu() {
+	return array(
+		'help'   => array( 'Help', '', '', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>' ),
+		'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
+	);
+}
+
+/**
+ * Prints one menu link. A page that is not built yet is printed switched off: it looks it, and cannot be followed.
+ *
+ * @param string $key   The page's name in sxp_dash_menu().
+ * @param array  $item  From sxp_dash_menu().
+ * @param bool   $short True for the phone's bar, which shows the shorter name under the icon.
+ */
+function sxp_dash_menu_link( $key, $item, $short = false ) {
+	list( $name, $bar_name, $url, $icon ) = $item;
+	$label = $short ? '<span>' . esc_html( $bar_name ) . '</span>' : esc_html( $name );
+	$svg   = '<svg class="nav-ic" viewBox="0 0 24 24">' . $icon . '</svg>'; // The icons are written in this file.
+	$attrs = ' data-key="' . esc_attr( $key ) . '"';
+	if ( '' === $url ) {
+		$attrs .= ' aria-disabled="true"';
+	} else {
+		$attrs .= ' href="' . esc_url( $url ) . '"' . ( sxp_dash_page() === $key ? ' class="active"' : '' );
+	}
+	echo '<a' . $attrs . '>' . $svg . $label . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
+}
+
+/**
+ * The person's first name, for the greeting and the profile circle.
+ */
+function sxp_dash_first_name() {
+	$user = wp_get_current_user();
+	$name = trim( (string) ( $user->first_name ?? '' ) );
+	if ( '' === $name ) {
+		$parts = preg_split( '/\s+/', trim( (string) ( $user->display_name ?? '' ) ) );
+		$name  = (string) ( $parts[0] ?? '' );
+	}
+	return $name;
+}
+
+/**
+ * The hour of the day in South Africa, 0 to 23, for the greeting.
+ */
+function sxp_dash_hour() {
+	$now = new DateTimeImmutable( 'now', new DateTimeZone( 'Africa/Johannesburg' ) );
+	return (int) apply_filters( 'sxp_hour', (int) $now->format( 'G' ) );
+}
+
+/**
+ * Prints the top bar: the page's title, an optional line under it, and the profile circle with its menu.
+ */
+function sxp_dash_topbar( $title, $sub = '' ) {
+	$user  = wp_get_current_user();
+	$first = sxp_dash_first_name();
+	$icons = array(
+		'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+		'card' => '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
+		'out'  => '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>',
+	);
+	?>
+  <header class="topbar">
+    <div>
+      <h1><?php echo esc_html( $title ); ?></h1>
+<?php if ( '' !== $sub ) : ?>
+      <p class="sub"><?php echo esc_html( $sub ); ?></p>
+<?php endif; ?>
+    </div>
+    <div class="right has-acct"><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
+      <div class="acct-menu" role="menu" hidden>
+        <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
+        <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
+        <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
+        <a role="menuitem" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['out']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Log Out</a>
+      </div>
+    </div>
+  </header>
+	<?php
+}
+
+/**
+ * Prints a learner's course cards, as on the mock's Home and My Courses.
+ *
+ * @param array[] $courses From sxp_learner_courses().
+ * @param string  $button  The words on each card's button: "Continue" on Home, "View Course" on My Courses.
+ */
+function sxp_dash_course_cards( $courses, $button ) {
+	if ( ! $courses ) {
+		echo '<div class="card empty">Your courses will show here once your package is active.</div>';
+		return;
+	}
+	foreach ( $courses as $course ) {
+		$look = sxp_subject_look( $course['subject'] );
+		$pct  = $course['total'] ? (int) round( $course['done'] / $course['total'] * 100 ) : 0;
+		?>
+    <article class="card course">
+      <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
+      <div class="facts"><?php if ( '' !== $course['topic'] ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b><?php echo esc_html( $course['topic'] ); ?></b></span></div><?php endif; ?></div>
+      <div class="bar" aria-label="<?php echo esc_attr( $pct ); ?>% complete"><i style="width:<?php echo esc_attr( $pct ); ?>%"></i></div>
+      <div class="foot"><span><?php echo $course['total'] ? esc_html( $course['done'] . ' of ' . $course['total'] . ' lessons done' ) : 'No lessons yet'; ?></span><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
+    </article>
+		<?php
+	}
+}
+
+/**
+ * The line under the greeting: the curriculum and grade the learner's courses share, for example "CAPS Grade 11".
+ */
+function sxp_dash_who( $courses ) {
+	$sets = array();
+	foreach ( $courses as $course ) {
+		$sets[ $course['curric'] . ' Grade ' . $course['grade'] ] = true;
+	}
+	return 1 === count( $sets ) ? (string) array_key_first( $sets ) : '';
+}
+
+// A learner's Home: this theme's page in place of Tutor LMS's own. It runs after Tutor LMS has chosen its file.
+add_filter(
+	'template_include',
+	function ( $template ) {
+		return 'home' === sxp_dash_page() ? get_theme_file_path( 'dash-home.php' ) : $template;
+	},
+	1000
+);
+
+// Before a dashboard page is drawn: who may see it, and that no copy of it is kept.
+add_action(
+	'template_redirect',
+	function () {
+		// Home is the dashboard's first page. Tutor LMS's own pages under it (its password page among them) are left to it.
+		$home = sxp_dash_home_id();
+		$ours = is_page( 'my-courses' ) || ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) );
+		if ( ! $ours ) {
+			return;
+		}
+		// Someone who is not logged in is sent to the Log In page, and comes back here afterwards.
+		if ( ! is_user_logged_in() ) {
+			$back = is_page( 'my-courses' ) ? sxp_url( 'courses' ) : sxp_dash_home_url();
+			wp_safe_redirect( sxp_url( 'login', array( 'redirect_to' => rawurlencode( $back ) ) ) );
+			exit;
+		}
+		if ( '' !== sxp_dash_page() ) {
+			// The page shows one person's own details.
+			if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+				define( 'DONOTCACHEPAGE', true );
+			}
+			nocache_headers();
+			add_filter( 'wp_robots', 'wp_robots_sensitive_page' );
+		}
+	}
+);
+
+// The dashboard's frame fills the screen: WordPress's own bar across the top is left out on these pages.
+add_filter(
+	'show_admin_bar',
+	function ( $show ) {
+		return ( ! is_admin() && '' !== sxp_dash_page() ) ? false : $show;
+	}
+);
