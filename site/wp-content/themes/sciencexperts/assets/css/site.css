@@ -484,7 +484,8 @@ footer{background:
 .plan .price{font-weight:700;font-size:54px;color:var(--ink);line-height:1;margin-top:10px;min-height:52px}
 .plan .price sup{font-size:20px;vertical-align:top;position:relative;top:.55em;margin-right:2px}
 .plan .tbd{font-size:18px;color:var(--muted);font-weight:700;margin-top:10px;min-height:52px;display:grid;place-items:center}
-.plan .per{color:var(--muted);font-size:15px;margin-top:10px;min-height:46px}
+.plan .unit{font-weight:700;font-size:17px;line-height:1.3;color:var(--ink);margin-top:6px}
+.plan .per{color:var(--muted);font-size:15px;margin-top:8px;min-height:46px}
 .plan .btn{margin-top:16px;width:100%;min-height:50px;font-size:17px;border-radius:6px;background:var(--blue);color:#fff}
 .plan .btn:hover{background:var(--deep)}
 .plan ul{list-style:none;margin-top:18px}
@@ -493,6 +494,7 @@ footer{background:
 @media (max-width:1100px){.plans-grid{grid-template-columns:repeat(2,1fr)}.plans-grid.three{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){
   .plans-grid,.plans-grid.three{grid-template-columns:1fr}
+  .plan .per{min-height:0}
   .flow h1.q{font-size:32px;margin:32px 0 36px}
   .choice{gap:14px} .choice .btn{min-width:0;flex:1}
   .panel{padding:22px 18px}

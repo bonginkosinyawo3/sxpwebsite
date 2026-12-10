@@ -53,7 +53,8 @@ foreach ( $sxp_plans as $sxp_curric => $sxp_list ) :
 		<?php else : ?>
           <div class="price"><sup>R</sup><?php echo esc_html( $sxp_plan['price'] ); ?></div>
 		<?php endif; ?>
-          <p class="per">Per month. 1h30 classes, running through the week.</p>
+          <p class="unit">Per month</p>
+          <p class="per">1h30 classes, running through the week.</p>
           <a class="btn" href="<?php sxp_link( 'plan_form', array( 'plan' => $sxp_plan['key'] ) ); ?>">Select</a>
           <ul>
             <li>Get <?php echo esc_html( $sxp_month ); ?>x Online Tutoring Lessons Every Month</li>
