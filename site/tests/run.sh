@@ -35,6 +35,11 @@
 #      when a lesson opens (compare-live.js)
 #  14. Help: who gets the page and which questions it shows (dash-cases.js); the page matches the mock with its
 #      questions closed and open, and holds up with JavaScript off (compare-help.js)
+#  15. announcements: the box staff fill in under WP Admin, what is saved and what is refused, who may save, who
+#      reads which announcement, the words for when it was posted, the number of new ones in the menu, and what
+#      never reaches the page (news-cases.js); the Announcements page matches the mock as it opens, with the
+#      earlier ones shown and with nothing posted, and the earlier ones open in place (compare-news.js). Home's
+#      own Announcements part and the number in the menu are compared with the mock in compare-dash.js.
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -79,6 +84,7 @@ node "$HERE/course-cases.js" "$THEME" "$OUT/course-cases" || true
 node "$HERE/dash-cases.js" "$THEME" "$OUT/dash-cases" || true
 node "$HERE/timetable-cases.js" "$THEME" "$OUT/timetable-cases" || true
 node "$HERE/live-cases.js" "$THEME" "$OUT/live-cases" || true
+node "$HERE/news-cases.js" "$THEME" "$OUT/news-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -98,6 +104,7 @@ node "$HERE/compare-course.js" "$OUT/shots" || true
 node "$HERE/compare-timetable.js" "$OUT/shots" || true
 node "$HERE/compare-live.js" "$OUT/shots" || true
 node "$HERE/compare-help.js" "$OUT/shots" || true
+node "$HERE/compare-news.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

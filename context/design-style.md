@@ -164,6 +164,7 @@ Read this before styling anything. When a new preference appears, add it here in
   - Important is a small pale blue chip with a pin and the word. No red or amber.
   - Titles are written by the sender, so they stay in sentence case like lesson names.
   - Phones: the sender line uses the short date (Sun 7 Feb).
+  - A word too long for its line (a pasted web address, for example) breaks onto the next line inside the card (11 Dec, Claude's fix, not yet seen by the owner: it used to push the page wider than the screen).
 - Tried first and dropped by the owner: three short rows on the home page that opened in a sheet, a blue dot and bolder title on new ones, a dot on the Home tab of the phone bar, a "3 new announcements" line and Mark All As Read.
 
 ## Parent dashboard and subscriptions: decisions so far

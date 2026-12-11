@@ -2,7 +2,7 @@
 /**
  * A learner's Home, at Tutor LMS's dashboard address (see inc/dash.php for who gets this page).
  * The mock: mock/dashboard.html. The next live lesson and the week's live lessons come from the timetable
- * (inc/live.php). Announcements come later (plan/tech-stack.md, step 6); the mock leaves the part out when
+ * (inc/live.php). The latest two announcements show in full (inc/news.php); the mock leaves the part out when
  * there are none, and so does this page.
  */
 
@@ -14,6 +14,7 @@ $sxp_greet   = $sxp_hour < 12 ? 'Good morning' : ( $sxp_hour < 18 ? 'Good aftern
 $sxp_first   = sxp_dash_first_name();
 $sxp_ahead   = sxp_live_lessons( 7 );
 $sxp_next    = $sxp_ahead ? $sxp_ahead[0] : null;
+$sxp_news    = array_slice( sxp_news_list(), 0, 2 );
 
 get_header( 'dash' );
 sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sxp_dash_who( $sxp_courses ) );
@@ -33,6 +34,15 @@ if ( $sxp_next ) :
       <?php sxp_live_join( $sxp_next, 'btn', 'btn', 'Join On Teams', '<svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>', 'Opens in Microsoft Teams' ); ?></section>
 <?php else : ?>
   <section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2><p>Check your timetable for the full term.</p></div></section>
+<?php endif; ?>
+<?php if ( $sxp_news ) : ?>
+
+  <section class="sec" id="news">
+    <div class="sec-head"><h2>Announcements</h2><a href="<?php echo esc_url( sxp_url( 'announcements' ) ); ?>">View All</a></div>
+    <div class="posts two" id="news-list">
+	<?php sxp_news_posts( $sxp_news ); ?>
+    </div>
+  </section>
 <?php endif; ?>
 
   <section class="sec">

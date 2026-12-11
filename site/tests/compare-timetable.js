@@ -7,6 +7,7 @@
 // What the timetable holds for whom, and at which moment, is checked in timetable-cases.js.
 // Usage: node compare-timetable.js <folder for the screenshots>
 const { chromium } = require('playwright');
+const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const zlib = require('zlib');
 const out = process.argv[2];
@@ -87,8 +88,8 @@ async function download(p, file) {
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, acceptDownloads: true });
     ctx.setDefaultTimeout(6000);
-    // the mock with no announcements (the number beside Announcements comes with that page); its bar-design picker is hidden below
-    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.announcements=[];' }); });
+    // the mock with its announcements as the live site can post them (dash-data.js); its bar-design picker is hidden below
+    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;' + NEWS_AS_BUILT }); });
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
     t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });

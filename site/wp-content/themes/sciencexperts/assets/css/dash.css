@@ -650,6 +650,8 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
 .posts.two>:only-child{grid-column:1/-1}
 body.dash .card.post{padding:30px 32px 32px;border-radius:16px;box-shadow:0 8px 24px -14px rgba(25,87,143,.16);scroll-margin-top:24px}
 .post-head{display:flex;gap:16px;align-items:flex-start}
+.post-head>div{min-width:0}
+.post h3,.post-text p{overflow-wrap:anywhere}
 .post .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;line-height:1;flex:none}
 .post .ic.team{background:#e9f1fb;color:var(--blue)}
 .ic.team svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

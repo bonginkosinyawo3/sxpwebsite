@@ -11,12 +11,13 @@
 // What each kind of visitor gets is checked in dash-cases.js.
 // Usage: node compare-dash.js <folder for the screenshots>
 const { chromium } = require('playwright');
+const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
-const OFF = ['announcements', 'assessments', 'resources'];
+const OFF = ['assessments', 'resources'];
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');
@@ -70,8 +71,8 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     ctx.setDefaultTimeout(6000);
-    // the mock with no announcements and no class plans (neither is built yet); its bar-design picker and tour button are hidden below
-    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.timetable.forEach(function(s){delete s.plan;});SXP.announcements=[];' }); });
+    // the mock with no class plans (not built yet) and its announcements as the live site can post them (dash-data.js); its bar-design picker and tour button are hidden below
+    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.timetable.forEach(function(s){delete s.plan;});' + NEWS_AS_BUILT }); });
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
     t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
@@ -84,7 +85,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       await same(errors, `${w} ${name}`, m, t, '.app,.tabbar');
       await t.screenshot({ path: `${out}/dash-${name}-${w}.png`, fullPage: true });
       // the same type and colours where it matters: headings, the cards, the bar, the buttons, the open menu link
-      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.avatar'].concat(name === 'home' ? ['.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
+      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.side nav a .count', '.avatar'].concat(name === 'home' ? ['#news .sec-head a', '.card.post', '.post .ic', '.post h3', '.post .m', '.post-text p', '.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
         const a = await look(m, sel), c = await look(t, sel);
         if (JSON.stringify(a) !== JSON.stringify(c)) errors.push(`${w} ${name} the look of ${sel} differs: mock ${JSON.stringify(a[0])} | theme ${JSON.stringify(c[0])}`);
       }
@@ -112,8 +113,11 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       if (phone) {
         await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
         await same(errors, `${w} ${name} more`, m, t, '.more-sheet');
+        // the number of new announcements shows in More as well, as in the mock
+        const badge = [await look(m, '.more-list a .count'), await look(t, '.more-list a .count'), await t.evaluate(() => [...document.querySelectorAll('.more-list a .count')].map(e => e.textContent + ' ' + e.getAttribute('aria-label')).join())];
+        if (badge[0].length !== 1 || JSON.stringify(badge[0]) !== JSON.stringify(badge[1]) || badge[2] !== '3 3 new') errors.push(`${w} ${name} the number in More: ${JSON.stringify(badge)}`);
         const more = await t.evaluate(() => [...document.querySelectorAll('.more-sheet a')].map(a => a.dataset.key + (a.getAttribute('aria-disabled') ? ' off' : '')));
-        if (more.join() !== 'announcements off,assessments off,resources off,help,logout') errors.push(`${w} ${name} More holds ${more}`);
+        if (more.join() !== 'announcements,assessments off,resources off,help,logout') errors.push(`${w} ${name} More holds ${more}`);
         if (name === 'home' && w === 390) await t.screenshot({ path: `${out}/dash-more-${w}.png` });
         await t.keyboard.press('Escape'); await m.keyboard.press('Escape');
         if (await t.evaluate(() => !document.querySelector('.more-sheet').hidden || document.body.style.overflow === 'hidden')) errors.push(`${w} ${name} Escape does not close More`);

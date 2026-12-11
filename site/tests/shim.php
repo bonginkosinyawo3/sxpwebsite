@@ -307,6 +307,29 @@ function get_user_meta( $id, $key, $single = false ) {
 	global $shim;
 	return $shim['db']['usermeta'][ $id ][ $key ] ?? '';
 }
+function update_user_meta( $id, $key, $value ) {
+	global $shim;
+	$shim['db']['usermeta'][ $id ][ $key ] = $value;
+	return true;
+}
+// A person by number: the three people of the stand-in. "registered" in the site's users says when an account was made.
+function get_userdata( $id ) {
+	global $shim;
+	foreach ( array( 21 => 'learner', 1 => 'staff', 31 => 'tutor' ) as $number => $role ) {
+		if ( (int) $id === $number ) {
+			return (object) array( 'ID' => $number, 'role' => $role, 'user_registered' => $shim['db']['users'][ $number ]['registered'] ?? '' );
+		}
+	}
+	return false;
+}
+function add_meta_box() {}
+function checked( $chosen, $current = true, $display = true ) {
+	$out = (string) $chosen === (string) $current ? ' checked="checked"' : '';
+	if ( $display ) {
+		echo $out;
+	}
+	return $out;
+}
 function wp_logout_url( $redirect = '' ) {
 	return '/wp-login.php?action=logout&redirect_to=' . rawurlencode( $redirect ) . '&_wpnonce=shim';
 }
@@ -630,6 +653,15 @@ function get_posts( $args ) {
 		if ( isset( $args['meta_key'] ) && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) !== $args['meta_value'] ) {
 			continue;
 		}
+		// one saved detail that must be one of a list (WordPress's meta_query with compare IN)
+		foreach ( $args['meta_query'] ?? array() as $shim_need ) {
+			if ( 'IN' !== ( $shim_need['compare'] ?? '' ) ) {
+				trigger_error( 'the stand-in only knows meta_query with compare IN' );
+			}
+			if ( ! in_array( $shim['db']['meta'][ $id ][ $shim_need['key'] ] ?? null, (array) $shim_need['value'], true ) ) {
+				continue 2;
+			}
+		}
 		if ( isset( $args['post_parent'] ) && (int) ( $post['parent'] ?? 0 ) !== (int) $args['post_parent'] ) {
 			continue;
 		}
@@ -641,6 +673,16 @@ function get_posts( $args ) {
 	if ( 'menu_order' === ( $args['orderby'] ?? '' ) ) {
 		asort( $found );
 		$found = array_keys( $found );
+	} elseif ( 'date' === ( $args['orderby'] ?? '' ) ) {
+		// by the moment each was posted ("at", seconds), the newest first unless asked otherwise
+		$found = array_keys( $found );
+		usort(
+			$found,
+			function ( $a, $b ) use ( $shim, $args ) {
+				$way = 'ASC' === ( $args['order'] ?? 'DESC' ) ? 1 : -1;
+				return $way * ( ( (int) ( $shim['db']['posts'][ $a ]['at'] ?? 0 ) <=> (int) ( $shim['db']['posts'][ $b ]['at'] ?? 0 ) ) ?: ( $a <=> $b ) );
+			}
+		);
 	} else {
 		$found = array_keys( $found );
 		'ASC' === ( $args['order'] ?? 'DESC' ) ? sort( $found ) : rsort( $found );
@@ -664,6 +706,11 @@ function get_post( $id ) {
 		'post_content' => $post['content'] ?? '',
 		'menu_order'   => (int) ( $post['order'] ?? 0 ),
 	);
+}
+// The moment a record was posted, in seconds ("at" in the stand-in's records).
+function get_post_timestamp( $post ) {
+	global $shim;
+	return (int) ( $shim['db']['posts'][ is_object( $post ) ? $post->ID : $post ]['at'] ?? 0 );
 }
 function wp_get_post_parent_id( $id ) {
 	global $shim;
@@ -802,8 +849,11 @@ function wp_cache_delete() {
 function wp_nonce_url( $url, $action ) {
 	return $url . '&_wpnonce=' . md5( 'shim-nonce' . $action );
 }
-function wp_nonce_field( $action ) {
-	echo '<input type="hidden" name="_wpnonce" value="' . md5( 'shim-nonce' . $action ) . '">';
+function wp_nonce_field( $action, $name = '_wpnonce' ) {
+	echo '<input type="hidden" name="' . $name . '" value="' . md5( 'shim-nonce' . $action ) . '">';
+}
+function wp_verify_nonce( $nonce, $action ) {
+	return md5( 'shim-nonce' . $action ) === $nonce ? 1 : false;
 }
 function check_admin_referer( $action ) {
 	if ( ( $_POST['_wpnonce'] ?? $_GET['_wpnonce'] ?? '' ) !== md5( 'shim-nonce' . $action ) ) {

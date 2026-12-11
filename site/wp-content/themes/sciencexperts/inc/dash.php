@@ -47,10 +47,11 @@ function sxp_dash_is_staff() {
  */
 function sxp_dash_own_pages() {
 	return array(
-		'my-courses'   => 'courses',
-		'live-lessons' => 'live',
-		'timetable'    => 'timetable',
-		'help'         => 'help',
+		'my-courses'    => 'courses',
+		'live-lessons'  => 'live',
+		'timetable'     => 'timetable',
+		'announcements' => 'announcements',
+		'help'          => 'help',
 	);
 }
 
@@ -90,7 +91,7 @@ function sxp_dash_menu() {
 		'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 		'live'          => array( 'Live Lessons', 'Live', sxp_url( 'live' ), '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
 		'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
-		'announcements' => array( 'Announcements', '', '', '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
+		'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
 		'assessments'   => array( 'Assessments', '', '', '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
 		'resources'     => array( 'Resources', '', '', '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
 	);
@@ -125,6 +126,11 @@ function sxp_dash_is_built( $key ) {
 function sxp_dash_menu_link( $key, $item, $short = false ) {
 	list( $name, $bar_name, $url, $icon ) = $item;
 	$label = $short ? '<span>' . esc_html( $bar_name ) . '</span>' : esc_html( $name );
+	// How many announcements are new: a number beside Announcements, and nowhere else (inc/news.php).
+	if ( 'announcements' === $key && ! $short ) {
+		$new    = sxp_news_new();
+		$label .= $new ? '<span class="count" data-ann-count aria-label="' . (int) $new . ' new">' . (int) $new . '</span>' : '';
+	}
 	$svg   = '<svg class="nav-ic" viewBox="0 0 24 24">' . $icon . '</svg>'; // The icons are written in this file.
 	$attrs = ' data-key="' . esc_attr( $key ) . '"';
 	if ( '' === $url ) {

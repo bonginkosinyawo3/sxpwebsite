@@ -6,6 +6,8 @@
 // (before joining opens, once it is open, and during the lesson), a lesson with no Teams link saved, and no lessons.
 // For compare-timetable.js: the Timetable page at the mock's moment (Tuesday 9 February 2027, 14:10), then for a
 // learner with no courses, with subjects in two grades, and in a week that starts on its Thursday.
+// For compare-news.js: the Announcements page for the mock's learner (as it opens, and with the earlier ones asked
+// for), with nothing posted, with announcements the mock's sample does not have, and Home with one announcement.
 // For compare-help.js: the Help page for the mock's learner and for a learner with no courses yet.
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
 // on the first and the last step of a course, and on lessons that hold what the mock's do not.
@@ -13,7 +15,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, empty, RECORDING, TEAMS } = require('./dash-data.js');
+const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -83,6 +85,26 @@ draw('live-lessons', 'dash-live-nolink.html', bare, ['now=2027-02-09T17:50']);
 draw(`step:${idIn(bare, 'Body plans')}`, 'dash-lesson-video-nolink.html', bare, ['now=2027-02-09T17:50']);
 // a page that is about to change: joining opens in a minute
 draw('dashboard', 'dash-home-soon.html', siteFromMock().site, ['now=2027-02-09T17:44']);
+
+// ----- Announcements -----
+draw('announcements', 'dash-news.html', siteFromMock().site);
+draw('announcements', 'dash-news-all.html', siteFromMock().site, ['get=earlier:1']);
+draw('announcements', 'dash-news-none.html', empty());
+// what the mock's sample does not have: a long title, a word too long for its line, Important on a long title,
+// a button of the sender's own, a button to another website, a title alone
+const news = siteFromMock();
+Object.keys(news.site.posts).forEach(id => { if (news.site.posts[id].type === 'sxp_announcement') { delete news.site.posts[id]; delete news.site.meta[id]; } });
+const WORD = 'Pneumonoultramicroscopicsilicovolcanoconiosis'.repeat(3);
+addAnnouncement(news.site, news.next, { title: 'A title alone', at: sast(new Date(2027, 1, 6, 9, 0)) });
+addAnnouncement(news.site, news.next, { title: 'A button to another website', text: ['The form is on the Department of Basic Education website.'], at: sast(new Date(2027, 1, 7, 9, 0)), forWhom: 'set:caps-11', button: 'link', words: 'Open The Department Website', address: 'https://example.org/forms' });
+addAnnouncement(news.site, news.next, { title: `A word that is too long for one line: ${WORD}`, text: [`It is in the text too: ${WORD}`, 'Second paragraph.'], at: sast(new Date(2027, 1, 8, 9, 0)), forWhom: 'course:caps-11-life-sciences', button: 'course' });
+addAnnouncement(news.site, news.next, { title: 'Term 1 test dates, the test timetable for each grade, and what to do if you will miss a test', text: ['One paragraph.', 'Another.', 'A third, with enough words to run over more than one line on any screen that this page is likely to be read on, phone or laptop.'], at: sast(new Date(2027, 1, 9, 9, 0)), important: true, button: 'link', words: 'Open The Timetable', address: '/timetable/' });
+draw('announcements', 'dash-news-odd.html', news.site);
+draw('dashboard', 'dash-home-news-odd.html', news.site);
+// one announcement alone on Home takes the whole row
+const one = siteFromMock();
+Object.keys(one.site.posts).filter(id => one.site.posts[id].type === 'sxp_announcement').slice(1).forEach(id => { delete one.site.posts[id]; delete one.site.meta[id]; });
+draw('dashboard', 'dash-home-news-one.html', one.site);
 
 // ----- Help -----
 draw('help', 'dash-help.html', siteFromMock().site);

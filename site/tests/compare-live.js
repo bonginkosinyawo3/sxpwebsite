@@ -10,6 +10,7 @@
 // What each page says at which minute, and who gets the link, is checked in live-cases.js.
 // Usage: node compare-live.js <folder for the screenshots>
 const { chromium } = require('playwright');
+const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
@@ -81,7 +82,7 @@ const TEAMS = /^https:\/\/teams\.microsoft\.com\/l\/meetup-join\//;
       const ctx = await b.newContext({ viewport: { width: w, height: h } });
       ctx.setDefaultTimeout(6000);
       // the mock at this moment, with no class plans and no announcements; Teams itself is not ours to load in a check
-      await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + `\n;SXP.now=new Date(2027,1,9,${hour},${minute});SXP.timetable.forEach(function(s){delete s.plan;});SXP.announcements=[];` }); });
+      await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + `\n;SXP.now=new Date(2027,1,9,${hour},${minute});SXP.timetable.forEach(function(s){delete s.plan;});${NEWS_AS_BUILT}` }); });
       await ctx.route(/teams\.microsoft\.com|youtube|vimeo|sharepoint|\.mp4/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>elsewhere</title>' }));
       const m = await ctx.newPage(), t = await ctx.newPage();
       const quiet = [];

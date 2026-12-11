@@ -12,6 +12,7 @@
 // Who gets the page and what "Mark As Complete" does are checked in dash-cases.js.
 // Usage: node compare-course.js <folder for the screenshots>
 const { chromium } = require('playwright');
+const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
@@ -70,7 +71,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     ctx.setDefaultTimeout(6000);
-    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.announcements=[];' }); });
+    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;' + NEWS_AS_BUILT }); });
     // the recording's player is not ours to load in a check
     await ctx.route(/youtube|vimeo|sharepoint|\.mp4/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' }));
     const m = await ctx.newPage(), t = await ctx.newPage();

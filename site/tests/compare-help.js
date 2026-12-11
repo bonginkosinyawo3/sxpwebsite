@@ -8,6 +8,7 @@
 // Who gets the page is checked in dash-cases.js.
 // Usage: node compare-help.js <folder for the screenshots>
 const { chromium } = require('playwright');
+const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
@@ -77,8 +78,8 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     ctx.setDefaultTimeout(6000);
-    // the mock with no announcements (the number beside Announcements comes with that page); its bar-design picker is hidden below
-    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.announcements=[];' }); });
+    // the mock with its announcements as the live site can post them (dash-data.js); its bar-design picker is hidden below
+    await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;' + NEWS_AS_BUILT }); });
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
     t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
@@ -138,7 +139,7 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
       await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
       await same(errors, `${w} help more`, m, t, '.more-sheet');
       const more = await t.evaluate(() => [...document.querySelectorAll('.more-sheet a')].map(a => a.dataset.key + (a.getAttribute('aria-disabled') ? ' off' : '') + (a.classList.contains('active') ? ' open' : '')));
-      if (more.join() !== 'announcements off,assessments off,resources off,help open,logout') errors.push(`${w} More holds ${more}`);
+      if (more.join() !== 'announcements,assessments off,resources off,help open,logout') errors.push(`${w} More holds ${more}`);
       await looks(errors, `${w} more`, m, t, ['.more-sheet a.active']);
       if (w === 390) await t.screenshot({ path: `${out}/help-more-${w}.png` });
       await t.keyboard.press('Escape'); await m.keyboard.press('Escape');

@@ -29,6 +29,7 @@ function sxp_pages() {
 		'my-courses'        => 'My Courses',
 		'live-lessons'      => 'Upcoming Live Lessons',
 		'timetable'         => 'Timetable',
+		'announcements'     => 'Announcements',
 		'help'              => 'Help',
 	) + sxp_legal_pages();
 }
