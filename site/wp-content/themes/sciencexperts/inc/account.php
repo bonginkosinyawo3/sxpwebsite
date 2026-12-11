@@ -10,16 +10,17 @@ defined( 'ABSPATH' ) || exit;
  * Prints one box of a form in a sheet, as the mock's forms have them: the label, the box, a hint, and the line
  * that says what needs fixing (hidden until there is something to say).
  *
- * @param string $id     The box's short name: the mock's (name, phone, email, old, new).
+ * @param string $id     The box's short name: the mock's (name, phone, email, pw, old, new).
  * @param string $label  The label.
  * @param string $attrs  The input's attributes, written in the page's own file.
  * @param string|null $value What the box starts with; null for a password, which is never printed.
  * @param array  $errors The messages for the form's boxes.
  * @param string $hint   A line under the box.
+ * @param bool   $hidden True for a box that shows only when needed (the password under a changed email).
  */
-function sxp_account_field( $id, $label, $attrs, $value, $errors, $hint = '' ) {
+function sxp_account_field( $id, $label, $attrs, $value, $errors, $hint = '', $hidden = false ) {
 	$error = (string) ( $errors[ $id ] ?? '' );
-	echo '        <div class="field' . ( '' !== $error ? ' bad' : '' ) . '" data-f="' . esc_attr( $id ) . '"><label for="e-' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>';
+	echo '        <div class="field' . ( '' !== $error ? ' bad' : '' ) . '" data-f="' . esc_attr( $id ) . '"' . ( $hidden ? ' hidden' : '' ) . '><label for="e-' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>';
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is written in the page's own file.
 	echo '<input id="e-' . esc_attr( $id ) . '" name="sxp_' . esc_attr( $id ) . '" ' . $attrs . ( null !== $value ? ' value="' . esc_attr( $value ) . '"' : '' ) . ( '' !== $error ? ' aria-invalid="true"' : '' ) . '>';
 	if ( '' !== $hint ) {

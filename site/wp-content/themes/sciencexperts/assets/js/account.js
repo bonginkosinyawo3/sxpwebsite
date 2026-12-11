@@ -34,6 +34,7 @@
     form.removeAttribute('data-sending');
     [].forEach.call(form.querySelectorAll('[type="submit"]:not([form])'), function (b) { b.disabled = false; });
     if (form === pic.form) pic.reset();
+    if (form === pw.form) pw.follow();
   }
   // the short line at the foot of the page, as the mock's DASH.toast makes it
   var toastTimer = 0;
@@ -96,6 +97,17 @@
       }
     };
   })();
+  // Changing the email asks for the password (owner, 11 Dec): its box shows once the email typed is not the one kept.
+  var pw = (function () {
+    var form = document.querySelector('form[data-kept]'); if (!form) return { form: null, follow: function () {} };
+    var email = form.querySelector('[name="sxp_email"]'), box = form.querySelector('[data-f="pw"]'), kept = form.getAttribute('data-kept').toLowerCase();
+    function follow() {
+      box.hidden = email.value.trim().toLowerCase() === kept && !box.classList.contains('bad');
+      if (box.hidden) box.querySelector('input').value = '';
+    }
+    email.addEventListener('input', function () { if (box.classList.contains('bad')) mark(box, ''); follow(); });
+    return { form: form, follow: follow };
+  })();
   function mark(field, message) {
     var line = field.querySelector('.f-err'), box = field.querySelector('input');
     field.classList.toggle('bad', !!message); line.textContent = message; line.hidden = !message;
@@ -107,6 +119,7 @@
     name: function (v) { return v.trim().length < 2 ? 'Enter your full name.' : ''; },
     phone: function (v) { return v.replace(/\D/g, '').length < 10 ? 'Enter a 10 digit number.' : ''; },
     email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Enter a valid email address.'; },
+    pw: function (v) { return v ? '' : 'Enter your current password to change your email.'; },
     old: function (v) { return v ? '' : 'Enter your current password.'; },
     'new': function (v) { return v.trim().length < 8 ? 'Use at least 8 characters.' : ''; }
   };
@@ -131,7 +144,7 @@
     form.addEventListener('submit', function (e) {
       var first = null;
       [].forEach.call(form.querySelectorAll('.field'), function (f) {
-        var box = f.querySelector('input'), rule = rules[f.getAttribute('data-f')], message = rule ? rule(box.value) : '';
+        var box = f.querySelector('input'), rule = f.hidden ? null : rules[f.getAttribute('data-f')], message = rule ? rule(box.value) : '';
         mark(f, message); if (message && !first) first = box;
       });
       if (first) { e.preventDefault(); first.focus(); return; }

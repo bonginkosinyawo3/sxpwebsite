@@ -167,6 +167,30 @@ function formParts(buf, type) {
     if (sent.length !== 1 || sent[0][0] !== 'POST' || !/\/account-settings\/$/.test(sent[0][1]) || body.get('sxp_form') !== 'details' || !/^[a-f0-9]{32}$/.test(body.get('sxp_account_nonce') || '') || body.get('sxp_name') !== 'Thabo Nkosi' || body.get('sxp_phone') !== '082 555 0101' || body.get('sxp_email') !== 'thabo@example.com') errors.push(`${w} Save Changes sent ${JSON.stringify(sent)}`);
     sent.length = 0;
 
+    // ----- a new email asks for the password (owner, 11 Dec) -----
+    // the box shows on both as the email changes; sent without the password, the line; the email put back, the box goes
+    await t.goto(THEME + 'dash-account.html'); await settle(t);
+    await m.click('[data-edit="details"]'); await t.click('[data-edit="details"]');
+    if (await t.locator('#e-pw').isVisible()) errors.push(`${w} the Current Password box shows before the email is changed`);
+    for (const p of [m, t]) await p.fill('#e-email', 'thabo.nkosi@example.org');
+    await same(errors, `${w} a new email`, m, t, SHEET);
+    await looks(errors, `${w} a new email`, m, t, ['.sheet-form .field label', '.sheet-form .field input', '.sheet-form .f-hint']);
+    if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/account-new-email-${w}.png` });
+    for (const p of [m, t]) await p.click('.sheet:not([hidden]) .sheet-foot .btn-blue');
+    await same(errors, `${w} a new email without the password`, m, t, SHEET);
+    s = await state(t);
+    if (s.focus !== 'e-pw' || sent.length || await t.locator('[data-f="pw"] .f-err').textContent() !== 'Enter your current password to change your email.') errors.push(`${w} a new email without the password: the keyboard on "${s.focus}", ${sent.length} sent`);
+    for (const p of [m, t]) await p.fill('#e-email', 'THABO@example.com');
+    await same(errors, `${w} the email put back`, m, t, SHEET);
+    if (await t.locator('#e-pw').isVisible()) errors.push(`${w} the Current Password box stays when the email is put back`);
+    // with the password: sent with what the server reads
+    await t.fill('#e-email', 'thabo.nkosi@example.org'); await t.fill('#e-pw', `It's "mine" \\ 1`);
+    await Promise.all([t.waitForNavigation(), t.click('.sheet:not([hidden]) .sheet-foot .btn-blue')]);
+    const moved = sent.length === 1 ? new URLSearchParams(sent[0][2]) : new URLSearchParams();
+    if (sent.length !== 1 || moved.get('sxp_form') !== 'details' || moved.get('sxp_email') !== 'thabo.nkosi@example.org' || moved.get('sxp_pw') !== `It's "mine" \\ 1`) errors.push(`${w} a new email with the password sent ${JSON.stringify(sent.map(x => x.slice(0, 3)))}`);
+    sent.length = 0;
+    await m.keyboard.press('Escape');
+
     // ----- Change Password -----
     await t.goto(THEME + 'dash-account.html'); await settle(t);
     await m.click('[data-edit="password"]'); await t.click('[data-edit="password"]');
@@ -322,8 +346,10 @@ function formParts(buf, type) {
       await p.goto(THEME + 'dash-account-details.html');
       await press('#sheet-details .sheet-close');
       await p.goto(THEME + 'dash-account-details.html');
+      // the Current Password box shows, since nothing can show it when the email changes
+      shown.push(await p.locator('#e-pw').isVisible());
       await press('#sheet-details .sheet-foot .btn-blue');
-      if (asked.join(', ') !== 'GET /account-settings/?edit=details, GET /account-settings/?, GET /account-settings/?, POST /account-settings/' || shown.join() !== 'true,true') errors.push(`${w} with JavaScript off: the form shown ${shown}, asked for ${asked.join(', ')}`);
+      if (asked.join(', ') !== 'GET /account-settings/?edit=details, GET /account-settings/?, GET /account-settings/?, POST /account-settings/' || shown.join() !== 'true,true,true') errors.push(`${w} with JavaScript off: the form shown ${shown}, asked for ${asked.join(', ')}`);
       await p.goto(THEME + 'dash-account-details.html');
       await p.screenshot({ path: `${out}/account-plain-${w}.png` });
       // the profile picture with JavaScript off: the button asks for the sheet, which shows the device's own file box

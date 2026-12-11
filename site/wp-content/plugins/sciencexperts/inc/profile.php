@@ -17,6 +17,7 @@
  * (inc/files.php): locked, in a folder of its own, with no address. It is printed into the person's own pages
  * only, as a small picture inside the page itself (sxp_profile_picture_data()).
  *
+ * Changing the email takes the person's current password, as changing the password does (owner, 11 Dec).
  * WordPress sends its own short notices: to the old address when the email changes, and to the person when the
  * password changes. A new password logs the person out everywhere but on the device they changed it on.
  */
@@ -24,7 +25,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * How many wrong current passwords one connection may send in an hour before the form stops checking.
+ * How many wrong current passwords one connection may send in an hour before the forms stop checking: Change
+ * Password's and those sent to change the email, together.
  */
 function sxp_profile_password_tries() {
 	return 5;
@@ -192,7 +194,8 @@ function sxp_profile_typed() {
 }
 
 /**
- * Checks and saves Edit Personal Details. The messages are the mock's.
+ * Checks and saves Edit Personal Details. The messages are the mock's. A new email also needs the person's current
+ * password (owner, 11 Dec): it is what they log in with.
  *
  * @param WP_User $user The person logged in.
  * @return string[] A message for each box that needs fixing; empty when everything was saved.
@@ -217,8 +220,26 @@ function sxp_profile_save_details( $user ) {
 			$errors['email'] = 'This email address is already used by another account.';
 		}
 	}
+	// A new email is a new log in, so it takes the person's password (owner, 11 Dec).
+	$moving = strtolower( $typed['email'] ) !== strtolower( (string) $user->user_email );
+	$pass   = $moving ? sxp_profile_posted_password( 'sxp_pw' ) : '';
+	if ( $moving && '' === $pass ) {
+		$errors['pw'] = 'Enter your current password to change your email.';
+	}
 	if ( $errors ) {
 		return $errors;
+	}
+	if ( $moving ) {
+		// Wrong passwords count with Change Password's, for the same hour.
+		$limit = 'password-' . $id;
+		if ( sxp_limit_reached( $limit, sxp_profile_password_tries() ) ) {
+			return array( 'pw' => 'Too many tries. Please try again in an hour.' );
+		}
+		$known = get_userdata( $id );
+		if ( ! $known || ! wp_check_password( $pass, (string) $known->user_pass, $id ) ) {
+			sxp_within_limit( $limit, sxp_profile_password_tries() ); // counts this try
+			return array( 'pw' => 'That password is not right. Please try again.' );
+		}
 	}
 
 	// The first word is the first name, as the greeting on Home uses it; the rest is the last name.
@@ -229,7 +250,7 @@ function sxp_profile_save_details( $user ) {
 		'first_name'   => $parts[0],
 		'last_name'    => $parts[1] ?? '',
 	);
-	if ( strtolower( $typed['email'] ) !== strtolower( (string) $user->user_email ) ) {
+	if ( $moving ) {
 		$new['user_email'] = $typed['email'];
 	}
 	// WordPress expects these as a form sends them (with its slashes), and takes them off itself.

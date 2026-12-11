@@ -818,14 +818,20 @@ window.DASH = (function(){
     const b=e.target.closest('[data-edit]'); if(!b)return;
     if(b.dataset.edit==='picture'){ picture(); return; }
     if(b.dataset.edit==='details'){
+      // Changing the email asks for the password (owner, 11 Dec): its box shows once the email typed is not the one kept.
+      const same=el=>el('email').value.trim().toLowerCase()===me.email.toLowerCase();
       const el=form('Edit Personal Details',
-        field('name','Full Name','type="text" autocomplete="name"')+field('phone','WhatsApp Number','type="tel" inputmode="tel" autocomplete="tel"')+field('email','Email','type="email" autocomplete="email"'),
+        field('name','Full Name','type="text" autocomplete="name"')+field('phone','WhatsApp Number','type="tel" inputmode="tel" autocomplete="tel"')+field('email','Email','type="email" autocomplete="email"')
+          +field('pw','Current Password','type="password" autocomplete="current-password"','Only needed when you change your email.'),
         'Save Changes',
         el=>({ name:el('name').value.trim().length<2?'Enter your full name.':'',
                phone:el('phone').value.replace(/\D/g,'').length<10?'Enter a 10 digit number.':'',
-               email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el('email').value.trim())?'':'Enter a valid email address.' }),
+               email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el('email').value.trim())?'':'Enter a valid email address.',
+               pw:!same(el)&&!el('pw').value?'Enter your current password to change your email.':'' }),
         el=>{ SXP.profile.save(role,{name:el('name').value.trim(),phone:el('phone').value.trim(),email:el('email').value.trim()}); DASH.toast('Personal details saved.'); });
       el('name').value=me.name; el('phone').value=me.phone||''; el('email').value=me.email;
+      const pw=el('pw').closest('.field'); pw.hidden=true;
+      el('email').addEventListener('input',()=>{ pw.hidden=same(el); if(pw.hidden){ el('pw').value=''; pw.classList.remove('bad'); pw.querySelector('.f-err').hidden=true; } });
     }else{
       form('Change Password',
         field('old','Current Password','type="password" autocomplete="current-password"')+field('new','New Password','type="password" autocomplete="new-password"','At least 8 characters.'),

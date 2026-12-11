@@ -81,7 +81,7 @@ ob_start();
 $sxp_errors = 'details' === $sxp_state['open'] ? $sxp_state['errors'] : array();
 sxp_account_sheet_top( 'details', 'Edit Personal Details', 'details' === $sxp_state['open'] );
 ?>
-      <form class="sheet-form" method="post" action="<?php echo esc_url( $sxp_here ); ?>" novalidate>
+      <form class="sheet-form" method="post" action="<?php echo esc_url( $sxp_here ); ?>" data-kept="<?php echo esc_attr( (string) $sxp_user->user_email ); ?>" novalidate>
         <input type="hidden" name="sxp_form" value="details"><input type="hidden" name="sxp_account_nonce" value="<?php echo esc_attr( $sxp_code ); ?>">
 
         <small class="f-err" data-form-err<?php echo isset( $sxp_errors['form'] ) ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $sxp_errors['form'] ?? '' ) ); ?></small>
@@ -89,7 +89,12 @@ sxp_account_sheet_top( 'details', 'Edit Personal Details', 'details' === $sxp_st
 sxp_account_field( 'name', 'Full Name', 'type="text" autocomplete="name" maxlength="100"', $sxp_fill['name'], $sxp_errors );
 sxp_account_field( 'phone', 'WhatsApp Number', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24"', $sxp_fill['phone'], $sxp_errors );
 sxp_account_field( 'email', 'Email', 'type="email" autocomplete="email" maxlength="100"', $sxp_fill['email'], $sxp_errors );
+// Changing the email asks for the password (owner, 11 Dec). Its box shows once the email typed is not the one kept
+// (assets/js/account.js); as the page is drawn, when the form came back with a new email; and always with JavaScript off.
+$sxp_same = strtolower( trim( $sxp_fill['email'] ) ) === strtolower( (string) $sxp_user->user_email ) && ! isset( $sxp_errors['pw'] );
+sxp_account_field( 'pw', 'Current Password', 'type="password" autocomplete="current-password"', null, $sxp_errors, 'Only needed when you change your email.', $sxp_same );
 ?>
+        <noscript><style>#sheet-details .field[data-f="pw"]{display:block}</style></noscript>
         <div class="sheet-foot"><button class="btn btn-ghost" type="submit" form="acct-shut" data-close>Close</button><button class="btn btn-blue" type="submit">Save Changes</button></div>
       </form>
     </div>

@@ -35,13 +35,15 @@ const heads = html => [...html.matchAll(/<h2(?: id="[^"]*")?>([^<]*)<\/h2>/g)].m
 // which sheet is open as the page is drawn, and whether the dimmed background is
 const openSheet = html => [...html.matchAll(/<div class="sheet sub-sheet" id="sheet-(\w+)"[^>]*?( hidden)?>/g)].filter(x => !x[2]).map(x => x[1]).join() + (/<div class="sheet-bg" id="acct-bg">/.test(html) ? ' dimmed' : '');
 // the line under a box, and what the box holds
-const lineUnder = (html, id) => unescape((html.match(new RegExp(`<div class="field[^"]*" data-f="${id}">[\\s\\S]*?<small class="f-err"(?: hidden)?>([^<]*)</small></div>`)) || [])[1] || '');
+const lineUnder = (html, id) => unescape((html.match(new RegExp(`<div class="field[^"]*" data-f="${id}"(?: hidden)?>[\\s\\S]*?<small class="f-err"(?: hidden)?>([^<]*)</small></div>`)) || [])[1] || '');
 const inBox = (html, id) => { const m = html.match(new RegExp(`<input id="e-${id}" name="sxp_${id}"[^>]*>`)); return m ? unescape((m[0].match(/ value="([^"]*)"/) || [null, null])[1] ?? '(no value)') : '(no box)'; };
 const formLine = (html, sheet) => unescape(((html.split(`id="sheet-${sheet}"`)[1] || '').match(/<small class="f-err" data-form-err(?: hidden)?>([^<]*)<\/small>/) || [])[1] || '');
 const toast = html => unescape((html.match(/<div class="toast show" id="toast" role="status">([^<]*)<\/div>/) || [])[1] || '');
 const NONCE = require('crypto').createHash('md5').update(`shim-nonce` + `sxp_account_${LEARNER}`).digest('hex');
 const details = (name, phone, email, more = []) => ['user=learner', 'post=sxp_form:details', `post=sxp_account_nonce:${NONCE}`, `post=sxp_name:${name}`, `post=sxp_phone:${phone}`, `post=sxp_email:${email}`, ...more];
 const password = (old, now, more = []) => ['user=learner', 'post=sxp_form:password', `post=sxp_account_nonce:${NONCE}`, `post=sxp_old:${old}`, `post=sxp_new:${now}`, ...more];
+// the Current Password box of Edit Personal Details, which asks for the password when the email changes: shown or hidden
+const pwBox = html => { const m = html.match(/<div class="field( bad)?" data-f="pw"( hidden)?><label for="e-pw">Current Password<\/label><input id="e-pw" name="sxp_pw" type="password" autocomplete="current-password"( aria-invalid="true")?><p class="f-hint">Only needed when you change your email\.<\/p>/); return m ? (m[2] ? 'hidden' : 'shown') : '(no box)'; };
 const logIn = (email, pwd) => visit(['post=sxp_form:login', `post=log:${email}`, `post=pwd:${pwd}`], 'login');
 const person = () => Object.assign({ display_name: 'Thabo Nkosi', first_name: 'Thabo', last_name: 'Nkosi', user_email: 'thabo@example.com', user_pass: 'shim-hash:correct-horse' }, (site().users || {})[LEARNER] || {});
 const mailTo = (who, subject) => site().mail.filter(m => m.to.includes(who) && m.subject.includes(subject)).length;
@@ -81,6 +83,8 @@ expect(v.html.indexOf('id="acct-bg"') > v.html.lastIndexOf('<nav class="tabbar"'
 // a password is never printed, and the password form tells password managers whose it is
 expect(inBox(v.html, 'old') === '(no value)' && inBox(v.html, 'new') === '(no value)' && /<input type="email" autocomplete="username" value="thabo@example.com" hidden>/.test(v.html), 'the password boxes');
 expect(inBox(v.html, 'name') === 'Thabo Nkosi' && inBox(v.html, 'phone') === '' && inBox(v.html, 'email') === 'thabo@example.com', 'what the boxes of Edit Personal Details start with');
+// the password a new email asks for: its box is there, hidden until the email changes (shown with JavaScript off), and never holds a value
+expect(pwBox(v.html) === 'hidden' && inBox(v.html, 'pw') === '(no value)' && /<form class="sheet-form" method="post" action="\/account-settings\/" data-kept="thabo@example\.com" novalidate>/.test(v.html) && /<noscript><style>#sheet-details \.field\[data-f="pw"\]\{display:block\}<\/style><\/noscript>/.test(v.html), `the Current Password box: ${pwBox(v.html)}`);
 // each form carries its one-time code, and no id is used twice on the page
 expect((v.html.match(new RegExp(`<input type="hidden" name="sxp_account_nonce" value="${NONCE}">`, 'g')) || []).length === 3, 'each form does not carry the one-time code once');
 const ids = [...v.html.matchAll(/ id="([^"]+)"/g)].map(x => x[1]);
@@ -131,6 +135,11 @@ for (const [what, args, box, line] of [
   v = visit(args);
   expect(sentTo(v) === '' && openSheet(v.html) === 'details dimmed' && lineUnder(v.html, box) === line && new RegExp(`<div class="field bad" data-f="${box}">`).test(v.html) && new RegExp(`id="e-${box}"[^>]*aria-invalid="true"`).test(v.html), `${what}: sent to "${sentTo(v)}", open "${openSheet(v.html)}", the line "${lineUnder(v.html, box)}"`);
 }
+// the box for the password: hidden when the form comes back with the email kept, shown when it comes back with a new one
+v = visit(details('', '082 555 0101', 'THABO@example.com'));
+expect(pwBox(v.html) === 'hidden' && lineUnder(v.html, 'pw') === '', `sent back with the email kept: ${pwBox(v.html)}`);
+v = visit(details('', '082 555 0101', 'thabo.nkosi@example.org'));
+expect(pwBox(v.html) === 'shown' && lineUnder(v.html, 'pw') === 'Enter your current password to change your email.' && lineUnder(v.html, 'name') === 'Enter your full name.', `sent back with a new email and no password: ${pwBox(v.html)}, "${lineUnder(v.html, 'pw')}"`);
 // what was typed stays in the boxes, cleaned as WordPress cleans a line of text (tags are taken out)
 v = visit(details('<script>alert(1)</script>', '082 555', 'thabo-at-example'));
 expect(inBox(v.html, 'name') === 'alert(1)' && !/<script>alert/.test(v.html) && inBox(v.html, 'phone') === '082 555' && inBox(v.html, 'email') === 'thabo-at-example', `what was typed: "${inBox(v.html, 'name')}" "${inBox(v.html, 'phone')}" "${inBox(v.html, 'email')}"`);
@@ -164,10 +173,27 @@ expect(/<h1>Good afternoon, Thabo<\/h1>/.test(v.html), 'Home does not greet by t
 // the same address in other capitals is not a change
 visit(details('Thabo Nkosi', '082 555 0101', 'THABO@example.com'));
 expect(person().user_email === 'thabo@example.com' && !site().mail.length, `the same address in capitals: ${person().user_email}, ${site().mail.length} emails`);
+// a new address needs the current password (owner, 11 Dec): without it, or with a wrong one, nothing is saved
+v = visit(details('Thabo Nkosi', '082 555 0199', 'thabo.nkosi@example.org'));
+expect(sentTo(v) === '' && openSheet(v.html) === 'details dimmed' && pwBox(v.html) === 'shown' && lineUnder(v.html, 'pw') === 'Enter your current password to change your email.' && inBox(v.html, 'email') === 'thabo.nkosi@example.org', `a new address without the password: sent to "${sentTo(v)}", "${lineUnder(v.html, 'pw')}"`);
+v = visit(details('Thabo Nkosi', '082 555 0199', 'thabo.nkosi@example.org', ['post=sxp_pw:not-my-password']));
+expect(sentTo(v) === '' && lineUnder(v.html, 'pw') === 'That password is not right. Please try again.' && !/not-my-password/.test(v.html) && inBox(v.html, 'pw') === '(no value)', `a new address with a wrong password: "${lineUnder(v.html, 'pw')}"`);
+expect(person().user_email === 'thabo@example.com' && site().usermeta[LEARNER].sxp_phone === '082 555 0101' && !site().mail.length, `a refused new address saved something: ${person().user_email}, ${site().usermeta[LEARNER].sxp_phone}`);
 // a new address: kept, WordPress tells the old one, and the new one logs in from then on
-v = visit(details('Thabo Nkosi', '082 555 0101', 'thabo.nkosi@example.org'));
+v = visit(details('Thabo Nkosi', '082 555 0101', 'thabo.nkosi@example.org', ['post=sxp_pw:correct-horse']));
 expect(sentTo(v) === '/account-settings/?saved=details' && person().user_email === 'thabo.nkosi@example.org' && mailTo('thabo@example.com', 'Email Changed') === 1, `a new address: ${person().user_email}, the old address told ${mailTo('thabo@example.com', 'Email Changed')} times`);
 expect(sentTo(logIn('thabo.nkosi@example.org', 'correct-horse')) === '/dashboard/' && sentTo(logIn('thabo@example.com', 'correct-horse')) === '', 'logging in with the new address, and not the old one');
+
+// wrong passwords sent for a new email count with Change Password's: after five, the password cannot be changed either
+begin('a new email, five wrong passwords');
+for (let i = 1; i <= 5; i++) visit(details('Thabo Nkosi', '082 555 0101', 'thabo.nkosi@example.org', [`post=sxp_pw:wrong-${i}`]));
+v = visit(details('Thabo Nkosi', '082 555 0101', 'thabo.nkosi@example.org', ['post=sxp_pw:correct-horse']));
+expect(lineUnder(v.html, 'pw') === 'Too many tries. Please try again in an hour.' && person().user_email === 'thabo@example.com', `the right password after five wrong: "${lineUnder(v.html, 'pw')}"`);
+v = visit(password('correct-horse', 'a-new-password'));
+expect(lineUnder(v.html, 'old') === 'Too many tries. Please try again in an hour.' && person().user_pass === 'shim-hash:correct-horse', `Change Password after five wrong for a new email: "${lineUnder(v.html, 'old')}"`);
+// the name and number still save: they need no password
+v = visit(details('Thabo Nkosi', '082 555 0199', 'thabo@example.com'));
+expect(sentTo(v) === '/account-settings/?saved=details' && site().usermeta[LEARNER].sxp_phone === '082 555 0199', `the number after five wrong passwords: "${sentTo(v)}"`);
 
 // ---------- Change Password ----------
 begin('Change Password');
@@ -186,6 +212,9 @@ expect(person().user_pass === 'shim-hash:correct-horse' && !site().usermeta[LEAR
 for (let i = 2; i <= 5; i++) visit(password(`wrong-password-${i}`, 'a-new-password'));
 v = visit(password('correct-horse', 'a-new-password'));
 expect(lineUnder(v.html, 'old') === 'Too many tries. Please try again in an hour.' && person().user_pass === 'shim-hash:correct-horse', `after five wrong passwords, the right one: "${lineUnder(v.html, 'old')}"`);
+// the same hour's limit stops the password a new email asks for
+v = visit(details('Thabo Nkosi', '082 555 0101', 'thabo.nkosi@example.org', ['post=sxp_pw:correct-horse']));
+expect(lineUnder(v.html, 'pw') === 'Too many tries. Please try again in an hour.' && person().user_email === 'thabo@example.com', `a new email after five wrong passwords: "${lineUnder(v.html, 'pw')}"`);
 // an hour later, it works: the password as typed, quotes and a backslash included, and WordPress tells the person
 const site3 = site(); site3.transients = {}; fs.writeFileSync(db, JSON.stringify(site3));
 const NEW = `It's a "new" one \\ 2027`;
@@ -196,6 +225,9 @@ v = visit(['user=learner', 'get=saved:password']);
 expect(rows(v.html).endsWith('Password ••••••••••; Last Changed 10 February 2027') && toast(v.html) === 'Password changed.', `the page after changing: ${rows(v.html)} "${toast(v.html)}"`);
 // the new password logs in, the old one no longer does
 expect(sentTo(logIn('thabo@example.com', NEW)) === '/dashboard/' && sentTo(logIn('thabo@example.com', 'correct-horse')) === '', 'logging in with the new password, and not the old one');
+// a new email takes the password as typed too, quotes and backslash included
+v = visit(details('Thabo Nkosi', '082 555 0101', 'thabo.n@example.org', [`post=sxp_pw:${NEW}`]));
+expect(sentTo(v) === '/account-settings/?saved=details' && person().user_email === 'thabo.n@example.org', `a new email with a password holding quotes: sent to "${sentTo(v)}", "${lineUnder(v.html, 'pw')}"`);
 // a code from somewhere else is refused here too
 v = visit(password(NEW, 'another-password').map(a => a.startsWith('post=sxp_account_nonce:') ? 'post=sxp_account_nonce:x' : a));
 expect(formLine(v.html, 'password') === 'Something went wrong while sending the form. Please try again.' && person().user_pass === 'shim-hash:' + NEW, `a password form from somewhere else: "${formLine(v.html, 'password')}"`);
