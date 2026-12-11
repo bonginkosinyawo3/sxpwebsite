@@ -16,6 +16,7 @@ require get_theme_file_path( 'inc/dash.php' );
 require get_theme_file_path( 'inc/live.php' );
 require get_theme_file_path( 'inc/news.php' );
 require get_theme_file_path( 'inc/account.php' );
+require get_theme_file_path( 'inc/assess.php' );
 require get_theme_file_path( 'inc/closed.php' );
 
 // The Register, Contact Us, Choose Subjects, Checkout and Tutor Application pages get their working parts from the ScienceXperts plugin, which is sent to
@@ -82,7 +83,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -144,6 +145,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/announcements.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/announcements.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// The Assessments page opens its earlier quizzes and assignments in place.
+		if ( is_page( 'assessments' ) ) {
+			wp_enqueue_script(
+				'sxp-assessments',
+				get_theme_file_uri( 'assets/js/assessments.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/assessments.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

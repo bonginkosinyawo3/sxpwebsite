@@ -32,7 +32,9 @@
  *   tutor-pages=ours    Tutor LMS's settings name our own Register and Join Our Team as its registration pages
  *   db=<file.json>      what a real site keeps between visits (registrations, settings, counters) and what it
  *                       sent (emails, calls to Paystack), kept in this file from one run to the next. Files the
- *                       site keeps are written to a folder named uploads beside this file
+ *                       site keeps are written to a folder named uploads beside this file. With tutor, it also holds what
+ *                       Tutor LMS keeps of quizzes and assignments: attempts (shim-quiz.php), submissions (each time an
+ *                       assignment was handed in, a note with its meta) and quiz_questions (a quiz's number of questions)
  *   file=proof:pop.pdf  a file sent with the form, in the box named proof; file=proof:pop.pdf:9000000 gives its size.
  *                       A small file of that kind is really written, so the plugin can read it. A fourth part,
  *                       file=photo:me.jpg::fake, makes it a file that is not what its ending says
@@ -493,8 +495,10 @@ if ( $shim['tutor'] ) {
 				return 7;
 			}
 			// Tutor LMS's own settings: the two registration pages it made.
+			// Which attempt gives a quiz's mark comes from its settings too (db options tutor_option, quiz_grade_method).
 			public function get_option( $key, $default = false ) {
-				$pages = array( 'student_register_page' => 8, 'instructor_register_page' => 9 );
+				global $shim;
+				$pages = array( 'student_register_page' => 8, 'instructor_register_page' => 9 ) + ( $shim['db']['options']['tutor_option'] ?? array() );
 				return $pages[ $key ] ?? $default;
 			}
 			public function course_edit_link( $id, $where = null ) {
@@ -511,19 +515,69 @@ if ( $shim['tutor'] ) {
 				}
 				return $ids;
 			}
+			// A quiz: Tutor LMS's own check counts any attempt, even one still being answered.
 			public function has_attempted_quiz( $user_id, $quiz_id ) {
-				global $shim;
-				return in_array( $user_id . ':' . $quiz_id, $shim['db']['handed_in'] ?? array(), true );
+				return (bool) \Tutor\Models\QuizModel::rows( $quiz_id, $user_id );
 			}
+			// How many questions a learner is asked: the quiz's questions (db quiz_questions, by the quiz's number).
+			public function total_questions_for_student_by_quiz( $quiz_id ) {
+				global $shim;
+				return (int) ( $shim['db']['quiz_questions'][ $quiz_id ] ?? 0 );
+			}
+			// An assignment: each time the learner hands it in is a note on it (db submissions), newest first.
 			public function is_assignment_submitted( $assignment_id = 0, $user_id = 0 ) {
 				global $shim;
-				return in_array( $user_id . ':' . $assignment_id, $shim['db']['handed_in'] ?? array(), true ) ? array( (object) array( 'comment_ID' => 1 ) ) : array();
+				$found = array();
+				foreach ( $shim['db']['submissions'] ?? array() as $note ) {
+					if ( (int) $note['comment_post_ID'] === (int) $assignment_id && (int) $note['user_id'] === (int) $user_id && 'submitted' === $note['comment_approved'] ) {
+						$found[] = (object) array_diff_key( $note, array( 'meta' => 1 ) );
+					}
+				}
+				usort(
+					$found,
+					function ( $a, $b ) {
+						return $b->comment_ID <=> $a->comment_ID;
+					}
+				);
+				return $found;
+			}
+			// The assignment's options as the course builder saves them (post meta assignment_option); a dotted key reads inside.
+			public function get_assignment_option( $assignment_id = 0, $option_key = '', $default = false ) {
+				$value = get_post_meta( $assignment_id, 'assignment_option', true );
+				foreach ( '' === $option_key ? array() : explode( '.', $option_key ) as $part ) {
+					$value = is_array( $value ) && array_key_exists( $part, $value ) ? $value[ $part ] : false;
+				}
+				return ( false === $value || '' === $value ) ? $default : $value;
+			}
+			// As Tutor LMS 4.2.4 works it out: the time the learner has, counted from when the assignment was published
+			// or the learner enrolled, whichever came later. In GMT, or the fallback when there is no time limit.
+			public function get_assignment_deadline_date_in_gmt( $assignment_id, $fallback = null, $student_id = 0, $course_id = 0 ) {
+				global $shim;
+				$value = $this->get_assignment_option( $assignment_id, 'time_duration.value' );
+				$time  = $this->get_assignment_option( $assignment_id, 'time_duration.time' );
+				if ( ! $value ) {
+					return $fallback;
+				}
+				$from = $shim['db']['posts'][ $assignment_id ]['date_gmt'] ?? '2027-01-01 00:00:00';
+				foreach ( $shim['db']['posts'] as $post ) {
+					if ( 'tutor_enrolled' === $post['type'] && (int) ( $post['parent'] ?? 0 ) === (int) $course_id && (int) ( $post['author'] ?? 0 ) === (int) $student_id && isset( $post['date_gmt'] ) && strtotime( $post['date_gmt'] ) > strtotime( $from ) ) {
+						$from = $post['date_gmt'];
+					}
+				}
+				$date = date_create( $from );
+				date_add( $date, date_interval_create_from_date_string( $value . ' ' . $time ) );
+				return date_format( $date, 'Y-m-d H:i:s' );
 			}
 		};
 	}
 	function tutor() {
 		return (object) array( 'course_post_type' => 'courses' );
 	}
+	function get_tutor_option( $key = null, $default = false ) {
+		return tutor_utils()->get_option( $key, $default );
+	}
+	// Tutor LMS's record of quiz attempts (db attempts), in a file of its own because it has a namespace.
+	require __DIR__ . '/shim-quiz.php';
 	// Tutor LMS's own check for its forms, and what it does with "Mark As Complete": for someone enrolled in the
 	// lesson's course it notes the lesson on their account and sends them back to the lesson.
 	function tutor_nonce_field() {
@@ -711,6 +765,16 @@ function add_post_meta( $id, $key, $value, $unique = false ) {
 	}
 	$shim['db']['meta'][ $id ][ $key ] = $value;
 	return true;
+}
+// A note's saved details: here only the notes Tutor LMS makes when an assignment is handed in (db submissions, each with meta).
+function get_comment_meta( $id, $key, $single = false ) {
+	global $shim;
+	foreach ( $shim['db']['submissions'] ?? array() as $note ) {
+		if ( (int) $note['comment_ID'] === (int) $id ) {
+			return $note['meta'][ $key ] ?? '';
+		}
+	}
+	return '';
 }
 function get_post_meta( $id, $key, $single = false ) {
 	global $shim;

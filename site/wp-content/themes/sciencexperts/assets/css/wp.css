@@ -266,3 +266,9 @@ body.dash .content>.card.empty{max-width:980px}
 .pic-form{display:contents}
 .pic-form .f-err{display:block;font-size:14px;line-height:1.4;color:#b8433a;margin-top:7px}
 .pic-form .f-err[hidden]{display:none}
+
+/* Assessments: the earlier ones wait on the page, hidden, so the last one showing draws no line under it, as in the mock. */
+.as-rows .as-row[hidden]{display:none}
+.as-rows .as-row:has(+ .as-row[hidden]){border-bottom:0}
+/* A word too long for its line (a long title or a long link in one) breaks instead of pushing the page sideways. */
+body.dash .as-row h3,.as-row p{overflow-wrap:anywhere}

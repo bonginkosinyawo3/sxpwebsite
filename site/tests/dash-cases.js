@@ -82,8 +82,8 @@ expect(/<h2>Live Lessons This Week<\/h2><a href="\/timetable\/">Full Timetable<\
 let m = menu(v.html, 'side');
 expect(m.map(x => x.name).join() === 'Home,My Courses,Live Lessons,Timetable,Announcements,Assessments,Resources,Help,Log Out', `the side menu: ${m.map(x => x.name)}`);
 expect(m.filter(x => x.active).map(x => x.key).join() === 'home', `marked as the open page: ${m.filter(x => x.active).map(x => x.key)}`);
-expect(m.filter(x => !x.off).map(x => `${x.key} ${x.href}`).join() === 'home /dashboard/,courses /my-courses/,live /live-lessons/,timetable /timetable/,announcements /announcements/,help /help/,logout /wp-login.php?action=logout&amp;redirect_to=%2F&amp;_wpnonce=shim', `the links that work: ${m.filter(x => !x.off).map(x => `${x.key} ${x.href}`)}`);
-expect(m.filter(x => x.off).every(x => x.href === '') && m.filter(x => x.off).map(x => x.key).join() === 'assessments,resources', `switched off: ${m.filter(x => x.off).map(x => x.key)}`);
+expect(m.filter(x => !x.off).map(x => `${x.key} ${x.href}`).join() === 'home /dashboard/,courses /my-courses/,live /live-lessons/,timetable /timetable/,announcements /announcements/,assessments /assessments/,help /help/,logout /wp-login.php?action=logout&amp;redirect_to=%2F&amp;_wpnonce=shim', `the links that work: ${m.filter(x => !x.off).map(x => `${x.key} ${x.href}`)}`);
+expect(m.filter(x => x.off).every(x => x.href === '') && m.filter(x => x.off).map(x => x.key).join() === 'resources', `switched off: ${m.filter(x => x.off).map(x => x.key)}`);
 m = menu(v.html, 'bar');
 expect(m.map(x => x.name).join() === 'Home,Courses,Live,Timetable,More' && m[0].active && m.every(x => !x.off) && m[2].href === '/live-lessons/' && m[3].href === '/timetable/', `the phone's bar: ${JSON.stringify(m.map(x => [x.name, x.off]))}`);
 expect(/<button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false">T<\/button>/.test(v.html) && /<div class="acct-who"><b>Thabo Nkosi<\/b><span>thabo@example\.com<\/span><\/div>/.test(v.html), 'the profile circle or its menu is not as expected');
@@ -421,14 +421,14 @@ expect(/<div><dt>WhatsApp<\/dt><dd>0\d\d \d{3} \d{4}<\/dd><\/div>\s*<div><dt>Ema
 expect(/<a class="btn" href="https:\/\/wa\.me\/27\d{9}" target="_blank" rel="noopener">WhatsApp Us<\/a><a class="btn btn-ghost" href="mailto:[^"@\s]+@[^"@\s]+">Email Us<\/a>/.test(v.html), 'the two buttons in Talk To Us');
 // the frame: Help is the open page, and the page carries no script for live lessons
 m = menu(v.html, 'side');
-expect(m.filter(x => x.active).map(x => `${x.key} ${x.href}`).join() === 'help /help/' && m.filter(x => x.off).map(x => x.key).join() === 'assessments,resources', `the menu on Help: open ${m.filter(x => x.active).map(x => x.key)}, off ${m.filter(x => x.off).map(x => x.key)}`);
+expect(m.filter(x => x.active).map(x => `${x.key} ${x.href}`).join() === 'help /help/' && m.filter(x => x.off).map(x => x.key).join() === 'resources', `the menu on Help: open ${m.filter(x => x.active).map(x => x.key)}, off ${m.filter(x => x.off).map(x => x.key)}`);
 m = menu(v.html, 'bar');
 expect(m.filter(x => x.active).map(x => x.name).join() === 'More' && /<a class="active" href="#more" role="button" data-more /.test(v.html), `the phone's bar while Help is open marks: ${m.filter(x => x.active).map(x => x.name)}`);
 expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash', 'the styles and scripts of the Help page');
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the Help page may be saved as a copy or listed by a search engine');
 // which pages count as built
-v = visit('x', ['tutor', 'user=learner', 'ask=sxp_dash_is_built:home', 'ask=sxp_dash_is_built:live', 'ask=sxp_dash_is_built:help', 'ask=sxp_dash_is_built:logout', 'ask=sxp_dash_is_built:announcements', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:resources', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:picture', 'ask=sxp_dash_is_built:parent', 'ask=sxp_dash_is_built:tour']);
-expect(v.html.trim() === 'JSON [true,true,true,true,true,false,false,true,true,false,false]', `which pages count as built: ${v.html.trim()}`);
+v = visit('x', ['tutor', 'user=learner', 'ask=sxp_dash_is_built:home', 'ask=sxp_dash_is_built:live', 'ask=sxp_dash_is_built:help', 'ask=sxp_dash_is_built:logout', 'ask=sxp_dash_is_built:announcements', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:resources', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:picture', 'ask=sxp_dash_is_built:parent', 'ask=sxp_dash_is_built:tour', 'ask=sxp_dash_is_built:assessment']);
+expect(v.html.trim() === 'JSON [true,true,true,true,true,true,false,true,true,false,false,false]', `which pages count as built: ${v.html.trim()}`);
 // Dashboard Tour: the mock's card, for a learner; its button leads to Home with the tour asked for
 const tourCard = html => (html.match(/<section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour<\/h2><\/div>\s*<div class="card help-tour"><p>([^<]*)<\/p><a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a><\/div>\s*<\/section>\s*<noscript><style>#help-tour\{display:none\}<\/style><\/noscript>/) || []).slice(1).join(' | ');
 v = visit('help', ['tutor', 'user=learner']);

@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-// The mock's data, read the way a browser would run the file.
-function mockData() {
-  const code = fs.readFileSync(path.join(__dirname, '..', '..', 'mock', 'data.js'), 'utf8');
+// The mock's data, read the way a browser would run the file. `extra`: lines a comparison adds after it, as it adds them to the mock's page.
+function mockData(extra = '') {
+  const code = fs.readFileSync(path.join(__dirname, '..', '..', 'mock', 'data.js'), 'utf8') + '\n;' + extra;
   const store = { getItem: () => null, setItem() {}, removeItem() {} };
   const box = { localStorage: store, document: { dispatchEvent() {}, addEventListener() {} }, Event: function () {}, console };
   box.window = box;
@@ -39,10 +39,33 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
         site.posts[fid] = { type: 'attachment', status: 'inherit', title: f.name, url: `/wp-content/uploads/2027/01/${f.file}` };
         return fid;
       });
-      if ((topic.status || 'publish') === 'publish' && (step.status || 'publish') === 'publish' && n++ < done) {
-        if (step.kind === 'lesson') (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {})['_tutor_completed_lesson_id_' + sid] = '1';
-        else site.handed_in.push(`${LEARNER}:${sid}`);
+      // a quiz's questions, and an assignment's options as the course builder saves them: its total mark and the time
+      // the learner has, counted from when it was published (7 days, so that it is due at `due`)
+      if (step.kind === 'tutor_quiz') site.quiz_questions[sid] = step.questions == null ? 5 : step.questions;
+      if (step.kind === 'tutor_assignments') {
+        (site.meta[sid] = site.meta[sid] || {}).assignment_option = { total_mark: step.marks == null ? 10 : step.marks, pass_mark: 0, time_duration: step.due ? { value: '7', time: 'days' } : { value: '0', time: 'weeks' }, deadline_from_start: '0' };
+        if (step.due) site.posts[sid].date_gmt = gmt(step.due - 7 * 86400);
       }
+      const within = (topic.status || 'publish') === 'publish' && (step.status || 'publish') === 'publish' && n++ < done;
+      if (step.kind === 'lesson') {
+        if (within) (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {})['_tutor_completed_lesson_id_' + sid] = '1';
+        return;
+      }
+      // A quiz or an assignment the learner handed in: each try as Tutor LMS keeps it. `sent` (one try) or `tries`
+      // (several) say when and with what mark; a step among the first `done` with neither was handed in once, in full marks.
+      const tries = step.tries || (step.sent === false ? [] : step.sent ? [step.sent] : within ? [{}] : []);
+      tries.forEach((t, k) => {
+        const at = t.at || sast(new Date(2027, 0, 15, 10, k));
+        if (step.kind === 'tutor_quiz') {
+          const total = t.total == null ? site.quiz_questions[sid] : t.total;
+          site.attempts.push({ attempt_id: site.attempts.length + 1, course_id: id, quiz_id: sid, user_id: LEARNER, total_questions: site.quiz_questions[sid],
+            attempt_status: t.status || 'attempt_ended', attempt_ended_at: t.status === 'attempt_started' ? null : local(at),
+            earned_marks: (t.earned == null ? total : t.earned).toFixed(2), total_marks: Number(total).toFixed(2) });
+        } else {
+          site.submissions.push({ comment_ID: site.submissions.length + 1, comment_post_ID: sid, user_id: LEARNER, comment_type: 'tutor_assignment', comment_approved: t.approved || 'submitted',
+            comment_date_gmt: gmt(at), meta: t.mark == null ? {} : { assignment_mark: String(t.mark), evaluate_time: t.markedAt ? local(t.markedAt) : '' } });
+        }
+      });
     });
   });
   if (enrolled) site.posts[next.id++] = { type: 'tutor_enrolled', status: enrolment, title: 'Course Enrolled', parent: id, author: LEARNER };
@@ -67,7 +90,7 @@ function mockTopics(SXP, subject) {
       if (typeof l === 'string') return { title: l, kind: 'lesson', video: RECORDING,
         content: textHtml([{ h: 'About This Lesson' }, 'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']),
         files: mockFiles([{ t: 'PDF', n: 'Lesson notes: ' + l }, { t: 'PDF', n: 'Worksheet with memo' }]) };
-      if (l.assess) return { title: SXP.assessments[l.assess].title, kind: SXP.assessments[l.assess].kind === 'quiz' ? 'tutor_quiz' : 'tutor_assignments' };
+      if (l.assess) return mockAssessment(SXP.assessments[l.assess]);
       if (l.file) return { title: l.t, kind: 'lesson', files: [{ name: l.t, file: path.basename(l.file) }] };
       return { title: l.t, kind: 'lesson',
         video: l.parts.some(p => p.video) ? RECORDING : null,
@@ -77,14 +100,27 @@ function mockTopics(SXP, subject) {
   }));
 }
 
+// A quiz or an assignment of the mock's as Tutor LMS would hold it: a quiz's questions, an assignment's due date and
+// total mark, and, when the mock's learner handed it in before the mock's moment (its `done`), when and with what mark.
+function mockAssessment(a) {
+  const quiz = a.kind === 'quiz', at = ms => sast(new Date(ms));
+  const step = { title: a.title, kind: quiz ? 'tutor_quiz' : 'tutor_assignments' };
+  if (quiz) step.questions = a.questions.length;
+  else Object.assign(step, { due: sast(a.due), marks: a.marks });
+  step.sent = !a.done ? false : quiz
+    ? { at: at(a.done.at), earned: a.questions.filter((q, n) => a.done.picks[n] === q.answer).length, total: a.questions.length }
+    : { at: at(a.done.at), mark: a.done.mark, markedAt: a.done.markedAt ? at(a.done.markedAt) : null };
+  return step;
+}
+
 // The learner has seen the dashboard tour, so that Home does not start it by itself on the pages the checks look at.
 // The tour's own checks take the note away (FIRST_VISIT).
-const empty = () => ({ posts: {}, meta: {}, options: {}, transients: {}, mail: [], http: [], cron: [], paid: [], usermeta: { [LEARNER]: { sxp_tour_seen: '1800000000' } }, handed_in: [] });
+const empty = () => ({ posts: {}, meta: {}, options: { gmt_offset: 2 }, transients: {}, mail: [], http: [], cron: [], paid: [], usermeta: { [LEARNER]: { sxp_tour_seen: '1800000000' } }, attempts: [], submissions: [], quiz_questions: {} });
 const FIRST_VISIT = site => { delete site.usermeta[LEARNER].sxp_tour_seen; return site; };
 
 // The mock's learner on the live site: enrolled in the mock's courses, as far along as the mock says.
-function siteFromMock() {
-  const SXP = mockData(), L = SXP.learner, site = empty(), next = { id: 200 };
+function siteFromMock(extra = '') {
+  const SXP = mockData(extra), L = SXP.learner, site = empty(), next = { id: 200 };
   const ids = {};
   L.subjects.forEach(s => { ids[s] = addCourse(site, next, { curric: L.curric, grade: L.grade, subject: s, topics: mockTopics(SXP, s), done: SXP.progress[s] || 0 }); });
   site.options.sxp_timetable = { slots: mockSlots(SXP), first: '', last: '', breaks: [] };
@@ -94,6 +130,9 @@ function siteFromMock() {
 
 // A moment the mock writes as a date on the visitor's own clock, as seconds: the same clock time in South Africa.
 const sast = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) / 1000 - 7200;
+// A moment in seconds written as WordPress keeps a date in GMT, and as Tutor LMS writes one on the site's own clock (South Africa).
+const gmt = sec => new Date(sec * 1000).toISOString().slice(0, 19).replace('T', ' ');
+const local = sec => gmt(sec + 7200);
 // One announcement as staff post it under Registrations, Announcements. `at` is seconds; `forWhom` a key such as
 // 'all', 'set:caps-11' or 'course:caps-11-mathematics'. Returns its number.
 function addAnnouncement(site, next, { title, text = [], at, forWhom = 'all', important = false, button = '', words = '', address = '', status = 'publish' }) {
@@ -113,6 +152,24 @@ function addNews(site, next, SXP) {
   const read = mine.filter(a => a.read).map(a => sast(a.at));
   (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {}).sxp_announcements_seen = read.length ? Math.max(...read) + 60 : 0;
 }
+// What the Assessments comparisons add to the mock's data.js (and so to the live site made from it): four more handed in,
+// so that six show and one waits behind Show Earlier Assessments, and two more to do, one past its due date and one due today.
+const ASSESS_MORE = `;(function(){
+  var add=function(subject,topic,id,a){ SXP.assessments[id]=Object.assign({subject:subject,topic:topic,about:[]},a);
+    SXP.courses[subject].topics.filter(function(t){ return t.t===topic; })[0].lessons.push({assess:id}); };
+  var q=function(n){ var list=[]; for(var i=0;i<n;i++) list.push({q:'Question '+(i+1),options:['A','B','C','D'],answer:0,why:''}); return list; };
+  add('Mathematics','Euclidean geometry','x-q1',{kind:'quiz',title:'Circle theorems quiz',questions:q(4),done:{at:new Date(2027,0,12,18,20).getTime(),picks:[0,0,1,0]}});
+  add('Mathematics','Euclidean geometry','x-a2',{kind:'assignment',title:'Proofs practice hand-in',due:new Date(2027,1,8,18,0),marks:30});
+  add('Mathematics','Finance, growth and decay','x-q2',{kind:'quiz',title:'Growth and decay quiz',questions:q(6),done:{at:new Date(2027,0,8,9,5).getTime(),picks:[0,0,0,0,0,0]}});
+  add('Life Sciences','Biodiversity of plants','x-q3',{kind:'quiz',title:'Plant groups quiz',questions:q(5),done:{at:new Date(2027,0,5,16,0).getTime(),picks:[0,1,0,0,0]}});
+  add('Life Sciences','Photosynthesis','x-a1',{kind:'assignment',title:'Starch test write-up',due:new Date(2027,0,20,18,0),marks:20,done:{at:new Date(2027,0,19,20,15).getTime(),files:['Starch test.pdf'],mark:17,markedAt:new Date(2027,0,25,10,0).getTime()}});
+  add('Life Sciences','Photosynthesis','x-a3',{kind:'assignment',title:'Rate of photosynthesis graph',due:new Date(2027,1,9,18,0),marks:15});
+})();`;
+// No quizzes or assignments at all; every one handed in; none handed in.
+const ASSESS_NONE = ";Object.keys(SXP.courses).forEach(function(s){ SXP.courses[s].topics.forEach(function(t){ t.lessons=t.lessons.filter(function(l){ return !l.assess; }); }); });";
+const ASSESS_ALL_SENT = ";SXP.assessments['ls-q1'].done={at:new Date(2027,1,9,11,48).getTime(),picks:[0,1,2,3,0]};SXP.assessments['ls-a1'].done={at:new Date(2027,1,8,21,3).getTime(),files:['Body plans.pdf']};";
+const ASSESS_NONE_SENT = ";Object.keys(SXP.assessments).forEach(function(id){ delete SXP.assessments[id].done; });";
+
 // What the comparisons add to the mock's data.js so that its announcements are the ones the live site can post today.
 const NEWS_AS_BUILT = ";SXP.announcements.forEach(function(a){a.by='admin';delete a.files;});";
 
@@ -134,4 +191,4 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { mockData, siteFromMock, addCourse, addAnnouncement, sast, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+module.exports = { ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

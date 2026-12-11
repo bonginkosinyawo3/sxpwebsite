@@ -141,7 +141,7 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
       await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
       await same(errors, `${w} help more`, m, t, '.more-sheet');
       const more = await t.evaluate(() => [...document.querySelectorAll('.more-sheet a')].map(a => a.dataset.key + (a.getAttribute('aria-disabled') ? ' off' : '') + (a.classList.contains('active') ? ' open' : '')));
-      if (more.join() !== 'announcements,assessments off,resources off,help open,logout') errors.push(`${w} More holds ${more}`);
+      if (more.join() !== 'announcements,assessments,resources off,help open,logout') errors.push(`${w} More holds ${more}`);
       await looks(errors, `${w} more`, m, t, ['.more-sheet a.active']);
       if (w === 390) await t.screenshot({ path: `${out}/help-more-${w}.png` });
       await t.keyboard.press('Escape'); await m.keyboard.press('Escape');

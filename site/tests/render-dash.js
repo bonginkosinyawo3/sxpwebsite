@@ -13,6 +13,9 @@
 // with each form open, with Edit Personal Details sent back with problems, after a save, and with long details;
 // then with a profile picture (and after it was saved), with a photo that cannot be opened sent back, and Home with
 // the picture in its profile circle.
+// For compare-assessments.js: the Assessments page for the mock's learner, with the comparisons' extra quizzes and
+// assignments (dash-data.js, ASSESS_MORE: as it opens, and with the earlier ones asked for), with none at all, with every
+// one handed in, with none handed in, and with titles the mock's sample does not have.
 // For compare-tour.js: Home for the mock's learner on a first visit (the tour starts by itself), and for a learner
 // with no next lesson, no announcements and no courses (the tour is left with two parts).
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
@@ -21,7 +24,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO } = require('./dash-data.js');
+const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -144,6 +147,21 @@ draw('dashboard', 'dash-home-pic.html', siteFromMock().site, [], [sendPhoto.conc
 // ----- Help -----
 draw('help', 'dash-help.html', siteFromMock().site);
 draw('help', 'dash-help-none.html', empty());
+
+// ----- Assessments -----
+draw('assessments', 'dash-assess.html', siteFromMock().site);
+draw('assessments', 'dash-assess-more.html', siteFromMock(ASSESS_MORE).site);
+draw('assessments', 'dash-assess-all.html', siteFromMock(ASSESS_MORE).site, ['get=earlier:1']);
+draw('assessments', 'dash-assess-none.html', siteFromMock(ASSESS_NONE).site);
+draw('assessments', 'dash-assess-all-sent.html', siteFromMock(ASSESS_ALL_SENT).site);
+draw('assessments', 'dash-assess-none-sent.html', siteFromMock(ASSESS_NONE_SENT).site);
+const oddAssess = empty(), nextAssess = { id: 200 };
+addCourse(oddAssess, nextAssess, { curric: 'CAPS', grade: 12, subject: 'Physical Sciences', topics: [{ t: 'Momentum', steps: [
+  { title: 'Momentum, impulse and Newton\'s second law in one longer assignment with a title that runs onto a second line', kind: 'tutor_assignments', due: sast(new Date(2027, 1, 23, 23, 59)), marks: 100 },
+  { title: 'Supercalifragilisticexpialidocious-and-a-word-too-long-for-its-line quiz', kind: 'tutor_quiz', questions: 12, sent: { at: sast(new Date(2027, 1, 9, 9, 15)), earned: 9.5, total: 12 } },
+  { title: 'Projectile motion <b>& graphs</b>', kind: 'tutor_assignments', due: sast(new Date(2027, 1, 5, 18, 0)), marks: 50, sent: { at: sast(new Date(2027, 1, 5, 17, 59)), mark: 0, markedAt: sast(new Date(2027, 1, 9, 13, 2)) } },
+] }] });
+draw('assessments', 'dash-assess-odd.html', oddAssess);
 
 // ----- the course page -----
 const mock = siteFromMock().site;

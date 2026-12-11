@@ -30,6 +30,7 @@ function sxp_pages() {
 		'live-lessons'      => 'Upcoming Live Lessons',
 		'timetable'         => 'Timetable',
 		'announcements'     => 'Announcements',
+		'assessments'       => 'Assessments',
 		'help'              => 'Help',
 		'account-settings'  => 'Account Settings',
 	) + sxp_legal_pages();

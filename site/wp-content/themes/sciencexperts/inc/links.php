@@ -34,6 +34,7 @@ function sxp_url( $key, $args = array() ) {
 		'live'         => '/live-lessons/',
 		'timetable'    => '/timetable/',
 		'announcements' => '/announcements/',
+		'assessments'  => '/assessments/',
 		'help'         => '/help/',
 		'account'      => '/account-settings/',
 		'terms'        => '/terms-and-conditions/',

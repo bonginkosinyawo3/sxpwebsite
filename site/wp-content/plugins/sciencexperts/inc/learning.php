@@ -317,12 +317,11 @@ function sxp_lesson_files( $lesson_id ) {
 }
 
 /**
- * Has this person finished this step? A lesson: marked complete. A quiz: attempted. An assignment: handed in.
+ * Has this person finished this step? A lesson: marked complete. A quiz or an assignment: handed in (inc/assessments.php).
  */
 function sxp_step_done( $step, $user_id ) {
 	if ( 'tutor_quiz' === $step['kind'] ) {
-		$tools = sxp_tutor_tools( 'has_attempted_quiz' );
-		return $tools ? (bool) $tools->has_attempted_quiz( (int) $user_id, (int) $step['id'] ) : false;
+		return sxp_quiz_sent( $step['id'], $user_id );
 	}
 	if ( 'tutor_assignments' === $step['kind'] ) {
 		$tools = sxp_tutor_tools( 'is_assignment_submitted' );
