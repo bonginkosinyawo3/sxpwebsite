@@ -53,6 +53,11 @@
 #      the lines for no files and no courses (resource-cases.js); the page matches the mock as it opens, with every
 #      group open, with ?subject=, with one file and with none, and holds up with long names and JavaScript off
 #      (compare-resources.js)
+#  20. the file viewer: the links that open a file in it and the ones that stay links (dash-cases.js and
+#      resource-cases.js); on Resources it matches the mock's viewer for a PDF, Word, PowerPoint and Excel file, as
+#      each opens and zoomed in; it opens from a lesson, closes with Back and Escape, downloads the same file, lets a
+#      learner type in an Excel file, loads each reader from the theme only when needed, leaves Ctrl and a tap to the
+#      browser, offers a new tab for a file that has gone, and is only on a lesson and on Resources (compare-viewer.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -125,6 +130,7 @@ node "$HERE/compare-tour.js" "$OUT/shots" || true
 node "$HERE/compare-account.js" "$OUT/shots" || true
 node "$HERE/compare-assessments.js" "$OUT/shots" || true
 node "$HERE/compare-resources.js" "$OUT/shots" || true
+node "$HERE/compare-viewer.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

@@ -106,7 +106,8 @@ if ( $sxp_live ) :
 <?php if ( $sxp_files ) : ?>
       <h3>Resources</h3><ul class="resources">
 	<?php foreach ( $sxp_files as $sxp_file ) : ?>
-        <li><a href="<?php echo esc_url( $sxp_file['url'] ); ?>" target="_blank" rel="noopener"><span class="ft"><?php echo esc_html( $sxp_file['word'] ); ?></span><?php echo esc_html( $sxp_file['name'] ); ?></a></li>
+        <?php echo sxp_dash_file( $sxp_file ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() escapes what it gives. ?>
+
 	<?php endforeach; ?>
       </ul>
 <?php endif; ?>

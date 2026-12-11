@@ -166,6 +166,21 @@ add_action(
 			);
 		}
 
+		// A lesson and the Resources page open their files inside the dashboard. viewer.js is copied from the mock by
+		// site/build.py; it fetches its readers from assets/js/vendor/ only when a file of that kind is opened.
+		if ( 'course' === sxp_dash_page() || is_page( 'resources' ) ) {
+			wp_enqueue_script(
+				'sxp-viewer',
+				get_theme_file_uri( 'assets/js/viewer.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/viewer.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The pages built in this theme use none of the block editor's styles.
 		if ( $dash || is_front_page() || is_404() || is_page( array_keys( sxp_pages() ) ) ) {
 			wp_dequeue_style( 'wp-block-library' );

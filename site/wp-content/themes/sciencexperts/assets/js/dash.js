@@ -1,8 +1,23 @@
-/* The dashboard's script: the account menu under the profile circle, "More" in the phone's tab bar, and on the
-   course page the topic list, the menu drawer and Full Screen.
+/* The dashboard's script: the account menu under the profile circle, "More" in the phone's tab bar, on the
+   course page the topic list, the menu drawer and Full Screen, and what the file viewer needs (DASH).
    Written for the theme after the mock's own (mock/partials/dash-scripts.html and dash-tabbar.html), which
    draw the mock's pages from sample data. Here the pages come drawn from the server, so only the moving parts are left. */
 (function(){
+  // What the file viewer (viewer.js, shared with the mock) needs from the page, as the mock's DASH gives it.
+  // A short message at the foot of the screen, and saving a file to the device with an ordinary download link.
+  let toastTimer;
+  function toast(msg){
+    let t=document.getElementById('toast');
+    if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+    t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+  async function saveFile(blob,name,say){
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast((say&&say.started)||'Your file is downloading.'); }
+    catch(e){ toast('The file could not be saved. Please try again.'); }
+  }
+  window.DASH={toast,saveFile,warmSave:()=>Promise.resolve(null),role:document.body.dataset.role==='parent'?'parent':'learner',
+    MONTHS:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+
   // A link or button that is switched off does nothing
   document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
 

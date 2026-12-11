@@ -88,6 +88,7 @@ Still open:
   - **Text can be selected (owner, 9 Dec):** "make the text in the preview docs selectable if they are not". Checked each kind of file. Word files and read-only Excel sheets already allowed it. PDF pages were drawn as pictures, so nothing could be selected: the words of each page now lie over the drawing, unseen, and can be selected and copied, at any zoom. On a slide, text selects when the drag starts on the words (as in PowerPoint itself). In a sheet the learner can type in, text selects inside one cell at a time (as in Excel).
   - Not in the mock: Google Forms (the preview page cannot show another website inside it; on the real site a form can be filled in inside the dashboard), formulas recalculating after a change, and a tutor seeing what each learner typed.
   - How to build it for real, and the limits: `plan/tech-stack.md`, "Opening and editing files in the dashboard".
+  - On the live site (11 Dec) every Excel file on a lesson or in Resources can be typed in, and what is typed stays in that browser (**Proposed**, until the owner answers the questions below).
   - Questions still open: which files learners should be able to type in, and whether the tutor should see what each learner typed; which Google Forms should sit inside the dashboard; whether the tutors' own spreadsheets (session log, invoice) should become dashboard forms instead of Excel files.
 
 ## 3b. Announcements (owner, 2026-12-09)

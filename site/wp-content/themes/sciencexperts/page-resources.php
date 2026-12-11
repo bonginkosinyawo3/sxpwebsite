@@ -40,7 +40,8 @@ foreach ( $sxp_courses as $sxp_course ) :
 			?>
           <details class="fold"<?php echo ( 0 === $sxp_i && $sxp_open === $sxp_course['subject'] ) ? ' open' : ''; ?>><summary><span><?php echo esc_html( $sxp_group['name'] ); ?></span><small><?php echo esc_html( $sxp_n . ( 1 === $sxp_n ? ' file' : ' files' ) ); ?></small><?php echo $sxp_down; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed drawing. ?></summary><ul class="resources">
 			<?php foreach ( $sxp_group['files'] as $sxp_file ) : ?>
-            <li><a href="<?php echo esc_url( $sxp_file['url'] ); ?>" target="_blank" rel="noopener"><span class="ft"><?php echo esc_html( $sxp_file['word'] ); ?></span><?php echo esc_html( $sxp_file['name'] ); ?></a></li>
+            <?php echo sxp_dash_file( $sxp_file ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() escapes what it gives. ?>
+
 			<?php endforeach; ?>
           </ul></details>
 		<?php endforeach; ?>

@@ -1,6 +1,13 @@
 <!-- File viewer: opens PDF, Word, PowerPoint and Excel files inside the dashboard. Include after {{dash-scripts}}.
-     It shows a file over the whole page (DASH.openFile), or inside a page as part of it (DASH.dockFile, used by a file step in a course). -->
-<div class="fv" id="fv" role="dialog" aria-modal="true" aria-labelledby="fv-name" tabindex="-1" hidden>
+     It shows a file over the whole page (DASH.openFile), or inside a page as part of it (DASH.dockFile, used by a file step in a course).
+     The first script is shared with the live site: site/build.py copies it to the theme as assets/js/viewer.js, so change it here.
+     It needs DASH.toast, DASH.saveFile, DASH.warmSave, DASH.MONTHS and DASH.role, and uses DASH.fileBytes(src) when a page has it.
+     The second script is the mock's own: its Office samples, a sample it does not have, and a file from the device. -->
+<script>
+(function(){
+  // The viewer's own markup, at the end of the page
+  const shell=document.createElement('div');
+  shell.innerHTML=`<div class="fv" id="fv" role="dialog" aria-modal="true" aria-labelledby="fv-name" tabindex="-1" hidden>
   <header class="fv-bar">
     <button class="fv-back" type="button" id="fv-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
     <div class="fv-title"><b id="fv-name"></b><span id="fv-meta"></span></div>
@@ -16,12 +23,12 @@
     </div>
   </div>
   <footer class="fv-foot" id="fv-foot" hidden></footer>
-</div>
-<input type="file" id="fv-pick" accept=".pdf,.docx,.xlsx,.pptx" hidden>
-<script>
-(function(){
+</div>`;
+  document.body.appendChild(shell.firstElementChild);
+  // The readers live beside this script, in vendor/ (in the mock the script is in the page, so they are beside the page)
+  const here=document.currentScript&&document.currentScript.src, LIB=here?new URL('vendor/',here).href:'vendor/';
   const $=id=>document.getElementById(id);
-  const fv=$('fv'), body=$('fv-body'), foot=$('fv-foot'), nameEl=$('fv-name'), metaEl=$('fv-meta'), zoomBox=$('fv-zoom'), pct=$('fv-pct'), dl=$('fv-dl'), pick=$('fv-pick');
+  const fv=$('fv'), body=$('fv-body'), foot=$('fv-foot'), nameEl=$('fv-name'), metaEl=$('fv-meta'), zoomBox=$('fv-zoom'), pct=$('fv-pct'), dl=$('fv-dl');
   const KIND={pdf:'PDF',docx:'Word document',xlsx:'Excel workbook',pptx:'PowerPoint'};
   const MIME={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
@@ -43,15 +50,10 @@
   // Refit after the viewer changes size, keeping the same part of the file in view
   function refit(){ if(!cur||!cur.apply)return; const y=body.scrollTop/(body.scrollHeight||1); cur.apply(); body.scrollTop=y*body.scrollHeight; }
 
-  // The file's bytes. Office samples travel inside files/office-samples.js because the preview host does not serve .docx, .xlsx or .pptx.
+  // The file's bytes: from the page's own DASH.fileBytes(src) when it gives them, otherwise from the file's address
   async function bytesOf(src){
-    const file=src.split('/').pop();
-    if(!/\.pdf$/i.test(file)){
-      try{await load('files/office-samples.js');}catch(e){}
-      const b64=(window.SXP_SAMPLES||{})[file];
-      if(b64){const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return u.buffer;}
-    }
-    const r=await fetch(src); if(!r.ok)throw new Error('fetch '+r.status); return r.arrayBuffer();
+    const own=DASH.fileBytes&&await DASH.fileBytes(src); if(own)return own;
+    const r=await fetch(src,{credentials:'same-origin'}); if(!r.ok)throw new Error('fetch '+r.status); return r.arrayBuffer();
   }
   const room=()=>Math.max(240,Math.min(body.clientWidth-(innerWidth<=900?24:56),940));      // width a page may take at 100%
   const GAP=()=>innerWidth<=900?12:22;                                                     // space between pages at 100%
@@ -71,7 +73,7 @@
   function settle(f,mx,my){const h=cur.hold&&cur.hold.getBoundingClientRect(); if(!h||!h.width)return; body.scrollLeft+=h.left+f[0]*h.width-mx; body.scrollTop+=h.top+f[1]*h.height-my;}
   function zoomAt(z,mx,my){const f=spot(mx,my); setZoom(z); settle(f,mx,my);}
 
-  // f = {name, src, edit} for a file on the site, or {name, file, ext, bytes, edit} for one picked from the device
+  // f = {name, src, edit, href} for a file on the site (href: the link's own address, if it has one), or {name, file, ext, bytes, edit} for one picked from the device
   async function open(f,inline){
     const id=++run; if(cur&&cur.cleanup)cur.cleanup(); inline=!!(inline&&dock);
     const file=f.file||f.src.split('/').pop(), ext=(f.ext||file.split('.').pop()).toLowerCase();
@@ -88,7 +90,7 @@
       zoomBox.hidden=false; setZoom(cur.zoom); body.scrollTop=0; body.scrollLeft=0;
     }catch(e){
       if(id!==run)return;
-      body.innerHTML=`<p class="fv-msg">${cur.bytes?'This file cannot be shown here. You can still download it.':'This file could not be opened. Please try again.'}</p>`;
+      body.innerHTML=`<p class="fv-msg">${cur.bytes?'This file cannot be shown here. You can still download it.':f.href?`This file could not be opened here. <a href="${esc(f.href)}" target="_blank" rel="noopener">Open it in a new tab</a>.`:'This file could not be opened. Please try again.'}</p>`;
     }
   }
   function shut(){
@@ -110,7 +112,7 @@
   const R={};
   // ----- PDF: each page is drawn on its own canvas, as it comes into view. Its words lie over the drawing, unseen, so they can be selected and copied. -----
   R.pdf=async id=>{
-    await load('vendor/pdf.min.js'); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
+    await load(LIB+'pdf.min.js'); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=LIB+'pdf.worker.min.js';
     const doc=await lib.getDocument({data:new Uint8Array(cur.bytes.slice(0))}).promise; if(id!==run){doc.destroy();return;}
     const wrap=pagesBox(), pages=[];
     for(let i=1;i<=doc.numPages;i++){
@@ -154,7 +156,7 @@
 
   // ----- Word: laid out as pages on a wide screen, as flowing text on a phone -----
   R.docx=async id=>{
-    await load('vendor/jszip.min.js'); await load('vendor/docx-preview.min.js');
+    await load(LIB+'jszip.min.js'); await load(LIB+'docx-preview.min.js');
     const flow=body.clientWidth<700, wrap=pagesBox('fv-docx'+(flow?' flow':''));
     await window.docx.renderAsync(cur.bytes.slice(0),wrap,null,{className:'docx',inWrapper:false,breakPages:true,ignoreWidth:flow,ignoreHeight:flow,useBase64URL:true});
     if(id!==run)return;
@@ -173,7 +175,7 @@
 
   // ----- PowerPoint: every slide, one under the other -----
   R.pptx=async id=>{
-    await load('vendor/pptx-preview.umd.js');
+    await load(LIB+'pptx-preview.umd.js');
     const wrap=pagesBox('fv-pptx'), BASE=960;
     await window.pptxPreview.init(wrap,{width:BASE,height:540}).preview(cur.bytes.slice(0)); if(id!==run)return;
     const slides=[...wrap.querySelectorAll('.pptx-preview-slide-wrapper')]; if(!slides.length)throw new Error('empty');
@@ -185,7 +187,7 @@
 
   // ----- Excel: a grid with the workbook's own widths, colours and merged cells. Cells can be typed in. -----
   R.xlsx=async id=>{
-    await load('vendor/exceljs.min.js');
+    await load(LIB+'exceljs.min.js');
     const wb=new window.ExcelJS.Workbook(); await wb.xlsx.load(cur.bytes.slice(0)); if(id!==run)return;
     const sheets=wb.worksheets.filter(w=>w.state!=='hidden'&&w.state!=='veryHidden'); if(!sheets.length)throw new Error('empty');
     const canEdit=cur.edit&&DASH.role==='learner';
@@ -362,21 +364,45 @@
   window.addEventListener('keydown',e=>{if(e.key!=='Escape'||fv.hidden||inPage())return; const a=document.activeElement; if(a&&a.isContentEditable)return; e.stopPropagation(); close();},true);
   let rs=0; window.addEventListener('resize',()=>{clearTimeout(rs); rs=setTimeout(()=>{if(cur&&cur.apply&&!fv.hidden)cur.apply();},150);});
 
-  // Any link marked data-file opens here. data-nofile is a material the mock has no sample for.
+  // Any link marked data-file opens here. A link with an address of its own still opens in a new tab or window
+  // the browser's own way when Ctrl, Cmd, Shift or Alt is held.
   document.addEventListener('click',e=>{
-    const a=e.target.closest('[data-file],[data-nofile],[data-pick-file]'); if(!a)return; e.preventDefault();
-    if(a.hasAttribute('data-pick-file')){pick.value=''; pick.click(); return;}
-    if(a.hasAttribute('data-nofile')){DASH.toast("This sample file is not in the mock. The Life Sciences files in Tuesday's class and in Resources do open."); return;}
-    open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit')});
+    const a=e.target.closest('[data-file]'); if(!a)return;
+    const href=a.getAttribute('href'), real=!!href&&href!=='#';
+    if(real&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;
+    e.preventDefault();
+    open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit'),href:real?href:''});
   });
-  // Mock only: try the viewer with a file from this device. The file is read in the browser and goes nowhere.
+  DASH.openFile=f=>open(f); DASH.dockFile=dockFile; DASH.undockFile=undock; DASH.fileKinds=Object.keys(R);
+})();
+</script>
+<input type="file" id="fv-pick" accept=".pdf,.docx,.xlsx,.pptx" hidden>
+<script>
+// The mock's own part of the viewer (not on the live site)
+(function(){
+  // The Office samples travel inside files/office-samples.js because the preview host does not serve .docx, .xlsx or .pptx
+  let samples=null;
+  DASH.fileBytes=async src=>{
+    const file=src.split('/').pop(); if(/\.pdf$/i.test(file))return null;
+    samples=samples||new Promise(ok=>{const s=document.createElement('script'); s.src='files/office-samples.js'; s.onload=ok; s.onerror=()=>{samples=null; ok();}; document.head.appendChild(s);});
+    await samples;
+    const b64=(window.SXP_SAMPLES||{})[file]; if(!b64)return null;
+    const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return u.buffer;
+  };
+  // data-nofile marks a material the mock has no sample for
+  const pick=document.getElementById('fv-pick');
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('[data-nofile],[data-pick-file]'); if(!a)return; e.preventDefault();
+    if(a.hasAttribute('data-pick-file')){pick.value=''; pick.click(); return;}
+    DASH.toast("This sample file is not in the mock. The Life Sciences files in Tuesday's class and in Resources do open.");
+  });
+  // Try the viewer with a file from this device. The file is read in the browser and goes nowhere.
   pick.addEventListener('change',async()=>{
     const f=pick.files&&pick.files[0]; if(!f)return; const ext=(f.name.split('.').pop()||'').toLowerCase();
-    if(!R[ext]){DASH.toast('The viewer opens PDF, Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files.'); return;}
+    if(!DASH.fileKinds.includes(ext)){DASH.toast('The viewer opens PDF, Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files.'); return;}
     const got={name:f.name.replace(/\.[^.]+$/,''),file:f.name,ext,bytes:await f.arrayBuffer(),edit:true};
     if(DASH.onPick&&DASH.onPick(got))return;
-    open(got);
+    DASH.openFile(got);
   });
-  DASH.openFile=f=>open(f); DASH.dockFile=dockFile; DASH.undockFile=undock;
 })();
 </script>

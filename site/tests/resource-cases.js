@@ -31,6 +31,13 @@ const expect = (ok, what) => { if (!ok) errors.push(`${story}: ${what}`); };
 const sentTo = v => (v.html.match(/^REDIRECT (.*)$/m) || [])[1] || '';
 const unescape = s => s.replace(/&#039;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const code = id => crypto.createHash('md5').update('shim-nonce' + 'sxp_resource_' + id).digest('hex');
+// A file's link: a PDF, Word, PowerPoint or Excel file opens in the file viewer (data-file, its own address, and its
+// name); an Excel file can be typed in there (data-edit); any other file is only a link to a new tab
+function opensRight(m) {
+  const ext = (m[1].split('?')[0].match(/\.([a-z0-9]+)$/i) || [])[1] || '';
+  if (!['pdf', 'docx', 'pptx', 'xlsx'].includes(ext.toLowerCase())) return !m[2];
+  return m[2] === m[1] && unescape(m[4] || '') === unescape(m[6]) && !!m[3] === (ext.toLowerCase() === 'xlsx');
+}
 // the page: each course's card with its groups and files ('PDF November 2025 Paper 1 /wp-content/…'), or its line
 function page(html) {
   const box = (html.match(/<div id="res-box">([\s\S]*?)<\/div>\s*<p class="res-note" id="res-note">([\s\S]*?)<\/p>/) || []);
@@ -39,7 +46,7 @@ function page(html) {
     const head = s[1].match(/^<div class="res-head"><span class="ic" style="background:([^"]*)" aria-hidden="true">([^<]*)<\/span><h2>([^<]*)<\/h2><\/div>/);
     const groups = [...s[1].matchAll(/<details class="fold"( open)?><summary><span>([^<]*)<\/span><small>([^<]*)<\/small><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"\/><\/svg><\/summary><ul class="resources">([\s\S]*?)<\/ul><\/details>/g)].map(g => ({
       open: !!g[1], name: g[2], count: g[3],
-      files: [...g[4].matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)].map(f => `${f[2]} ${unescape(f[3])} ${unescape(f[1])}`),
+      files: [...g[4].matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"(?: data-file="([^"]*)"( data-edit)? data-name="([^"]*)")?><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)].map(f => `${f[5]} ${unescape(f[6])} ${unescape(f[1])}${opensRight(f) ? '' : ' (opens wrongly)'}`),
       rows: (g[4].match(/<li>/g) || []).length,
     }));
     return { grad: head ? head[1] : '', letter: head ? head[2] : '', title: head ? unescape(head[3]) : '', none: /<div class="card ann-none">No resources yet\.<\/div>/.test(s[1]), card: /<div class="card res-card">/.test(s[1]), groups };
@@ -155,7 +162,7 @@ const side = (v.html.match(/<aside class="side">[\s\S]*?<\/aside>/) || [''])[0];
 expect(/<a data-key="resources" href="\/resources\/" class="active"[^>]*>/.test(side) && !/aria-disabled/.test(side.replace(/<div class="acct-menu"[\s\S]*?<\/div>/, '')), 'the side menu does not mark Resources as the open page, or something in it is switched off');
 expect(/<a class="active" href="#more" role="button" data-more /.test(v.html), "the phone's bar does not mark More while Resources is open");
 expect(/<h1>Resources<\/h1>/.test(v.html), 'the heading of the page');
-expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash', `the styles and scripts of the page: ${[...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1])}`);
+expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash,sxp-viewer', `the styles and scripts of the page (the file viewer after dash.js): ${[...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1])}`);
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by a search engine');
 // ?subject= opens that course's first group, as the mock's resources.html?subject=Mathematics does
 for (const [asked, want] of [['Mathematics', `${L.curric} Grade ${L.grade} Mathematics: Past Papers (6 files) open, Worksheets (4 files), Notes And Guides (3 files)`], ['Life Sciences', 'Life Sciences: Past Papers (4 files) open,'], ['mathematics', null], ['Physical Sciences', null], ['<script>', null]]) {

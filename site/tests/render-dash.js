@@ -21,6 +21,7 @@
 // no courses, and with names and kinds of file the mock's sample does not have.
 // For compare-tour.js: Home for the mock's learner on a first visit (the tour starts by itself), and for a learner
 // with no next lesson, no announcements and no courses (the tour is left with two parts).
+// For compare-viewer.js: the mock's sample files in the uploads folder, so the links on Resources and on a lesson open.
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
 // on the first and the last step of a course, and on lessons that hold what the mock's do not.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
@@ -214,6 +215,13 @@ Object.values(rich.meta).forEach(m => { if (m._video && m._video.source_video_id
 draw(`step:${idOf(rich, LONG)}`, 'dash-lesson-rich.html', rich);
 draw(`step:${idOf(rich, 'A recording from Microsoft Stream')}`, 'dash-lesson-embed.html', rich);
 draw(`step:${idOf(rich, 'A lesson with nothing in it yet')}`, 'dash-lesson-empty.html', rich);
+
+// The mock's sample files, where the pages' file links point, for compare-viewer.js. The other files the links name are
+// not there, as a file that has gone would not be.
+const uploads = path.join(root, 'wp-content', 'uploads', '2027', '01');
+fs.mkdirSync(uploads, { recursive: true });
+const samples = path.join(__dirname, '..', '..', 'mock', 'files');
+fs.readdirSync(samples).filter(f => /\.(pdf|docx|pptx|xlsx)$/.test(f)).forEach(f => fs.copyFileSync(path.join(samples, f), path.join(uploads, f)));
 
 if (!failed) console.log('dashboard pages drawn');
 process.exit(failed ? 1 : 0);

@@ -199,6 +199,21 @@ function sxp_dash_done_form( $lesson_id ) {
 }
 
 /**
+ * One file in a list of files (a lesson's files, Resources), from sxp_lesson_files() or sxp_resource(): a link that
+ * opens the file in a new tab. A PDF, Word, PowerPoint or Excel file also carries data-file, so the file viewer
+ * (assets/js/viewer.js, copied from the mock) opens it inside the dashboard instead. A learner can type in an Excel
+ * file there (data-edit), as in the mock; what they type stays in that browser and goes into the file they download.
+ *
+ * @return string The <li>, escaped.
+ */
+function sxp_dash_file( $file ) {
+	$url  = (string) $file['url'];
+	$ext  = strtolower( pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+	$view = in_array( $ext, array( 'pdf', 'docx', 'pptx', 'xlsx' ), true ) ? ' data-file="' . esc_url( $url ) . '"' . ( 'xlsx' === $ext ? ' data-edit' : '' ) . ' data-name="' . esc_attr( $file['name'] ) . '"' : '';
+	return '<li><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener"' . $view . '><span class="ft">' . esc_html( $file['word'] ) . '</span>' . esc_html( $file['name'] ) . '</a></li>';
+}
+
+/**
  * The person's first name, for the greeting and the profile circle.
  */
 function sxp_dash_first_name() {

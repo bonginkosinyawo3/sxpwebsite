@@ -173,8 +173,15 @@ const lesson = html => ({
   form: (html.match(/<form method="post" class="done-form">([\s\S]*?)<\/form>/) || [])[1] || '', done: /<span class="btn done-btn is-done">/.test(html),
   frame: unescape((html.match(/<div class="player"><iframe src="([^"]*)"/) || [])[1] || ''), video: unescape((html.match(/<div class="player"><video src="([^"]*)"/) || [])[1] || ''), player: /<div class="player">/.test(html),
   prose: (html.match(/<div class="prose">([\s\S]*?)<\/div>\s*(?:<h3>Resources|<div class="lesson-nav">)/) || [])[1] || '',
-  files: [...html.matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)].map(m => `${m[2]} ${unescape(m[3])} ${m[1]}`),
+  files: [...html.matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"(?: data-file="([^"]*)"( data-edit)? data-name="([^"]*)")?><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)].map(m => `${m[5]} ${unescape(m[6])} ${m[1]}${opensRight(m) ? '' : ' (opens wrongly)'}`),
 });
+// A file's link: a PDF, Word, PowerPoint or Excel file opens in the file viewer (data-file, its own address, and its
+// name); an Excel file can be typed in there (data-edit); any other file is only a link to a new tab
+function opensRight(m) {
+  const ext = (m[1].split('?')[0].match(/\.([a-z0-9]+)$/i) || [])[1] || '';
+  if (!['pdf', 'docx', 'pptx', 'xlsx'].includes(ext.toLowerCase())) return !m[2];
+  return m[2] === m[1] && unescape(m[4] || '') === unescape(m[6]) && !!m[3] === (ext.toLowerCase() === 'xlsx');
+}
 const FILE_SIGN = 'M7 3.5h7l4 4V20.5H7z', VIDEO_SIGN = 'M8.5 6v12l9.5-6z', TEXT_SIGN = 'M5 7h14M5 12h14M5 17h9';
 
 // ---------- the mock's learner on the mock's Life Sciences course ----------

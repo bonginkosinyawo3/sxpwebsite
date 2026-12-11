@@ -5,11 +5,12 @@ Run from anywhere:   python3 site/build.py
 Compare only:        python3 site/build.py --check   (exit code 1 when the theme is behind the mock)
 
 While the mock is still in use, the look has one source: mock/styles.css, mock/dash.css and two of the
-mock's scripts. This script copies them into the theme, so a change is made once.
+mock's own scripts. This script copies them into the theme, so a change is made once.
   mock/styles.css             -> theme/assets/css/site.css   (font paths rewritten)
   mock/dash.css               -> theme/assets/css/dash.css   (the dashboard's styles, loaded after site.css)
   mock/partials/scripts.html  -> theme/assets/js/site.js     (wrapped so its names stay private)
   mock/partials/dash-tour.html -> theme/assets/js/tour.js    (the dashboard tour, as it is)
+  mock/partials/dash-viewer.html -> theme/assets/js/viewer.js (the file viewer: the first script only, as it is)
   mock/fonts/*                -> theme/assets/fonts/         (only the files styles.css names)
   mock/img/<IMAGES>           -> theme/assets/img/           (large PNGs become WebP)
   mock/vendor/<VENDOR>        -> theme/assets/js/vendor/     (other people's scripts a page loads when it needs them)
@@ -45,8 +46,10 @@ IMAGES = {
 }
 
 # Scripts by other people that the theme's pages use as the mock's do: the Timetable page's PDF is made with jsPDF,
-# and logo-print.js is the logo as a picture for it.
-VENDOR = ['jspdf.umd.min.js', 'logo-print.js']
+# and logo-print.js is the logo as a picture for it. The file viewer reads PDF files with PDF.js, Word files with
+# docx-preview (which needs JSZip), PowerPoint files with pptx-preview and Excel files with ExcelJS.
+VENDOR = ['jspdf.umd.min.js', 'logo-print.js',
+          'pdf.min.js', 'pdf.worker.min.js', 'jszip.min.js', 'docx-preview.min.js', 'pptx-preview.umd.js', 'exceljs.min.js']
 
 NOTE = 'Copied from {src} by site/build.py. Do not edit here: change the mock file and run the script.'
 
@@ -79,6 +82,12 @@ def tour_js():
     return '/* ' + NOTE.format(src='mock/partials/dash-tour.html') + ' */\n' + body + '\n'
 
 
+def viewer_js():
+    html = read(os.path.join(MOCK, 'partials', 'dash-viewer.html'))
+    found = re.search(r'<script>\s*\n(.*?)\n</script>', html, re.S)
+    return '/* ' + NOTE.format(src='mock/partials/dash-viewer.html (its first script)') + ' */\n' + found.group(1) + '\n'
+
+
 def fonts():
     return sorted(set(re.findall(r'url\(fonts/([^)]+)\)', read(os.path.join(MOCK, 'styles.css')))))
 
@@ -91,6 +100,7 @@ def main():
         os.path.join(ASSETS, 'css', 'dash.css'): dash_css(),
         os.path.join(ASSETS, 'js', 'site.js'): site_js(),
         os.path.join(ASSETS, 'js', 'tour.js'): tour_js(),
+        os.path.join(ASSETS, 'js', 'viewer.js'): viewer_js(),
     }
     for path, text in texts.items():
         same = os.path.exists(path) and read(path) == text
