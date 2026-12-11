@@ -52,9 +52,13 @@
  *   mail=down           emails fail to send
  *   bank                the banking details are filled in under Registrations, Settings
  *   cron=sxp_recheck_fee:101  run a scheduled check in place of drawing a page
+ *   cookie=name:value   a cookie the browser sends back
+ *   password-rule       a plugin that asks for stronger passwords is on: a new password needs a number in it
  * The stand-in knows two accounts, both with the password "correct-horse": thabo@example.com (a learner)
  * and owner@example.com (staff). blocked@example.com is refused as a login protection plugin would;
- * a reset email to nomail@example.com fails to send.
+ * a reset email to nomail@example.com fails to send. A link to set a password works for any of the three people
+ * (usernames thabo, owner and sipho) with the key GoodKey123, once; OldKey456 is more than 24 hours old. A cookie
+ * the theme sets is written to the log: cookie <name>: <value>.
  * When the theme sends the visitor to another address, the out file holds one line: REDIRECT <address>.
  * When it answers a page's script in place of drawing a page, the line is: JSON <the answer>.
  */
@@ -109,6 +113,7 @@ $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );
+define( 'COOKIEHASH', 'shimhash' );
 define( 'MB_IN_BYTES', 1048576 );
 // The plugin folder that is sent to the site next to the theme.
 define( 'WP_PLUGIN_DIR', dirname( dirname( $shim['theme'] ) ) . '/plugins' );
@@ -130,6 +135,10 @@ foreach ( $argv as $shim_arg ) {
 			}
 			$_SERVER['REQUEST_METHOD'] = 'POST';
 		}
+	}
+	if ( 0 === strpos( $shim_arg, 'cookie=' ) ) {
+		list( $shim_name, $shim_value ) = explode( ':', substr( $shim_arg, 7 ), 2 );
+		$_COOKIE[ $shim_name ]           = $shim_value;
 	}
 	if ( 0 === strpos( $shim_arg, 'user=' ) ) {
 		$shim['user'] = substr( $shim_arg, 5 );
@@ -228,11 +237,18 @@ function do_action( $hook, ...$args ) {
 		return;
 	}
 	ksort( $shim['hooks'][ $hook ] );
+	$before          = $shim['current'] ?? '';
+	$shim['current'] = $hook;
 	foreach ( $shim['hooks'][ $hook ] as $fns ) {
 		foreach ( $fns as $fn ) {
 			$fn( ...$args );
 		}
 	}
+	$shim['current'] = $before;
+}
+function current_action() {
+	global $shim;
+	return $shim['current'] ?? '';
 }
 function apply_filters( $hook, $value, ...$more ) {
 	global $shim;
@@ -255,7 +271,7 @@ function apply_filters( $hook, $value, ...$more ) {
 		}
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
-	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format' ), true ) ) {
+	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'lostpassword_url', 'tutor_lostpassword_url' ), true ) ) {
 		$by_priority = $shim['filter_order'][ $hook ] ?? array();
 		ksort( $by_priority );
 		foreach ( $by_priority as $fns ) {
@@ -287,6 +303,21 @@ class WP_Error {
 	public function get_error_message() {
 		return $this->message;
 	}
+	public function add( $code, $message ) {
+		if ( '' === $this->code ) {
+			$this->code    = $code;
+			$this->message = $message;
+		}
+	}
+	public function has_errors() {
+		return '' !== $this->code;
+	}
+}
+function absint( $value ) {
+	return abs( (int) $value );
+}
+function wp_strip_all_tags( $text ) {
+	return trim( strip_tags( (string) $text ) );
 }
 function is_wp_error( $thing ) {
 	return $thing instanceof WP_Error;
@@ -300,9 +331,9 @@ function is_user_logged_in() {
 function shim_people() {
 	global $shim;
 	$people = array(
-		21 => array( 'role' => 'learner', 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'last_name' => 'Nkosi', 'user_email' => 'thabo@example.com' ),
-		1  => array( 'role' => 'staff', 'display_name' => 'Site Owner', 'first_name' => 'Site', 'last_name' => 'Owner', 'user_email' => 'owner@example.com' ),
-		31 => array( 'role' => 'tutor', 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'last_name' => 'Mokoena', 'user_email' => 'sipho@example.com' ),
+		21 => array( 'role' => 'learner', 'user_login' => 'thabo', 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'last_name' => 'Nkosi', 'user_email' => 'thabo@example.com' ),
+		1  => array( 'role' => 'staff', 'user_login' => 'owner', 'display_name' => 'Site Owner', 'first_name' => 'Site', 'last_name' => 'Owner', 'user_email' => 'owner@example.com' ),
+		31 => array( 'role' => 'tutor', 'user_login' => 'sipho', 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'last_name' => 'Mokoena', 'user_email' => 'sipho@example.com' ),
 	);
 	foreach ( $people as $id => $person ) {
 		$kept          = (array) ( $shim['db']['users'][ $id ] ?? array() );
@@ -437,6 +468,74 @@ function retrieve_password( $login ) {
 		return new WP_Error( 'retrieve_password_email_failure' );
 	}
 	return 'thabo@example.com' === $login ? true : new WP_Error( 'invalidcombo' );
+}
+// A person by username, email or number, or false.
+function get_user_by( $field, $value ) {
+	foreach ( shim_people() as $id => $person ) {
+		if ( ( 'login' === $field && $person['user_login'] === (string) $value ) || ( 'email' === $field && strtolower( $person['user_email'] ) === strtolower( (string) $value ) ) || ( 'id' === $field && $id === (int) $value ) ) {
+			return (object) $person;
+		}
+	}
+	return false;
+}
+// The key in a link to set a password, as WordPress checks it (it keeps only letters and digits of what it is given).
+function check_password_reset_key( $key, $login ) {
+	global $shim;
+	$key  = preg_replace( '/[^a-z0-9]/i', '', (string) $key );
+	$user = ( '' !== $key && is_string( $login ) && '' !== $login ) ? get_user_by( 'login', $login ) : false;
+	if ( ! $user ) {
+		return new WP_Error( 'invalid_key', 'Invalid key.' );
+	}
+	if ( 'OldKey456' === $key ) {
+		return new WP_Error( 'expired_key', 'Invalid key.' );
+	}
+	return ( 'GoodKey123' === $key && empty( $shim['db']['users'][ $user->ID ]['key_used'] ) ) ? $user : new WP_Error( 'invalid_key', 'Invalid key.' );
+}
+// Saves a password from a link, as WordPress does: the key is used up, and the change is noted (wp_set_password).
+function reset_password( $user, $new_pass ) {
+	global $shim;
+	do_action( 'password_reset', $user, $new_pass );
+	$shim['db']['users'][ $user->ID ]['user_pass'] = 'shim-hash:' . $new_pass;
+	$shim['db']['users'][ $user->ID ]['key_used']  = true;
+	do_action( 'wp_set_password', $new_pass, $user->ID, $user );
+	do_action( 'after_password_reset', $user, $new_pass );
+	fwrite( STDERR, 'password set for ' . $user->ID . ': ' . $new_pass . "\n" );
+}
+// The theme's cookie for a link to set a password: written to the log in place of being sent.
+function sxp_login_reset_cookie( $value ) {
+	fwrite( STDERR, 'cookie ' . sxp_login_reset_cookie_name() . ': ' . ( '' === $value ? '(removed)' : $value ) . "\n" );
+}
+if ( in_array( 'password-rule', $GLOBALS['argv'], true ) ) {
+	add_action(
+		'validate_password_reset',
+		function ( $errors ) {
+			if ( ! preg_match( '/[0-9]/', (string) ( $_POST['sxp_new'] ?? '' ) ) ) {
+				$errors->add( 'weak', '<strong>Error:</strong> Use a number in your password.' );
+			}
+		}
+	);
+}
+// What the theme does with WordPress's two emails that carry a link to set a password (ask=shim_reset_email).
+function shim_reset_email() {
+	$user = get_user_by( 'login', 'thabo' );
+	return array(
+		'subject' => apply_filters( 'retrieve_password_title', '[ScienceXperts eTutoring] Password Reset', 'thabo', $user ),
+		'message' => apply_filters( 'retrieve_password_message', "Someone has requested a password reset.\r\n\r\n/wp-login.php?action=rp&key=GoodKey123&login=thabo\r\n", 'GoodKey123', 'thabo', $user ),
+	);
+}
+function shim_new_account_email( $message = '' ) {
+	$user = get_user_by( 'login', 'thabo' );
+	return apply_filters(
+		'wp_new_user_notification_email',
+		array(
+			'to'      => $user->user_email,
+			'subject' => '[ScienceXperts eTutoring] Login Details',
+			'message' => '' !== $message ? $message : "Username: thabo\r\n\r\nTo set your password, visit the following address:\r\n\r\n/wp-login.php?action=rp&key=NewKey789&login=thabo\r\n\r\n/wp-login.php\r\n",
+			'headers' => '',
+		),
+		$user,
+		'ScienceXperts eTutoring'
+	);
 }
 function nocache_headers() {
 	global $shim;

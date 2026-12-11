@@ -16,11 +16,11 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The pages under Tutor LMS's dashboard that stay open to everyone: where a password is set anew
- * (the link in a reset email can lead there) and Tutor LMS's own log out address.
+ * The pages under Tutor LMS's dashboard that stay open to everyone: Tutor LMS's own log out address. (Its page for
+ * a lost password sends the visitor to the Log In page's: see sxp_closed_target().)
  */
 function sxp_closed_dash_open() {
-	return array( 'retrieve-password', 'logout' );
+	return array( 'logout' );
 }
 
 /**
@@ -62,6 +62,16 @@ function sxp_closed_target() {
 	// The pages under Tutor LMS's dashboard. Home is ours (inc/dash.php); the rest have no part in our dashboard.
 	$home = sxp_dash_home_id();
 	$page = (string) get_query_var( 'tutor_dashboard_page' );
+
+	// Tutor LMS's page for a lost password, where its own reset email's link leads: ours is on the Log In page
+	// (inc/login.php). A link with a key carries it along; WordPress checks it there.
+	if ( $home && is_page( $home ) && 'retrieve-password' === $page ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- passed on as it is, to be checked by WordPress.
+		$key    = ( isset( $_GET['reset_key'] ) && is_string( $_GET['reset_key'] ) ) ? wp_unslash( $_GET['reset_key'] ) : '';
+		$person = isset( $_GET['user_id'] ) && is_string( $_GET['user_id'] ) ? get_userdata( absint( $_GET['user_id'] ) ) : false;
+		// phpcs:enable
+		return ( '' !== $key && $person ) ? sxp_login_reset_link( $key, $person->user_login ) : sxp_login_forgot_url();
+	}
 	if ( $home && is_page( $home ) && '' !== $page && ! in_array( $page, sxp_closed_dash_open(), true ) ) {
 		if ( $in ) {
 			return sxp_dash_home_url();

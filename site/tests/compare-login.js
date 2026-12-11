@@ -1,7 +1,8 @@
 // Compares the theme's Log In page (WordPress stand-in, port 8771) with the mock's login.html (port 8765):
 // the same visible boxes in the same places and the same text, for the log in form, "Forgot Your Password?"
 // and "Check Your Email"; the Parent, Learner and Tutor switch, Show and Hide, and moving between the steps;
-// the page fitting one screen; and the message shown after a wrong password.
+// the page fitting one screen; and the message shown after a wrong password. Then "Set Your Password", which the
+// mock does not have: built from the forgot step's parts, so it is held to that step's boxes, at every size.
 // What happens when a form is sent is checked in login-cases.js.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -123,6 +124,47 @@ const step = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filt
     if (w === 390 || w === 1440) await e.screenshot({ path: `${out}/login-wrong-${w}.png`, fullPage: true });
     await e.close();
 
+    // 6b. Set Your Password (the link in an email; the mock has no such step). Its heading, box, button and link sit
+    // where the forgot step's do; Show and Hide work; a password too short, the line after saving and a link that
+    // no longer works each show their line in the right colour, and the page still fits.
+    const r = await ctx.newPage(), f = await ctx.newPage(); watch(r, 'reset'); watch(f, 'forgot');
+    await r.goto(THEME + 'log-in-reset.html'); await settle(r);
+    await f.goto(THEME + 'log-in-forgot.html'); await settle(f);
+    if (await step(r) !== 'reset') errors.push(`${w} the link shows step "${await step(r)}"`);
+    const parts = p => p.evaluate(() => ['.auth-head h1', '.auth-head .sub', '.field label', '.field input', '.actions .btn', '.alt .link'].map(sel => {
+      const e = [...document.querySelectorAll('.fstep:not([hidden]) ' + sel)][0]; if (!e) return sel + ' missing';
+      const b = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return [sel, Math.round(b.x), Math.round(b.width), sel === '.auth-head .sub' ? '' : Math.round(b.height), c.fontFamily.split(',')[0], c.fontSize, c.fontWeight, c.color].join(' ');
+    }));
+    const pr = await parts(r), pf = await parts(f);
+    pr.forEach((x, i) => { if (x !== pf[i]) errors.push(`${w} Set Your Password | forgot: ${x} | ${pf[i]}`); });
+    const gap = p => p.evaluate(() => { const s = document.querySelector('.fstep:not([hidden])'); const y = sel => s.querySelector(sel).getBoundingClientRect().top; return [y('.field') - y('.auth-head .sub') - s.querySelector('.auth-head .sub').getBoundingClientRect().height, y('.alt') - y('.actions')].map(Math.round).join(); });
+    if (await gap(r) !== await gap(f)) errors.push(`${w} Set Your Password spacing ${await gap(r)}, the forgot step's ${await gap(f)}`);
+    await r.fill('#r-pw', 'new-horse-77'); await r.click('.fstep[data-step="reset"] .eye');
+    const showing = await r.evaluate(() => [document.getElementById('r-pw').type, document.querySelector('.fstep[data-step="reset"] .eye').textContent, document.getElementById('pw').type]);
+    if (showing.join() !== 'text,Hide,password') errors.push(`${w} Show on Set Your Password: ${showing}`);
+    if (await r.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${w} Set Your Password overflows sideways`);
+    if (w >= 1024 && await r.evaluate(() => document.documentElement.scrollHeight > innerHeight)) errors.push(`${w} Set Your Password does not fit one screen`);
+    if (w === 390 || w === 1440) await r.screenshot({ path: `${out}/login-reset-${w}.png`, fullPage: true });
+    await r.click('.fstep[data-step="reset"] [data-go="login"]');
+    if (await step(r) !== 'login') errors.push(`${w} Back to Log In from Set Your Password shows step "${await step(r)}"`);
+    await r.close(); await f.close();
+    for (const [file, want, words, colour] of [
+      ['log-in-reset-short.html', 'reset', 'Use at least 8 characters.', 'rgb(184, 67, 58)'],
+      ['log-in-saved.html', 'login', 'Your new password is saved. Log in with it now.', null],
+      ['log-in-expired.html', 'forgot', 'This link has expired or was already used. Enter your email to get a new one.', 'rgb(184, 67, 58)'],
+    ]) {
+      const q = await ctx.newPage(); watch(q, file); await q.goto(THEME + file); await settle(q);
+      const got = await q.evaluate(() => { const n = [...document.querySelectorAll('.fstep:not([hidden]) .note')].find(x => !x.hidden); return n ? [n.textContent, getComputedStyle(n).color, (document.getElementById('email') || {}).value] : ['no line']; });
+      const muted = await q.evaluate(() => getComputedStyle(document.querySelector('.auth-head .sub') || document.body).color);
+      if (await step(q) !== want || got[0] !== words || got[1] !== (colour || muted)) errors.push(`${w} ${file}: step ${await step(q)}, line ${got.slice(0, 2)}`);
+      if (file === 'log-in-saved.html' && got[2] !== EMAIL) errors.push(`${w} after saving, the email box holds "${got[2]}"`);
+      if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${w} ${file} overflows sideways`);
+      if (w >= 1024 && await q.evaluate(() => document.documentElement.scrollHeight > innerHeight)) errors.push(`${w} ${file} does not fit one screen`);
+      if (w === 390 && file === 'log-in-saved.html') await q.screenshot({ path: `${out}/login-saved-${w}.png`, fullPage: true });
+      await q.close();
+    }
+
     // 7. staff see WordPress's toolbar above the page: still one screen, nothing under the toolbar
     const s = await ctx.newPage(); watch(s, 'toolbar'); await s.goto(THEME + 'log-in-bar.html'); await settle(s);
     const bar = await s.evaluate(() => [document.documentElement.scrollHeight - innerHeight, Math.round(document.querySelector('.auth-back').getBoundingClientRect().top - document.getElementById('wpadminbar').getBoundingClientRect().bottom)]);
@@ -134,10 +176,10 @@ const step = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filt
 
   // 8. JavaScript off: the address alone decides which step shows
   const plain = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
-  for (const [file, want] of [['log-in.html', 'login'], ['log-in-forgot.html', 'forgot'], ['log-in-sent.html', 'sent']]) {
+  for (const [file, want] of [['log-in.html', 'login'], ['log-in-forgot.html', 'forgot'], ['log-in-sent.html', 'sent'], ['log-in-reset.html', 'reset'], ['log-in-saved.html', 'login']]) {
     const q = await plain.newPage(); await q.goto(THEME + file);
     const vis = [];
-    for (const name of ['login', 'forgot', 'sent']) if (await q.locator(`.fstep[data-step="${name}"]`).isVisible()) vis.push(name);
+    for (const name of ['login', 'forgot', 'sent', 'reset']) if (await q.locator(`.fstep[data-step="${name}"]`).isVisible()) vis.push(name);
     if (vis.join() !== want) errors.push(`without JavaScript ${file} shows "${vis}"`);
     await q.close();
   }

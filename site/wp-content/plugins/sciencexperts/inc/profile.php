@@ -118,6 +118,21 @@ function sxp_profile_posted_password( $name ) {
 	return ( isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ) ? $_POST[ $name ] : '';
 }
 
+/**
+ * What is wrong with a new password, or '' when it will do: at least 8 characters, not counting spaces at either end,
+ * and not more than WordPress takes. Account Settings and the Log In page's Set Your Password both ask this.
+ *
+ * @param string $typed The password as the form sent it.
+ * @return string
+ */
+function sxp_password_problem( $typed ) {
+	$length = strlen( trim( wp_unslash( (string) $typed ) ) );
+	if ( $length < 8 ) {
+		return 'Use at least 8 characters.';
+	}
+	return $length > 4096 ? 'This password is too long.' : '';
+}
+
 add_action( 'template_redirect', 'sxp_profile_handle', 20 );
 
 /**
@@ -277,11 +292,9 @@ function sxp_profile_save_password( $user ) {
 	if ( '' === $old ) {
 		$errors['old'] = 'Enter your current password.';
 	}
-	$length = strlen( trim( wp_unslash( $new ) ) );
-	if ( $length < 8 ) {
-		$errors['new'] = 'Use at least 8 characters.';
-	} elseif ( $length > 4096 ) {
-		$errors['new'] = 'This password is too long.';
+	$problem = sxp_password_problem( $new );
+	if ( '' !== $problem ) {
+		$errors['new'] = $problem;
 	}
 	if ( $errors ) {
 		return $errors;

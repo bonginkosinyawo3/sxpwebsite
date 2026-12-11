@@ -25,6 +25,7 @@ function check(name, args, test) {
   const problem = test(v);
   if (problem) errors.push(`${name}: ${problem}`);
 }
+const expect = (ok, what) => { if (!ok) errors.push(what); };
 const goes = where => v => (v.html.trim() === 'REDIRECT ' + where ? '' : `expected to be sent to ${where}, got: ${v.html.trim().slice(0, 80)}`);
 const stays = (step, text) => v => (shown(v.html) !== step ? `shows step "${shown(v.html)}", expected "${step}"`
   : (text !== undefined && message(v.html) !== text) ? `message reads "${message(v.html)}"` : '');
@@ -67,6 +68,94 @@ check('reset link, known email', ['post=sxp_form:forgot', 'post=sxp_email:thabo@
 check('reset link, unknown email gives the same answer', ['post=sxp_form:forgot', 'post=sxp_email:nobody@example.com'], v => stays('sent')(v) || (sentTo(v) === 'nobody@example.com' ? '' : `names "${sentTo(v)}"`));
 check('reset link, no email', ['post=sxp_form:forgot', 'post=sxp_email:'], stays('forgot', 'Enter the email on your account.'));
 check('reset link, email could not be sent', ['post=sxp_form:forgot', 'post=sxp_email:nomail@example.com'], stays('forgot', 'We could not send the email just now. Please try again in a few minutes.'));
+
+// setting a password from the link in an email (a reset, or a new account made in WP Admin)
+const COOKIE = 'sxp-resetpass-shimhash';
+const kept = v => (v.log.match(new RegExp(`^cookie ${COOKIE}: (.*)$`, 'm')) || [])[1];
+const EXPIRED = 'This link has expired or was already used. Enter your email to get a new one.';
+const SAVED = 'Your new password is saved. Log in with it now.';
+const link = (login = 'thabo', key = 'GoodKey123') => [`cookie=${COOKIE}:${login}:${key}`];
+const choose = (password, key = 'GoodKey123', more = []) => ['post=sxp_form:reset', `post=sxp_key:${key}`, `post=sxp_new:${password}`, ...more];
+const notice = html => (html.match(/<p class="note" id="note" role="alert">([^<]*)</) || [])[1] || '';
+const setTo = v => (v.log.match(/^password set for (\d+): (.*)$/m) || []).slice(1).join(' ');
+check('the link from the email', ['get=key:GoodKey123', 'get=login:thabo'], v => goes('/log-in/?step=reset')(v)
+  || (kept(v) === 'thabo:GoodKey123' ? '' : `the cookie holds "${kept(v)}"`));
+check('the link opened by someone logged in', ['get=key:GoodKey123', 'get=login:thabo', 'user=learner', 'tutor'], goes('/log-in/?step=reset'));
+check('the link with a username that has a space', ['get=key:GoodKey123', 'get=login:thabo n'], v => (kept(v) === 'thabo n:GoodKey123' ? '' : `the cookie holds "${kept(v)}"`));
+check('Set Your Password', ['get=step:reset', ...link()], v => stays('reset', '')(v)
+  || (/<h1>Set Your Password<\/h1>\s*<p class="sub">Choose a password for <b>thabo@example\.com<\/b>\. Use at least 8 characters\.<\/p>/.test(v.html) ? '' : 'the heading or the line under it is not right')
+  || (/<label for="r-pw">New Password<\/label><div class="pw"><input id="r-pw" name="sxp_new" type="password" autocomplete="new-password" required><button type="button" class="eye">Show<\/button><\/div>/.test(v.html) ? '' : 'the New Password box is not right')
+  || (/<button class="btn btn-blue" type="submit">Save Password<svg/.test(v.html) && /data-step="reset"[\s\S]*<a class="link" href="\/log-in\/\?as=learner" data-go="login">Back to Log In<\/a>/.test(v.html) ? '' : 'Save Password or Back to Log In is missing')
+  || (/<input type="hidden" name="sxp_key" value="GoodKey123">/.test(v.html) && /<input type="email" name="sxp_who" value="thabo@example\.com" autocomplete="username" readonly hidden>/.test(v.html) ? '' : 'the form does not carry the key, or the email for a password manager')
+  || ([...v.html.matchAll(/(?:href|action|src)="([^"]*)"/g)].some(m => /GoodKey123/.test(m[1])) ? 'the key is in an address' : '')
+  || (/not to be saved as a copy/.test(v.log) && /content="noindex/.test(v.html) ? '' : 'the page may be kept as a copy or listed'));
+check('Set Your Password for someone logged in', ['get=step:reset', ...link(), 'user=learner', 'tutor'], stays('reset', ''));
+check('Set Your Password for staff', ['get=step:reset', ...link('owner')], v => stays('reset', '')(v) || (/<b>owner@example\.com<\/b>/.test(v.html) ? '' : 'not for the staff account'));
+for (const [what, args] of [
+  ['a link more than 24 hours old', link('thabo', 'OldKey456')],
+  ['a wrong key', link('thabo', 'Nope999')],
+  ['a key for another account', link('sipho', 'Nope999')],
+  ['an account that does not exist', link('nobody')],
+  ['a cookie without the username', [`cookie=${COOKIE}::GoodKey123`]],
+  ['a cookie without the key', [`cookie=${COOKIE}:thabo`]],
+  ['no cookie (another browser)', []],
+]) {
+  check(`Set Your Password with ${what}`, ['get=step:reset', ...args], v => stays('forgot', EXPIRED)(v) || (kept(v) === '(removed)' ? '' : `the cookie is left as "${kept(v)}"`)
+    || (/data-step="reset"/.test(v.html) ? 'the form is drawn' : ''));
+}
+
+// saving it, then logging in with it
+const DB = path.join(out, 'reset-site.json');
+fs.rmSync(DB, { force: true });
+check('too short', [...choose('short12'), ...link(), `db=${DB}`], v => stays('reset', 'Use at least 8 characters.')(v) || (setTo(v) ? 'it was saved' : '')
+  || (/short12/.test(v.html) ? 'the password is printed back' : '') || (/<b>thabo@example\.com<\/b>/.test(v.html) ? '' : 'the email is gone'));
+check('eight spaces', [...choose('        '), ...link(), `db=${DB}`], v => stays('reset', 'Use at least 8 characters.')(v) || (setTo(v) ? 'it was saved' : ''));
+check('too long', [...choose('x'.repeat(4097)), ...link(), `db=${DB}`], v => stays('reset', 'This password is too long.')(v) || (setTo(v) ? 'it was saved' : ''));
+check('a plugin that asks for stronger passwords', [...choose('no-digits-here'), ...link(), 'password-rule', `db=${DB}`], v => stays('reset', 'Error: Use a number in your password.')(v) || (setTo(v) ? 'it was saved' : ''));
+check('a form whose key is not the cookie\'s', [...choose('new-horse-77', 'Other111'), ...link(), `db=${DB}`], v => stays('forgot', EXPIRED)(v) || (setTo(v) ? 'it was saved' : ''));
+check('a form with no key', [...choose('new-horse-77', ''), ...link(), `db=${DB}`], v => stays('forgot', EXPIRED)(v) || (setTo(v) ? 'it was saved' : ''));
+check('a form sent with no cookie', [...choose('new-horse-77'), `db=${DB}`], v => stays('forgot', EXPIRED)(v) || (setTo(v) ? 'it was saved' : ''));
+check('saved', [...choose('new "horse" \\77'), ...link(), `db=${DB}`], v => stays('login', '')(v)
+  || (notice(v.html) === SAVED ? '' : `the log in form says "${notice(v.html)}"`)
+  || (setTo(v) === '21 new "horse" \\77' ? '' : `saved "${setTo(v)}", as it was sent`)
+  || (kept(v) === '(removed)' ? '' : 'the cookie is left')
+  || (/name="log"[^>]*value="thabo@example\.com"/.test(v.html) ? '' : 'the email is not filled in')
+  || (/new "horse"|new &quot;horse/.test(v.html) ? 'the password is printed back' : '')
+  || (/is_user_logged_in|logged in as/.test(v.log) ? 'the person was logged in' : ''));
+check('the day it changed is noted', ['ask=get_user_meta:21,sxp_password_changed', `db=${DB}`], v => (/^JSON \[\d{9,}\]$/.test(v.html.trim()) ? '' : `noted: ${v.html.trim()}`));
+check('logging in with the new password', [...login('thabo@example.com', 'new "horse" \\77'), 'tutor', `db=${DB}`], goes('/dashboard/'));
+check('the old password no longer works', [...login('thabo@example.com', 'correct-horse'), 'tutor', `db=${DB}`], stays('login', WRONG));
+check('the link a second time', ['get=step:reset', ...link(), `db=${DB}`], stays('forgot', EXPIRED));
+
+// the two emails with such a link, in our words and leading here
+const asked = args => { const v = visit(args); return v.html.startsWith('JSON ') ? JSON.parse(v.html.slice(5)) : v.html.trim(); };
+let mail = asked(['ask=shim_reset_email'])[0];
+expect(mail.subject === 'Set a new password for ScienceXperts eTutoring' && mail.message === [
+  'Hello Thabo,', '',
+  'We got a request to set a new password for your ScienceXperts eTutoring account, thabo@example.com.', '',
+  'To choose a new password, open this link. It works once, within 24 hours:',
+  '/log-in/?key=GoodKey123&login=thabo', '',
+  'If you did not ask for this, you can ignore this email. Your password stays as it is.', '',
+  'ScienceXperts eTutoring'].join('\n'), `the reset email: ${JSON.stringify(mail)}`);
+mail = asked(['ask=shim_new_account_email'])[0];
+expect(mail.subject === 'Your ScienceXperts eTutoring account' && mail.to === 'thabo@example.com' && mail.message === [
+  'Hello Thabo,', '',
+  'We have made your ScienceXperts eTutoring account. You log in with your email, thabo@example.com.', '',
+  'To choose your password, open this link. It works once, within 24 hours:',
+  '/log-in/?key=NewKey789&login=thabo', '',
+  'If the link has expired, go to /log-in/ and choose Forgot Password? to get a new one.', '',
+  'ScienceXperts eTutoring'].join('\n'), `the new account email: ${JSON.stringify(mail)}`);
+mail = asked(['ask=shim_new_account_email:A text with no link in it.'])[0];
+expect(mail.subject === '[ScienceXperts eTutoring] Login Details' && mail.message === 'A text with no link in it.', `a new account email with no link is changed: ${JSON.stringify(mail)}`);
+expect(JSON.stringify(asked(['ask=sxp_login_reset_link:Key1,a b+c&d'])) === '["/log-in/?key=Key1&login=a%20b%2Bc%26d"]', `a username with a space, a plus and an & in the link: ${JSON.stringify(asked(['ask=sxp_login_reset_link:Key1,a b+c&d']))}`);
+
+// WordPress's own screens, and Tutor LMS's, lead here
+expect(JSON.stringify(asked(['ask=apply_filters:lostpassword_url,/wp-login.php?action=lostpassword', 'ask=apply_filters:tutor_lostpassword_url,/dashboard/retrieve-password'])) === '["/log-in/?step=forgot","/log-in/?step=forgot"]', 'a "Lost your password?" link does not lead to Forgot Your Password? here');
+expect(asked(['ask=do_action:login_form_lostpassword']) === 'REDIRECT /log-in/?step=forgot', "WordPress's lost password screen is not sent here");
+expect(asked(['ask=do_action:login_form_rp', 'get=key:GoodKey123', 'get=login:thabo']) === 'REDIRECT /log-in/?key=GoodKey123&login=thabo', "a link to WordPress's reset screen is not sent here with its key");
+expect(asked(['ask=do_action:login_form_resetpass', 'get=key:GoodKey123', 'get=login:thabo n']) === 'REDIRECT /log-in/?key=GoodKey123&login=thabo%20n', "a link to WordPress's reset screen does not keep a username with a space");
+expect(JSON.stringify(asked(['ask=do_action:login_form_lostpassword', 'post=user_login:thabo'])) === '[null]', "a form sent from WordPress's own screen is not left to it");
+expect(JSON.stringify(asked(['ask=do_action:login_form_rp'])) === '[null]', "WordPress's reset screen without a key is not left to it");
 
 console.log(`login cases: ${n} visits, errors`, JSON.stringify(errors, null, 1));
 process.exit(errors.length ? 1 : 0);

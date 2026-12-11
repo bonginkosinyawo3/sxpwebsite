@@ -1,4 +1,4 @@
-/* Log In: the Parent, Learner and Tutor switch, Show and Hide on the password, and moving between the log in
+/* Log In: the Parent, Learner and Tutor switch, Show and Hide on a password, and moving between the log in
    form, "Forgot Your Password?" and "Check Your Email" without loading the page again. Written for the theme
    (the mock has its own short script). Without it the page still works: the links load the same steps from
    the server, and the server reads the role from the address. */
@@ -44,13 +44,14 @@
     });
   });
 
-  // show or hide the password
-  var password = document.getElementById('pw'), eye = document.getElementById('eye');
-  if (password && eye) {
+  // show or hide a password (the log in form's, and Set Your Password's)
+  box.querySelectorAll('.pw').forEach(function (field) {
+    var password = field.querySelector('input'), eye = field.querySelector('.eye');
+    if (!password || !eye) return;
     eye.addEventListener('click', function () {
       var show = password.type === 'password';
       password.type = show ? 'text' : 'password';
       eye.textContent = show ? 'Hide' : 'Show';
     });
-  }
+  });
 })();

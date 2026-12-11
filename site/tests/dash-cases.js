@@ -54,8 +54,8 @@ let v = visit('dashboard', ['tutor']);
 expect(sentTo(v) === '/log-in/?redirect_to=%2Fdashboard%2F', `Home sends a visitor to "${sentTo(v)}"`);
 v = visit('my-courses', ['tutor']);
 expect(sentTo(v) === '/log-in/?redirect_to=%2Fmy-courses%2F', `My Courses sends a visitor to "${sentTo(v)}"`);
-v = visit('dashboard', ['tutor', 'qv=tutor_dashboard_page:retrieve-password']);
-expect(/^TUTOR /.test(v.html), `Tutor LMS's own page under the dashboard is not left to it: "${v.html.slice(0, 60)}"`);
+v = visit('dashboard', ['tutor', 'qv=tutor_dashboard_page:logout']);
+expect(/^TUTOR /.test(v.html), `Tutor LMS's own log out address under the dashboard is not left to it: "${v.html.slice(0, 60)}"`);
 
 // ---------- the mock's learner ----------
 const mock = siteFromMock();
@@ -328,7 +328,9 @@ for (const [slug, more, to, what] of [
   ['dashboard', ['qv=tutor_dashboard_page:account'], '/log-in/?redirect_to=%2Fdashboard%2Faccount%2F', "Tutor LMS's account page"],
   ['dashboard', ['qv=tutor_dashboard_page:my-courses', 'qv=tutor_dashboard_sub_page:draft'], '/log-in/?redirect_to=%2Fdashboard%2Fmy-courses%2F', "a tutor's page under the dashboard"],
   ['dashboard', ['qv=tutor_dashboard_page:a b/../"><script>'], '/log-in/?redirect_to=%2Fdashboard%2Fa%2520b%252F..%252F%2522%253E%253Cscript%253E%2F', 'a made-up page under the dashboard'],
-  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password'], 'TUTOR', 'the page a password is set anew on'],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password'], '/log-in/?step=forgot', "Tutor LMS's page for a lost password"],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password', 'get=reset_key:GoodKey123', 'get=user_id:21'], '/log-in/?key=GoodKey123&login=thabo', "the link in Tutor LMS's reset email"],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password', 'get=reset_key:GoodKey123', 'get=user_id:999'], '/log-in/?step=forgot', "the link in Tutor LMS's reset email, for nobody"],
   ['dashboard', ['qv=tutor_dashboard_page:logout'], 'TUTOR', "Tutor LMS's log out address"],
   [...PROFILE, '/', "a member's public page"],
   ['author:thabo', [], '/', "WordPress's page for one person"],
@@ -351,7 +353,9 @@ for (const [slug, more, to, what] of [
   ['instructor-registration', [], '/join-our-team/', "Tutor LMS's registration page for tutors"],
   ...['account', 'courses', 'discussions', 'enrolled-courses', 'settings', 'wishlist', 'my-quiz-attempts', 'purchase_history', 'something-new'].map(page => ['dashboard', [`qv=tutor_dashboard_page:${page}`], '/dashboard/', `Tutor LMS's page "${page}" under the dashboard`]),
   ['dashboard', ['qv=tutor_dashboard_page:account', 'qv=tutor_dashboard_sub_page:settings'], '/dashboard/', "Tutor LMS's settings page"],
-  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password'], 'TUTOR', 'the page a password is set anew on'],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password'], '/log-in/?step=forgot', "Tutor LMS's page for a lost password"],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password', 'get=reset_key:GoodKey123', 'get=user_id:21'], '/log-in/?key=GoodKey123&login=thabo', "the link in Tutor LMS's reset email"],
+  ['dashboard', ['qv=tutor_dashboard_page:retrieve-password', 'get=reset_key:GoodKey123', 'get=user_id:999'], '/log-in/?step=forgot', "the link in Tutor LMS's reset email, for nobody"],
   ['dashboard', ['qv=tutor_dashboard_page:logout'], 'TUTOR', "Tutor LMS's log out address"],
   [...PROFILE, '/dashboard/', "a member's public page"],
   ['author:thabo', [], '/dashboard/', "WordPress's page for one person"],

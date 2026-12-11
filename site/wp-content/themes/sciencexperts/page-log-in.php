@@ -6,6 +6,8 @@
  * The page stands alone: no site header, menu or footer. It holds three steps and shows one:
  * the log in form, "Forgot Your Password?" and "Check Your Email". assets/js/login.js moves between them
  * without loading the page again; without JavaScript the links load the same steps from the server.
+ * A fourth, "Set Your Password", is only drawn for the link in an email to set a password (the mock has no such
+ * step: its wording is ours, Proposed).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -47,7 +49,8 @@ get_header( 'auth' );
           <button type="button" role="tab" data-role="<?php echo esc_attr( $sxp_role ); ?>" aria-selected="<?php echo $sxp_role === $sxp_state['role'] ? 'true' : 'false'; ?>"><svg viewBox="0 0 24 24"><?php echo $sxp_icons[ $sxp_role ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg><?php echo esc_html( $sxp_label ); ?></button>
 <?php endforeach; ?>
         </div>
-        <p class="note bad" id="note" role="alert"<?php echo ( 'login' === $sxp_state['step'] && $sxp_state['error'] ) ? '' : ' hidden'; ?>><?php echo 'login' === $sxp_state['step'] ? esc_html( $sxp_state['error'] ) : ''; ?></p>
+<?php $sxp_note = 'login' === $sxp_state['step'] ? ( '' !== $sxp_state['error'] ? $sxp_state['error'] : $sxp_state['notice'] ) : ''; ?>
+        <p class="note<?php echo ( '' === $sxp_state['error'] && '' !== $sxp_note ) ? '' : ' bad'; ?>" id="note" role="alert"<?php echo '' !== $sxp_note ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_note ); ?></p>
         <div class="field"><label for="email">Email</label><input id="email" name="log" type="email" placeholder="name@example.com" autocomplete="email" required value="<?php echo esc_attr( $sxp_state['email'] ); ?>"></div>
         <div class="field"><label for="pw">Password</label><div class="pw"><input id="pw" name="pwd" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye">Show</button></div></div>
         <div class="row"><label class="check"><input type="checkbox" name="rememberme" value="forever" checked>Keep Me Logged In</label><a class="link" href="<?php echo esc_url( add_query_arg( $sxp_as + array( 'step' => 'forgot' ), $sxp_here ) ); ?>" data-go="forgot">Forgot Password?</a></div>
@@ -78,6 +81,23 @@ get_header( 'auth' );
         </div>
         <a class="btn btn-ghost" href="<?php echo esc_url( add_query_arg( $sxp_as, $sxp_here ) ); ?>" data-go="login">Back to Log In</a>
       </section>
+<?php if ( 'reset' === $sxp_state['step'] ) : ?>
+
+      <!-- 4: set a password, from the link in an email -->
+      <form class="fstep" data-step="reset" method="post" action="<?php echo esc_url( $sxp_here ); ?>">
+        <input type="hidden" name="sxp_form" value="reset">
+        <input type="hidden" name="sxp_key" value="<?php echo esc_attr( $sxp_state['key'] ); ?>">
+        <input type="email" name="sxp_who" value="<?php echo esc_attr( $sxp_state['email'] ); ?>" autocomplete="username" readonly hidden>
+        <div class="auth-head">
+          <h1>Set Your Password</h1>
+          <p class="sub">Choose a password for <b><?php echo esc_html( $sxp_state['email'] ); ?></b>. Use at least 8 characters.</p>
+        </div>
+        <p class="note bad" role="alert"<?php echo $sxp_state['error'] ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_state['error'] ); ?></p>
+        <div class="field"><label for="r-pw">New Password</label><div class="pw"><input id="r-pw" name="sxp_new" type="password" autocomplete="new-password" required><button type="button" class="eye">Show</button></div></div>
+        <div class="actions"><button class="btn btn-blue" type="submit">Save Password<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
+        <p class="alt"><a class="link" href="<?php echo esc_url( add_query_arg( $sxp_as, $sxp_here ) ); ?>" data-go="login">Back to Log In</a></p>
+      </form>
+<?php endif; ?>
     </div>
 </main>
 

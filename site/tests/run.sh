@@ -87,6 +87,11 @@ php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-forgot.html" get=step:forgot
 php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-sent.html" post=sxp_form:forgot post=sxp_email:thabo@example.com
 php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-wrong.html" post=sxp_form:login post=log:thabo@example.com post=pwd:wrong
 php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-bar.html" user=staff admin-bar
+RP=cookie=sxp-resetpass-shimhash:thabo:GoodKey123
+php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-reset.html" get=step:reset $RP
+php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-reset-short.html" post=sxp_form:reset post=sxp_key:GoodKey123 post=sxp_new:short $RP
+php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-saved.html" post=sxp_form:reset post=sxp_key:GoodKey123 post=sxp_new:new-horse-77 $RP
+php "$HERE/shim.php" "$THEME" login "$ROOT/log-in-expired.html" get=step:reset
 for SLUG in terms-and-conditions privacy-policy cancellation-policy refund-policy about-us; do
   php "$HERE/shim.php" "$THEME" named "$ROOT/$SLUG.html" slug=$SLUG
 done
