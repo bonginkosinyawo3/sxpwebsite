@@ -16,7 +16,7 @@ const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
-const OFF = ['announcements', 'assessments', 'resources', 'help'];
+const OFF = ['announcements', 'assessments', 'resources'];
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');
@@ -113,7 +113,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
         await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
         await same(errors, `${w} ${name} more`, m, t, '.more-sheet');
         const more = await t.evaluate(() => [...document.querySelectorAll('.more-sheet a')].map(a => a.dataset.key + (a.getAttribute('aria-disabled') ? ' off' : '')));
-        if (more.join() !== 'announcements off,assessments off,resources off,help off,logout') errors.push(`${w} ${name} More holds ${more}`);
+        if (more.join() !== 'announcements off,assessments off,resources off,help,logout') errors.push(`${w} ${name} More holds ${more}`);
         if (name === 'home' && w === 390) await t.screenshot({ path: `${out}/dash-more-${w}.png` });
         await t.keyboard.press('Escape'); await m.keyboard.press('Escape');
         if (await t.evaluate(() => !document.querySelector('.more-sheet').hidden || document.body.style.overflow === 'hidden')) errors.push(`${w} ${name} Escape does not close More`);

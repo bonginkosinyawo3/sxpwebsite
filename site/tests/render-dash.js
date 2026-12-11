@@ -6,6 +6,7 @@
 // (before joining opens, once it is open, and during the lesson), a lesson with no Teams link saved, and no lessons.
 // For compare-timetable.js: the Timetable page at the mock's moment (Tuesday 9 February 2027, 14:10), then for a
 // learner with no courses, with subjects in two grades, and in a week that starts on its Thursday.
+// For compare-help.js: the Help page for the mock's learner and for a learner with no courses yet.
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
 // on the first and the last step of a course, and on lessons that hold what the mock's do not.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
@@ -82,6 +83,10 @@ draw('live-lessons', 'dash-live-nolink.html', bare, ['now=2027-02-09T17:50']);
 draw(`step:${idIn(bare, 'Body plans')}`, 'dash-lesson-video-nolink.html', bare, ['now=2027-02-09T17:50']);
 // a page that is about to change: joining opens in a minute
 draw('dashboard', 'dash-home-soon.html', siteFromMock().site, ['now=2027-02-09T17:44']);
+
+// ----- Help -----
+draw('help', 'dash-help.html', siteFromMock().site);
+draw('help', 'dash-help-none.html', empty());
 
 // ----- the course page -----
 const mock = siteFromMock().site;

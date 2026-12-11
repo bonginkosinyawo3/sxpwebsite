@@ -33,6 +33,8 @@
 #      a lesson, from when to when the Teams link is on the page, and who gets it (live-cases.js); the same pages
 #      match the mock at three moments, with Class Details, the words counting down and the page asked for again
 #      when a lesson opens (compare-live.js)
+#  14. Help: who gets the page and which questions it shows (dash-cases.js); the page matches the mock with its
+#      questions closed and open, and holds up with JavaScript off (compare-help.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -95,6 +97,7 @@ node "$HERE/compare-dash.js" "$OUT/shots" || true
 node "$HERE/compare-course.js" "$OUT/shots" || true
 node "$HERE/compare-timetable.js" "$OUT/shots" || true
 node "$HERE/compare-live.js" "$OUT/shots" || true
+node "$HERE/compare-help.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

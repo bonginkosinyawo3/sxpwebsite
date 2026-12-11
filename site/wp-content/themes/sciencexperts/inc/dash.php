@@ -50,6 +50,7 @@ function sxp_dash_own_pages() {
 		'my-courses'   => 'courses',
 		'live-lessons' => 'live',
 		'timetable'    => 'timetable',
+		'help'         => 'help',
 	);
 }
 
@@ -100,9 +101,18 @@ function sxp_dash_menu() {
  */
 function sxp_dash_foot_menu() {
 	return array(
-		'help'   => array( 'Help', '', '', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>' ),
+		'help'   => array( 'Help', '', sxp_url( 'help' ), '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>' ),
 		'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
 	);
+}
+
+/**
+ * Is a page of the menu built? It is once the menu has an address for it. Any other name counts as not built.
+ * The Help page asks, so that no answer sends a learner to a page that is not there yet.
+ */
+function sxp_dash_is_built( $key ) {
+	$menu = sxp_dash_menu() + sxp_dash_foot_menu();
+	return isset( $menu[ $key ] ) && '' !== $menu[ $key ][2];
 }
 
 /**

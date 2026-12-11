@@ -33,6 +33,7 @@ function sxp_url( $key, $args = array() ) {
 		'courses'      => '/my-courses/',
 		'live'         => '/live-lessons/',
 		'timetable'    => '/timetable/',
+		'help'         => '/help/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',
