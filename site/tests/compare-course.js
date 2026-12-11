@@ -1,6 +1,7 @@
-// Compares the theme's course page (WordPress stand-in, port 8771) with the mock's course.html (port 8765) on two
-// of the mock's own lessons: one of text ("Key words for body plans", the learner's current step) and one with a
-// recording, text and files ("Body plans", already done). Box by box and word by word, at five screen sizes.
+// Compares the theme's course page (WordPress stand-in, port 8771) with the mock's course.html (port 8765) on three
+// of the mock's own lessons: one of text ("Key words for body plans", the learner's current step), one with a
+// recording, text and files ("Body plans", already done), and one that is one file ("Body plans class slides", shown
+// on the page in the file viewer). Box by box and word by word, at five screen sizes.
 // The theme's pages are drawn from the mock's sample course (render-dash.js).
 // Both show the mock's moment (Tuesday 9 February 2027, 14:10), so the lesson with a recording has the mock's
 // "Next Live Lesson" box under it (other moments are in compare-live.js). The mock is given no announcements,
@@ -8,7 +9,8 @@
 // the mock has a still picture there and the live page a real player.
 // Then what the mock cannot show: the topic list, Previous and Next as links to each step's own address,
 // "Mark As Complete" as a form, the menu drawer, Full Screen, the page with JavaScript off, and lessons that hold
-// what the mock's do not (a long name, a table, a numbered list, a picture, an uploaded video, an embed code, nothing).
+// what the mock's do not (a long name, a table, a numbered list, a picture, an uploaded video, an embed code, nothing),
+// and lessons that are files and nothing else: an Excel file to type in, a picture, two files, a file that has gone.
 // Who gets the page and what "Mark As Complete" does are checked in dash-cases.js.
 // Usage: node compare-course.js <folder for the screenshots>
 const { chromium } = require('playwright');
@@ -80,9 +82,10 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
     t.on('pageerror', x => quiet.push(String(x)));
     const phone = w <= 900;
 
-    for (const [name, at, page] of [['text', 6, 'dash-lesson-text.html'], ['video', 5, 'dash-lesson-video.html']]) {
+    for (const [name, at, page] of [['text', 6, 'dash-lesson-text.html'], ['video', 5, 'dash-lesson-video.html'], ['file', 7, 'dash-lesson-file.html']]) {
       await m.goto(`${MOCK}course.html?subject=Life%20Sciences&l=${at}`); await t.goto(THEME + page);
       await m.addStyleTag({ content: '#barpick,.mock-tools{display:none!important}' });
+      if (name === 'file') for (const p of [m, t]) await p.waitForFunction(() => { const z = document.getElementById('fv-zoom'); return z && !z.hidden; }, null, { timeout: 30000 });
       await same(errors, `${w} ${name}`, m, t);
       await t.screenshot({ path: `${out}/course-${name}-${w}.png`, fullPage: true });
       for (const sel of ['.rail h1', '.rail .prog span', '.topic>button', '.topic>button .n', '.topic li a', '.lesson-head h2', '.where', '.prose p', '.prose h3', '.prose li', '.resources a', '.resources .ft', '.lesson-nav .btn', '.course-top h1', '.crumb a', '.icon-btn', '.player']) {
@@ -145,7 +148,9 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
         frame: document.querySelector('.player iframe')?.getAttribute('src') || '',
         files: [...document.querySelectorAll('.resources a')].map(a => `${a.querySelector('.ft').textContent} ${a.getAttribute('href')} ${a.target}`),
       }));
-      const want = name === 'text'
+      const want = name === 'file'
+        ? { current: ['Body plans class slides'], prev: '/courses/caps-11-life-sciences/step/320/', next: '/courses/caps-11-life-sciences/step/323/', form: '_tutor_nonce=x&tutor_action=tutor_complete_lesson&lesson_id=321', done: 'BUTTON Mark As Complete', frame: '', files: [] }
+        : name === 'text'
         ? { current: ['Key words for body plans'], prev: '/courses/caps-11-life-sciences/step/316/', next: '/courses/caps-11-life-sciences/step/321/', form: '_tutor_nonce=x&tutor_action=tutor_complete_lesson&lesson_id=320', done: 'BUTTON Mark As Complete', frame: '', files: [] }
         : { current: ['Body plans'], prev: '/courses/caps-11-life-sciences/step/312/', next: '/courses/caps-11-life-sciences/step/320/', form: '', done: 'SPAN Completed', frame: 'https://www.youtube-nocookie.com/embed/SxpLesson01?rel=0',
             files: ['DOC /wp-content/uploads/2027/01/body-plans-lesson-notes.docx _blank', 'XLS /wp-content/uploads/2027/01/phyla-comparison-table.xlsx _blank', 'PDF /wp-content/uploads/2027/01/body-plans-practice-questions.pdf _blank'] };
@@ -153,6 +158,39 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       if (live.steps.length !== 27 || live.steps.some(x => !/^\/courses\/caps-11-life-sciences\/step\/\d+\/$/.test(x)) || new Set(live.steps).size !== 27) errors.push(`${w} ${name} the topic list's links: ${live.steps.length}, ${live.steps.slice(0, 3)}`);
       const player = await t.evaluate(() => { const p = document.querySelector('.player'), f = p && p.firstElementChild; if (!f) return null; const a = p.getBoundingClientRect(), c = f.getBoundingClientRect(); return [Math.round(a.width), Math.round(a.height), Math.round(c.width), Math.round(c.height), Math.round(a.width / a.height * 100)]; });
       if (name === 'video' && (!player || player[0] !== player[2] || player[1] !== player[3] || Math.abs(player[4] - 178) > 1)) errors.push(`${w} ${name} the player does not fill its frame at 16 by 9: ${JSON.stringify(player)}`);
+      if (name === 'file' && (w === 1440 || w === 390)) await t.screenshot({ path: `${out}/course-file-${w}.png` });
+    }
+
+    // a lesson that is one file: Expand opens the file over the page with the lesson's name, Back puts it back,
+    // Download saves the file under its own name
+    if (w === 1440 || w === 390) {
+      await t.goto(THEME + 'dash-lesson-file.html'); await t.waitForFunction(() => { const z = document.getElementById('fv-zoom'); return z && !z.hidden; }, null, { timeout: 30000 });
+      const inPage = () => t.evaluate(() => { const fv = document.getElementById('fv'); return [fv.classList.contains('in'), fv.parentElement.id, fv.getAttribute('role'), document.getElementById('fv-meta').textContent]; });
+      if (JSON.stringify(await inPage()) !== JSON.stringify([true, 'doc', 'group', 'PowerPoint, 6 slides'])) errors.push(`${w} file: the file on the page: ${JSON.stringify(await inPage())}`);
+      await t.click('#fv-full'); await t.waitForTimeout(250);
+      const over = await t.evaluate(() => { const fv = document.getElementById('fv'), r = fv.getBoundingClientRect(); return [fv.classList.contains('in'), document.getElementById('fv-name').textContent, Math.round(r.width), Math.round(r.height)]; });
+      if (JSON.stringify(over) !== JSON.stringify([false, 'Body plans class slides', w, h])) errors.push(`${w} file: Expand: ${JSON.stringify(over)}`);
+      await t.click('#fv-back'); await t.waitForTimeout(250);
+      if (!(await inPage())[0]) errors.push(`${w} file: Back did not put the file back on the page`);
+      const [dl] = await Promise.all([t.waitForEvent('download'), t.click('#fv-dl')]);
+      if (dl.suggestedFilename() !== 'body-plans-class-slides.pptx') errors.push(`${w} file: Download saved ${dl.suggestedFilename()}`);
+      // an Excel file on its own can be typed in on the page; a picture and two files stay links; a file that has gone offers a new tab
+      await t.goto(THEME + 'dash-lesson-sheet.html'); await t.waitForFunction(() => { const z = document.getElementById('fv-zoom'); return z && !z.hidden; }, null, { timeout: 30000 });
+      if (!(await t.locator('#doc td[contenteditable="true"]').count())) errors.push(`${w} file: an Excel file on its own cannot be typed in`);
+      for (const [page, n] of [['dash-lesson-picture.html', 1], ['dash-lesson-twofiles.html', 2]]) {
+        await t.goto(THEME + page); await settle(t);
+        const got = await t.evaluate(() => [!!document.getElementById('doc'), document.querySelectorAll('.resources a').length, document.getElementById('fv').hidden]);
+        if (JSON.stringify(got) !== JSON.stringify([false, n, true])) errors.push(`${w} ${page}: ${JSON.stringify(got)}`);
+      }
+      if (w === 390) await t.screenshot({ path: `${out}/course-twofiles-${w}.png`, fullPage: true });
+    }
+    {
+      const g = await ctx.newPage();
+      await g.goto(THEME + 'dash-lesson-gone.html'); await g.waitForFunction(() => /could not/.test(document.getElementById('fv-body').textContent), null, { timeout: 30000 });
+      const gone = await g.evaluate(() => { const a = document.querySelector('#doc .fv-msg a'); return [document.querySelector('#doc .fv-msg').textContent, a && a.getAttribute('href'), a && a.target]; });
+      if (JSON.stringify(gone) !== JSON.stringify(['This file could not be opened here. Open it in a new tab.', '/wp-content/uploads/2027/01/gone.pdf', '_blank'])) errors.push(`${w} a lesson whose file has gone: ${JSON.stringify(gone)}`);
+      if (w === 390) await g.screenshot({ path: `${out}/course-gone-${w}.png` });
+      await g.close();
     }
 
     // the first and the last step: nothing before, nothing after
@@ -204,6 +242,10 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       return [shown('.topic li a'), shown('.focus-btn') + shown('#menu-btn') + shown('#topics-btn'), shown('.done-form button'), shown('#prev') + shown('#nextl'), getComputedStyle(document.querySelector('.side')).display, document.documentElement.scrollWidth - innerWidth];
     });
     if (JSON.stringify(off) !== JSON.stringify([27, 0, 1, 2, 'none', 0])) errors.push(`${w} with JavaScript off: ${JSON.stringify(off)}`);
+    // a lesson that is one file is its link, as any lesson's files are
+    await p.goto(THEME + 'dash-lesson-file.html'); await p.waitForLoadState('networkidle');
+    const link = await p.evaluate(() => [...document.querySelectorAll('.resources a')].filter(a => a.getClientRects().length).map(a => [a.getAttribute('href'), a.target, a.textContent]));
+    if (JSON.stringify(link) !== JSON.stringify([['/wp-content/uploads/2027/01/body-plans-class-slides.pptx', '_blank', 'PPTBody plans class slides']])) errors.push(`${w} a lesson that is one file, with JavaScript off: ${JSON.stringify(link)}`);
     if (w === 390) await p.screenshot({ path: `${out}/course-nojs-${w}.png`, fullPage: true });
     await plain.close();
   }

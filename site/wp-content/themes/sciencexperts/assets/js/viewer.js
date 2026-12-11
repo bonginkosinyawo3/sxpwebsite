@@ -369,4 +369,7 @@
     open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit'),href:real?href:''});
   });
   DASH.openFile=f=>open(f); DASH.dockFile=dockFile; DASH.undockFile=undock; DASH.fileKinds=Object.keys(R);
+  // A box on the page for a file that is part of the page (on the live site, a lesson that is one file): the file goes in it now
+  const host=document.querySelector('[data-doc]');
+  if(host)dockFile(host,{name:host.dataset.name||'',src:host.dataset.doc,href:host.dataset.doc,edit:host.hasAttribute('data-edit')});
 })();

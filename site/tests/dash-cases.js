@@ -173,6 +173,7 @@ const lesson = html => ({
   form: (html.match(/<form method="post" class="done-form">([\s\S]*?)<\/form>/) || [])[1] || '', done: /<span class="btn done-btn is-done">/.test(html),
   frame: unescape((html.match(/<div class="player"><iframe src="([^"]*)"/) || [])[1] || ''), video: unescape((html.match(/<div class="player"><video src="([^"]*)"/) || [])[1] || ''), player: /<div class="player">/.test(html),
   prose: (html.match(/<div class="prose">([\s\S]*?)<\/div>\s*(?:<h3>Resources|<div class="lesson-nav">)/) || [])[1] || '',
+  doc: (m => m ? [m[1], !!m[2], unescape(m[3])] : null)(html.match(/<div class="doc" id="doc" data-doc="([^"]*)"( data-edit)? data-name="([^"]*)"><\/div><noscript>/)),
   files: [...html.matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"(?: data-file="([^"]*)"( data-edit)? data-name="([^"]*)")?><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)].map(m => `${m[5]} ${unescape(m[6])} ${m[1]}${opensRight(m) ? '' : ' (opens wrongly)'}`),
 });
 // A file's link: a PDF, Word, PowerPoint or Excel file opens in the file viewer (data-file, its own address, and its
@@ -214,12 +215,15 @@ expect(/<noscript><style>/.test(v.html), 'nothing is said for a browser with Jav
 v = visit(`step:${BODY}`, ['tutor', 'user=learner']);
 l = lesson(v.html); r = rail(v.html);
 expect(l.where === 'Lesson 1 in Biodiversity of animals' && l.frame === 'https://www.youtube-nocookie.com/embed/SxpLesson01?rel=0', `a lesson with a recording: "${l.where}", "${l.frame}"`);
+expect(l.doc === null, `a lesson with a recording and files shows a file on the page: ${JSON.stringify(l.doc)}`);
 expect(l.files.join('; ') === 'DOC Lesson notes /wp-content/uploads/2027/01/body-plans-lesson-notes.docx; XLS Phyla comparison table /wp-content/uploads/2027/01/phyla-comparison-table.xlsx; PDF Practice questions /wp-content/uploads/2027/01/body-plans-practice-questions.pdf', `its files: ${l.files.join('; ')}`);
 expect(l.done && l.form === '' && r.steps.filter(x => x.current).map(x => `${x.cls}|${x.sign}`).join() === 'current done|kind', `a finished lesson: done ${l.done}, form "${l.form.slice(0, 40)}", ${JSON.stringify(r.steps.filter(x => x.current))}`);
 // a lesson that is one file
 v = visit(`step:${SLIDES}`, ['tutor', 'user=learner']);
 l = lesson(v.html);
 expect(l.ours && !l.player && l.prose === '' && l.files.join() === 'PPT Body plans class slides /wp-content/uploads/2027/01/body-plans-class-slides.pptx' && l.where === 'Lesson 3 in Biodiversity of animals', `a lesson that is one file: ${JSON.stringify(l.files)}, "${l.where}"`);
+// it shows on the page in the file viewer, named as the lesson; its link is there for JavaScript off
+expect(JSON.stringify(l.doc) === JSON.stringify(['/wp-content/uploads/2027/01/body-plans-class-slides.pptx', false, 'Body plans class slides']) && /<noscript><h3>Resources<\/h3><ul class="resources"><li>/.test(v.html), `a lesson that is one file is not on the page: ${JSON.stringify(l.doc)}`);
 // the first and the last step of the course
 v = visit(`step:${idOf(lsSite, 'Viruses and bacteria')}`, ['tutor', 'user=learner']);
 l = lesson(v.html);

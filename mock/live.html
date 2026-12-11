@@ -506,6 +506,7 @@ window.DASH = (function(){
 </script>
 .
      It shows a file over the whole page (DASH.openFile), or inside a page as part of it (DASH.dockFile, used by a file step in a course).
+     A page drawn on the server marks the box for such a file with data-doc (its address) and data-name, and the viewer fills it as it starts.
      The first script is shared with the live site: site/build.py copies it to the theme as assets/js/viewer.js, so change it here.
      It needs DASH.toast, DASH.saveFile, DASH.warmSave, DASH.MONTHS and DASH.role, and uses DASH.fileBytes(src) when a page has it.
      The second script is the mock's own: its Office samples, a sample it does not have, and a file from the device. -->
@@ -880,6 +881,9 @@ window.DASH = (function(){
     open({name:a.dataset.name||a.textContent.trim(),src:a.dataset.file,edit:a.hasAttribute('data-edit'),href:real?href:''});
   });
   DASH.openFile=f=>open(f); DASH.dockFile=dockFile; DASH.undockFile=undock; DASH.fileKinds=Object.keys(R);
+  // A box on the page for a file that is part of the page (on the live site, a lesson that is one file): the file goes in it now
+  const host=document.querySelector('[data-doc]');
+  if(host)dockFile(host,{name:host.dataset.name||'',src:host.dataset.doc,href:host.dataset.doc,edit:host.hasAttribute('data-edit')});
 })();
 </script>
 <input type="file" id="fv-pick" accept=".pdf,.docx,.xlsx,.pptx" hidden>

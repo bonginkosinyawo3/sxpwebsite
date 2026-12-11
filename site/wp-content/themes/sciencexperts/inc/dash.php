@@ -208,9 +208,38 @@ function sxp_dash_done_form( $lesson_id ) {
  */
 function sxp_dash_file( $file ) {
 	$url  = (string) $file['url'];
-	$ext  = strtolower( pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
-	$view = in_array( $ext, array( 'pdf', 'docx', 'pptx', 'xlsx' ), true ) ? ' data-file="' . esc_url( $url ) . '"' . ( 'xlsx' === $ext ? ' data-edit' : '' ) . ' data-name="' . esc_attr( $file['name'] ) . '"' : '';
+	$ext  = sxp_dash_viewable( $url );
+	$view = '' !== $ext ? ' data-file="' . esc_url( $url ) . '"' . ( 'xlsx' === $ext ? ' data-edit' : '' ) . ' data-name="' . esc_attr( $file['name'] ) . '"' : '';
 	return '<li><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener"' . $view . '><span class="ft">' . esc_html( $file['word'] ) . '</span>' . esc_html( $file['name'] ) . '</a></li>';
+}
+
+/**
+ * The kind of file the file viewer can show (pdf, docx, pptx or xlsx), from the file's address; '' for any other.
+ */
+function sxp_dash_viewable( $url ) {
+	$ext = strtolower( pathinfo( (string) wp_parse_url( (string) $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+	return in_array( $ext, array( 'pdf', 'docx', 'pptx', 'xlsx' ), true ) ? $ext : '';
+}
+
+/**
+ * A lesson that is one file (no recording, no text, and one file the viewer can show) shows the file on the page,
+ * as the mock's file step does: the box below, which the file viewer fills as it starts (data-doc), with the
+ * lesson's title as the file's name. With JavaScript off the lesson shows the file's link instead, as any lesson does.
+ *
+ * @param array $step  The step, as sxp_course_view() gives it.
+ * @param array $files The lesson's files, from sxp_lesson_files().
+ * @return string The box and the link for JavaScript off, escaped; '' when the lesson is not one such file.
+ */
+function sxp_dash_doc( $step, $files ) {
+	if ( 'file' !== $step['icon'] || 1 !== count( $files ) ) {
+		return '';
+	}
+	$ext = sxp_dash_viewable( $files[0]['url'] );
+	if ( '' === $ext ) {
+		return '';
+	}
+	return '<div class="doc" id="doc" data-doc="' . esc_url( $files[0]['url'] ) . '"' . ( 'xlsx' === $ext ? ' data-edit' : '' ) . ' data-name="' . esc_attr( $step['title'] ) . '"></div>'
+		. '<noscript><h3>Resources</h3><ul class="resources">' . sxp_dash_file( $files[0] ) . '</ul></noscript>';
 }
 
 /**

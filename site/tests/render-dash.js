@@ -23,7 +23,8 @@
 // with no next lesson, no announcements and no courses (the tour is left with two parts).
 // For compare-viewer.js: the mock's sample files in the uploads folder, so the links on Resources and on a lesson open.
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
-// on the first and the last step of a course, and on lessons that hold what the mock's do not.
+// on the first and the last step of a course, on the mock's lesson that is one file, and on lessons that hold what
+// the mock's do not (among them lessons that are files and nothing else).
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -190,6 +191,7 @@ draw(`step:${idOf(mock, 'Key words for body plans')}`, 'dash-lesson-text.html', 
 draw(`step:${idOf(mock, 'Body plans')}`, 'dash-lesson-video.html', mock);                   // l=5, done
 draw(`step:${idOf(mock, 'Viruses and bacteria')}`, 'dash-lesson-first.html', mock);         // nothing before it
 draw(`step:${idOf(mock, 'Solid waste')}`, 'dash-lesson-last.html', mock);                   // nothing after it
+draw(`step:${idOf(mock, 'Body plans class slides')}`, 'dash-lesson-file.html', mock);       // l=7, a lesson that is one file
 
 // what a tutor's editor can put in a lesson beyond the mock's paragraphs, small headings and lists; and the other kinds of recording
 const rich = empty(), nextRich = { id: 200 };
@@ -208,6 +210,11 @@ addCourse(rich, nextRich, { curric: 'CAPS', grade: 12, subject: 'Life Sciences',
     { title: 'A recording from Microsoft Stream', kind: 'lesson', video: { source: 'embedded', source_embedded: '<iframe width="640" height="360" src="https://example.sharepoint.com/embed.aspx?UniqueId=abc&amp;embed=%7B%22ust%22%3Atrue%7D" frameborder="0" allowfullscreen></iframe>' } },
     { title: 'A lesson with nothing in it yet', kind: 'lesson' },
     { title: 'Hormones quiz', kind: 'tutor_quiz' },
+    // lessons that are files and nothing else: one the viewer shows on the page, one it cannot show, two, and one gone
+    { title: 'Phyla table to fill in', kind: 'lesson', files: [{ name: 'phyla-comparison-table', file: 'phyla-comparison-table.xlsx' }] },
+    { title: 'A diagram on its own', kind: 'lesson', files: [{ name: 'Diagram', file: 'diagram.png' }] },
+    { title: 'Two worksheets', kind: 'lesson', files: [{ name: 'Worksheet 1', file: 'worksheet-1.pdf' }, { name: 'Worksheet 2', file: 'worksheet-2.pdf' }] },
+    { title: 'A file that has gone', kind: 'lesson', files: [{ name: 'Gone', file: 'gone.pdf' }] },
   ] } ] });
 // the uploaded video is a file in the media library
 const vid = nextRich.id++; rich.posts[vid] = { type: 'attachment', status: 'inherit', title: 'lesson-recording', url: '/wp-content/uploads/2027/01/lesson-recording.mp4' };
@@ -215,6 +222,10 @@ Object.values(rich.meta).forEach(m => { if (m._video && m._video.source_video_id
 draw(`step:${idOf(rich, LONG)}`, 'dash-lesson-rich.html', rich);
 draw(`step:${idOf(rich, 'A recording from Microsoft Stream')}`, 'dash-lesson-embed.html', rich);
 draw(`step:${idOf(rich, 'A lesson with nothing in it yet')}`, 'dash-lesson-empty.html', rich);
+draw(`step:${idOf(rich, 'Phyla table to fill in')}`, 'dash-lesson-sheet.html', rich);
+draw(`step:${idOf(rich, 'A diagram on its own')}`, 'dash-lesson-picture.html', rich);
+draw(`step:${idOf(rich, 'Two worksheets')}`, 'dash-lesson-twofiles.html', rich);
+draw(`step:${idOf(rich, 'A file that has gone')}`, 'dash-lesson-gone.html', rich);
 
 // The mock's sample files, where the pages' file links point, for compare-viewer.js. The other files the links name are
 // not there, as a file that has gone would not be.

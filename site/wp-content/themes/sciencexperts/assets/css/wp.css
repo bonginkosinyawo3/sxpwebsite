@@ -33,40 +33,41 @@
 .plain .content ul,.plain .content ol{padding-left:1.3em;max-width:62ch}
 
 /* The legal pages (Terms & Conditions and the three policies): a title and one column of text that is easy to read.
-   The summary sits in the page's one soft white box. */
-.doc .col{max-width:760px;margin:0 auto}
-.doc p,.doc li,.doc td,.doc th{font-size:18px;line-height:1.65}
-.doc p{max-width:none}
-.doc .col>p,.doc .col>ul,.doc-summary>p{margin-top:16px}
-.doc p.doc-meta{font-size:16px;color:var(--muted);margin-top:18px}
-.doc h2{font-size:clamp(23px,2.6vw,27px);line-height:1.25;color:var(--deep);margin-top:clamp(44px,5vw,60px)}
-.doc h3{font-size:19px;line-height:1.35;color:var(--ink);margin-top:30px}
-.doc ul{padding-left:1.25em}
-.doc li+li{margin-top:10px}
-.doc li::marker{color:#9db2cc}
-.doc a{font-weight:700;overflow-wrap:anywhere}
-.doc a:hover{color:var(--deep)}
+   The summary sits in the page's one soft white box. Only on a .plain page: a lesson's file box is also .doc (the mock's
+   name), and :where() keeps these rules as strong as before. */
+.doc:where(.plain) .col{max-width:760px;margin:0 auto}
+.doc:where(.plain) p,.doc:where(.plain) li,.doc:where(.plain) td,.doc:where(.plain) th{font-size:18px;line-height:1.65}
+.doc:where(.plain) p{max-width:none}
+.doc:where(.plain) .col>p,.doc:where(.plain) .col>ul,.doc-summary>p{margin-top:16px}
+.doc:where(.plain) p.doc-meta{font-size:16px;color:var(--muted);margin-top:18px}
+.doc:where(.plain) h2{font-size:clamp(23px,2.6vw,27px);line-height:1.25;color:var(--deep);margin-top:clamp(44px,5vw,60px)}
+.doc:where(.plain) h3{font-size:19px;line-height:1.35;color:var(--ink);margin-top:30px}
+.doc:where(.plain) ul{padding-left:1.25em}
+.doc:where(.plain) li+li{margin-top:10px}
+.doc:where(.plain) li::marker{color:#9db2cc}
+.doc:where(.plain) a{font-weight:700;overflow-wrap:anywhere}
+.doc:where(.plain) a:hover{color:var(--deep)}
 .doc-summary{margin-top:36px;padding:clamp(24px,3.4vw,36px);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px rgba(25,87,143,.05)}
 .doc-summary h2{margin-top:0}
 .doc-summary+h2{margin-top:clamp(48px,5.5vw,64px)}
 
 /* The table in the Privacy Policy: three columns on a laptop. On a phone each row stacks, and each cell says which column it is. */
-.doc table{width:100%;margin-top:24px;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.doc th,.doc td{text-align:left;vertical-align:top;padding:18px 20px;font-size:17px;line-height:1.55}
-.doc thead th{background:var(--pale);color:var(--deep);font-size:16px}
-.doc tbody th{font-weight:700;color:var(--ink);width:30%}
-.doc tbody td:last-child{width:26%}
-.doc tbody th,.doc tbody td{border-top:1px solid var(--line)}
+.doc:where(.plain) table{width:100%;margin-top:24px;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.doc:where(.plain) th,.doc:where(.plain) td{text-align:left;vertical-align:top;padding:18px 20px;font-size:17px;line-height:1.55}
+.doc:where(.plain) thead th{background:var(--pale);color:var(--deep);font-size:16px}
+.doc:where(.plain) tbody th{font-weight:700;color:var(--ink);width:30%}
+.doc:where(.plain) tbody td:last-child{width:26%}
+.doc:where(.plain) tbody th,.doc:where(.plain) tbody td{border-top:1px solid var(--line)}
 @media (max-width:720px){
-  .doc p,.doc li{font-size:17px}
-  .doc table,.doc tbody,.doc tr,.doc tbody th,.doc tbody td{display:block;width:auto}
-  .doc thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .doc tr{padding:20px 20px 22px}
-  .doc tr+tr{border-top:1px solid var(--line)}
-  .doc tbody th,.doc tbody td{padding:0;border-top:0}
-  .doc tbody td{margin-top:12px}
-  .doc tbody td:last-child{width:auto}
-  .doc tbody td::before{content:attr(data-label);display:block;font-size:15px;font-weight:700;color:var(--muted)}
+  .doc:where(.plain) p,.doc:where(.plain) li{font-size:17px}
+  .doc:where(.plain) table,.doc:where(.plain) tbody,.doc:where(.plain) tr,.doc:where(.plain) tbody th,.doc:where(.plain) tbody td{display:block;width:auto}
+  .doc:where(.plain) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .doc:where(.plain) tr{padding:20px 20px 22px}
+  .doc:where(.plain) tr+tr{border-top:1px solid var(--line)}
+  .doc:where(.plain) tbody th,.doc:where(.plain) tbody td{padding:0;border-top:0}
+  .doc:where(.plain) tbody td{margin-top:12px}
+  .doc:where(.plain) tbody td:last-child{width:auto}
+  .doc:where(.plain) tbody td::before{content:attr(data-label);display:block;font-size:15px;font-weight:700;color:var(--muted)}
 }
 
 /* About Us. Our Story and Our Approach: the heading on the left and its text on the right; one under the other on a phone. */
@@ -189,10 +190,10 @@ html:not(.js) .upload input{display:block;margin:0 auto 12px;max-width:100%;font
 .doc.position h1{margin-top:28px}
 .doc.position .btn{margin-top:28px;min-height:54px;padding:0 26px;font-size:17px;border-radius:8px}
 .doc.position .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.doc ol{padding-left:1.25em}
-.doc .col>ol{margin-top:16px}
-.doc ol>li::marker{color:var(--deep);font-weight:700}
-.doc ol ul{margin-top:10px}
+.doc:where(.plain) ol{padding-left:1.25em}
+.doc:where(.plain) .col>ol{margin-top:16px}
+.doc:where(.plain) ol>li::marker{color:var(--deep);font-weight:700}
+.doc:where(.plain) ol ul{margin-top:10px}
 .doc.position .doc-summary{margin-top:clamp(40px,5vw,52px)}
 .doc.position .doc-summary ul{margin-top:16px}
 

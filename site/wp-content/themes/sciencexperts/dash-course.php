@@ -6,6 +6,7 @@
  * every step has an address of its own, so the topic list, Previous and Next are links.
  *
  * A lesson shows what the tutor gave it in Tutor LMS, in this order: the recording, the text, the files.
+ * A lesson that is only one file shows that file on the page, in the file viewer, as the mock's file step does.
  * A quiz or an assignment opens on Tutor LMS's own page for now. Under a recording the page says when the
  * course's next live lesson is, with its Join button (inc/live.php), as the mock does.
  */
@@ -26,6 +27,7 @@ $sxp_total = count( $sxp_steps );
 $sxp_video = sxp_lesson_video( $sxp_lesson->ID );
 $sxp_files = sxp_lesson_files( $sxp_lesson->ID );
 $sxp_text  = sxp_lesson_text( $sxp_lesson );
+$sxp_doc   = sxp_dash_doc( $sxp_now, $sxp_files );
 $sxp_live  = $sxp_video ? sxp_live_next_in( (string) get_post_meta( $sxp_view['id'], '_sxp_course_key', true ) ) : null;
 
 // The small sign beside each step in the topic list says what kind of step it is. A blue tick takes its place once the step is done.
@@ -103,7 +105,9 @@ if ( $sxp_live ) :
 <?php if ( '' !== $sxp_text ) : ?>
       <div class="prose"><?php echo $sxp_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the lesson's own text, as WordPress saved it and made it ready (sxp_lesson_text()). ?></div>
 <?php endif; ?>
-<?php if ( $sxp_files ) : ?>
+<?php if ( '' !== $sxp_doc ) : ?>
+      <?php echo $sxp_doc . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_doc() escapes what it gives. ?>
+<?php elseif ( $sxp_files ) : ?>
       <h3>Resources</h3><ul class="resources">
 	<?php foreach ( $sxp_files as $sxp_file ) : ?>
         <?php echo sxp_dash_file( $sxp_file ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() escapes what it gives. ?>
