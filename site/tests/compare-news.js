@@ -1,7 +1,7 @@
 // Compares the theme's Announcements page (WordPress stand-in, port 8771) with the mock's announcements.html
 // (port 8765), box by box and word by word, at five screen sizes: as it opens (six showing), after Show Earlier
 // Announcements, and with nothing posted. The mock's announcements are changed to what the live site can post
-// today (dash-data.js, NEWS_AS_BUILT): each from the ScienceXperts team, without files.
+// today (dash-data.js, NEWS_AS_BUILT): each from the ScienceXperts team. Their files are compared too.
 // Then what only the theme has: the earlier ones opened in place with the keyboard's place moved to the first of
 // them, a link straight to one announcement, the button with JavaScript off, announcements the mock's sample
 // does not have (a long title, a word too long for its line, a button to another website), and one announcement
@@ -90,7 +90,7 @@ const listed = p => p.evaluate(() => [...document.querySelectorAll('#ann-box .po
     await m.addStyleTag({ content: HIDE });
     await same(errors, `${w} announcements`, m, t);
     await t.screenshot({ path: `${out}/news-${w}.png`, fullPage: true });
-    await looks(errors, `${w}`, m, t, ['.topbar h1', '.card.post', '.post .ic', '.post .ic.team', '.post h3', '.post .m', '.ann-imp', '.post-text p', '.post-foot .btn', '.quiet', phone ? '.tabbar a.active' : '.side nav a.active']);
+    await looks(errors, `${w}`, m, t, ['.topbar h1', '.card.post', '.post .ic', '.post .ic.team', '.post h3', '.post .m', '.ann-imp', '.post-text p', '.post .resources a', '.post .resources .ft', '.post-foot .btn', '.quiet', phone ? '.tabbar a.active' : '.side nav a.active']);
     let list = await listed(t);
     if (list.length !== 8 || list.map(x => x[1] ? 's' : 'h').join('') !== 'sssssshh') errors.push(`${w} showing and hidden: ${list.map(x => x[1] ? 's' : 'h').join('')}`);
     // the menu marks Announcements (More on a phone), and this page carries no number

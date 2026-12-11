@@ -1,8 +1,9 @@
 // What announcements do, checked with the WordPress stand-in (shim.php). No browser is needed.
 // Staff post one under WP Admin, Registrations, Announcements: this plays the box on that screen, what is saved,
-// what is refused and who may save; then who reads which announcement, what Home and the Announcements page
-// show, the words for when one was posted, the number beside Announcements in the menu, and what never reaches
-// the page (code in a title or text, a button that leads nowhere safe).
+// what is refused and who may save, its files included; then who reads which announcement, what Home and the
+// Announcements page show (the files under the text), the words for when one was posted, the number beside
+// Announcements in the menu, and what never reaches the page (code in a title, text or file's name, a button that
+// leads nowhere safe, a file deleted from the Media Library).
 // Each story starts with its own site. Usage: node site/tests/news-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -40,6 +41,9 @@ const posts = html => [...html.matchAll(/<article class="card post" id="a(\d+)"(
   line: unescape((m[3].match(/<p class="m">([\s\S]*?)<\/p>/) || [])[1] || '').replace(/<span class="wide">([^<]*)<\/span><span class="tight">([^<]*)<\/span>/, '$1 [$2]'),
   text: [...(m[3].match(/<div class="post-text">([\s\S]*?)<\/div>/) || ['', ''])[1].matchAll(/<p>([^<]*)<\/p>/g)].map(p => unescape(p[1])),
   button: (m[3].match(/<div class="post-foot"><a class="btn btn-ghost small" ([^>]*)>([^<]*)<\/a><\/div>/) || []).slice(1, 3).join(' '),
+  // its files, as the rows of a lesson's Resources: the address, the viewer's (or null), Excel's typing, the name it gives, the short word and the name shown
+  files: [...((m[3].match(/<\/div>\s*<ul class="resources">([\s\S]*?)<\/ul>\s*(?:<div class="post-foot">|$)/) || ['', ''])[1]).matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener"(?: data-file="([^"]*)"( data-edit)? data-name="([^"]*)")?><span class="ft">([^<]*)<\/span>([^<]*)<\/a><\/li>/g)]
+    .map(f => ({ url: f[1], file: f[2] || null, edit: !!f[3], given: f[4] === undefined ? null : unescape(f[4]), word: f[5], name: unescape(f[6]) })),
   raw: m[3],
 }));
 const count = html => { const side = (html.match(/<aside class="side">[\s\S]*?<\/aside>/) || [''])[0]; const m = side.match(/Announcements<span class="count" data-ann-count aria-label="(\d+) new">(\d+)<\/span><\/a>/); return m ? (m[1] === m[2] ? +m[1] : -1) : (/Announcements<\/a>/.test(side) ? 0 : -2); };
@@ -125,6 +129,78 @@ expect(JSON.stringify(kept(v, guarded)) === before, 'a save with no code (Quick 
 v = save(guarded, change);
 expect(kept(v, guarded)._sxp_text === 'Changed by someone else', 'an administrator could not save');
 
+// ---------- files on an announcement ----------
+S = fresh();
+const filed = S.next.id++;
+S.site.posts[filed] = { type: 'sxp_announcement', status: 'auto-draft', title: '' };
+const media = (name, file) => { const id = S.next.id++; S.site.posts[id] = { type: 'attachment', status: 'inherit', title: name, url: `/wp-content/uploads/2027/01/${file}` }; return id; };
+const table = media('Phyla comparison table', 'phyla-comparison-table.xlsx');
+const slides = media('Class slides', 'body-plans-class-slides.pptx');
+const odd = media('Notes <script>alert(1)</script> & "more"', 'body-plans-lesson-notes.docx');
+const untitled = media('  ', 'body-plans-practice-questions.pdf');
+const picture = media('A diagram', 'diagram.png');
+const notFile = S.next.id++;
+S.site.posts[notFile] = { type: 'page', status: 'publish', title: 'A page, not a file' };
+begin('files on an announcement', S.site);
+v = visit('x', [`admin-page=sxp_announcement_box:${filed}`, 'user=staff']);
+const lists = () => [1, 2, 3].map(n => options(`sxp-ann-file-${n}`));
+let three = lists();
+const library = Object.values(S.site.posts).filter(x => x.type === 'attachment').length;
+expect(three.every(l => l.length === 1 + library && l[0].key === '' && l[0].words === 'No file' && l.every(x => !x.on)) && three.every(l => JSON.stringify(l) === JSON.stringify(three[0])), `the three lists: ${three.map(l => `${l.length} choices, first "${l[0] && l[0].words}"`).join('; ')}`);
+expect(three[0].some(x => x.key === String(table) && x.words === 'Phyla comparison table, phyla-comparison-table.xlsx') && three[0].some(x => x.key === String(untitled) && x.words === 'body-plans-practice-questions.pdf') && !three[0].some(x => x.key === String(notFile)), 'a file is not among the choices with its title and file name, or a page is');
+expect(/<tr><th scope="row"><label for="sxp-ann-file-1">Files<\/label><\/th>/.test(v.html) && [1, 2, 3].every(n => new RegExp(`<\\/select> <button type="button" class="button sxp-media-pick" data-for="sxp-ann-file-${n}" hidden>Choose From Media Library<\\/button>`).test(v.html)) && (v.html.match(/wp\.media\(\{title:"Choose A File"/g) || []).length === 1, 'the Files row, its three Choose From Media Library buttons or their one script is missing');
+expect(/Up to three files from the Media Library\. Learners open them inside the dashboard\. The name they see is the file's Title in the Media Library\. Anyone who has a file's address can open it, so put nothing private here\./.test(unescape(v.html)), 'the box does not say how files work, or that anyone with the address can open them');
+expect(v.html.indexOf('id="sxp-ann-file-1"') > v.html.indexOf('name="sxp_ann_important"') && v.html.indexOf('id="sxp-ann-file-3"') < v.html.indexOf('id="sxp-ann-button"'), 'Files is not between Important and Button');
+// saving: the files in order, none twice; "No file", a page or a number that is no file leaves its place empty
+const filesFor = (f1, f2, f3) => kept(save(filed, { text: 'With files', for: 'all', button: '', file_1: f1, file_2: f2, file_3: f3 }), filed)._sxp_files;
+for (const [chosen, want] of [
+  [[slides, table, slides], [slides, table]],
+  [['', notFile, odd], [odd]],
+  ['99999|-3|abc'.split('|'), []],
+  [[`${table}abc`, `0${table}`, ` ${table} `], [table]],   // spaces around a choice are trimmed, as WordPress does
+  [[untitled, odd, table], [untitled, odd, table]],
+]) {
+  const got = filesFor(...chosen.map(String));
+  expect(JSON.stringify(got) === JSON.stringify(want), `choosing ${JSON.stringify(chosen)} saved ${JSON.stringify(got)}`);
+}
+v = visit('x', [`admin-page=sxp_announcement_box:${filed}`, 'user=staff']);
+three = lists();
+expect(three.map(l => l.filter(x => x.on).map(x => x.key).join()).join('|') === [untitled, odd, table].join('|'), `the box shows chosen: ${three.map(l => l.filter(x => x.on).map(x => x.key).join()).join('|')}`);
+// someone who may not save changes no files
+for (const more of [['user=learner'], ['user=tutor'], []]) {
+  v = save(filed, { text: 'With files', for: 'all', button: '', file_1: String(slides), file_2: '', file_3: '' }, more);
+  expect(JSON.stringify(kept(v, filed)._sxp_files) === JSON.stringify([untitled, odd, table]), `files changed by ${more.join() || 'nobody logged in'}`);
+}
+// posted, the page shows them as a lesson's files, between the text and the button, in order
+const site = v.site;
+Object.assign(site.posts[filed], { status: 'publish', title: 'With files', at: sast(new Date(2027, 1, 9, 13, 0)) });
+site.meta[filed]._sxp_button = 'link'; site.meta[filed]._sxp_button_words = 'Open The Timetable'; site.meta[filed]._sxp_button_address = '/timetable/';
+fs.writeFileSync(db, JSON.stringify(site));
+v = visit('announcements', ['user=learner']);
+let mine = posts(v.html).find(y => y.id === filed);
+const U = '/wp-content/uploads/2027/01/';
+expect(mine && JSON.stringify(mine.files) === JSON.stringify([
+  { url: U + 'body-plans-practice-questions.pdf', file: U + 'body-plans-practice-questions.pdf', edit: false, given: 'body-plans-practice-questions.pdf', word: 'PDF', name: 'body-plans-practice-questions.pdf' },
+  { url: U + 'body-plans-lesson-notes.docx', file: U + 'body-plans-lesson-notes.docx', edit: false, given: 'Notes <script>alert(1)</script> & "more"', word: 'DOC', name: 'Notes <script>alert(1)</script> & "more"' },
+  { url: U + 'phyla-comparison-table.xlsx', file: U + 'phyla-comparison-table.xlsx', edit: true, given: 'Phyla comparison table', word: 'XLS', name: 'Phyla comparison table' },
+]), `the files on the page: ${JSON.stringify(mine && mine.files)}`);
+expect(!/<script>alert/.test(v.html) && mine && /<\/div>\n      <ul class="resources"><li>[\s\S]*<\/li><\/ul>\n      <div class="post-foot">/.test(mine.raw) && mine.button === 'href="/timetable/" Open The Timetable', 'code in a file\'s title reached the page, or the files are not between the text and the button');
+// a file deleted from the Media Library since is left out; a picture opens in a new tab, not the viewer
+delete site.posts[odd];
+site.meta[filed]._sxp_files = [untitled, odd, picture];
+fs.writeFileSync(db, JSON.stringify(site));
+v = visit('dashboard', ['user=learner']);
+mine = posts(v.html).find(y => y.id === filed);
+expect(mine && mine.files.map(f => `${f.word} ${f.name} ${f.file}`).join('|') === `PDF body-plans-practice-questions.pdf ${U}body-plans-practice-questions.pdf|IMG A diagram null`, `on Home, with one file deleted: ${JSON.stringify(mine && mine.files)}`);
+expect([...v.html.matchAll(/<script id="([^"]*)-js"/g)].some(x => x[1] === 'sxp-viewer'), 'Home has no file viewer');
+// an announcement with no files prints none, and one whose saved files are not a list does not stop the page
+site.meta[filed]._sxp_files = 'nonsense';
+fs.writeFileSync(db, JSON.stringify(site));
+v = visit('announcements', ['user=learner']);
+mine = posts(v.html).find(y => y.id === filed);
+expect(mine && mine.files.length === 0 && !/<ul class="resources">/.test(mine.raw), `saved files that are not a list: ${JSON.stringify(mine && mine.files)}`);
+expect(!posts(v.html).filter(y => y.id !== filed && y.title !== "Before tonight's class").some(y => /<ul class="resources">/.test(y.raw)), 'an announcement with no files prints a list');
+
 // ---------- the mock's learner ----------
 const mock = siteFromMock();
 const want = mock.SXP.announcements.filter(a => a.to.includes('learner') && (!a.subject || mock.SXP.learner.subjects.includes(a.subject))).sort((a, b) => b.at - a.at);
@@ -155,7 +231,11 @@ want.forEach((a, i) => {
   const tile = a.subject ? a.subject[0] : 'team';
   expect(JSON.stringify(x.text) === JSON.stringify(a.body) && x.tile === tile && x.important === !!a.important, `"${a.title}": text ${x.text.length} paragraphs, square ${x.tile}, important ${x.important}`);
   expect((x.button !== '') === !!a.link, `"${a.title}" button: "${x.button}"`);
+  // its files: each opens in the viewer under the name staff gave it in the Media Library
+  const files = (a.files || []).map(f => `${f.t} ${f.n} ${f.src.split('/').pop()}`).join('|');
+  expect(x.files.map(f => `${f.word} ${f.name} ${f.url.split('/').pop()}`).join('|') === files && x.files.every(f => f.file === f.url && f.given === f.name && !f.edit) && (files === '' || /^\/wp-content\/uploads\/2027\/01\//.test(x.files[0].url)), `"${a.title}" files: ${JSON.stringify(x.files)}`);
 });
+expect(p.filter(x => x.files.length).map(x => x.title).join('|') === "Before tonight's class", `the ones with files: ${p.filter(x => x.files.length).map(x => x.title)}`);
 expect(p.map(x => x.line.replace('The ScienceXperts team, ', '')).join('|') === 'today at 11:40|today at 08:15|yesterday|Sunday 7 February [Sun 7 Feb]|Friday 5 February [Fri 5 Feb]|Thursday 4 February [Thu 4 Feb]|Wednesday 3 February [Wed 3 Feb]|Monday 18 January [Mon 18 Jan]', `when each was posted: ${p.map(x => x.line.replace('The ScienceXperts team, ', '')).join('|')}`);
 // Open Course leads to where the learner is in that course
 const maths = (visit('my-courses', ['user=learner']).html.match(/<a class="head" href="([^"]*)"><div class="ic"[^>]*>M<\/div>/) || [])[1];
@@ -167,7 +247,7 @@ expect(count(v.html) === 0, `the number on the Announcements page itself: ${coun
 expect(v.site.usermeta[LEARNER].sxp_announcements_seen === sast(new Date(2027, 1, 9, 14, 10)), `when the page was last opened: ${v.site.usermeta[LEARNER].sxp_announcements_seen}`);
 m = (v.html.match(/<aside class="side">[\s\S]*?<\/aside>/) || [''])[0];
 expect(/<a data-key="announcements" href="\/announcements\/" class="active">/.test(m) && /<a class="active" href="#more" role="button" data-more /.test(v.html), 'the menu does not mark Announcements, or the phone bar does not mark More');
-expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash,sxp-announcements', `styles and scripts: ${[...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1])}`);
+expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash,sxp-announcements,sxp-viewer', `styles and scripts: ${[...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1])}`);
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the Announcements page may be saved as a copy or listed by a search engine');
 v = visit('dashboard', ['user=learner']);
 expect(count(v.html) === 0 && posts(v.html).length === 2, `after the page was opened, Home shows the number ${count(v.html)}`);

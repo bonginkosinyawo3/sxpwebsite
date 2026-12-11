@@ -35,9 +35,9 @@
 #      when a lesson opens (compare-live.js)
 #  14. Help: who gets the page and which questions it shows (dash-cases.js); the page matches the mock with its
 #      questions closed and open, and holds up with JavaScript off (compare-help.js)
-#  15. announcements: the box staff fill in under WP Admin, what is saved and what is refused, who may save, who
-#      reads which announcement, the words for when it was posted, the number of new ones in the menu, and what
-#      never reaches the page (news-cases.js); the Announcements page matches the mock as it opens, with the
+#  15. announcements: the box staff fill in under WP Admin, what is saved and what is refused (its files too), who
+#      may save, who reads which announcement, the words for when it was posted, the number of new ones in the menu,
+#      the files under the text, and what never reaches the page (news-cases.js); the Announcements page matches the mock as it opens, with the
 #      earlier ones shown and with nothing posted, and the earlier ones open in place (compare-news.js). Home's
 #      own Announcements part and the number in the menu are compared with the mock in compare-dash.js.
 #  16. the dashboard tour: when Home says the tour is to start by itself, which parts it goes round, and who has
@@ -55,9 +55,10 @@
 #      (compare-resources.js)
 #  20. the file viewer: the links that open a file in it and the ones that stay links (dash-cases.js and
 #      resource-cases.js); on Resources it matches the mock's viewer for a PDF, Word, PowerPoint and Excel file, as
-#      each opens and zoomed in; it opens from a lesson, closes with Back and Escape, downloads the same file, lets a
-#      learner type in an Excel file, loads each reader from the theme only when needed, leaves Ctrl and a tap to the
-#      browser, offers a new tab for a file that has gone, and is only on a lesson and on Resources (compare-viewer.js)
+#      each opens and zoomed in; it opens from a lesson and from an announcement as the mock's does, closes with Back
+#      and Escape, downloads the same file, lets a learner type in an Excel file, loads each reader from the theme only
+#      when needed, leaves Ctrl and a tap to the browser, offers a new tab for a file that has gone, and is only on a
+#      lesson, on Resources, on Home and on Announcements (compare-viewer.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -90,7 +90,7 @@ expect(/<button class="avatar" type="button" aria-label="Account" aria-haspopup=
 // only this theme's styles and scripts, no copy kept, not for search engines, no WordPress toolbar
 const sheets = [...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join();
 const scripts = [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join();
-expect(sheets === 'sxp-site,sxp-dash,sxp-wp' && scripts === 'sxp-dash,sxp-live,sxp-tour', `styles ${sheets}; scripts ${scripts}`);
+expect(sheets === 'sxp-site,sxp-dash,sxp-wp' && scripts === 'sxp-dash,sxp-live,sxp-tour,sxp-viewer', `styles ${sheets}; scripts ${scripts}`);
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by a search engine');
 v = visit('dashboard', ['tutor', 'user=learner', 'admin-bar']);
 expect(!/wpadminbar/.test(v.html), "WordPress's toolbar shows on the dashboard");
@@ -466,7 +466,7 @@ v = visit('dashboard', ['tutor', 'user=learner']);
 expect(tourButton(v.html) === 'first', `the first time Home is opened the tour button is "${tourButton(v.html)}"`);
 expect(/^\d{10}$/.test(String(tourSeen())), `the first visit is not kept with the learner: ${tourSeen()}`);
 expect(mockParts.length === 3 && JSON.stringify(tourParts(v.html)) === JSON.stringify(mockParts), `the parts the tour goes round and their words: ${JSON.stringify(tourParts(v.html))} | the mock's ${JSON.stringify(mockParts)}`);
-expect(scriptsOf(v.html) === 'sxp-dash,sxp-live,sxp-tour', `Home's scripts: ${scriptsOf(v.html)}`);
+expect(scriptsOf(v.html) === 'sxp-dash,sxp-live,sxp-tour,sxp-viewer', `Home's scripts: ${scriptsOf(v.html)}`);
 expect(/<noscript><style>\.topbar button\.tour-link\{display:none\}<\/style><\/noscript>/.test(v.html), 'the tour button is not hidden when JavaScript is off');
 const firstSeen = tourSeen();
 v = visit('dashboard', ['tutor', 'user=learner']);

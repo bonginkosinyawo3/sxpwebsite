@@ -166,9 +166,10 @@ add_action(
 			);
 		}
 
-		// A lesson and the Resources page open their files inside the dashboard. viewer.js is copied from the mock by
-		// site/build.py; it fetches its readers from assets/js/vendor/ only when a file of that kind is opened.
-		if ( 'course' === sxp_dash_page() || is_page( 'resources' ) ) {
+		// A lesson, Resources and the announcements (on Home and their own page) open their files inside the dashboard.
+		// viewer.js is copied from the mock by site/build.py; it fetches its readers from assets/js/vendor/ only when a
+		// file of that kind is opened.
+		if ( in_array( sxp_dash_page(), array( 'course', 'home' ), true ) || is_page( array( 'resources', 'announcements' ) ) ) {
 			wp_enqueue_script(
 				'sxp-viewer',
 				get_theme_file_uri( 'assets/js/viewer.js' ),

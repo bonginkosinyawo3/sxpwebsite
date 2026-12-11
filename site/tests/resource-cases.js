@@ -78,7 +78,7 @@ expect(group.map(x => `${x.key}=${x.words}`).join('|') === '=Choose a group|pape
 expect(file[0].key === '' && file[0].words === 'Choose a file' && file[1].key === String(notes) && file[1].words === 'notes.docx' && file[2].key === String(paper) && file[2].words === 'November 2025 Paper 1, nov-2025-p1.pdf', `the files to choose from start: ${JSON.stringify(file.slice(0, 3))}`);
 expect(file.length === 1 + Object.values(S.site.posts).filter(p => p.type === 'attachment').length && file.every(x => !x.on), `the files to choose from: ${file.length}`);
 expect(new RegExp(`name="sxp_resource_nonce" value="${code(blank)}"`).test(v.html), 'the box carries no code for its own resource');
-expect(/<button type="button" class="button" id="sxp-res-pick" hidden>Choose From Media Library<\/button>/.test(v.html) && /wp\.media\(\{title:"Choose A File"/.test(v.html), 'Choose From Media Library is not there, or shows before its script runs');
+expect(/<\/select> <button type="button" class="button sxp-media-pick" data-for="sxp-res-file" hidden>Choose From Media Library<\/button>/.test(v.html) && /wp\.media\(\{title:"Choose A File"/.test(v.html), 'Choose From Media Library is not there, or shows before its script runs');
 expect(/so put nothing private here/.test(v.html) && /give it a number in the Order box \(lower numbers show first\)/.test(v.html), 'the box does not say that files can be opened by anyone with the address, or how the order works');
 
 // ---------- saving ----------

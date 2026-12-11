@@ -93,7 +93,8 @@ function sxp_announcement_address( $typed ) {
  *
  * @return array|null id, title, text (its paragraphs), at (when it was posted, South African time), for (the key
  *                    from sxp_announcement_audiences()), subject (the course's subject, or '' when it is not for
- *                    one course), course (the course's key, or ''), important, and button: null, or kind
+ *                    one course), course (the course's key, or ''), important, files (as sxp_media_files() gives
+ *                    them; a file deleted from the Media Library is left out), and button: null, or kind
  *                    ('course' or 'link'), words and address (for 'link' only).
  */
 function sxp_announcement( $post ) {
@@ -126,8 +127,16 @@ function sxp_announcement( $post ) {
 		'subject'   => $course ? $course['subject'] : '',
 		'course'    => $course ? $key : '',
 		'important' => '1' === (string) get_post_meta( $post->ID, '_sxp_important', true ),
+		'files'     => sxp_media_files( array_slice( (array) get_post_meta( $post->ID, '_sxp_files', true ), 0, sxp_announcement_files_most() ) ),
 		'button'    => $button,
 	);
+}
+
+/**
+ * The most files one announcement carries (Proposed: the mock's has one).
+ */
+function sxp_announcement_files_most() {
+	return 3;
 }
 
 /**
@@ -271,7 +280,7 @@ add_action(
 );
 
 /**
- * The box on an announcement's own screen: the text, who it is for, Important, and the button.
+ * The box on an announcement's own screen: the text, who it is for, Important, the files and the button.
  */
 function sxp_announcement_box( $post ) {
 	$id      = (int) $post->ID;
@@ -291,6 +300,15 @@ function sxp_announcement_box( $post ) {
 	}
 	echo '</select><p class="description">A learner sees the announcements for everyone, for their grade and for their own subjects.</p></td></tr>';
 	echo '<tr><th scope="row">Important</th><td><label><input type="checkbox" name="sxp_ann_important" value="1"' . checked( '1', (string) get_post_meta( $id, '_sxp_important', true ), false ) . '> Show the Important label on it</label></td></tr>';
+	$files   = array_slice( array_values( array_map( 'intval', (array) get_post_meta( $id, '_sxp_files', true ) ) ), 0, sxp_announcement_files_most() );
+	$choices = sxp_media_choices( $files );
+	echo '<tr><th scope="row"><label for="sxp-ann-file-1">Files</label></th><td>';
+	for ( $n = 1; $n <= sxp_announcement_files_most(); $n++ ) {
+		echo '<p>';
+		sxp_media_select( 'sxp-ann-file-' . $n, 'sxp_ann_file_' . $n, $files[ $n - 1 ] ?? 0, $choices, 'No file' );
+		echo '</p>';
+	}
+	echo '<p class="description">Up to three files from the Media Library. Learners open them inside the dashboard. The name they see is the file\'s Title in the Media Library. Anyone who has a file\'s address can open it, so put nothing private here.</p></td></tr>';
 	echo '<tr><th scope="row"><label for="sxp-ann-button">Button</label></th><td><select id="sxp-ann-button" name="sxp_ann_button">';
 	foreach ( $buttons as $key => $words ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $button, $key, false ) . '>' . esc_html( $words ) . '</option>';
@@ -300,6 +318,7 @@ function sxp_announcement_box( $post ) {
 	echo '<p><label for="sxp-ann-address">Where it leads</label><br><input type="text" id="sxp-ann-address" name="sxp_ann_button_address" class="large-text" value="' . esc_attr( (string) get_post_meta( $id, '_sxp_button_address', true ) ) . '"><span class="description">A full address that starts with https://, or a page of this site such as /timetable/.</span></p>';
 	echo '</td></tr></table>';
 	echo '<p class="description">Press Publish to post it now. To post it later, set a date beside "Publish" first. Learners see only published announcements.</p>';
+	sxp_media_script();
 }
 
 add_action(
@@ -318,6 +337,16 @@ add_action(
 			update_post_meta( $id, '_sxp_for', $for );
 		}
 		update_post_meta( $id, '_sxp_important', '1' === sxp_posted( 'sxp_ann_important' ) ? '1' : '' );
+		// The files: each list's choice when it is a file of the Media Library, in order, none twice. "No file", or a
+		// choice that cannot be, leaves that place empty.
+		$files = array();
+		for ( $n = 1; $n <= sxp_announcement_files_most(); $n++ ) {
+			$file = sxp_media_posted( sxp_posted( 'sxp_ann_file_' . $n ) );
+			if ( $file && ! in_array( $file, $files, true ) ) {
+				$files[] = $file;
+			}
+		}
+		update_post_meta( $id, '_sxp_files', $files );
 		$button  = sxp_posted( 'sxp_ann_button' );
 		$words   = function_exists( 'mb_substr' ) ? mb_substr( sxp_posted( 'sxp_ann_button_words' ), 0, sxp_announcement_button_length() ) : substr( sxp_posted( 'sxp_ann_button_words' ), 0, sxp_announcement_button_length() );
 		$address = sxp_announcement_address( sxp_posted( 'sxp_ann_button_address' ) );

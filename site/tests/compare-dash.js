@@ -84,7 +84,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       await same(errors, `${w} ${name}`, m, t, '.app,.tabbar');
       await t.screenshot({ path: `${out}/dash-${name}-${w}.png`, fullPage: true });
       // the same type and colours where it matters: headings, the cards, the bar, the buttons, the open menu link
-      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.side nav a .count', '.avatar'].concat(name === 'home' ? ['.tour-link', '.tour-link span', '#news .sec-head a', '.card.post', '.post .ic', '.post h3', '.post .m', '.post-text p', '.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
+      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.side nav a .count', '.avatar'].concat(name === 'home' ? ['.tour-link', '.tour-link span', '#news .sec-head a', '.card.post', '.post .ic', '.post h3', '.post .m', '.post-text p', '.post .resources a', '.post .resources .ft', '.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
         const a = await look(m, sel), c = await look(t, sel);
         if (JSON.stringify(a) !== JSON.stringify(c)) errors.push(`${w} ${name} the look of ${sel} differs: mock ${JSON.stringify(a[0])} | theme ${JSON.stringify(c[0])}`);
       }

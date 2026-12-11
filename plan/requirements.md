@@ -102,7 +102,8 @@ Still open:
   - An announcement can be marked Important. That shows a small label only; it no longer moves to the top, because the owner asked for the latest two.
   - A learner sees the general announcements and the ones for their own subjects. A parent sees the ones addressed to parents.
   - The sample announcements are made up (the test dates and so on) and only show the layout.
-- **Not built yet:** posting an announcement. It belongs to the tutor, Subject Advisor and admin dashboards, which are later phases. The tutor will also get this same page to read announcements from Subject Advisors and admin.
+- **Live site (11 Dec):** an administrator posts announcements under WP Admin, with up to three files each (**Proposed**); see `site/README.md`, "How the dashboard goes".
+- **Not built yet:** posting an announcement from a dashboard. It belongs to the tutor, Subject Advisor and admin dashboards, which are later phases. The tutor will also get this same page to read announcements from Subject Advisors and admin.
 - **Proposed, owner to confirm: who can post to whom.**
   | Sender | Can post to |
   |---|---|

@@ -244,24 +244,16 @@ add_action(
 	}
 );
 
-// The Media Library's own window, for Choose From Media Library in the box.
+// The Media Library's own window, for Choose From Media Library in the box of a resource and of an announcement (inc/media.php).
 add_action(
 	'admin_enqueue_scripts',
 	function () {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( $screen && 'sxp_resource' === $screen->post_type && function_exists( 'wp_enqueue_media' ) ) {
+		if ( $screen && in_array( $screen->post_type, array( 'sxp_resource', 'sxp_announcement' ), true ) && function_exists( 'wp_enqueue_media' ) ) {
 			wp_enqueue_media();
 		}
 	}
 );
-
-/**
- * The most files of the Media Library the box lists to choose from, the newest first. Choose From Media Library
- * reaches the rest.
- */
-function sxp_resource_media_most() {
-	return 300;
-}
 
 /**
  * The box on a resource's own screen: the course, the group and the file.
@@ -271,21 +263,6 @@ function sxp_resource_box( $post ) {
 	$course = (string) get_post_meta( $id, '_sxp_course', true );
 	$group  = (string) get_post_meta( $id, '_sxp_group', true );
 	$file   = (int) get_post_meta( $id, '_sxp_file', true );
-	$media  = get_posts(
-		array(
-			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
-			'posts_per_page' => sxp_resource_media_most(),
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-			'fields'         => 'ids',
-			'no_found_rows'  => true,
-		)
-	);
-	// The chosen file is always among the choices, however old it is.
-	if ( $file && wp_get_attachment_url( $file ) && ! in_array( $file, array_map( 'intval', $media ), true ) ) {
-		array_unshift( $media, $file );
-	}
 	wp_nonce_field( 'sxp_resource_' . $id, 'sxp_resource_nonce' );
 	echo '<table class="form-table" role="presentation">';
 	echo '<tr><th scope="row"><label for="sxp-res-course">Course</label></th><td><select id="sxp-res-course" name="sxp_res_course">';
@@ -300,24 +277,12 @@ function sxp_resource_box( $post ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $group, $key, false ) . '>' . esc_html( $name ) . '</option>';
 	}
 	echo '</select></td></tr>';
-	echo '<tr><th scope="row"><label for="sxp-res-file">File</label></th><td><select id="sxp-res-file" name="sxp_res_file">';
-	echo '<option value="">Choose a file</option>';
-	foreach ( $media as $one ) {
-		$url = wp_get_attachment_url( (int) $one );
-		if ( ! $url ) {
-			continue;
-		}
-		$item = get_post( (int) $one );
-		$base = wp_basename( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) );
-		echo '<option value="' . (int) $one . '"' . selected( $file, (int) $one, false ) . '>' . esc_html( ( $item && '' !== trim( (string) $item->post_title ) ? $item->post_title . ', ' : '' ) . $base ) . '</option>';
-	}
-	echo '</select> <button type="button" class="button" id="sxp-res-pick" hidden>Choose From Media Library</button>';
+	echo '<tr><th scope="row"><label for="sxp-res-file">File</label></th><td>';
+	sxp_media_select( 'sxp-res-file', 'sxp_res_file', $file, sxp_media_choices( array( $file ) ), 'Choose a file' );
 	echo '<p class="description">A file from the Media Library. Choose From Media Library also takes a new file from your computer. Anyone who has a file\'s address can open it, so put nothing private here.</p></td></tr>';
 	echo '</table>';
 	echo '<p class="description">Press Publish to show it now. Within a group, files show in the order they were added; to move one, give it a number in the Order box (lower numbers show first).</p>';
-	// Choose From Media Library: WordPress's own window, which can also take a new upload. The list above stays
-	// as it is without JavaScript.
-	echo '<script>(function(){var b=document.getElementById("sxp-res-pick"),s=document.getElementById("sxp-res-file");if(!b||!s||!window.wp||!wp.media)return;b.hidden=false;var f;b.addEventListener("click",function(){if(!f){f=wp.media({title:"Choose A File",button:{text:"Use This File"},multiple:false});f.on("select",function(){var a=f.state().get("selection").first().toJSON(),id=String(a.id),o=[].find.call(s.options,function(x){return x.value===id;});if(!o){o=document.createElement("option");o.value=id;o.textContent=(a.title?a.title+", ":"")+(a.filename||"");s.insertBefore(o,s.options[1]||null);}s.value=id;});}f.open();});})();</script>';
+	sxp_media_script();
 }
 
 add_action(
@@ -338,9 +303,9 @@ add_action(
 		if ( isset( sxp_resource_groups()[ $group ] ) ) {
 			update_post_meta( $id, '_sxp_group', $group );
 		}
-		$file = sxp_posted( 'sxp_res_file' );
-		if ( preg_match( '/^[1-9][0-9]{0,18}$/', $file ) && 'attachment' === get_post_type( (int) $file ) && wp_get_attachment_url( (int) $file ) ) {
-			update_post_meta( $id, '_sxp_file', (int) $file );
+		$file = sxp_media_posted( sxp_posted( 'sxp_res_file' ) );
+		if ( $file ) {
+			update_post_meta( $id, '_sxp_file', $file );
 		}
 	}
 );

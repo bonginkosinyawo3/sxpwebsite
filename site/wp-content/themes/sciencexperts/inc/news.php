@@ -74,7 +74,8 @@ function sxp_news_button( $one ) {
 }
 
 /**
- * Prints announcements in full: who it is from, the title, when, the whole text and its one button.
+ * Prints announcements in full: who it is from, the title, when, the whole text, its files (which open in the
+ * file viewer, as a lesson's do) and its one button.
  *
  * @param array[] $list      From sxp_news_list().
  * @param int     $hide_from The first one to print hidden (the Announcements page shows six, then the rest
@@ -103,6 +104,13 @@ function sxp_news_posts( $list, $hide_from = 0 ) {
 				echo '<p>' . esc_html( $paragraph ) . '</p>';
 			}
 			echo '</div>' . "\n";
+		}
+		if ( ! empty( $one['files'] ) ) {
+			echo '      <ul class="resources">';
+			foreach ( $one['files'] as $file ) {
+				echo sxp_dash_file( $file ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() escapes what it gives.
+			}
+			echo '</ul>' . "\n";
 		}
 		if ( $button ) {
 			echo '      <div class="post-foot"><a class="btn btn-ghost small" href="' . esc_url( $button['address'] ) . '"' . ( $button['outside'] ? ' target="_blank" rel="noopener noreferrer"' : '' ) . '>' . esc_html( $one['button']['words'] ) . '</a></div>' . "\n";

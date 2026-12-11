@@ -3,11 +3,12 @@
 // (mock/partials/dash-viewer.html, copied to the theme as assets/js/viewer.js by site/build.py), so this checks that the
 // theme's pages give it what it needs. Both open the same four files: the mock's samples, which render-dash.js puts in
 // the stand-in's uploads folder. Compared: each file as it opens, then one step zoomed in.
-// Then what only the theme has: a file opened from a lesson; Back and Escape closing the viewer and giving the focus back
-// to the link; Download saving the file under its own name; the readers loading from the theme's own folder, and only
-// when a file of their kind is opened; a link opened with Ctrl or Cmd left to the browser; a file that has gone offering
-// a new tab instead; a file of another kind being an ordinary link; the viewer only on a lesson and on Resources; and
-// with JavaScript off, every file a link that opens in a new tab.
+// Then a file on an announcement, on Home and on the Announcements page, against the mock's. Then what only the theme
+// has: a file opened from a lesson; Back and Escape closing the viewer and giving the focus back to the link; Download
+// saving the file under its own name; the readers loading from the theme's own folder, and only when a file of their
+// kind is opened; a link opened with Ctrl or Cmd left to the browser; a file that has gone offering a new tab instead;
+// a file of another kind being an ordinary link; the viewer only on a lesson, on Resources, on Home and on
+// Announcements; and with JavaScript off, every file a link that opens in a new tab.
 // Usage: node compare-viewer.js <folder for the screenshots>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -181,8 +182,26 @@ async function tapFile(p, file, how = {}) {
   if (!(await l.evaluate(() => document.getElementById('fv').hidden && !document.body.classList.contains('nav-open')))) errors.push('Back on a lesson did not return to the lesson');
   await l.close();
 
+  // ----- an announcement's file: on Home and on the Announcements page it opens as the mock's does -----
+  for (const [w, h, mockPage, themePage] of [[1440, 900, 'dashboard.html?notour', 'dash-home.html'], [390, 844, 'announcements.html', 'dash-news.html']]) {
+    const m = await page(w, h), a = await page(w, h);
+    await m.goto(MOCK + mockPage); await m.addStyleTag({ content: HIDE });
+    await a.goto(THEME + themePage);
+    for (const [p, f] of [[m, 'files/body-plans-practice-questions.pdf'], [a, 'body-plans-practice-questions.pdf']]) { await tapFile(p, f); await opened(p); await settle(p); }
+    const label = `${w} an announcement's file on ${themePage}`;
+    diff(errors, `${label} mock|theme`, await boxes(m), await boxes(a));
+    const wm = await words(m), wa = await words(a);
+    if (wm !== wa) errors.push(`${label} words differ: mock "${wm.slice(0, 120)}" | theme "${wa.slice(0, 120)}"`);
+    if ((await a.textContent('#fv-name')) !== 'Practice questions') errors.push(`${label} is named ${await a.textContent('#fv-name')}`);
+    await a.screenshot({ path: `${out}/viewer-announcement-${w}.png` });
+    await a.click('#fv-back');
+    const back = await a.evaluate(() => document.getElementById('fv').hidden && !!document.activeElement.closest('.post .resources'));
+    if (!back) errors.push(`${label}: Back did not return to the announcement`);
+    await m.close(); await a.close();
+  }
+
   // ----- the viewer is only where files are listed -----
-  for (const [file, want] of [['dash-res.html', true], ['dash-lesson-text.html', true], ['dash-home.html', false], ['dash-courses.html', false], ['dash-assess.html', false], ['dash-timetable.html', false]]) {
+  for (const [file, want] of [['dash-res.html', true], ['dash-lesson-text.html', true], ['dash-home.html', true], ['dash-news.html', true], ['dash-courses.html', false], ['dash-assess.html', false], ['dash-timetable.html', false]]) {
     if (!fs.existsSync(`${out}/../root/${file}`)) { errors.push(`${file} was not drawn`); continue; }
     const has = fs.readFileSync(`${out}/../root/${file}`, 'utf8').includes('/assets/js/viewer.js');
     if (has !== want) errors.push(`${file} ${want ? 'has no' : 'has the'} viewer`);

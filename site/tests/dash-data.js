@@ -134,21 +134,27 @@ const sast = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHour
 const gmt = sec => new Date(sec * 1000).toISOString().slice(0, 19).replace('T', ' ');
 const local = sec => gmt(sec + 7200);
 // One announcement as staff post it under Registrations, Announcements. `at` is seconds; `forWhom` a key such as
-// 'all', 'set:caps-11' or 'course:caps-11-mathematics'. Returns its number.
-function addAnnouncement(site, next, { title, text = [], at, forWhom = 'all', important = false, button = '', words = '', address = '', status = 'publish' }) {
+// 'all', 'set:caps-11' or 'course:caps-11-mathematics'. `files`: [{name, file}], each a new file in the media library.
+// Returns its number.
+function addAnnouncement(site, next, { title, text = [], at, forWhom = 'all', important = false, button = '', words = '', address = '', status = 'publish', files = [] }) {
   const id = next.id++;
   site.posts[id] = { type: 'sxp_announcement', status, title, at };
   site.meta[id] = { _sxp_text: text.join('\n'), _sxp_for: forWhom, _sxp_important: important ? '1' : '', _sxp_button: button, _sxp_button_words: words, _sxp_button_address: address };
+  if (files.length) site.meta[id]._sxp_files = files.map(f => {
+    const fid = next.id++;
+    site.posts[fid] = { type: 'attachment', status: 'inherit', title: f.name, url: `/wp-content/uploads/2027/01/${f.file}` };
+    return fid;
+  });
   return id;
 }
 // The mock's announcements as staff would post them: the ones a learner reads (the one for parents alone is left
 // out), oldest first, so the newest carries the highest number. Posted from WP Admin, so each is from the
-// ScienceXperts team, and the mock's files are left out (the comparisons change the mock's page to match: NEWS_AS_BUILT).
+// ScienceXperts team (the comparisons change the mock's page to match: NEWS_AS_BUILT). Their files are files in the media library.
 // The mock counts the ones it does not mark "read" as new: here the learner last opened the Announcements page
 // just after the newest of those was posted.
 function addNews(site, next, SXP) {
   const L = SXP.learner, mine = SXP.announcements.filter(a => a.to.includes('learner')).sort((a, b) => a.at - b.at);
-  mine.forEach(a => addAnnouncement(site, next, { title: a.title, text: a.body, at: sast(a.at), forWhom: a.subject ? `course:${key(L.curric, L.grade, a.subject)}` : 'all', important: !!a.important, button: a.link ? 'course' : '' }));
+  mine.forEach(a => addAnnouncement(site, next, { title: a.title, text: a.body, at: sast(a.at), forWhom: a.subject ? `course:${key(L.curric, L.grade, a.subject)}` : 'all', important: !!a.important, button: a.link ? 'course' : '', files: mockFiles(a.files || []) }));
   const read = mine.filter(a => a.read).map(a => sast(a.at));
   (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {}).sxp_announcements_seen = read.length ? Math.max(...read) + 60 : 0;
 }
@@ -198,7 +204,7 @@ const ASSESS_ALL_SENT = ";SXP.assessments['ls-q1'].done={at:new Date(2027,1,9,11
 const ASSESS_NONE_SENT = ";Object.keys(SXP.assessments).forEach(function(id){ delete SXP.assessments[id].done; });";
 
 // What the comparisons add to the mock's data.js so that its announcements are the ones the live site can post today.
-const NEWS_AS_BUILT = ";SXP.announcements.forEach(function(a){a.by='admin';delete a.files;});";
+const NEWS_AS_BUILT = ";SXP.announcements.forEach(function(a){a.by='admin';});";
 
 // The mock's weekly timetable as staff would save it under Registrations, Timetable: every subject of the mock
 // learner's grade, each lesson under its course's key, the day numbered Monday 1 to Sunday 7, and a made-up Teams link.
