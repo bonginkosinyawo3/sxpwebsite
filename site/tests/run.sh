@@ -49,6 +49,10 @@
 #  18. Assessments: which quizzes and assignments a learner has, the line under each, what counts as handed in and
 #      marked, the order, who gets the page (assessment-cases.js); the page matches the mock as it opens, with the
 #      earlier ones shown, with none, with all or none handed in, and holds up with JavaScript off (compare-assessments.js)
+#  19. Resources: the box staff fill in and what is saved, which files a learner sees and in what order, the groups,
+#      the lines for no files and no courses (resource-cases.js); the page matches the mock as it opens, with every
+#      group open, with ?subject=, with one file and with none, and holds up with long names and JavaScript off
+#      (compare-resources.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -96,6 +100,7 @@ node "$HERE/live-cases.js" "$THEME" "$OUT/live-cases" || true
 node "$HERE/news-cases.js" "$THEME" "$OUT/news-cases" || true
 node "$HERE/account-cases.js" "$THEME" "$OUT/account-cases" || true
 node "$HERE/assessment-cases.js" "$THEME" "$OUT/assessment-cases" || true
+node "$HERE/resource-cases.js" "$THEME" "$OUT/resource-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -119,6 +124,7 @@ node "$HERE/compare-news.js" "$OUT/shots" || true
 node "$HERE/compare-tour.js" "$OUT/shots" || true
 node "$HERE/compare-account.js" "$OUT/shots" || true
 node "$HERE/compare-assessments.js" "$OUT/shots" || true
+node "$HERE/compare-resources.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

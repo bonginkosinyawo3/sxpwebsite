@@ -272,3 +272,7 @@ body.dash .content>.card.empty{max-width:980px}
 .as-rows .as-row:has(+ .as-row[hidden]){border-bottom:0}
 /* A word too long for its line (a long title or a long link in one) breaks instead of pushing the page sideways. */
 body.dash .as-row h3,.as-row p{overflow-wrap:anywhere}
+
+/* A file's name, a group's name or a course's name too long for its line (on Resources, on a lesson, in an
+   announcement) breaks instead of pushing the page sideways. */
+body.dash .resources a,body.dash .fold summary span,body.dash .res-head h2{overflow-wrap:anywhere}

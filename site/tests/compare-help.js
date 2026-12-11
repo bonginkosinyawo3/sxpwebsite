@@ -16,7 +16,7 @@ const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const ROOTS = '.app,.tabbar';
 // the questions whose pages are built so far (page-help.php)
-const BUILT = ['How do I join a live lesson?', 'Where do I find the recording of a lesson?', 'How do I change my details or my password?'];
+const BUILT = ['How do I join a live lesson?', 'Where do I find the recording of a lesson?', 'Where are the past papers and worksheets?', 'How do I change my details or my password?'];
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');
@@ -137,11 +137,12 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
     if (tour.join() !== 'Dashboard Tour | A short tour that points out each part of your dashboard. | Show Me Around | /dashboard/?tour=1') errors.push(`${w} the Dashboard Tour card: ${JSON.stringify(tour)}`);
 
     if (phone) {
-      // More holds Help, marked as the open page
+      // More holds Help, marked as the open page (both pages from the top: the taps above scrolled them differently)
+      await m.evaluate(() => scrollTo(0, 0)); await t.evaluate(() => scrollTo(0, 0));
       await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
       await same(errors, `${w} help more`, m, t, '.more-sheet');
       const more = await t.evaluate(() => [...document.querySelectorAll('.more-sheet a')].map(a => a.dataset.key + (a.getAttribute('aria-disabled') ? ' off' : '') + (a.classList.contains('active') ? ' open' : '')));
-      if (more.join() !== 'announcements,assessments,resources off,help open,logout') errors.push(`${w} More holds ${more}`);
+      if (more.join() !== 'announcements,assessments,resources,help open,logout') errors.push(`${w} More holds ${more}`);
       await looks(errors, `${w} more`, m, t, ['.more-sheet a.active']);
       if (w === 390) await t.screenshot({ path: `${out}/help-more-${w}.png` });
       await t.keyboard.press('Escape'); await m.keyboard.press('Escape');

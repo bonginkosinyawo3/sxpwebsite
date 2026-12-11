@@ -16,6 +16,9 @@
 // For compare-assessments.js: the Assessments page for the mock's learner, with the comparisons' extra quizzes and
 // assignments (dash-data.js, ASSESS_MORE: as it opens, and with the earlier ones asked for), with none at all, with every
 // one handed in, with none handed in, and with titles the mock's sample does not have.
+// For compare-resources.js: the Resources page for the mock's learner with the mock's files (as it opens, and with
+// ?subject=Mathematics), with one course's files cut to one group of one file, with no files at all, for a learner with
+// no courses, and with names and kinds of file the mock's sample does not have.
 // For compare-tour.js: Home for the mock's learner on a first visit (the tour starts by itself), and for a learner
 // with no next lesson, no announcements and no courses (the tour is left with two parts).
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
@@ -24,7 +27,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT } = require('./dash-data.js');
+const { siteFromMock, addCourse, addAnnouncement, addResource, addMockResources, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, RES_SOME, RES_NONE } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -162,6 +165,22 @@ addCourse(oddAssess, nextAssess, { curric: 'CAPS', grade: 12, subject: 'Physical
   { title: 'Projectile motion <b>& graphs</b>', kind: 'tutor_assignments', due: sast(new Date(2027, 1, 5, 18, 0)), marks: 50, sent: { at: sast(new Date(2027, 1, 5, 17, 59)), mark: 0, markedAt: sast(new Date(2027, 1, 9, 13, 2)) } },
 ] }] });
 draw('assessments', 'dash-assess-odd.html', oddAssess);
+
+// ----- Resources -----
+const withRes = (extra = '') => { const R = siteFromMock(extra); addMockResources(R); return R.site; };
+draw('resources', 'dash-res.html', withRes());
+draw('resources', 'dash-res-open.html', withRes(), ['get=subject:Mathematics']);
+draw('resources', 'dash-res-some.html', withRes(RES_SOME));
+draw('resources', 'dash-res-none.html', withRes(RES_NONE));
+draw('resources', 'dash-res-nocourse.html', empty());
+const oddRes = empty(), nextRes = { id: 200 };
+addCourse(oddRes, nextRes, { curric: 'CAPS', grade: 12, subject: 'Physical Sciences', topics: [] });
+[['papers', 'Physical Sciences November 2025 Paper 2 (Chemistry) with the marking guidelines and the data sheets for both papers', 'p2.pdf'],
+ ['papers', 'Supercalifragilisticexpialidocious-and-a-word-too-long-for-its-line', 'long.pdf'],
+ ['worksheets', 'Momentum <b>& impulse</b> "practice"', 'momentum.odt'],
+ ['notes', 'Data sheet', 'data-sheet'],
+].forEach(([group, name, file], i) => addResource(oddRes, nextRes, { course: 'caps-12-physical-sciences', group, name, file, at: sast(new Date(2027, 0, 5, 9, i)) }));
+draw('resources', 'dash-res-odd.html', oddRes, ['get=subject:Physical Sciences']);
 
 // ----- the course page -----
 const mock = siteFromMock().site;

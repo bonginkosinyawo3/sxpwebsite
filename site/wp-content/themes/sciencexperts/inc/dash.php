@@ -52,6 +52,7 @@ function sxp_dash_own_pages() {
 		'timetable'     => 'timetable',
 		'announcements' => 'announcements',
 		'assessments'   => 'assessments',
+		'resources'     => 'resources',
 		'help'          => 'help',
 		'account-settings' => 'account',
 	);
@@ -95,7 +96,7 @@ function sxp_dash_menu() {
 		'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
 		'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
 		'assessments'   => array( 'Assessments', '', sxp_url( 'assessments' ), '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
-		'resources'     => array( 'Resources', '', '', '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
+		'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
 	);
 }
 

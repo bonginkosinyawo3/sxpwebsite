@@ -175,7 +175,7 @@ Still open:
 - **Menu:** Assessments and Resources are no longer marked Soon. The parent's menu has them too, before Subscription. Help is a real page.
 - **Still not built in the two dashboards** (each needs the owner's say first; they are on the list of possible member-area parts in `plan/site-map.md`): progress reports per subject, messages or questions to a tutor, the exam room, booking a one-on-one lesson, certificates.
 - **Questions for the owner:**
-  1. Are the three groups right for Resources (Past Papers, Worksheets, Notes And Guides), and who adds the files: the tutor, the Subject Advisor or admin?
+  1. Are the three groups right for Resources (Past Papers, Worksheets, Notes And Guides), and who adds the files: the tutor, the Subject Advisor or admin? (The live site, 11 Dec: administrators add them under WP Admin for now, **Proposed**; tutors and Subject Advisors can be given a way in with their dashboards.)
   2. Should the parent have Resources at all, or only Assessments?
   3. Should the Assessments page also show a term mark or an average per subject, or only each mark as now?
   4. Help: are these the right questions, and is there a time by which the team answers a WhatsApp or an email that the page should state?

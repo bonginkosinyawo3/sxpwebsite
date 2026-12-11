@@ -484,6 +484,10 @@ function get_permalink( $id ) {
 	}
 	return isset( $shim['db']['posts'][ $id ] ) ? ( $shim['db']['posts'][ $id ]['link'] ?? '/?p=' . (int) $id ) : false;
 }
+// The last part of a path, as WordPress's own wp_basename() gives it.
+function wp_basename( $path, $suffix = '' ) {
+	return urldecode( basename( str_replace( array( '%2F', '%5C' ), '/', urlencode( (string) $path ) ), $suffix ) );
+}
 function get_the_title( $id ) {
 	global $shim;
 	return $shim['db']['posts'][ is_object( $id ) ? $id->ID : $id ]['title'] ?? '';

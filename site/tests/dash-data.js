@@ -152,6 +152,33 @@ function addNews(site, next, SXP) {
   const read = mine.filter(a => a.read).map(a => sast(a.at));
   (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {}).sxp_announcements_seen = read.length ? Math.max(...read) + 60 : 0;
 }
+// One resource as staff add it under Registrations, Resources: its course's key, its group ('papers', 'worksheets',
+// 'notes'), the name learners see, and its file as a file in the media library (`file` is the file's name; `media`
+// an existing file's number instead). `at` is seconds. Returns the resource's number.
+function addResource(site, next, { course, group, name, file, media, at = 0, order = 0, status = 'publish' }) {
+  let fid = media;
+  if (fid == null && file != null) {
+    fid = next.id++;
+    site.posts[fid] = { type: 'attachment', status: 'inherit', title: name, url: `/wp-content/uploads/2027/01/${file}` };
+  }
+  const id = next.id++;
+  site.posts[id] = { type: 'sxp_resource', status, title: name, at, order };
+  site.meta[id] = { _sxp_course: course, _sxp_group: group, _sxp_file: fid == null ? '' : fid };
+  return id;
+}
+// The mock's resources (SXP.resources) as staff would add them, for the mock's learner's courses, in the mock's order.
+const GROUPS = { 'Past Papers': 'papers', 'Worksheets': 'worksheets', 'Notes And Guides': 'notes' };
+function addMockResources({ site, SXP, next }) {
+  const L = SXP.learner;
+  let at = sast(new Date(2027, 0, 4, 9, 0));
+  L.subjects.forEach(s => (SXP.resources[s] || []).forEach(g => mockFiles(g.files).forEach(f => {
+    addResource(site, next, { course: key(L.curric, L.grade, s), group: GROUPS[g.g], name: f.name, file: f.file, at: at += 60 });
+  })));
+  return site;
+}
+// What the Resources comparisons add to the mock's data.js: Life Sciences cut to one group of one file, and no files at all.
+const RES_SOME = ";SXP.resources['Life Sciences']=[{g:'Worksheets',files:[{t:'PDF',n:'Body plans practice questions',src:'files/body-plans-practice-questions.pdf'}]}];";
+const RES_NONE = ';SXP.resources={};';
 // What the Assessments comparisons add to the mock's data.js (and so to the live site made from it): four more handed in,
 // so that six show and one waits behind Show Earlier Assessments, and two more to do, one past its due date and one due today.
 const ASSESS_MORE = `;(function(){
@@ -191,4 +218,4 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+module.exports = { RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
