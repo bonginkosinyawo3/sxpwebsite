@@ -13,7 +13,8 @@ fs.mkdirSync(out, { recursive: true });
 
 let stories = 0, visits = 0, story = '', db = '';
 const errors = [];
-function begin(name, site = empty()) { story = name; stories++; db = path.join(out, `site-${stories}.json`); fs.writeFileSync(db, JSON.stringify(site)); }
+// each story has a folder of its own, for its site and for the files it keeps (uploads)
+function begin(name, site = empty()) { story = name; stories++; db = path.join(out, `story-${stories}`, 'site.json'); fs.mkdirSync(path.dirname(db), { recursive: true }); fs.writeFileSync(db, JSON.stringify(site)); }
 const site = () => JSON.parse(fs.readFileSync(db, 'utf8'));
 // a visit to Account Settings (or another page: slug=...), at the mock's moment unless it names another
 function visit(args = [], view = 'named') {
@@ -57,13 +58,13 @@ for (const [user, name, email] of [['learner', 'Thabo Nkosi', 'thabo@example.com
 // ---------- what the page shows ----------
 begin('what the page shows');
 v = visit(['user=learner']);
-expect(heads(v.html) === 'Personal Details, Password, Edit Personal Details, Change Password', `the headings: ${heads(v.html)}`);
+expect(heads(v.html) === 'Profile Picture, Personal Details, Password, Edit Personal Details, Change Password, Profile Picture', `the headings: ${heads(v.html)}`);
 expect(rows(v.html) === 'Full Name Thabo Nkosi; WhatsApp Number Not added yet; Email thabo@example.com; Password ••••••••••', `the rows with nothing known of the password: ${rows(v.html)}`);
 expect(/<a class="backlink" href="\/dashboard\/"><svg[^>]*><path d="M15 6l-6 6 6 6"\/><\/svg>Back to Dashboard<\/a>/.test(v.html), 'Back to Dashboard');
-// not built yet: the mock's Profile Picture card and its Subscription tab
-expect(!/Profile Picture|role="tablist"|data-tab=|Subscription<\/button>|class="seg"/.test(v.html), 'the page speaks of the profile picture or the Subscription tab, which are not built yet');
+// not built yet: the mock's Subscription tab
+expect(!/role="tablist"|data-tab=|Subscription<\/button>|class="seg"/.test(v.html), 'the page speaks of the Subscription tab, which is not built yet');
 expect(openSheet(v.html) === '', `a sheet is open as the page opens: "${openSheet(v.html)}"`);
-expect([...v.html.matchAll(/<button class="btn btn-ghost" type="submit" form="acct-open" name="edit" value="(\w+)" data-edit="\1">([^<]*)<\/button>/g)].map(x => `${x[1]} ${x[2]}`).join() === 'details Edit Personal Details,password Change Password', 'the two buttons that open the forms');
+expect([...v.html.matchAll(/<button class="btn btn-ghost" type="submit" form="acct-open" name="edit" value="(\w+)" data-edit="\1">([^<]*)<\/button>/g)].map(x => `${x[1]} ${x[2]}`).join() === 'picture Add Profile Picture,details Edit Personal Details,password Change Password', 'the three buttons that open the forms');
 // the profile circle's menu: Account Settings leads here on every page; Subscription stays switched off
 for (const slug of ['account-settings', 'dashboard', 'help']) {
   const w = visit(['user=learner', `slug=${slug}`]);
@@ -81,7 +82,7 @@ expect(v.html.indexOf('id="acct-bg"') > v.html.lastIndexOf('<nav class="tabbar"'
 expect(inBox(v.html, 'old') === '(no value)' && inBox(v.html, 'new') === '(no value)' && /<input type="email" autocomplete="username" value="thabo@example.com" hidden>/.test(v.html), 'the password boxes');
 expect(inBox(v.html, 'name') === 'Thabo Nkosi' && inBox(v.html, 'phone') === '' && inBox(v.html, 'email') === 'thabo@example.com', 'what the boxes of Edit Personal Details start with');
 // each form carries its one-time code, and no id is used twice on the page
-expect((v.html.match(new RegExp(`<input type="hidden" name="sxp_account_nonce" value="${NONCE}">`, 'g')) || []).length === 2, 'each form does not carry the one-time code once');
+expect((v.html.match(new RegExp(`<input type="hidden" name="sxp_account_nonce" value="${NONCE}">`, 'g')) || []).length === 3, 'each form does not carry the one-time code once');
 const ids = [...v.html.matchAll(/ id="([^"]+)"/g)].map(x => x[1]);
 expect(ids.every((x, i) => ids.indexOf(x) === i), `ids used twice on the page: ${[...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))]}`);
 
@@ -106,11 +107,11 @@ expect(site().meta[300]._sxp_learner_phone === '082 555 0101', 'the registration
 
 // ---------- which form is open ----------
 begin('which form is open');
-for (const [ask, open] of [['details', 'details dimmed'], ['password', 'password dimmed'], ['picture', ''], ['<script>', '']]) {
+for (const [ask, open] of [['details', 'details dimmed'], ['password', 'password dimmed'], ['picture', 'picture dimmed'], ['photo', ''], ['<script>', '']]) {
   v = visit(['user=learner', `get=edit:${ask}`]);
   expect(openSheet(v.html) === open, `with ?edit=${ask}: "${openSheet(v.html)}"`);
 }
-for (const [said, line] of [['details', 'Personal details saved.'], ['password', 'Password changed.'], ['<b>hi</b>', '']]) {
+for (const [said, line] of [['details', 'Personal details saved.'], ['password', 'Password changed.'], ['picture', 'Profile picture saved.'], ['picture-removed', 'Profile picture removed.'], ['<b>hi</b>', '']]) {
   v = visit(['user=learner', `get=saved:${said}`]);
   expect(toast(v.html) === line && (line !== '' || !/id="toast"/.test(v.html)), `with ?saved=${said}: "${toast(v.html)}"`);
 }
@@ -199,13 +200,139 @@ expect(sentTo(logIn('thabo@example.com', NEW)) === '/dashboard/' && sentTo(logIn
 v = visit(password(NEW, 'another-password').map(a => a.startsWith('post=sxp_account_nonce:') ? 'post=sxp_account_nonce:x' : a));
 expect(formLine(v.html, 'password') === 'Something went wrong while sending the form. Please try again.' && person().user_pass === 'shim-hash:' + NEW, `a password form from somewhere else: "${formLine(v.html, 'password')}"`);
 
+// ---------- the profile picture ----------
+// Photos made here with PHP's own image library: a wide one with a red strip down the left, green across the middle
+// and a blue strip down the right; a tall PNG, red at the top, green in the middle, blue at the foot. Cut to a square
+// from the middle, each is green all over. And files that are not photos, or that would not fit in memory.
+const pics = path.join(out, 'photos');
+fs.mkdirSync(pics, { recursive: true });
+const php = code => spawnSync('php', ['-r', code], { encoding: 'utf8' });
+php(`$i=imagecreatetruecolor(600,400); imagefill($i,0,0,imagecolorallocate($i,0,160,0)); imagefilledrectangle($i,0,0,99,399,imagecolorallocate($i,220,0,0)); imagefilledrectangle($i,500,0,599,399,imagecolorallocate($i,0,0,220)); imagejpeg($i,'${pics}/wide.jpg',92);`);
+php(`$i=imagecreatetruecolor(300,500); imagefill($i,0,0,imagecolorallocate($i,0,160,0)); imagefilledrectangle($i,0,0,299,99,imagecolorallocate($i,220,0,0)); imagefilledrectangle($i,0,400,299,499,imagecolorallocate($i,0,0,220)); imagepng($i,'${pics}/tall.png');`);
+fs.writeFileSync(path.join(pics, 'page.jpg'), '<html><script>alert(1)</script></html>');
+fs.writeFileSync(path.join(pics, 'broken.jpg'), Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.from('JFIF and nothing a picture needs')]));
+// a PNG whose header says 10000 by 10000: 100 million dots, more than the site would try to open
+const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(10000, 0); ihdr.writeUInt32BE(10000, 4); ihdr[8] = 8; ihdr[9] = 2;
+const crc = buf => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
+const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]); const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body)); return Buffer.concat([len, body, sum]); };
+fs.writeFileSync(path.join(pics, 'huge.png'), Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), chunk('IHDR', ihdr), chunk('IEND', Buffer.alloc(0))]));
+const picture = (file, more = []) => ['user=learner', 'post=sxp_form:picture', `post=sxp_account_nonce:${NONCE}`, `photo=sxp_picture:${file}:${path.join(pics, file)}`, ...more];
+const removing = (more = []) => ['user=learner', 'post=sxp_form:picture', `post=sxp_account_nonce:${NONCE}`, 'post=sxp_remove:1', ...more];
+// what a printed picture is: its size, and the colour at its middle and near two corners
+function look(data) {
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(data || '')) return `(not a JPEG: ${(data || '').slice(0, 40)})`;
+  const file = path.join(pics, `seen-${visits}.jpg`); fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
+  const r = php(`$i=imagecreatefromjpeg('${file}'); $w=imagesx($i); $h=imagesy($i); $c=function($x,$y)use($i){ $v=imagecolorat($i,$x,$y); $r=($v>>16)&255; $g=($v>>8)&255; $b=$v&255; return $g>120&&$r<70&&$b<70?'green':($r>150?'red':($b>150?'blue':"$r,$g,$b")); }; echo "{$w}x{$h} ".$c(intdiv($w,2),intdiv($h,2)).' '.$c(2,2).' '.$c($w-3,$h-3);`);
+  return r.stdout.trim();
+}
+const avatar = html => { const m = html.match(/<button class="avatar( has-pic)?" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"(?: style="background-image:url\(&quot;([^&"]*)&quot;\)")?>([^<]*)<\/button>/); return m ? (m[1] ? look(m[2]) : `initial ${m[3]}`) : '(no profile circle)'; };
+const circles = html => [...html.matchAll(/<span class="pic( big)?"(?: style="background-image:url\('([^']*)'\)")? role="img" aria-label="([^"]*)">([^<]*)<\/span>/g)].map(x => `${x[1] ? 'big' : 'card'} ${x[3]} ${x[2] ? look(x[2]) : 'initial ' + x[4]}`);
+const kept = () => { const d = path.join(path.dirname(db), 'uploads', 'sxp-pictures'); return fs.existsSync(d) ? fs.readdirSync(d).sort() : []; };
+const picCard = html => ((html.match(/<div class="pic-row">[\s\S]*?<p>([^<]*)<\/p><\/div>\s*<div class="info-foot"><button[^>]*data-edit="picture">([^<]*)<\/button>/) || []).slice(1)).map(unescape).join(' | ');
+const picSheet = html => { const b = html.split('id="sheet-picture"')[1] || ''; return [(b.match(/id="pic-choose">([^<]*)</) || [])[1], /id="pic-remove"/.test(b) ? 'Remove Picture' : 'no Remove', /<input type="file" id="pic-file" name="sxp_picture" accept="image\/\*" hidden>/.test(b) ? 'file box' : 'no file box', /enctype="multipart\/form-data"/.test(b) ? 'sends files' : 'sends no files'].join(', '); };
+
+begin('the profile picture: none yet');
+v = visit(['user=learner']);
+expect(picCard(v.html) === 'No picture yet. Your initial shows in the top corner of your dashboard. | Add Profile Picture', `the card: ${picCard(v.html)}`);
+expect(circles(v.html).join('; ') === 'card No profile picture yet initial T; big No profile picture yet initial T', `the circles: ${circles(v.html)}`);
+expect(avatar(v.html) === 'initial T', `the profile circle: ${avatar(v.html)}`);
+expect(picSheet(v.html) === 'Choose A Picture, no Remove, file box, sends files', `the sheet: ${picSheet(v.html)}`);
+expect(/<p class="f-hint">A clear photo of your face works best\. It is cut to a square from the middle\.<\/p>/.test(v.html) && /<button class="btn btn-blue" type="submit" id="pic-save">Save Picture<\/button>/.test(v.html), 'the hint and Save Picture');
+
+begin('the profile picture: saved');
+v = visit(picture('wide.jpg'));
+expect(sentTo(v) === '/account-settings/?saved=picture', `a photo is sent to "${sentTo(v) || formLine(v.html, 'picture')}"`);
+const first = site().usermeta[LEARNER].sxp_picture || {};
+expect(kept().length === 2 && kept().join() === [first.big.file, first.small.file].sort().join(), `kept: ${kept()} for ${JSON.stringify(first)}`);
+// locked: nothing in the folder can be read as a picture, and the page never names the files or the folder
+const plainly = kept().filter(f => { const b = fs.readFileSync(path.join(path.dirname(db), 'uploads', 'sxp-pictures', f)); return b.slice(0, 2).equals(Buffer.from([0xFF, 0xD8])) || b.includes('JFIF'); });
+expect(!plainly.length, `files kept unlocked: ${plainly}`);
+// turned the right way up once, from the photo; the big picture, then the small one made from it
+const made = site().pictures || [];
+expect(made.length === 3 && made[0].startsWith('turned the right way up: sent-sxp_picture-') && made.slice(1).join() === 'saved 320x320 image/jpeg,saved 144x144 image/jpeg', `what was made: ${made}`);
+v = visit(['user=learner', 'get=saved:picture']);
+expect(toast(v.html) === 'Profile picture saved.', `the line: ${toast(v.html)}`);
+expect(picCard(v.html) === 'This picture shows in the top corner of your dashboard. | Change Profile Picture', `the card: ${picCard(v.html)}`);
+expect(circles(v.html).join('; ') === 'card Your profile picture 320x320 green green green; big Your profile picture 320x320 green green green', `the circles: ${circles(v.html)}`);
+expect(avatar(v.html) === '144x144 green green green', `the profile circle: ${avatar(v.html)}`);
+expect(picSheet(v.html) === 'Choose Another Picture, Remove Picture, file box, sends files', `the sheet: ${picSheet(v.html)}`);
+expect(!/sxp-pictures|\.bin\b|uploads/.test(v.html), 'the page names where the picture is kept');
+// the profile circle on every page of the dashboard; never on someone else's
+for (const slug of ['dashboard', 'my-courses', 'live-lessons', 'timetable', 'announcements', 'help']) {
+  const w = visit(['user=learner', `slug=${slug}`]);
+  expect(avatar(w.html) === '144x144 green green green', `the profile circle on ${slug}: ${avatar(w.html)}`);
+  expect((w.html.match(/data:image\//g) || []).length === 1, `the picture is printed ${(w.html.match(/data:image\//g) || []).length} times on ${slug}`);
+}
+v = visit(['user=tutor', 'slug=dashboard']);
+expect(!/data:image\//.test(v.html), "a tutor's page shows the learner's picture");
+v = visit(['user=tutor']);
+expect(avatar(v.html) === 'initial S' && picCard(v.html).startsWith('No picture yet.'), `a tutor's Account Settings: ${avatar(v.html)}, ${picCard(v.html)}`);
+
+begin('the profile picture: changed and removed');
+visit(picture('wide.jpg'));
+const was = kept();
+v = visit(picture('tall.png'));
+expect(sentTo(v) === '/account-settings/?saved=picture', `a PNG is sent to "${sentTo(v) || formLine(v.html, 'picture')}"`);
+expect(kept().length === 2 && !kept().some(f => was.includes(f)), `after a change the old files are gone: ${was} then ${kept()}`);
+v = visit(['user=learner']);
+// a photo smaller than the big size is not blown up
+expect(circles(v.html)[0] === 'card Your profile picture 300x300 green green green' && avatar(v.html) === '144x144 green green green', `a tall PNG: ${circles(v.html)[0]}, ${avatar(v.html)}`);
+v = visit(removing());
+expect(sentTo(v) === '/account-settings/?saved=picture-removed', `Remove Picture is sent to "${sentTo(v) || formLine(v.html, 'picture')}"`);
+expect(!kept().length && site().usermeta[LEARNER].sxp_picture === undefined, `after Remove Picture: ${kept()} ${JSON.stringify(site().usermeta[LEARNER].sxp_picture)}`);
+v = visit(['user=learner', 'get=saved:picture-removed']);
+expect(toast(v.html) === 'Profile picture removed.' && avatar(v.html) === 'initial T' && picSheet(v.html) === 'Choose A Picture, no Remove, file box, sends files', `after Remove Picture: ${toast(v.html)}, ${avatar(v.html)}, ${picSheet(v.html)}`);
+// Remove Picture wins over a photo sent with it, and removing when there is nothing is fine
+v = visit(removing([`photo=sxp_picture:wide.jpg:${path.join(pics, 'wide.jpg')}`]));
+expect(sentTo(v) === '/account-settings/?saved=picture-removed' && !kept().length, `Remove Picture with a photo: ${sentTo(v)}, ${kept()}`);
+// a deleted account takes its picture with it
+visit(picture('wide.jpg'));
+v = visit(['user=learner', 'ask=do_action:delete_user,21']);
+expect(!kept().length && site().usermeta[LEARNER].sxp_picture === undefined, `after the account was deleted: ${kept()}`);
+// the site's own choice of format (for example WebP) is set aside: the pictures are JPEGs
+v = visit(picture('wide.jpg', ['format=webp']));
+v = visit(['user=learner', 'slug=dashboard']);
+expect(avatar(v.html) === '144x144 green green green', `with the site saving WebP: ${avatar(v.html)}`);
+
+begin('the profile picture refuses');
+visit(picture('wide.jpg'));
+const keptBefore = kept().join();
+const pictureBefore = JSON.stringify(site().usermeta[LEARNER].sxp_picture);
+for (const [what, args, line] of [
+  ['no photo', ['user=learner', 'post=sxp_form:picture', `post=sxp_account_nonce:${NONCE}`], 'Choose a picture first.'],
+  ['a web page called a JPG', picture('page.jpg'), 'This picture could not be opened. Please try a JPG or PNG.'],
+  ['a JPG that is broken', picture('broken.jpg'), 'This picture could not be opened. Please try a JPG or PNG.'],
+  ['a picture too big to open', picture('huge.png'), 'This picture could not be opened. Please try a JPG or PNG.'],
+  ['a PDF', ['user=learner', 'post=sxp_form:picture', `post=sxp_account_nonce:${NONCE}`, 'file=sxp_picture:photo.pdf'], 'This picture could not be opened. Please try a JPG or PNG.'],
+  ['a photo over 8 MB', ['user=learner', 'post=sxp_form:picture', `post=sxp_account_nonce:${NONCE}`, 'file=sxp_picture:photo.jpg:9000000'], 'The file is too big. The limit is 8 MB.'],
+  ['a picture the site cannot save', picture('wide.jpg', ['imagesave=down']), 'We could not save your changes just now. Please try again in a few minutes.'],
+  ['a form from somewhere else', picture('wide.jpg').map(a => a.startsWith('post=sxp_account_nonce:') ? 'post=sxp_account_nonce:x' : a), 'Something went wrong while sending the form. Please try again.'],
+  ['Remove Picture from somewhere else', removing().map(a => a.startsWith('post=sxp_account_nonce:') ? 'post=sxp_account_nonce:x' : a), 'Something went wrong while sending the form. Please try again.'],
+]) {
+  v = visit(args);
+  expect(!sentTo(v) && openSheet(v.html) === 'picture dimmed' && formLine(v.html, 'picture') === line, `${what}: "${sentTo(v) || formLine(v.html, 'picture')}", open "${openSheet(v.html)}"`);
+  // the picture already kept is still there, and still shown
+  expect(kept().join() === keptBefore && JSON.stringify(site().usermeta[LEARNER].sxp_picture) === pictureBefore && circles(v.html)[1] === 'big Your profile picture 320x320 green green green', `${what} changed the kept picture: ${kept()} ${circles(v.html)[1]}`);
+  expect(!fs.existsSync(path.join(path.dirname(db), 'tmp')) || !fs.readdirSync(path.join(path.dirname(db), 'tmp')).length, `${what} left a picture in the temporary folder`);
+}
+
+begin('the profile picture: twenty an hour');
+for (let n = 1; n <= 20; n++) {
+  v = visit(picture(n % 2 ? 'wide.jpg' : 'tall.png'));
+  if (sentTo(v) !== '/account-settings/?saved=picture') { expect(false, `photo ${n} was refused: ${formLine(v.html, 'picture')}`); break; }
+}
+v = visit(picture('wide.jpg'));
+expect(formLine(v.html, 'picture') === 'Too many tries. Please try again in an hour.' && kept().length === 2, `the 21st photo: "${sentTo(v) || formLine(v.html, 'picture')}", kept ${kept().length}`);
+v = visit(removing());
+expect(sentTo(v) === '/account-settings/?saved=picture-removed', 'Remove Picture still works once the limit is reached');
+
 // ---------- the rest of the dashboard ----------
 begin('the rest of the dashboard');
-// Account Settings counts as built; Help's question about it waits for the profile picture, which its answer names
+// Account Settings and its profile picture count as built, so Help now asks the mock's question about them
 v = visit(['user=learner', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:picture']);
-expect(v.html.trim() === 'JSON [true,false]', `Account Settings and the picture count as built: ${v.html.trim()}`);
+expect(v.html.trim() === 'JSON [true,true]', `Account Settings and the picture count as built: ${v.html.trim()}`);
 v = visit(['user=learner', 'slug=help']);
-expect(!/How do I change my details or my password\?/.test(v.html), 'Help asks about Account Settings before the profile picture is built');
+expect(/How do I change my details or my password\?/.test(v.html), 'Help does not ask about Account Settings');
 
 console.log(`account cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

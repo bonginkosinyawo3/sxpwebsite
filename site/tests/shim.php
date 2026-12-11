@@ -164,6 +164,14 @@ foreach ( $argv as $shim_arg ) {
 		$_FILES[ $shim_file[0] ] = array( 'name' => $shim_file[1], 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => (int) ( ( $shim_file[2] ?? '' ) ?: 48213 ) );
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 	}
+	// photo=<box>:<name>:<path>: a real file sent with a form, for example a photo for the profile picture.
+	if ( 0 === strpos( $shim_arg, 'photo=' ) ) {
+		list( $shim_box, $shim_name, $shim_path ) = explode( ':', substr( $shim_arg, 6 ), 3 );
+		$shim_tmp = dirname( $shim['out'] ) . '/sent-' . $shim_box . '-' . getmypid();
+		copy( $shim_path, $shim_tmp );
+		$_FILES[ $shim_box ]       = array( 'name' => $shim_name, 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => filesize( $shim_tmp ) );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+	}
 	if ( 0 === strpos( $shim_arg, 'admin-post=' ) ) {
 		$shim['adminpost'] = substr( $shim_arg, 11 );
 	}
@@ -245,7 +253,7 @@ function apply_filters( $hook, $value, ...$more ) {
 		}
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
-	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider' ), true ) ) {
+	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format' ), true ) ) {
 		$by_priority = $shim['filter_order'][ $hook ] ?? array();
 		ksort( $by_priority );
 		foreach ( $by_priority as $fns ) {
@@ -329,6 +337,11 @@ function update_user_meta( $id, $key, $value ) {
 	return true;
 }
 // A person by number.
+function delete_user_meta( $id, $key ) {
+	global $shim;
+	unset( $shim['db']['usermeta'][ $id ][ $key ] );
+	return true;
+}
 function get_userdata( $id ) {
 	$people = shim_people();
 	return isset( $people[ (int) $id ] ) ? (object) $people[ (int) $id ] : false;
@@ -885,6 +898,76 @@ function wp_check_filetype_and_ext( $file, $filename, $mimes ) {
 		}
 	}
 	return array( 'ext' => false, 'type' => false, 'proper_filename' => false );
+}
+// --- WordPress's picture tools, done here with PHP's own image library (GD) ---
+// format=webp: the site turns the JPEGs it saves into WebP (WordPress's image_editor_output_format), unless a
+// filter says otherwise. imagesave=down: saving a picture fails.
+function wp_getimagesize( $file ) {
+	return @getimagesize( $file ); // phpcs:ignore -- a file that is not a picture gives false, as in WordPress.
+}
+function get_temp_dir() {
+	global $shim;
+	$dir = dirname( $shim['dbfile'] ?: $shim['out'] ) . '/tmp/';
+	if ( ! is_dir( $dir ) ) {
+		mkdir( $dir, 0777, true );
+	}
+	return $dir;
+}
+function wp_get_image_editor( $file ) {
+	$editor = new Shim_Image_Editor( $file );
+	$loaded = $editor->load();
+	return is_wp_error( $loaded ) ? $loaded : $editor;
+}
+class Shim_Image_Editor {
+	private $file;
+	private $img;
+	private $quality = 82;
+	public function __construct( $file ) {
+		$this->file = $file;
+	}
+	public function load() {
+		$data = (string) file_get_contents( $this->file );
+		$img  = '' !== $data ? @imagecreatefromstring( $data ) : false; // phpcs:ignore -- false for a file that is not a picture.
+		if ( ! $img ) {
+			return new WP_Error( 'invalid_image', 'File is not an image.' );
+		}
+		$this->img = $img;
+		return true;
+	}
+	public function maybe_exif_rotate() {
+		$GLOBALS['shim']['db']['pictures'][] = 'turned the right way up: ' . basename( $this->file );
+		return false;
+	}
+	public function get_size() {
+		return array( 'width' => imagesx( $this->img ), 'height' => imagesy( $this->img ) );
+	}
+	public function crop( $x, $y, $w, $h, $to_w = null, $to_h = null ) {
+		$to_w = $to_w ?: $w;
+		$to_h = $to_h ?: $h;
+		$made = imagecreatetruecolor( $to_w, $to_h );
+		imagecopyresampled( $made, $this->img, 0, 0, $x, $y, $to_w, $to_h, $w, $h );
+		$this->img = $made;
+		return true;
+	}
+	public function set_quality( $quality ) {
+		$this->quality = $quality;
+		return true;
+	}
+	public function save( $file, $mime ) {
+		$map  = apply_filters( 'image_editor_output_format', in_array( 'format=webp', $GLOBALS['argv'], true ) ? array( 'image/jpeg' => 'image/webp' ) : array(), $file, $mime );
+		$mime = $map[ $mime ] ?? $mime;
+		if ( in_array( 'imagesave=down', $GLOBALS['argv'], true ) ) {
+			return new WP_Error( 'image_save_error', 'Image Editor Save Failed' );
+		}
+		if ( 'image/webp' === $mime ) {
+			$file = preg_replace( '/\.jpg$/', '.webp', $file );
+			imagewebp( $this->img, $file, $this->quality );
+		} else {
+			imagejpeg( $this->img, $file, $this->quality );
+		}
+		$GLOBALS['shim']['db']['pictures'][] = 'saved ' . imagesx( $this->img ) . 'x' . imagesy( $this->img ) . ' ' . $mime;
+		return array( 'path' => $file, 'file' => basename( $file ), 'width' => imagesx( $this->img ), 'height' => imagesy( $this->img ), 'mime-type' => $mime, 'filesize' => filesize( $file ) );
+	}
 }
 function wp_upload_dir() {
 	global $shim;

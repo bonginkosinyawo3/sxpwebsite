@@ -1,16 +1,19 @@
 // Compares the theme's Account Settings (WordPress stand-in, port 8771) with the mock's account.html (port 8765),
 // box by box and word by word, at five screen sizes: the page, each form open over it, the lines under the boxes
-// when something needs fixing, and the line after a save. The mock's Profile Picture card and its two tabs are
-// taken off the mock's page first: they are not built yet (the Subscription tab comes with payments).
+// when something needs fixing, and the line after a save. The mock's two tabs are taken off the mock's page first:
+// the Subscription tab is not built yet (it comes with payments).
 // Then: the forms open and close (Close, the cross, Escape, a tap beside the sheet) and hand the keyboard back;
 // the page behind does not scroll while one is open; the checks run before a form is sent, and a form that passes
 // is sent with what the server reads; a page drawn with a form open (sent back with problems, or asked for)
 // opens it with the keyboard on the first box to fix; the line after a save goes, and leaves the address; long
-// details hold up; and with JavaScript off every button still leads where it should.
+// details hold up. The profile picture: the same photo chosen in both shows in the circle, the theme sends the
+// small square the mock keeps, the page with a picture matches the mock's, Remove Picture, a file that is not a
+// picture, and a photo the site sent back. And with JavaScript off every button still leads where it should.
 // What the server does with each form is in account-cases.js.
 // Usage: node compare-account.js <folder for the screenshots>
 const { chromium } = require('playwright');
-const { NEWS_AS_BUILT } = require('./dash-data.js');
+const { NEWS_AS_BUILT, PHOTO } = require('./dash-data.js');
+const path = require('path');
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
@@ -52,6 +55,8 @@ function diff(errors, label, A, B) {
 }
 async function same(errors, label, m, t, roots = ROOTS) {
   await settle(m); await settle(t);
+  // an open sheet is fixed on the screen: how far the page behind was scrolled to reach its button does not count
+  if (roots === SHEET) for (const p of [m, t]) await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   diff(errors, `${label} mock|theme`, await boxes(m, roots), await boxes(t, roots));
   const tm = await words(m, roots), tt = await words(t, roots);
   if (tm !== tt) { let i = 0; while (i < tm.length && tm[i] === tt[i]) i++; errors.push(`${label} text differs at ${i}: mock "${tm.slice(Math.max(0, i - 30), i + 50)}" | theme "${tt.slice(Math.max(0, i - 30), i + 50)}"`); }
@@ -73,7 +78,32 @@ async function looks(errors, label, m, t, sels) {
 const SHEET = '.sheet-bg:not([hidden]),.sheet:not([hidden])';
 const state = p => p.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].find(x => !x.hidden); const a = document.activeElement; return { open: s ? s.querySelector('h2').textContent : '', focus: a.id || a.className || a.tagName, scroll: document.body.style.overflow, bg: !!document.querySelector('.sheet-bg:not([hidden])') }; });
 // The mock's page without what is not built yet
-const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); const pic = [...document.querySelectorAll('#profile .sec')].find(s => s.querySelector('h2').textContent === 'Profile Picture'); if (pic) pic.remove(); });
+const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); });
+// The width and height a JPEG says it has, or null.
+function jpegSize(buf) {
+  if (!buf || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
+  for (let i = 2; i + 9 < buf.length;) {
+    if (buf[i] !== 0xFF) return null;
+    const m = buf[i + 1];
+    if (m >= 0xC0 && m <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(m)) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)];
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+// The parts of a form sent as multipart/form-data: name => { file, type, body }.
+function formParts(buf, type) {
+  const mark = Buffer.from('--' + ((type || '').match(/boundary=(.+)$/) || [])[1]), found = {};
+  if (!buf) return found;
+  let at = buf.indexOf(mark);
+  while (at >= 0) {
+    const next = buf.indexOf(mark, at + mark.length); if (next < 0) break;
+    const part = buf.slice(at + mark.length + 2, next - 2), split = part.indexOf('\r\n\r\n');
+    const head = part.slice(0, split).toString(), name = (head.match(/name="([^"]*)"/) || [])[1];
+    if (name) found[name] = { file: (head.match(/filename="([^"]*)"/) || [])[1], type: (head.match(/Content-Type: (.*)/i) || [])[1], body: part.slice(split + 4) };
+    at = next;
+  }
+  return found;
+}
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -86,7 +116,7 @@ const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); c
     await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;' + NEWS_AS_BUILT }); });
     // the forms are sent to /account-settings/: the stand-in's pages are files, so what is sent is kept here
     const sent = [];
-    await ctx.route(/\/account-settings\//, route => { sent.push([route.request().method(), route.request().url(), route.request().postData() || '']); route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>sent</title>' }); });
+    await ctx.route(/\/account-settings\//, route => { const q = route.request(); sent.push([q.method(), q.url(), q.postData() || '', q.postDataBuffer(), q.headers()['content-type'] || '']); route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>sent</title>' }); });
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
     t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
@@ -99,7 +129,7 @@ const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); c
     await settle(m); await trim(m);
     await same(errors, `${w} account`, m, t);
     await t.screenshot({ path: `${out}/account-${w}.png`, fullPage: true });
-    await looks(errors, `${w}`, m, t, ['.backlink', '.topbar h1', '.sec-head h2', '.card.info', '.info-list>div', '.info-list dt', '.info-list dd', '.info-list dd.dots', '.info-foot .btn', '.avatar'].concat(phone ? ['.tabbar a'] : ['.side-foot a']));
+    await looks(errors, `${w}`, m, t, ['.backlink', '.topbar h1', '.sec-head h2', '.card.info', '.pic-row', '.pic-row p', '.pic', '.info-list>div', '.info-list dt', '.info-list dd', '.info-list dd.dots', '.info-foot .btn', '.avatar'].concat(phone ? ['.tabbar a'] : ['.side-foot a']));
 
     // ----- Edit Personal Details -----
     await m.click('[data-edit="details"]'); await t.click('[data-edit="details"]');
@@ -195,6 +225,83 @@ const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); c
     await sideways(errors, `${w} long details`, t);
     if (w === 360) await t.screenshot({ path: `${out}/account-long-${w}.png`, fullPage: true });
 
+    // ----- the profile picture -----
+    const photo = PHOTO(path.join(out, 'photo.jpg'));
+    const notPicture = path.join(out, 'not-a-picture.jpg');
+    fs.writeFileSync(notPicture, 'This is a letter, not a photo.');
+    const circle = p => p.evaluate(() => { const c = document.querySelector('.sheet:not([hidden]) .pic.big'), s = document.querySelector('.sheet:not([hidden]) #pic-save'); return [c ? (c.style.backgroundImage ? 'picture' : 'initial ' + c.textContent) : 'no circle', s && s.disabled ? 'Save off' : 'Save on']; });
+    // the mock forgets the details saved above, so that its page is the theme's again
+    await m.evaluate(() => localStorage.removeItem('sxp-profile-v1'));
+    await m.goto(MOCK + 'account.html'); await settle(m); await trim(m);
+    await t.goto(THEME + 'dash-account.html'); await settle(t);
+    await m.click('[data-edit="picture"]'); await t.click('[data-edit="picture"]');
+    await same(errors, `${w} picture`, m, t, SHEET);
+    await looks(errors, `${w} picture`, m, t, ['.sheet h2', '.pic.big', '.pic-edit .btn', '.pic-edit .f-hint', '.sheet-foot .btn']);
+    s = await state(t);
+    if (s.open !== 'Profile Picture' || s.focus !== 'sheet-close' || s.scroll !== 'hidden') errors.push(`${w} Profile Picture opens: ${JSON.stringify(s)}`);
+    if ((await circle(t)).join() !== 'initial T,Save off') errors.push(`${w} Profile Picture opens with ${await circle(t)}`);
+    // a file that is not a picture: the mock's line at the foot, and nothing changes
+    for (const p of [m, t]) await p.setInputFiles('.sheet:not([hidden]) #pic-file', notPicture);
+    await m.waitForTimeout(400); await t.waitForTimeout(400);
+    const tm2 = await toast(m), tt2 = await toast(t);
+    if (tt2[0] !== 'This picture could not be opened. Please try a JPG or PNG.' || tm2[0] !== tt2[0] || [1, 2, 3, 4].some(k => Math.abs(tm2[k] - tt2[k]) > 1)) errors.push(`${w} a file that is not a picture: mock ${tm2} | theme ${tt2}`);
+    await looks(errors, `${w} not a picture`, m, t, ['.toast']);
+    if ((await circle(t)).join() !== 'initial T,Save off') errors.push(`${w} after a file that is not a picture: ${await circle(t)}`);
+    await t.waitForTimeout(3300);
+    // the photo: it shows in the circle, and Save Picture comes on
+    for (const p of [m, t]) await p.setInputFiles('.sheet:not([hidden]) #pic-file', photo);
+    await m.waitForFunction(() => document.querySelector('.pic.big').style.backgroundImage); await t.waitForFunction(() => document.querySelector('.sheet:not([hidden]) .pic.big').style.backgroundImage);
+    await same(errors, `${w} picture chosen`, m, t, SHEET);
+    await looks(errors, `${w} picture chosen`, m, t, ['.pic.big', '.sheet-foot .btn']);
+    if ((await circle(t)).join() !== 'picture,Save on' || (await circle(m)).join() !== 'picture,Save on') errors.push(`${w} with a photo chosen: mock ${await circle(m)} | theme ${await circle(t)}`);
+    if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/account-picture-${w}.png` });
+    // closed without saving, it opens again as it was
+    await t.keyboard.press('Escape'); await t.click('[data-edit="picture"]');
+    if ((await circle(t)).join() !== 'initial T,Save off') errors.push(`${w} opened again after Escape: ${await circle(t)}`);
+    // saved: the mock keeps it; the theme sends the 320px square the mock keeps, once, with what the server reads
+    await t.setInputFiles('.sheet:not([hidden]) #pic-file', photo);
+    await t.waitForFunction(() => document.querySelector('.sheet:not([hidden]) .pic.big').style.backgroundImage);
+    await Promise.all([t.waitForNavigation(), t.click('#pic-save')]);
+    const got = sent.length === 1 ? formParts(sent[0][3], sent[0][4]) : {};
+    const sq = got.sxp_picture ? jpegSize(got.sxp_picture.body) : null;
+    if (sent.length !== 1 || sent[0][0] !== 'POST' || !/^multipart\/form-data/.test(sent[0][4]) || (got.sxp_form || {}).body + '' !== 'picture' || !/^[a-f0-9]{32}$/.test((got.sxp_account_nonce || {}).body + '') || !got.sxp_picture || got.sxp_picture.type !== 'image/jpeg' || (sq || []).join('x') !== '320x320' || got.sxp_remove) errors.push(`${w} Save Picture sent ${sent.length} forms: ${JSON.stringify(Object.keys(got))}, the picture ${got.sxp_picture ? got.sxp_picture.file + ' ' + got.sxp_picture.type + ' ' + sq : 'none'}`);
+    sent.length = 0;
+    await m.click('#pic-save'); await m.waitForTimeout(300);
+    // the page with a picture, and the line after it was saved
+    await t.goto(THEME + 'dash-account-pic-saved.html?saved=picture'); await settle(t);
+    const tm3 = await toast(m), tt3 = await toast(t);
+    if (tt3[0] !== 'Profile picture saved.' || tm3[0] !== tt3[0] || [1, 2, 3, 4].some(k => Math.abs(tm3[k] - tt3[k]) > 1)) errors.push(`${w} the line after the picture was saved: mock ${tm3} | theme ${tt3}`);
+    await m.waitForTimeout(3300); await t.waitForTimeout(3300);
+    await same(errors, `${w} account with a picture`, m, t);
+    await looks(errors, `${w} with a picture`, m, t, ['.pic', '.pic-row p', '.info-foot .btn', '.avatar']);
+    const pics = p => p.evaluate(() => [...document.querySelectorAll('.avatar, .pic')].filter(e => e.getClientRects().length).map(e => (e.style.backgroundImage ? 'picture' : 'initial') + ' ' + e.textContent + ' ' + (e.getAttribute('aria-label') || '')).join('; '));
+    const [pm, pt] = [await pics(m), await pics(t)];
+    if (pm !== pt || !/^picture  Account; picture  Your profile picture/.test(pt)) errors.push(`${w} the pictures on the page: mock "${pm}" | theme "${pt}"`);
+    if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/account-pic-${w}.png`, fullPage: true });
+    // with a picture the sheet offers another, and Remove Picture, which sends no photo
+    await m.click('[data-edit="picture"]'); await t.click('[data-edit="picture"]');
+    await same(errors, `${w} picture again`, m, t, SHEET);
+    await looks(errors, `${w} picture again`, m, t, ['.pic-edit .btn', '.pic-edit .quiet.warn', '.sheet-foot .btn']);
+    if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/account-pic-change-${w}.png` });
+    await t.setInputFiles('.sheet:not([hidden]) #pic-file', photo);
+    await t.waitForTimeout(300);
+    await Promise.all([t.waitForNavigation(), t.click('#pic-remove')]);
+    const gone = sent.length === 1 ? formParts(sent[0][3], sent[0][4]) : {};
+    if (sent.length !== 1 || (gone.sxp_remove || {}).body + '' !== '1' || (gone.sxp_form || {}).body + '' !== 'picture' || (gone.sxp_picture && gone.sxp_picture.body.length)) errors.push(`${w} Remove Picture sent ${sent.length} forms: ${JSON.stringify(Object.keys(gone))}, a photo of ${gone.sxp_picture ? gone.sxp_picture.body.length : 0} bytes`);
+    sent.length = 0;
+    await m.click('#pic-remove'); await m.waitForTimeout(300);
+    // Home with the picture in its profile circle
+    await t.goto(THEME + 'dash-home-pic.html'); await settle(t);
+    if (!(await t.evaluate(() => { const a = document.querySelector('.avatar'); return a.classList.contains('has-pic') && a.style.backgroundImage.startsWith('url("data:image/jpeg;base64,') && a.textContent === ''; }))) errors.push(`${w} Home's profile circle has no picture`);
+    // a photo the site could not open: the sheet comes back open with the site's line, and Save Picture off
+    await t.goto(THEME + 'dash-account-pic-wrong.html'); await settle(t);
+    s = await state(t);
+    const line = await t.evaluate(() => { const l = document.querySelector('#sheet-picture [data-form-err]'); return l && !l.hidden ? l.textContent : ''; });
+    if (s.open !== 'Profile Picture' || s.focus !== 'sheet-close' || line !== 'This picture could not be opened. Please try a JPG or PNG.' || (await circle(t)).join() !== 'initial T,Save off') errors.push(`${w} a photo sent back: ${JSON.stringify(s)}, "${line}", ${await circle(t)}`);
+    const red = await t.evaluate(() => getComputedStyle(document.querySelector('#sheet-picture [data-form-err]')).color);
+    if (red !== 'rgb(184, 67, 58)') errors.push(`${w} the line on a photo sent back is ${red}`);
+    if (w === 390) await t.screenshot({ path: `${out}/account-pic-wrong-${w}.png` });
+
     if (quiet.length) errors.push(`${w} the page logged: ${quiet.slice(0, 3).join(' | ')}`);
     await ctx.close();
 
@@ -204,19 +311,33 @@ const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); c
       const asked = [];
       await plain.route(/\/account-settings\//, route => { asked.push(route.request().method() + ' ' + route.request().url().replace(/^https?:\/\/[^/]+/, '')); route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>asked</title>' }); });
       const p = await plain.newPage();
+      // on a phone a button can sit under the menu bar at the foot until the page is scrolled, as a person would
+      const press = sel => Promise.all([p.waitForNavigation(), p.evaluate(sel => { const e = document.querySelector(sel); window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }); }, sel).then(() => p.click(sel))]);
       await p.goto(THEME + 'dash-account.html');
       if (await p.locator('.sheet:visible').count()) errors.push(`${w} with JavaScript off a form shows as the page opens`);
-      await Promise.all([p.waitForNavigation(), p.click('[data-edit="details"]')]);
+      await press('[data-edit="details"]');
       await p.goto(THEME + 'dash-account-details.html');
       const shown = [await p.locator('#sheet-details').isVisible(), await p.locator('#acct-bg').isVisible()];
-      await Promise.all([p.waitForNavigation(), p.click('#sheet-details [data-close]')]);
+      await press('#sheet-details [data-close]');
       await p.goto(THEME + 'dash-account-details.html');
-      await Promise.all([p.waitForNavigation(), p.click('#sheet-details .sheet-close')]);
+      await press('#sheet-details .sheet-close');
       await p.goto(THEME + 'dash-account-details.html');
-      await Promise.all([p.waitForNavigation(), p.click('#sheet-details .sheet-foot .btn-blue')]);
+      await press('#sheet-details .sheet-foot .btn-blue');
       if (asked.join(', ') !== 'GET /account-settings/?edit=details, GET /account-settings/?, GET /account-settings/?, POST /account-settings/' || shown.join() !== 'true,true') errors.push(`${w} with JavaScript off: the form shown ${shown}, asked for ${asked.join(', ')}`);
       await p.goto(THEME + 'dash-account-details.html');
       await p.screenshot({ path: `${out}/account-plain-${w}.png` });
+      // the profile picture with JavaScript off: the button asks for the sheet, which shows the device's own file box
+      asked.length = 0;
+      await p.goto(THEME + 'dash-account.html');
+      await press('[data-edit="picture"]');
+      await p.goto(THEME + 'dash-account-picture.html');
+      const box = [await p.locator('#sheet-picture').isVisible(), await p.locator('#pic-file').isVisible(), await p.locator('#pic-choose').isVisible()];
+      await p.setInputFiles('#pic-file', PHOTO(path.join(out, 'photo.jpg')));
+      await press('#pic-save');
+      if (asked.join(', ') !== 'GET /account-settings/?edit=picture, POST /account-settings/' || box.join() !== 'true,true,false') errors.push(`${w} the picture with JavaScript off: shown ${box}, asked for ${asked.join(', ')}`);
+      await p.goto(THEME + 'dash-account-picture.html');
+      await p.screenshot({ path: `${out}/account-plain-picture-${w}.png` });
+
       await plain.close();
     }
   }

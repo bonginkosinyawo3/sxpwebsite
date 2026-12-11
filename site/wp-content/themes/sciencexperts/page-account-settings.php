@@ -1,6 +1,7 @@
 <?php
 /**
- * Account Settings, at /account-settings/: a person's own details and password. Reached from the profile circle.
+ * Account Settings, at /account-settings/: a person's own profile picture, details and password. Reached from the
+ * profile circle.
  * The mock: mock/templates/account.html, its Profile tab. The words are the mock's.
  *
  * Each card shows the details and has one button; the button opens the card's form over the page (a "sheet").
@@ -9,8 +10,9 @@
  * the page without it. What is typed is checked and saved by the plugin (inc/profile.php) before the page is drawn.
  * The boxes and the top of a sheet are printed by inc/account.php.
  *
- * Not here yet: the mock's Profile Picture card, and its Subscription tab, which comes with payments
- * (plan/tech-stack.md, step 5). Until then the page has no tabs.
+ * The profile picture is printed into the page itself (a data: address), as it has no address of its own.
+ * Not here yet: the mock's Subscription tab, which comes with payments (plan/tech-stack.md, step 5). Until then
+ * the page has no tabs.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -26,6 +28,7 @@ $sxp_state = function_exists( 'sxp_profile_state' ) ? sxp_profile_state() : arra
 $sxp_phone = function_exists( 'sxp_profile_phone' ) ? sxp_profile_phone( $sxp_id ) : '';
 $sxp_day   = function_exists( 'sxp_profile_password_day' ) ? sxp_profile_password_day( $sxp_id ) : null;
 $sxp_here  = sxp_url( 'account' );
+$sxp_pic   = sxp_dash_picture( 'big' );
 // The one-time code each form carries. Printed by hand, not with wp_nonce_field(), whose id would appear twice.
 $sxp_code  = wp_create_nonce( 'sxp_account_' . $sxp_id );
 
@@ -43,6 +46,13 @@ get_header( 'dash' );
 
   <div class="narrow">
     <div id="profile">
+      <section class="sec">
+        <div class="sec-head"><h2>Profile Picture</h2></div>
+        <div class="card info">
+          <div class="pic-row"><?php sxp_account_circle( $sxp_pic ); ?><p><?php echo esc_html( '' !== $sxp_pic ? 'This picture shows in the top corner of your dashboard.' : 'No picture yet. Your initial shows in the top corner of your dashboard.' ); ?></p></div>
+          <div class="info-foot"><button class="btn btn-ghost" type="submit" form="acct-open" name="edit" value="picture" data-edit="picture"><?php echo esc_html( '' !== $sxp_pic ? 'Change Profile Picture' : 'Add Profile Picture' ); ?></button></div>
+        </div>
+      </section>
       <section class="sec">
         <div class="sec-head"><h2>Personal Details</h2></div>
         <div class="card info">
@@ -99,6 +109,28 @@ sxp_account_field( 'new', 'New Password', 'type="password" autocomplete="new-pas
 ?>
         <div class="sheet-foot"><button class="btn btn-ghost" type="submit" form="acct-shut" data-close>Close</button><button class="btn btn-blue" type="submit">Change Password</button></div>
       </form>
+    </div>
+  </div>
+<?php
+$sxp_errors = 'picture' === $sxp_state['open'] ? $sxp_state['errors'] : array();
+sxp_account_sheet_top( 'picture', 'Profile Picture', 'picture' === $sxp_state['open'] );
+?>
+      <form class="pic-form" method="post" action="<?php echo esc_url( $sxp_here ); ?>" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="sxp_form" value="picture"><input type="hidden" name="sxp_account_nonce" value="<?php echo esc_attr( $sxp_code ); ?>">
+
+        <small class="f-err" data-form-err<?php echo isset( $sxp_errors['form'] ) ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $sxp_errors['form'] ?? '' ) ); ?></small>
+        <div class="pic-edit"><?php sxp_account_circle( $sxp_pic, true ); ?>
+          <div><button class="btn btn-ghost" type="button" id="pic-choose"><?php echo esc_html( '' !== $sxp_pic ? 'Choose Another Picture' : 'Choose A Picture' ); ?></button>
+          <p class="f-hint">A clear photo of your face works best. It is cut to a square from the middle.</p>
+<?php if ( '' !== $sxp_pic ) : ?>
+          <button class="quiet warn" type="submit" name="sxp_remove" value="1" id="pic-remove">Remove Picture</button>
+<?php endif; ?>
+          </div>
+        </div>
+        <input type="file" id="pic-file" name="sxp_picture" accept="image/*" hidden>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="submit" form="acct-shut" data-close>Close</button><button class="btn btn-blue" type="submit" id="pic-save">Save Picture</button></div>
+      </form>
+      <noscript><style>#pic-choose{display:none}#pic-file{display:block;margin-top:22px;font:inherit;font-size:16px}</style></noscript>
     </div>
   </div>
 <?php if ( '' !== $sxp_state['saved'] ) : ?>

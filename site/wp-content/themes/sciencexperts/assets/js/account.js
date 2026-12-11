@@ -3,6 +3,8 @@
 // on the page from the start, hidden. A form is checked here before it is sent, with the mock's messages; the
 // server checks it again and saves it (the plugin's inc/profile.php), and the page comes back with a short line
 // at the foot ("Personal details saved."), which goes after a few seconds.
+// The profile picture is chosen from the device and shown in the circle before it is saved; it is cut to a square
+// from its middle and made small here, as the mock does, so that a big photo is not sent whole.
 // Without this script the buttons ask for the page again with the form open, and the server's checks do the rest.
 (function () {
   var bg = document.getElementById('acct-bg'); if (!bg) return;
@@ -29,8 +31,71 @@
     form.reset();
     [].forEach.call(form.querySelectorAll('.field'), function (f) { mark(f, ''); });
     var all = form.querySelector('[data-form-err]'); if (all) all.hidden = true;
-    var send = form.querySelector('.sheet-foot [type="submit"]:not([form])'); if (send) send.disabled = false;
+    form.removeAttribute('data-sending');
+    [].forEach.call(form.querySelectorAll('[type="submit"]:not([form])'), function (b) { b.disabled = false; });
+    if (form === pic.form) pic.reset();
   }
+  // the short line at the foot of the page, as the mock's DASH.toast makes it
+  var toastTimer = 0;
+  function toast(message) {
+    var t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    if (message) t.textContent = message;
+    t.classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3200);
+  }
+
+  // ----- The profile picture: choose a picture from the device, see it in the circle, then save -----
+  var pic = (function () {
+    var sheet = document.getElementById('sheet-picture'); if (!sheet) return { form: null };
+    var form = sheet.querySelector('form'), file = form.querySelector('#pic-file'), circle = form.querySelector('.pic.big'),
+        save = form.querySelector('#pic-save'), remove = form.querySelector('#pic-remove');
+    var was = { style: circle.getAttribute('style'), text: circle.textContent, label: circle.getAttribute('aria-label') }, next = null;
+    // The picture cut to a square from its middle, 320px across, as a JPEG (the mock's own way).
+    function squared(chosen, done) {
+      var url = URL.createObjectURL(chosen), img = new Image();
+      img.onload = function () {
+        var side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 320;
+        c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 320, 320);
+        URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); done(''); };
+      img.src = url;
+    }
+    // A data: address as a file to send.
+    function asFile(data) {
+      var bytes = atob(data.split(',')[1]), all = new Uint8Array(bytes.length);
+      for (var i = 0; i < bytes.length; i++) all[i] = bytes.charCodeAt(i);
+      return new File([all], 'picture.jpg', { type: 'image/jpeg' });
+    }
+    form.querySelector('#pic-choose').addEventListener('click', function () { file.value = ''; file.click(); });
+    file.addEventListener('change', function () {
+      var chosen = file.files && file.files[0]; if (!chosen) return;
+      squared(chosen, function (data) {
+        if (!data) { toast('This picture could not be opened. Please try a JPG or PNG.'); return; }
+        next = data;
+        circle.style.backgroundImage = "url('" + data + "')"; circle.textContent = ''; circle.setAttribute('aria-label', 'Your profile picture');
+        save.disabled = false;
+      });
+    });
+    // What is sent is the small square, not the photo as it came from the device. A browser that cannot swap
+    // the file sends the photo itself, and the site cuts it the same way.
+    form.addEventListener('submit', function () {
+      if (!next) return;
+      try { var swap = new DataTransfer(); swap.items.add(asFile(next)); file.files = swap.files; } catch (e) {}
+    });
+    if (remove) remove.addEventListener('click', function () { next = null; file.value = ''; });
+    return {
+      form: form,
+      ready: function () { save.disabled = !next; },
+      reset: function () {
+        next = null;
+        if (was.style === null) circle.removeAttribute('style'); else circle.setAttribute('style', was.style);
+        circle.textContent = was.text; circle.setAttribute('aria-label', was.label);
+        save.disabled = true;
+      }
+    };
+  })();
   function mark(field, message) {
     var line = field.querySelector('.f-err'), box = field.querySelector('input');
     field.classList.toggle('bad', !!message); line.textContent = message; line.hidden = !message;
@@ -71,12 +136,23 @@
       });
       if (first) { e.preventDefault(); first.focus(); return; }
       // sent once: a second press while the page is on its way changes nothing
-      var send = form.querySelector('.sheet-foot [type="submit"]:not([form])');
-      if (send) { if (send.disabled) { e.preventDefault(); return; } setTimeout(function () { send.disabled = true; }, 0); }
+      if (form.getAttribute('data-sending')) { e.preventDefault(); return; }
+      form.setAttribute('data-sending', 'yes');
+      setTimeout(function () { [].forEach.call(form.querySelectorAll('[type="submit"]:not([form])'), function (b) { b.disabled = true; }); }, 0);
     });
   });
-  // A page that comes back from the bfcache (the Back button) has its Save button working again.
-  addEventListener('pageshow', function (e) { if (e.persisted) sheets.forEach(function (s) { var b = s.querySelector('.sheet-foot [type="submit"]:not([form])'); if (b) b.disabled = false; }); });
+  // A page that comes back from the bfcache (the Back button) has its buttons working again.
+  addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    sheets.forEach(function (s) {
+      var form = s.querySelector('form'); if (!form) return;
+      form.removeAttribute('data-sending');
+      [].forEach.call(form.querySelectorAll('[type="submit"]:not([form])'), function (b) { b.disabled = false; });
+    });
+    if (pic.form) pic.ready();
+  });
+  // Save Picture stays switched off until a picture is chosen.
+  if (pic.form) pic.ready();
 
   // The page was drawn with a form open: it came back with something to fix, or its address asked for it.
   var now = shown();
@@ -88,9 +164,5 @@
 
   // The line after a save shows for a few seconds, as the mock's does, and ?saved leaves the address,
   // so that loading the page again does not show the line again.
-  var toast = document.getElementById('toast');
-  if (toast) {
-    tidy('saved');
-    setTimeout(function () { toast.classList.remove('show'); }, 3200);
-  }
+  if (document.getElementById('toast')) { tidy('saved'); toast(''); }
 })();

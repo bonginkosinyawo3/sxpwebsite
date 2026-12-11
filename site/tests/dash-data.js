@@ -124,4 +124,14 @@ function mockSlots(SXP) {
   return SXP.timetable.map((s, n) => ({ course: key(L.curric, L.grade, s.subject), day: s.day === 0 ? 7 : s.day, join: s.join || '', start: s.start, end: s.end, link: TEAMS(n + 1) }));
 }
 
-module.exports = { mockData, siteFromMock, addCourse, addAnnouncement, sast, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING };
+// A made-up photo for the profile picture, drawn with PHP's own image library: 900 by 600, a soft blue to green
+// background with a warm circle in the middle, so the square cut from its middle holds the whole circle.
+// Written once to the path given, which is returned.
+function PHOTO(file) {
+  if (!require('fs').existsSync(file)) {
+    require('child_process').spawnSync('php', ['-r', `$i=imagecreatetruecolor(900,600); for($x=0;$x<900;$x++){ $c=imagecolorallocate($i,200-intdiv($x,12),220,240-intdiv($x,9)); imageline($i,$x,0,$x,599,$c); } imagefilledellipse($i,450,300,330,330,imagecolorallocate($i,232,160,96)); imagefilledellipse($i,450,250,150,150,imagecolorallocate($i,250,214,170)); imagejpeg($i,'${file}',90);`]);
+  }
+  return file;
+}
+
+module.exports = { mockData, siteFromMock, addCourse, addAnnouncement, sast, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

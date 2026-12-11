@@ -1,7 +1,7 @@
 <?php
 /**
- * The working parts of Account Settings (the theme's page-account-settings.php): a person's own name,
- * WhatsApp number, email and password.
+ * The working parts of Account Settings (the theme's page-account-settings.php): a person's own profile picture,
+ * name, WhatsApp number, email and password.
  *
  * The page shows the details; each card has one button that opens its form. A form that is sent is checked here
  * before the page is drawn. When something needs fixing the page is drawn again with the form open and a line
@@ -12,6 +12,10 @@
  * with); the WhatsApp number is a note on the account (sxp_phone), shown from the registration until one is saved;
  * the password is WordPress's, and the day it last changed is a note of ours (sxp_password_changed), written
  * whichever way the password changes. A registration is not changed by anything saved here.
+ *
+ * The profile picture is a photo of the person, so it is kept the way the other files people send are kept
+ * (inc/files.php): locked, in a folder of its own, with no address. It is printed into the person's own pages
+ * only, as a small picture inside the page itself (sxp_profile_picture_data()).
  *
  * WordPress sends its own short notices: to the old address when the email changes, and to the person when the
  * password changes. A new password logs the person out everywhere but on the device they changed it on.
@@ -50,8 +54,10 @@ function sxp_profile_state( $set = null ) {
  */
 function sxp_profile_saved_lines() {
 	return array(
-		'details'  => 'Personal details saved.',
-		'password' => 'Password changed.',
+		'details'         => 'Personal details saved.',
+		'password'        => 'Password changed.',
+		'picture'         => 'Profile picture saved.',
+		'picture-removed' => 'Profile picture removed.',
 	);
 }
 
@@ -120,7 +126,7 @@ function sxp_profile_handle() {
 	if ( ! is_page( 'account-settings' ) || ! is_user_logged_in() ) {
 		return;
 	}
-	$forms = array( 'details', 'password' );
+	$forms = array( 'details', 'password', 'picture' );
 	if ( ! sxp_is_post() ) {
 		$lines = sxp_profile_saved_lines();
 		$open  = sxp_asked( 'edit' );
@@ -151,7 +157,12 @@ function sxp_profile_handle() {
 		);
 		return;
 	}
-	$errors = 'details' === $form ? sxp_profile_save_details( $user ) : sxp_profile_save_password( $user );
+	$save   = array(
+		'details'  => 'sxp_profile_save_details',
+		'password' => 'sxp_profile_save_password',
+		'picture'  => 'sxp_profile_save_picture',
+	);
+	$errors = call_user_func( $save[ $form ], $user );
 	if ( $errors ) {
 		sxp_profile_state(
 			array(
@@ -162,7 +173,8 @@ function sxp_profile_handle() {
 		);
 		return;
 	}
-	wp_safe_redirect( sxp_page_url( 'account', array( 'saved' => $form ) ) );
+	$done = ( 'picture' === $form && '' !== sxp_posted( 'sxp_remove' ) ) ? 'picture-removed' : $form;
+	wp_safe_redirect( sxp_page_url( 'account', array( 'saved' => $done ) ) );
 	exit;
 }
 
@@ -272,6 +284,186 @@ function sxp_profile_save_password( $user ) {
 	);
 	if ( is_wp_error( $done ) ) {
 		return array( 'form' => 'We could not save your changes just now. Please try again in a few minutes.' );
+	}
+	return array();
+}
+
+/**
+ * The sizes a profile picture is kept in, as squares: the one Account Settings shows, and the one in the profile
+ * circle at the top of every dashboard page. The mock keeps a 320px square.
+ */
+function sxp_profile_picture_sizes() {
+	return array(
+		'big'   => 320,
+		'small' => 144,
+	);
+}
+
+/**
+ * How many pictures one connection may send in an hour.
+ */
+function sxp_profile_picture_tries() {
+	return 20;
+}
+
+/**
+ * Where a person's picture is kept, or null when they have none: each size as sxp_file_lock() gave it back.
+ */
+function sxp_profile_picture( $user_id ) {
+	$kept = get_user_meta( (int) $user_id, 'sxp_picture', true );
+	if ( ! is_array( $kept ) ) {
+		return null;
+	}
+	foreach ( array_keys( sxp_profile_picture_sizes() ) as $size ) {
+		if ( ! isset( $kept[ $size ] ) || ! sxp_file_is_kept( $kept[ $size ] ) ) {
+			return null;
+		}
+	}
+	return $kept;
+}
+
+/**
+ * A person's picture in one size, ready to print into their own page (a data: address), or '' when there is none
+ * or it cannot be opened. Never give it for anyone but the person whose page is being drawn.
+ *
+ * @param int    $user_id The person.
+ * @param string $size    big or small (sxp_profile_picture_sizes()).
+ */
+function sxp_profile_picture_data( $user_id, $size ) {
+	static $made = array();
+	$at = (int) $user_id . '-' . $size;
+	if ( ! isset( $made[ $at ] ) ) {
+		$kept        = sxp_profile_picture( $user_id );
+		$plain       = ( $kept && isset( $kept[ $size ] ) ) ? sxp_file_open( $kept[ $size ], 'sxp-pictures' ) : null;
+		$type        = $kept ? (string) $kept[ $size ]['type'] : '';
+		$made[ $at ] = ( null !== $plain && in_array( $type, array( 'image/jpeg', 'image/png', 'image/webp' ), true ) )
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a picture printed into the page as a data: address.
+			? 'data:' . $type . ';base64,' . base64_encode( $plain )
+			: '';
+	}
+	return $made[ $at ];
+}
+
+/**
+ * Takes a person's picture away: its files and the note of where they are.
+ */
+function sxp_profile_forget_picture( $user_id ) {
+	$kept = get_user_meta( (int) $user_id, 'sxp_picture', true );
+	if ( is_array( $kept ) ) {
+		sxp_file_remove( array_values( array_filter( $kept, 'is_array' ) ), 'sxp-pictures' );
+	}
+	delete_user_meta( (int) $user_id, 'sxp_picture' );
+}
+
+// An account that is deleted takes its picture with it.
+add_action( 'delete_user', 'sxp_profile_forget_picture' );
+
+/**
+ * Makes the kept pictures from a photo that was sent: cut to a square from its middle, turned the right way up,
+ * made small, saved afresh as a JPEG (which leaves behind anything else the photo carried, such as where it was
+ * taken), then locked.
+ *
+ * @param string $photo The photo as PHP received it.
+ * @return array|WP_Error Each size as sxp_file_lock() gave it back, or why it could not be done
+ *                        (sxp_picture_open: the photo could not be opened; sxp_picture_keep: it could not be kept).
+ */
+function sxp_profile_make_picture( $photo ) {
+	// A photo far bigger than any camera makes would need more memory to open than the site has.
+	$size = function_exists( 'wp_getimagesize' ) ? wp_getimagesize( $photo ) : false;
+	if ( ! is_array( $size ) || empty( $size[0] ) || empty( $size[1] ) || (int) $size[0] * (int) $size[1] > 50000000 ) {
+		return new WP_Error( 'sxp_picture_open', 'open' );
+	}
+	$made  = array();
+	$from  = $photo;
+	$temps = array();
+	$fail  = function ( $code ) use ( &$made, &$temps ) {
+		sxp_file_remove( array_values( $made ), 'sxp-pictures' );
+		array_map( 'wp_delete_file', $temps );
+		return new WP_Error( $code, 'picture' );
+	};
+	// The sizes are made one from the other, biggest first. The site's own choice of format is set aside: a JPEG.
+	$plain = function () {
+		return array();
+	};
+	add_filter( 'image_editor_output_format', $plain, 99 );
+	foreach ( sxp_profile_picture_sizes() as $name => $side ) {
+		$editor = wp_get_image_editor( $from );
+		if ( is_wp_error( $editor ) ) {
+			remove_filter( 'image_editor_output_format', $plain, 99 );
+			return $fail( 'sxp_picture_open' );
+		}
+		if ( $from === $photo && method_exists( $editor, 'maybe_exif_rotate' ) ) {
+			$editor->maybe_exif_rotate();
+		}
+		$now    = $editor->get_size();
+		$square = min( (int) $now['width'], (int) $now['height'] );
+		$to     = min( $side, $square );
+		$cut    = $square > 0 ? $editor->crop( (int) floor( ( $now['width'] - $square ) / 2 ), (int) floor( ( $now['height'] - $square ) / 2 ), $square, $square, $to, $to ) : false;
+		if ( true !== $cut ) {
+			remove_filter( 'image_editor_output_format', $plain, 99 );
+			return $fail( 'sxp_picture_open' );
+		}
+		$editor->set_quality( 86 );
+		$saved = $editor->save( trailingslashit( get_temp_dir() ) . 'sxp-picture-' . sxp_random_code() . '.jpg', 'image/jpeg' );
+		if ( is_wp_error( $saved ) || empty( $saved['path'] ) || 'image/jpeg' !== ( $saved['mime-type'] ?? '' ) ) {
+			remove_filter( 'image_editor_output_format', $plain, 99 );
+			return $fail( 'sxp_picture_keep' );
+		}
+		$temps[] = $saved['path'];
+		$kept    = sxp_file_lock(
+			array(
+				'tmp'  => $saved['path'],
+				'ext'  => 'jpg',
+				'type' => 'image/jpeg',
+			),
+			'sxp-pictures'
+		);
+		if ( ! $kept ) {
+			remove_filter( 'image_editor_output_format', $plain, 99 );
+			return $fail( 'sxp_picture_keep' );
+		}
+		$made[ $name ] = $kept;
+		$from          = $saved['path'];
+	}
+	remove_filter( 'image_editor_output_format', $plain, 99 );
+	array_map( 'wp_delete_file', $temps );
+	return $made;
+}
+
+/**
+ * Saves or removes the profile picture. The words are the mock's, but for "Choose a picture first.", which only
+ * shows when a picture is sent without the page's script (the script keeps Save Picture switched off until then).
+ *
+ * @param WP_User $user The person logged in.
+ * @return string[] A line for the form ('form') when something needs fixing; empty when it was done.
+ */
+function sxp_profile_save_picture( $user ) {
+	$id = (int) $user->ID;
+	if ( '' !== sxp_posted( 'sxp_remove' ) ) {
+		sxp_profile_forget_picture( $id );
+		return array();
+	}
+	$limit = 'picture-' . $id;
+	if ( sxp_limit_reached( $limit, sxp_profile_picture_tries() ) ) {
+		return array( 'form' => 'Too many tries. Please try again in an hour.' );
+	}
+	$sent = sxp_upload_check( 'sxp_picture', sxp_file_kinds( true ) );
+	if ( null === $sent ) {
+		return array( 'form' => 'Choose a picture first.' );
+	}
+	$cannot = 'This picture could not be opened. Please try a JPG or PNG.';
+	if ( is_wp_error( $sent ) ) {
+		return array( 'form' => 'sxp_file_type' === $sent->get_error_code() ? $cannot : $sent->get_error_message() );
+	}
+	sxp_within_limit( $limit, sxp_profile_picture_tries() ); // counts this picture
+	$made = sxp_profile_make_picture( $sent['tmp'] );
+	if ( is_wp_error( $made ) ) {
+		return array( 'form' => 'sxp_picture_open' === $made->get_error_code() ? $cannot : 'We could not save your changes just now. Please try again in a few minutes.' );
+	}
+	$old = get_user_meta( $id, 'sxp_picture', true );
+	update_user_meta( $id, 'sxp_picture', $made );
+	if ( is_array( $old ) ) {
+		sxp_file_remove( array_values( array_filter( $old, 'is_array' ) ), 'sxp-pictures' );
 	}
 	return array();
 }

@@ -411,10 +411,11 @@ expect(sentTo(v) === '/log-in/?redirect_to=%2Fhelp%2F', `someone not logged in i
 v = visit('help', ['tutor', 'user=learner']);
 let qa = asked(v.html);
 expect(/<h1>Help<\/h1>/.test(v.html) && /<h2>Common Questions<\/h2>/.test(v.html) && /<h2>Talk To Us<\/h2>/.test(v.html), 'the headings of the Help page');
-// a question shows once the pages its answer leads to are built: Live Lessons and My Courses are
-expect(qa.map(x => x[0]).join('|') === 'How do I join a live lesson?|Where do I find the recording of a lesson?', `the questions shown: ${JSON.stringify(qa.map(x => x[0]))}`);
+// a question shows once the pages its answer leads to are built: Live Lessons, My Courses and Account Settings are
+expect(qa.map(x => x[0]).join('|') === 'How do I join a live lesson?|Where do I find the recording of a lesson?|How do I change my details or my password?', `the questions shown: ${JSON.stringify(qa.map(x => x[0]))}`);
 expect(qa[0] && qa[0][1] === 'Open Live Lessons, or look at the top of your Home page. The Join button opens 15 minutes before the lesson starts. Choose Join On Teams and the lesson opens in Microsoft Teams.', `the answer on joining: "${qa[0] && qa[0][1]}"`);
-expect(!/Assessments and choose|Resources, grouped|Account Settings\. Your|Subscription tab/.test(v.html), 'the page speaks of something that is not built yet');
+expect(qa[2] && qa[2][1] === 'Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.', `the answer on Account Settings: "${qa[2] && qa[2][1]}"`);
+expect(!/Assessments and choose|Resources, grouped|Subscription tab/.test(v.html), 'the page speaks of something that is not built yet');
 // Talk To Us: the site's own number and address, a WhatsApp link in a new tab and an email link
 expect(/<div><dt>WhatsApp<\/dt><dd>0\d\d \d{3} \d{4}<\/dd><\/div>\s*<div><dt>Email<\/dt><dd>[^<@\s]+@[^<@\s]+<\/dd><\/div>/.test(v.html), 'the contact details in Talk To Us');
 expect(/<a class="btn" href="https:\/\/wa\.me\/27\d{9}" target="_blank" rel="noopener">WhatsApp Us<\/a><a class="btn btn-ghost" href="mailto:[^"@\s]+@[^"@\s]+">Email Us<\/a>/.test(v.html), 'the two buttons in Talk To Us');
@@ -426,8 +427,8 @@ expect(m.filter(x => x.active).map(x => x.name).join() === 'More' && /<a class="
 expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash', 'the styles and scripts of the Help page');
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the Help page may be saved as a copy or listed by a search engine');
 // which pages count as built
-v = visit('x', ['tutor', 'user=learner', 'ask=sxp_dash_is_built:home', 'ask=sxp_dash_is_built:live', 'ask=sxp_dash_is_built:help', 'ask=sxp_dash_is_built:logout', 'ask=sxp_dash_is_built:announcements', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:resources', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:parent', 'ask=sxp_dash_is_built:tour']);
-expect(v.html.trim() === 'JSON [true,true,true,true,true,false,false,true,false,false]', `which pages count as built: ${v.html.trim()}`);
+v = visit('x', ['tutor', 'user=learner', 'ask=sxp_dash_is_built:home', 'ask=sxp_dash_is_built:live', 'ask=sxp_dash_is_built:help', 'ask=sxp_dash_is_built:logout', 'ask=sxp_dash_is_built:announcements', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:resources', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:picture', 'ask=sxp_dash_is_built:parent', 'ask=sxp_dash_is_built:tour']);
+expect(v.html.trim() === 'JSON [true,true,true,true,true,false,false,true,true,false,false]', `which pages count as built: ${v.html.trim()}`);
 // Dashboard Tour: the mock's card, for a learner; its button leads to Home with the tour asked for
 const tourCard = html => (html.match(/<section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour<\/h2><\/div>\s*<div class="card help-tour"><p>([^<]*)<\/p><a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a><\/div>\s*<\/section>\s*<noscript><style>#help-tour\{display:none\}<\/style><\/noscript>/) || []).slice(1).join(' | ');
 v = visit('help', ['tutor', 'user=learner']);
@@ -437,7 +438,7 @@ begin('the Help page, other people');
 for (const user of ['learner', 'tutor', 'staff']) {
   v = visit('help', ['tutor', `user=${user}`]);
   qa = asked(v.html);
-  expect(/<h1>Help<\/h1>/.test(v.html) && qa.length === 2 && /WhatsApp Us<\/a>/.test(v.html), `Help for a ${user} with no courses: ${qa.length} questions, "${sentTo(v) || v.html.slice(0, 60)}"`);
+  expect(/<h1>Help<\/h1>/.test(v.html) && qa.length === 3 && /WhatsApp Us<\/a>/.test(v.html), `Help for a ${user} with no courses: ${qa.length} questions, "${sentTo(v) || v.html.slice(0, 60)}"`);
   expect((tourCard(v.html) !== '') === (user === 'learner') && /Dashboard Tour|Show Me Around|help-tour/.test(v.html) === (user === 'learner'), `the Dashboard Tour card on Help for a ${user}: "${tourCard(v.html)}"`);
 }
 

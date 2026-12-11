@@ -16,7 +16,7 @@ const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const ROOTS = '.app,.tabbar';
 // the questions whose pages are built so far (page-help.php)
-const BUILT = ['How do I join a live lesson?', 'Where do I find the recording of a lesson?'];
+const BUILT = ['How do I join a live lesson?', 'Where do I find the recording of a lesson?', 'How do I change my details or my password?'];
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');

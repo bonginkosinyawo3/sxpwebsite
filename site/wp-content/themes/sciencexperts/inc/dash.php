@@ -109,13 +109,13 @@ function sxp_dash_foot_menu() {
 }
 
 /**
- * Is a page of the menu built? It is once the menu has an address for it. So is Account Settings ('account'),
- * which is reached from the profile circle. Any other name counts as not built: 'picture' (the profile picture
- * on Account Settings), 'subscription', 'parent'.
+ * Is a page of the menu built? It is once the menu has an address for it. So are Account Settings ('account'),
+ * which is reached from the profile circle, and its profile picture ('picture'). Any other name counts as not
+ * built: 'subscription', 'parent'.
  * The Help page asks, so that no answer sends a learner to something that is not there yet.
  */
 function sxp_dash_is_built( $key ) {
-	if ( 'account' === $key ) {
+	if ( in_array( $key, array( 'account', 'picture' ), true ) ) {
 		return true;
 	}
 	$menu = sxp_dash_menu() + sxp_dash_foot_menu();
@@ -218,6 +218,24 @@ function sxp_dash_hour() {
 }
 
 /**
+ * The first letter of the person's first name, shown in the profile circle when they have no picture.
+ */
+function sxp_dash_initial() {
+	$first = sxp_dash_first_name();
+	return function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 );
+}
+
+/**
+ * The person's own profile picture, ready to print into this page as a data: address, or '' when they have none.
+ * The plugin keeps it locked (inc/profile.php); it has no address of its own. 'small' is for the profile circle,
+ * 'big' for Account Settings.
+ */
+function sxp_dash_picture( $size = 'small' ) {
+	$data = function_exists( 'sxp_profile_picture_data' ) ? (string) sxp_profile_picture_data( get_current_user_id(), $size ) : '';
+	return 1 === preg_match( '#^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$#', $data ) ? $data : '';
+}
+
+/**
  * Prints the top bar: the page's title, an optional line under it, and the profile circle with its menu.
  *
  * @param string $title The page's heading.
@@ -227,7 +245,7 @@ function sxp_dash_hour() {
  */
 function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
 	$user  = wp_get_current_user();
-	$first = sxp_dash_first_name();
+	$pic   = sxp_dash_picture( 'small' );
 	$icons = array(
 		'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
 		'card' => '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
@@ -244,7 +262,7 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
       <div class="chips"><span class="chip"><?php echo esc_html( $more['chip'] ); ?></span></div>
 <?php endif; ?>
     </div>
-    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
+    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><?php if ( '' !== $pic ) : ?><button class="avatar has-pic" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false" style="background-image:url(&quot;<?php echo esc_attr( $pic ); ?>&quot;)"></button><?php else : ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( sxp_dash_initial() ); ?></button><?php endif; ?>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
         <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>

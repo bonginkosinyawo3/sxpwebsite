@@ -259,3 +259,10 @@ body.dash .card span.done-btn.is-done,body.dash .card span.done-btn.is-done:hove
 body.dash .card.tt-card+.card.tt-card{margin-top:24px}
 /* With no table yet, the one line sits where the table would. */
 body.dash .content>.card.empty{max-width:980px}
+
+/* Account Settings: the Profile Picture form. The mock's picture sheet has no form, so the theme's draws no box of
+   its own. Its line at the top, when the site sends it back with a problem, is styled as the other forms' lines
+   (the mock's .sheet-form, which the picture's form does not use: it would move the picture). */
+.pic-form{display:contents}
+.pic-form .f-err{display:block;font-size:14px;line-height:1.4;color:#b8433a;margin-top:7px}
+.pic-form .f-err[hidden]{display:none}

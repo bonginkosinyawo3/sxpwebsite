@@ -10,7 +10,9 @@
 // for), with nothing posted, with announcements the mock's sample does not have, and Home with one announcement.
 // For compare-help.js: the Help page for the mock's learner and for a learner with no courses yet.
 // For compare-account.js: Account Settings for the mock's learner (WhatsApp 071 555 0199, password last changed 15 December 2026),
-// with each form open, with Edit Personal Details sent back with problems, after a save, and with long details.
+// with each form open, with Edit Personal Details sent back with problems, after a save, and with long details;
+// then with a profile picture (and after it was saved), with a photo that cannot be opened sent back, and Home with
+// the picture in its profile circle.
 // For compare-tour.js: Home for the mock's learner on a first visit (the tour starts by itself), and for a learner
 // with no next lesson, no announcements and no courses (the tour is left with two parts).
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
@@ -19,7 +21,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS, FIRST_VISIT } = require('./dash-data.js');
+const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -28,10 +30,15 @@ fs.mkdirSync(work, { recursive: true });
 
 let failed = 0;
 const NOW = 'now=2027-02-09T14:10';
-function draw(slug, file, site, args = []) {
+// before: visits made first, on the same site (for example a profile picture sent), each a list of the stand-in's options
+function draw(slug, file, site, args = [], before = []) {
   const db = path.join(work, file.replace('.html', '.json'));
   fs.writeFileSync(db, JSON.stringify(site));
   const clock = args.some(a => a.startsWith('now=')) ? [] : [NOW];
+  for (const first of before) {
+    const run = spawnSync('php', [shim, theme, 'named', path.join(work, 'before.html'), `slug=${slug}`, `db=${db}`, 'tutor', 'user=learner', NOW, ...first], { encoding: 'utf8' });
+    if (run.status !== 0 || !/^REDIRECT /.test(fs.readFileSync(path.join(work, 'before.html'), 'utf8'))) { failed++; console.log(`errors: before ${file}: ${run.stderr.trim().slice(0, 300)}`); }
+  }
   const run = spawnSync('php', [shim, theme, 'named', path.join(root, file), `slug=${slug}`, `db=${db}`, 'tutor', 'user=learner', ...clock, ...args], { encoding: 'utf8' });
   if (run.status !== 0) { failed++; console.log(`errors: ${file} gave a PHP notice or stopped: ${run.stderr.trim().slice(0, 300)}`); }
 }
@@ -124,6 +131,15 @@ draw('account-settings', 'dash-account-saved.html', acct(), ['get=saved:details'
 const longOne = acct(); longOne.users = { 21: { display_name: 'Thabo Sibusiso Nkosinathi Mahlangu-Dlamini-Nkosi', first_name: 'Thabo', last_name: 'Sibusiso Nkosinathi Mahlangu-Dlamini-Nkosi', user_email: 'thabo.sibusiso.nkosinathi.mahlangu.dlamini@longschoolname.example.org' } };
 longOne.usermeta[21].sxp_phone = '+27 (0) 82 555 0101 0202';
 draw('account-settings', 'dash-account-long.html', longOne, ['get=edit:details']);
+// the profile picture: made from the same made-up photo the browser check chooses in the mock
+const ACCT_NONCE = `post=sxp_account_nonce:${require('crypto').createHash('md5').update('shim-nonce' + 'sxp_account_21').digest('hex')}`;
+const sendPhoto = ['post=sxp_form:picture', ACCT_NONCE, `photo=sxp_picture:photo.jpg:${PHOTO(path.join(work, 'photo.jpg'))}`];
+fs.writeFileSync(path.join(work, 'broken.jpg'), Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.from('JFIF and nothing a picture needs')]));
+draw('account-settings', 'dash-account-picture.html', acct(), ['get=edit:picture']);
+draw('account-settings', 'dash-account-pic.html', acct(), [], [sendPhoto]);
+draw('account-settings', 'dash-account-pic-saved.html', acct(), ['get=saved:picture'], [sendPhoto]);
+draw('account-settings', 'dash-account-pic-wrong.html', acct(), ['post=sxp_form:picture', ACCT_NONCE, `photo=sxp_picture:photo.jpg:${path.join(work, 'broken.jpg')}`]);
+draw('dashboard', 'dash-home-pic.html', siteFromMock().site, [], [sendPhoto.concat(['slug=account-settings'])]);
 
 // ----- Help -----
 draw('help', 'dash-help.html', siteFromMock().site);
