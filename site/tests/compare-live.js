@@ -142,7 +142,7 @@ const TEAMS = /^https:\/\/teams\.microsoft\.com\/l\/meetup-join\//;
       // ----- Home, My Courses and a lesson with a recording at this moment (14:10 is in compare-dash.js and compare-course.js) -----
       if (name) {
         await m.goto(MOCK + 'dashboard.html?notour'); await t.goto(`${THEME}dash-home${name}.html`);
-        await m.addStyleTag({ content: HIDE.replace('.tour-link.full', '.tour-link') });
+        await m.addStyleTag({ content: HIDE });
         await same(errors, `${at} home`, m, t);
         await sameLook(errors, `${at} home`, m, t, ['.next', '.next h2', '.next p', '.next .btn', '.lesson .when span', '.lesson p', '.lesson .btn']);
         if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/live-home${name}-${w}.png`, fullPage: true });

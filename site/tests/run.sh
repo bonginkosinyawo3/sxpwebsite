@@ -40,6 +40,9 @@
 #      never reaches the page (news-cases.js); the Announcements page matches the mock as it opens, with the
 #      earlier ones shown and with nothing posted, and the earlier ones open in place (compare-news.js). Home's
 #      own Announcements part and the number in the menu are compared with the mock in compare-dash.js.
+#  16. the dashboard tour: when Home says the tour is to start by itself, which parts it goes round, and who has
+#      it at all (dash-cases.js); on Home it matches the mock's tour step by step, ends with Done, Skip Tour and
+#      Escape, keeps the page still under it, and starts by itself once or from the Help page's link (compare-tour.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -105,6 +108,7 @@ node "$HERE/compare-timetable.js" "$OUT/shots" || true
 node "$HERE/compare-live.js" "$OUT/shots" || true
 node "$HERE/compare-help.js" "$OUT/shots" || true
 node "$HERE/compare-news.js" "$OUT/shots" || true
+node "$HERE/compare-tour.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

@@ -108,6 +108,20 @@ add_action(
 			);
 		}
 
+		// Home has the dashboard tour (Show Me Around). tour.js is copied from the mock by site/build.py.
+		if ( 'home' === sxp_dash_page() ) {
+			wp_enqueue_script(
+				'sxp-tour',
+				get_theme_file_uri( 'assets/js/tour.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/tour.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The Announcements page opens its earlier announcements in place.
 		if ( is_page( 'announcements' ) ) {
 			wp_enqueue_script(

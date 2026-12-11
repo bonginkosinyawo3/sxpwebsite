@@ -238,7 +238,7 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
       <div class="chips"><span class="chip"><?php echo esc_html( $more['chip'] ); ?></span></div>
 <?php endif; ?>
     </div>
-    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
+    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
         <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
@@ -248,6 +248,22 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
     </div>
   </header>
 	<?php
+}
+
+/**
+ * Is this the learner's first sight of the dashboard tour? True once for each learner; Home asks when it is drawn
+ * for a learner who has a course, and then starts the tour by itself (assets/js/tour.js). After that the tour
+ * starts only when asked for: Show Me Around in Home's top bar and on the Help page.
+ * The mock, which has no accounts, remembers on the device; here it is kept with the learner's account, so the
+ * tour does not start again on their phone after they have seen it on a laptop.
+ */
+function sxp_dash_tour_first() {
+	$id = get_current_user_id();
+	if ( ! $id || '' !== (string) get_user_meta( $id, 'sxp_tour_seen', true ) ) {
+		return false;
+	}
+	update_user_meta( $id, 'sxp_tour_seen', (string) time() );
+	return true;
 }
 
 /**

@@ -9,13 +9,15 @@
 // For compare-news.js: the Announcements page for the mock's learner (as it opens, and with the earlier ones asked
 // for), with nothing posted, with announcements the mock's sample does not have, and Home with one announcement.
 // For compare-help.js: the Help page for the mock's learner and for a learner with no courses yet.
+// For compare-tour.js: Home for the mock's learner on a first visit (the tour starts by itself), and for a learner
+// with no next lesson, no announcements and no courses (the tour is left with two parts).
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
 // on the first and the last step of a course, and on lessons that hold what the mock's do not.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS } = require('./dash-data.js');
+const { siteFromMock, addCourse, addAnnouncement, sast, empty, RECORDING, TEAMS, FIRST_VISIT } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -105,6 +107,10 @@ draw('dashboard', 'dash-home-news-odd.html', news.site);
 const one = siteFromMock();
 Object.keys(one.site.posts).filter(id => one.site.posts[id].type === 'sxp_announcement').slice(1).forEach(id => { delete one.site.posts[id]; delete one.site.meta[id]; });
 draw('dashboard', 'dash-home-news-one.html', one.site);
+
+// ----- the dashboard tour -----
+draw('dashboard', 'dash-home-first.html', FIRST_VISIT(siteFromMock().site));
+draw('dashboard', 'dash-home-none-first.html', FIRST_VISIT(empty()));
 
 // ----- Help -----
 draw('help', 'dash-help.html', siteFromMock().site);

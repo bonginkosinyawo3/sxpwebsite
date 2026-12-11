@@ -3,7 +3,7 @@
 A clickable static mock of the new site, used to agree the design with the owner. It is not the final build (see `plan/tech-stack.md`).
 
 ## Build
-- `styles.css` and `partials/scripts.html` also feed the live site's theme. After changing either, run `python3 site/build.py` as well (`site/README.md`, "One source for the look").
+- `styles.css`, `dash.css`, `partials/scripts.html` and `partials/dash-tour.html` also feed the live site's theme. After changing any of them, run `python3 site/build.py` as well (`site/README.md`, "One source for the look").
 - Edit `templates/*.html` and `partials/*.html`. Never edit the built pages in this folder directly.
 - Run `cd mock && python3 build.py`. Each template is assembled: `{{name}}` becomes `partials/name.html`, and `<a data-page="x|y" ` gets `class="active"` on the pages named x or y.
 - Subject colours live on each course in `data.js` (`SXP.courses[subject].colour` for the timetable square, `.grad` for the course square) and mirror `context/brand.md`. Change them there and every page follows.
@@ -30,6 +30,11 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `parent.html` | Parent home. Forces the parent role |
 | `subscription.html` | The parent's Subscription page |
 | `account.html` | Account Settings for either role: Profile and Subscription (`?tab=subscription` opens the second) |
+
+## Dashboard tour
+- `partials/dash-tour.html` (`{{dash-tour}}`) is the tour, and the live site runs the same script. Its steps are the elements that carry `data-tour` (the words) and `data-tour-title`, in page order.
+- It starts from `button.tour-link`, from `?tour=1`, and by itself on a first visit. The button says how a first visit is known: `data-first="device"` here (`localStorage` `sxp-tour-done`, set when the tour is finished or skipped; `?notour` stops it), `data-first="yes"` on the live site when the learner has not seen it.
+- While it is open the page behind does not scroll, Tab stays in the pop-up, and Escape closes it.
 
 ## Roles and the account
 - `body[data-role]` is `learner` or `parent`. It comes from `<body data-force-role="…">` when the page has one (`dashboard.html`, `parent.html`, `subscription.html`), otherwise from `localStorage` `sxp-role`. Menu links carry `data-for="learner|parent"`; text that changes for a parent carries `data-parent="…"`.

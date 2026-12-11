@@ -1,8 +1,8 @@
 // Compares the theme's Help page (WordPress stand-in, port 8771) with the mock's help.html (port 8765), box by box
 // and word by word, at five screen sizes, with the questions closed and then open.
-// The theme shows a question once the pages its answer leads to are built, and leaves the Dashboard Tour card out
-// until the tour is built: the mock's other questions and its tour card are taken off the mock's page before the
-// two are compared, so every question the theme does show is held to the mock's own words.
+// The theme shows a question once the pages its answer leads to are built: the mock's other questions are taken
+// off the mock's page before the two are compared, so every question the theme does show is held to the mock's own words.
+// The Dashboard Tour card is the mock's, and leads to Home with ?tour=1 (the tour itself is in compare-tour.js).
 // Then: the rows open and close by tap and by keyboard, the two buttons lead where they say, the menu marks Help
 // (in More on a phone), a learner with no courses gets the same page, and the page works with JavaScript off.
 // Who gets the page is checked in dash-cases.js.
@@ -94,16 +94,14 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
     const mine = await asked(t), all = await asked(m);
     if (mine.join('|') !== BUILT.join('|')) errors.push(`${w} the questions shown: ${JSON.stringify(mine)}`);
     if (all.length !== 6 || all.filter(q => mine.includes(q)).join('|') !== mine.join('|')) errors.push(`${w} the questions are not the mock's, in its order: ${JSON.stringify(mine)} of ${JSON.stringify(all)}`);
-    if (await t.evaluate(() => /Dashboard Tour|Show Me Around/.test(document.body.textContent) || document.querySelectorAll('.help-tour').length)) errors.push(`${w} the Dashboard Tour card shows before the tour is built`);
     // the mock's page without what is not built yet
     await m.evaluate(keep => {
       document.querySelectorAll('#faq .fold').forEach(f => { if (!keep.includes(f.querySelector('summary span').textContent)) f.remove(); });
-      document.querySelectorAll('.narrow section[data-for]').forEach(s => s.remove());
     }, mine);
 
     await same(errors, `${w} help`, m, t);
     await t.screenshot({ path: `${out}/help-${w}.png`, fullPage: true });
-    await looks(errors, `${w}`, m, t, ['.topbar h1', '.sec-head h2', '.card.res-card', '.fold', '.fold summary', '.fold .chev', '.card.info', '.info-list>div', '.info-list dt', '.info-list dd', '.help-acts .btn', '.avatar'].concat(phone ? ['.tabbar a', '.tabbar a.active'] : ['.side-foot a', '.side-foot a.active']));
+    await looks(errors, `${w}`, m, t, ['.topbar h1', '.sec-head h2', '.card.res-card', '.fold', '.fold summary', '.fold .chev', '.card.info', '.info-list>div', '.info-list dt', '.info-list dd', '.help-acts .btn', '.card.help-tour', '.help-tour p', '.help-tour .btn', '.avatar'].concat(phone ? ['.tabbar a', '.tabbar a.active'] : ['.side-foot a', '.side-foot a.active']));
     // the menu marks Help; on a phone Help is under More, so More is the tab that is marked
     const marked = await t.evaluate(() => [[...document.querySelectorAll('.side a.active')].map(a => `${a.dataset.key} ${a.getAttribute('href')}`).join(), [...document.querySelectorAll('.tabbar a.active')].map(a => a.hasAttribute('data-more') ? 'more' : a.dataset.key).join()]);
     if (marked.join('; ') !== 'help /help/; more') errors.push(`${w} the menu marks "${marked.join('; ')}"`);
@@ -134,6 +132,10 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
     const told = await m.evaluate(() => [[...document.querySelectorAll('.info-list>div')].map(d => `${d.querySelector('dt').textContent} ${d.querySelector('dd').textContent}`).join('; '), ...[...document.querySelectorAll('.help-acts a')].map(a => [a.textContent, a.getAttribute('href'), a.target, a.rel].join(' '))]);
     if (JSON.stringify(talk) !== JSON.stringify(told) || talk.length !== 3 || !/^WhatsApp Us https:\/\/wa\.me\/27\d{9} _blank noopener$/.test(talk[1]) || !/^Email Us mailto:\S+@\S+ {2}$/.test(talk[2])) errors.push(`${w} Talk To Us: ${JSON.stringify(talk)} | the mock's ${JSON.stringify(told)}`);
 
+    // Dashboard Tour: the mock's card, and its button leads to Home with the tour asked for
+    const tour = await t.evaluate(() => [...document.querySelectorAll('.help-tour')].map(c => [c.closest('section').querySelector('h2').textContent, c.querySelector('p').textContent, c.querySelector('a').textContent, c.querySelector('a').getAttribute('href')].join(' | ')));
+    if (tour.join() !== 'Dashboard Tour | A short tour that points out each part of your dashboard. | Show Me Around | /dashboard/?tour=1') errors.push(`${w} the Dashboard Tour card: ${JSON.stringify(tour)}`);
+
     if (phone) {
       // More holds Help, marked as the open page
       await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
@@ -148,13 +150,13 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
     // a learner with no courses yet gets the same page
     await t.goto(THEME + 'dash-help-none.html'); await settle(t);
     const none = await asked(t);
-    if (none.join('|') !== BUILT.join('|') || await t.evaluate(() => document.querySelectorAll('.help-acts a').length) !== 2) errors.push(`${w} with no courses: ${JSON.stringify(none)}`);
+    if (none.join('|') !== BUILT.join('|') || await t.evaluate(() => document.querySelectorAll('.help-acts a').length) !== 2 || await t.evaluate(() => document.querySelectorAll('.help-tour a').length) !== 1) errors.push(`${w} with no courses: ${JSON.stringify(none)}`);
     await sideways(errors, `${w} with no courses`, t);
 
     if (quiet.length) errors.push(`${w} the page logged: ${quiet.slice(0, 3).join(' | ')}`);
     await ctx.close();
 
-    // with JavaScript off the questions still open, and nothing is missing
+    // with JavaScript off the questions still open, and nothing is missing but the tour, which cannot run
     if (w === 1440 || w === 390) {
       const plain = await b.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false });
       const p = await plain.newPage();
@@ -162,8 +164,8 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
       await p.click('#faq .fold summary');
       await p.waitForTimeout(100);
       const shown = await p.locator('#faq .fold .ans p').first().isVisible();
-      const parts = await p.locator('.sec-head h2').allTextContents();
-      if (!shown || parts.join() !== 'Common Questions,Talk To Us') errors.push(`${w} with JavaScript off: answer shown ${shown}, parts ${parts}`);
+      const parts = await p.locator('.sec-head h2:visible').allTextContents();
+      if (!shown || parts.join() !== 'Common Questions,Talk To Us' || await p.locator('.help-tour').isVisible()) errors.push(`${w} with JavaScript off: answer shown ${shown}, parts ${parts}`);
       await p.screenshot({ path: `${out}/help-plain-${w}.png`, fullPage: true });
       await plain.close();
     }

@@ -4,11 +4,12 @@
 Run from anywhere:   python3 site/build.py
 Compare only:        python3 site/build.py --check   (exit code 1 when the theme is behind the mock)
 
-While the mock is still in use, the public pages' look has one source: mock/styles.css and
-mock/partials/scripts.html. This script copies them into the theme, so a change is made once.
+While the mock is still in use, the look has one source: mock/styles.css, mock/dash.css and two of the
+mock's scripts. This script copies them into the theme, so a change is made once.
   mock/styles.css             -> theme/assets/css/site.css   (font paths rewritten)
   mock/dash.css               -> theme/assets/css/dash.css   (the dashboard's styles, loaded after site.css)
   mock/partials/scripts.html  -> theme/assets/js/site.js     (wrapped so its names stay private)
+  mock/partials/dash-tour.html -> theme/assets/js/tour.js    (the dashboard tour, as it is)
   mock/fonts/*                -> theme/assets/fonts/         (only the files styles.css names)
   mock/img/<IMAGES>           -> theme/assets/img/           (large PNGs become WebP)
   mock/vendor/<VENDOR>        -> theme/assets/js/vendor/     (other people's scripts a page loads when it needs them)
@@ -72,6 +73,12 @@ def site_js():
     return '/* ' + NOTE.format(src='mock/partials/scripts.html') + ' */\n(function(){\n' + body + '\n})();\n'
 
 
+def tour_js():
+    html = read(os.path.join(MOCK, 'partials', 'dash-tour.html'))
+    body = re.sub(r'^\s*<script>\s*\n?|\s*</script>\s*$', '', html)
+    return '/* ' + NOTE.format(src='mock/partials/dash-tour.html') + ' */\n' + body + '\n'
+
+
 def fonts():
     return sorted(set(re.findall(r'url\(fonts/([^)]+)\)', read(os.path.join(MOCK, 'styles.css')))))
 
@@ -83,6 +90,7 @@ def main():
         os.path.join(ASSETS, 'css', 'site.css'): site_css(),
         os.path.join(ASSETS, 'css', 'dash.css'): dash_css(),
         os.path.join(ASSETS, 'js', 'site.js'): site_js(),
+        os.path.join(ASSETS, 'js', 'tour.js'): tour_js(),
     }
     for path, text in texts.items():
         same = os.path.exists(path) and read(path) == text

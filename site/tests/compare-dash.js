@@ -4,8 +4,7 @@
 // (render-dash.js), so the same courses and progress show on both.
 // Both show the mock's moment (Tuesday 9 February 2027, 14:10), with the next live lesson and the week's list
 // from the mock's timetable (other moments, and Class Details, are in compare-live.js). The mock is given no
-// announcements and no class plans for this, since neither is built yet, and its "Show Me Around" button is
-// hidden: the tour is not built on the live site yet.
+// class plans for this, since they are not built yet. The tour that "Show Me Around" starts is in compare-tour.js.
 // Then what the mock cannot show: links to pages that are not built yet are switched off, the account menu
 // and "More" open and close, a learner with no courses (and so no live lessons), and courses in every state.
 // What each kind of visitor gets is checked in dash-cases.js.
@@ -71,7 +70,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
   for (const [w, h] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     ctx.setDefaultTimeout(6000);
-    // the mock with no class plans (not built yet) and its announcements as the live site can post them (dash-data.js); its bar-design picker and tour button are hidden below
+    // the mock with no class plans (not built yet) and its announcements as the live site can post them (dash-data.js); its bar-design picker is hidden below
     await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + '\n;SXP.timetable.forEach(function(s){delete s.plan;});' + NEWS_AS_BUILT }); });
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
@@ -81,11 +80,11 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
 
     for (const [name, mockPage, themePage] of [['home', 'dashboard.html?notour', 'dash-home.html'], ['courses', 'courses.html', 'dash-courses.html']]) {
       await m.goto(MOCK + mockPage); await t.goto(THEME + themePage);
-      await m.addStyleTag({ content: '#barpick,.tour-link{display:none!important}' });
+      await m.addStyleTag({ content: '#barpick{display:none!important}' });
       await same(errors, `${w} ${name}`, m, t, '.app,.tabbar');
       await t.screenshot({ path: `${out}/dash-${name}-${w}.png`, fullPage: true });
       // the same type and colours where it matters: headings, the cards, the bar, the buttons, the open menu link
-      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.side nav a .count', '.avatar'].concat(name === 'home' ? ['#news .sec-head a', '.card.post', '.post .ic', '.post h3', '.post .m', '.post-text p', '.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
+      for (const sel of ['.topbar h1', '.sec-head h2', '.course h3', '.course .ic', '.course .bar i', '.course .btn', '.side nav a.active', '.tabbar a.active', '.side nav a .count', '.avatar'].concat(name === 'home' ? ['.tour-link', '.tour-link span', '#news .sec-head a', '.card.post', '.post .ic', '.post h3', '.post .m', '.post-text p', '.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson h3', '.lesson p', '.lesson .details', '.lesson .btn'] : ['.course .fact b'])) {
         const a = await look(m, sel), c = await look(t, sel);
         if (JSON.stringify(a) !== JSON.stringify(c)) errors.push(`${w} ${name} the look of ${sel} differs: mock ${JSON.stringify(a[0])} | theme ${JSON.stringify(c[0])}`);
       }

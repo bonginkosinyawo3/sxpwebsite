@@ -134,7 +134,7 @@ expect(sentTo(v) === '/log-in/?redirect_to=%2Fannouncements%2F', `someone not lo
 // Home: the latest two in full, with View All, and the number in the menu
 v = visit('dashboard', ['user=learner']);
 let p = posts(v.html);
-expect(/<section class="sec" id="news">\s*<div class="sec-head"><h2>Announcements<\/h2><a href="\/announcements\/">View All<\/a><\/div>\s*<div class="posts two" id="news-list">/.test(v.html), 'the Announcements part of Home');
+expect(/<section class="sec" id="news" data-tour-title="Announcements" data-tour="[^"]*">\s*<div class="sec-head"><h2>Announcements<\/h2><a href="\/announcements\/">View All<\/a><\/div>\s*<div class="posts two" id="news-list">/.test(v.html), 'the Announcements part of Home');
 expect(p.length === 2 && p.map(x => x.title).join('|') === want.slice(0, 2).map(a => a.title).join('|') && p.every(x => !x.hidden), `Home shows ${JSON.stringify(p.map(x => x.title))}`);
 expect(JSON.stringify(p[0].text) === JSON.stringify(want[0].body) && p[0].tile === 'L' && p[0].line === 'The ScienceXperts team, today at 11:40' && !p[0].important && p[0].button === '', `the first one on Home: ${JSON.stringify([p[0].text.length, p[0].tile, p[0].line, p[0].button])}`);
 expect(count(v.html) === 3, `the number beside Announcements on Home: ${count(v.html)}`);

@@ -8,7 +8,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, empty, LEARNER } = require('./dash-data.js');
+const { siteFromMock, addCourse, empty, LEARNER, FIRST_VISIT } = require('./dash-data.js');
 const [theme, out] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 fs.rmSync(out, { recursive: true, force: true });
@@ -74,7 +74,7 @@ for (const [i, s] of ['Mathematics', 'Life Sciences'].entries()) {
   expect(c[i] && c[i].letter === mock.SXP.courses[s].short && c[i].grad === mock.SXP.courses[s].grad, `${s}: the square shows "${c[i] && c[i].letter}" on ${c[i] && c[i].grad}, the mock has "${mock.SXP.courses[s].short}" on ${mock.SXP.courses[s].grad}`);
   expect(c[i] && c[i].button === 'Continue' && /^\/courses\/caps-11-[a-z-]+\/step\/\d+\/$/.test(c[i].link) && c[i].head === c[i].link, `${s}: the button "${c[i] && c[i].button}" leads to "${c[i] && c[i].link}", the heading to "${c[i] && c[i].head}"`);
 }
-expect(/<section class="next none"><div><h2>No Live Lessons In The Next 7 Days<\/h2><p>Check your timetable for the full term\.<\/p><\/div><\/section>/.test(v.html), 'the line for no next live lesson is missing');
+expect(/<section class="next none" data-tour-title="[^"]*" data-tour="[^"]*"><div><h2>No Live Lessons In The Next 7 Days<\/h2><p>Check your timetable for the full term\.<\/p><\/div><\/section>/.test(v.html), 'the line for no next live lesson is missing');
 expect(/<div class="card lessons"><div class="empty">No live lessons in the next 7 days\.<\/div><\/div>/.test(v.html), 'the line for no live lessons this week is missing');
 expect((v.html.match(/<article class="card post"/g) || []).length === 2 && /<h2>Announcements<\/h2><a href="\/announcements\/">View All<\/a>/.test(v.html), 'the latest two announcements are not on Home (news-cases.js has the rest)');
 expect(/<h2>Live Lessons This Week<\/h2><a href="\/timetable\/">Full Timetable<\/a>/.test(v.html), 'the Full Timetable link on Home does not lead to the Timetable page');
@@ -90,7 +90,7 @@ expect(/<button class="avatar" type="button" aria-label="Account" aria-haspopup=
 // only this theme's styles and scripts, no copy kept, not for search engines, no WordPress toolbar
 const sheets = [...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join();
 const scripts = [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join();
-expect(sheets === 'sxp-site,sxp-dash,sxp-wp' && scripts === 'sxp-dash,sxp-live', `styles ${sheets}; scripts ${scripts}`);
+expect(sheets === 'sxp-site,sxp-dash,sxp-wp' && scripts === 'sxp-dash,sxp-live,sxp-tour', `styles ${sheets}; scripts ${scripts}`);
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by a search engine');
 v = visit('dashboard', ['tutor', 'user=learner', 'admin-bar']);
 expect(!/wpadminbar/.test(v.html), "WordPress's toolbar shows on the dashboard");
@@ -414,7 +414,7 @@ expect(/<h1>Help<\/h1>/.test(v.html) && /<h2>Common Questions<\/h2>/.test(v.html
 // a question shows once the pages its answer leads to are built: Live Lessons and My Courses are
 expect(qa.map(x => x[0]).join('|') === 'How do I join a live lesson?|Where do I find the recording of a lesson?', `the questions shown: ${JSON.stringify(qa.map(x => x[0]))}`);
 expect(qa[0] && qa[0][1] === 'Open Live Lessons, or look at the top of your Home page. The Join button opens 15 minutes before the lesson starts. Choose Join On Teams and the lesson opens in Microsoft Teams.', `the answer on joining: "${qa[0] && qa[0][1]}"`);
-expect(!/Assessments and choose|Resources, grouped|Account Settings\. Your|Subscription tab|Dashboard Tour|Show Me Around|help-tour/.test(v.html), 'the page speaks of something that is not built yet');
+expect(!/Assessments and choose|Resources, grouped|Account Settings\. Your|Subscription tab/.test(v.html), 'the page speaks of something that is not built yet');
 // Talk To Us: the site's own number and address, a WhatsApp link in a new tab and an email link
 expect(/<div><dt>WhatsApp<\/dt><dd>0\d\d \d{3} \d{4}<\/dd><\/div>\s*<div><dt>Email<\/dt><dd>[^<@\s]+@[^<@\s]+<\/dd><\/div>/.test(v.html), 'the contact details in Talk To Us');
 expect(/<a class="btn" href="https:\/\/wa\.me\/27\d{9}" target="_blank" rel="noopener">WhatsApp Us<\/a><a class="btn btn-ghost" href="mailto:[^"@\s]+@[^"@\s]+">Email Us<\/a>/.test(v.html), 'the two buttons in Talk To Us');
@@ -428,12 +428,66 @@ expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="
 // which pages count as built
 v = visit('x', ['tutor', 'user=learner', 'ask=sxp_dash_is_built:home', 'ask=sxp_dash_is_built:live', 'ask=sxp_dash_is_built:help', 'ask=sxp_dash_is_built:logout', 'ask=sxp_dash_is_built:announcements', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:resources', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:parent', 'ask=sxp_dash_is_built:tour']);
 expect(v.html.trim() === 'JSON [true,true,true,true,true,false,false,false,false,false]', `which pages count as built: ${v.html.trim()}`);
-// a learner with no courses, a tutor and staff get the same page
+// Dashboard Tour: the mock's card, for a learner; its button leads to Home with the tour asked for
+const tourCard = html => (html.match(/<section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour<\/h2><\/div>\s*<div class="card help-tour"><p>([^<]*)<\/p><a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a><\/div>\s*<\/section>\s*<noscript><style>#help-tour\{display:none\}<\/style><\/noscript>/) || []).slice(1).join(' | ');
+v = visit('help', ['tutor', 'user=learner']);
+expect(tourCard(v.html) === 'A short tour that points out each part of your dashboard. | /dashboard/?tour=1 | Show Me Around', `the Dashboard Tour card on Help: "${tourCard(v.html)}"`);
+// a learner with no courses, a tutor and staff get the same page; a tutor and staff have no tour, so no card
 begin('the Help page, other people');
 for (const user of ['learner', 'tutor', 'staff']) {
   v = visit('help', ['tutor', `user=${user}`]);
   qa = asked(v.html);
   expect(/<h1>Help<\/h1>/.test(v.html) && qa.length === 2 && /WhatsApp Us<\/a>/.test(v.html), `Help for a ${user} with no courses: ${qa.length} questions, "${sentTo(v) || v.html.slice(0, 60)}"`);
+  expect((tourCard(v.html) !== '') === (user === 'learner') && /Dashboard Tour|Show Me Around|help-tour/.test(v.html) === (user === 'learner'), `the Dashboard Tour card on Help for a ${user}: "${tourCard(v.html)}"`);
+}
+
+// ---------- the dashboard tour ----------
+// Home's top bar has Show Me Around; the first time a learner who has a course opens Home, the button also says
+// that the tour is to start by itself, and that is kept with the learner so it happens once.
+const tourButton = html => { const x = html.match(/<div class="right has-acct"><button class="tour-link" type="button"( data-first="yes")?><span class="full">Show Me Around<\/span><span class="short">Tour<\/span><\/button><button class="avatar"/); return x ? (x[1] ? 'first' : 'ask') : 'none'; };
+const tourSeen = () => (JSON.parse(fs.readFileSync(db, 'utf8')).usermeta[LEARNER] || {}).sxp_tour_seen;
+const tourParts = html => [...html.matchAll(/<section class="[^"]*"(?: id="[^"]*")? data-tour-title="([^"]*)" data-tour="([^"]*)">/g)].map(x => `${x[1]}: ${x[2]}`);
+const scriptsOf = html => [...html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join();
+const mockParts = tourParts(fs.readFileSync(path.join(__dirname, '..', '..', 'mock', 'templates', 'dashboard.html'), 'utf8'));
+begin('the dashboard tour', FIRST_VISIT(siteFromMock().site));
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(tourButton(v.html) === 'first', `the first time Home is opened the tour button is "${tourButton(v.html)}"`);
+expect(/^\d{10}$/.test(String(tourSeen())), `the first visit is not kept with the learner: ${tourSeen()}`);
+expect(mockParts.length === 3 && JSON.stringify(tourParts(v.html)) === JSON.stringify(mockParts), `the parts the tour goes round and their words: ${JSON.stringify(tourParts(v.html))} | the mock's ${JSON.stringify(mockParts)}`);
+expect(scriptsOf(v.html) === 'sxp-dash,sxp-live,sxp-tour', `Home's scripts: ${scriptsOf(v.html)}`);
+expect(/<noscript><style>\.topbar button\.tour-link\{display:none\}<\/style><\/noscript>/.test(v.html), 'the tour button is not hidden when JavaScript is off');
+const firstSeen = tourSeen();
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(tourButton(v.html) === 'ask' && tourSeen() === firstSeen, `the second time Home is opened the tour button is "${tourButton(v.html)}", kept ${tourSeen()} after ${firstSeen}`);
+// asked for from Help: the same page, and the script takes it from there
+v = visit('dashboard', ['tutor', 'user=learner', 'get=tour:1']);
+expect(tourButton(v.html) === 'ask' && sentTo(v) === '', `Home with the tour asked for: "${tourButton(v.html)}" "${sentTo(v)}"`);
+// no other page has the button or the script
+for (const slug of ['my-courses', 'live-lessons', 'timetable', 'announcements', 'help']) {
+  v = visit(slug, ['tutor', 'user=learner']);
+  expect(tourButton(v.html) === 'none' && !/sxp-tour|data-tour/.test(v.html), `the tour is on ${slug}: button "${tourButton(v.html)}", scripts ${scriptsOf(v.html)}`);
+}
+// with no next lesson and no announcements the box for the next lesson still stands, and Announcements is not a part
+begin('the dashboard tour, a quiet week', (() => { const x = FIRST_VISIT(siteFromMock().site); x.options.sxp_timetable.slots = []; Object.keys(x.posts).forEach(id => { if (x.posts[id].type === 'sxp_announcement') delete x.posts[id]; }); return x; })());
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(tourButton(v.html) === 'first' && JSON.stringify(tourParts(v.html)) === JSON.stringify([mockParts[0], mockParts[2]]) && /<section class="next none" data-tour-title=/.test(v.html), `the tour's parts in a quiet week: "${tourButton(v.html)}" ${JSON.stringify(tourParts(v.html).map(x => x.split(':')[0]))}`);
+// a learner with no courses yet: the button is there, but the tour waits for the first course before it starts by itself
+begin('the dashboard tour, before the first course', FIRST_VISIT(empty()));
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(tourButton(v.html) === 'ask' && tourSeen() === undefined, `with no courses: the button is "${tourButton(v.html)}", kept ${tourSeen()}`);
+const later = JSON.parse(fs.readFileSync(db, 'utf8'));
+for (const part of ['posts', 'meta', 'options']) if (Array.isArray(later[part])) later[part] = {};   // the stand-in writes an empty set back as a list
+addCourse(later, { id: 200 }, { curric: 'CAPS', grade: 11, subject: 'Mathematics', topics: [{ t: 'Algebra', steps: [{ title: 'Exponents', kind: 'lesson' }] }] });
+fs.writeFileSync(db, JSON.stringify(later));
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(tourButton(v.html) === 'first' && /^\d{10}$/.test(String(tourSeen())), `once the learner has a course: the button is "${tourButton(v.html)}", kept ${tourSeen()}`);
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(tourButton(v.html) === 'ask', `the visit after that: "${tourButton(v.html)}"`);
+// staff and tutors keep Tutor LMS's own dashboard: no tour, and nothing is kept for them
+for (const user of ['staff', 'tutor']) {
+  v = visit('dashboard', ['tutor', `user=${user}`]);
+  const kept = JSON.parse(fs.readFileSync(db, 'utf8')).usermeta;
+  expect(tourButton(v.html) === 'none' && !/sxp-tour|data-tour/.test(v.html) && Object.keys(kept).filter(id => kept[id].sxp_tour_seen).join() === String(LEARNER), `the tour for a ${user}: button "${tourButton(v.html)}", kept for ${Object.keys(kept).filter(id => kept[id].sxp_tour_seen)}`);
 }
 
 console.log(`dashboard cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);

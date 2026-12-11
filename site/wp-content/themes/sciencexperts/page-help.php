@@ -4,9 +4,11 @@
  * The mock: mock/templates/help.html. The questions and answers are the mock's, word for word.
  *
  * A question shows once every page its answer sends the learner to is built (sxp_dash_is_built()), so that
- * no answer points at something that is not there yet. The rest of the mock's page follows the same way:
- * the parent's questions come with parent accounts, and the Dashboard Tour card with the tour.
+ * no answer points at something that is not there yet. The parent's questions come with parent accounts.
  * The contact details are the site's own (inc/facts.php).
+ * Dashboard Tour sends a learner to Home with ?tour=1, which starts the tour there (assets/js/tour.js). Staff and
+ * tutors have Tutor LMS's own dashboard as their Home, with no tour, so the card is left out for them; it is hidden
+ * with JavaScript off, when the tour cannot run.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -49,6 +51,12 @@ sxp_dash_topbar( 'Help' );
         <div class="info-foot help-acts"><a class="btn" href="<?php echo esc_url( sxp_fact( 'whatsapp_link' ) ); ?>" target="_blank" rel="noopener">WhatsApp Us</a><a class="btn btn-ghost" href="<?php echo esc_url( 'mailto:' . sxp_fact( 'email' ) ); ?>">Email Us</a></div>
       </div>
     </section>
+<?php if ( ! sxp_dash_is_staff() ) : ?>
+    <section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour</h2></div>
+      <div class="card help-tour"><p>A short tour that points out each part of your dashboard.</p><a class="btn btn-ghost" href="<?php echo esc_url( add_query_arg( array( 'tour' => '1' ), sxp_dash_home_url() ) ); ?>">Show Me Around</a></div>
+    </section>
+    <noscript><style>#help-tour{display:none}</style></noscript>
+<?php endif; ?>
   </div>
 <?php
 get_footer( 'dash' );

@@ -1,29 +1,79 @@
 <script>
-// First-visit guided tour: a dimmed page, a highlight ring and pop-ups with arrows
+// The dashboard tour: the page dims, a ring goes round one part at a time and a pop-up beside it says what the part is for.
+// The parts are the elements that carry data-tour (the words) and data-tour-title, in the order they are on the page.
+// It starts from the top bar's button (button.tour-link), from an address with ?tour=1 (the Help page's link) and by itself
+// on a first visit. How a first visit is known is written on the button: data-first="device" means this device has not
+// finished or skipped the tour before (the mock, which has no accounts; ?notour stops it), data-first="yes" means the live
+// site has found that this learner has not seen it yet (the theme's inc/dash.php).
+// The live site uses this same script: site/build.py copies it into the theme as assets/js/tour.js.
 (function(){
-  const steps=[...document.querySelectorAll('[data-tour]')].map(el=>({el,title:el.dataset.tourTitle,text:el.dataset.tour}));
-  if(!steps.length)return;
-  let i=0,bg,ring,pop;
-  function place(){
-    const s=steps[i]; const r=s.el.getBoundingClientRect();
-    if((r.top<0||r.bottom>innerHeight)&&!s.scrolled){s.scrolled=true;s.el.scrollIntoView({block:r.height>innerHeight-120?'start':'center'});setTimeout(place,350);return;}
-    ring.style.cssText=`left:${r.left-8}px;top:${r.top-8}px;width:${r.width+16}px;height:${r.height+16}px`;
-    pop.innerHTML=`<i class="arrow"></i><div class="step">Step ${i+1} of ${steps.length}</div><h4>${s.title}</h4><p>${s.text}</p>
-      <div class="row"><button class="skip" type="button">Skip Tour</button><button class="btn btn-blue tour-next" type="button">${i===steps.length-1?'Done':'Next'}</button></div>`;
-    pop.querySelector('.skip').onclick=end; pop.querySelector('.tour-next').onclick=()=>{i++; i<steps.length?place():end();};
-    steps.forEach(x=>{if(x!==s)x.scrolled=false;});
+  const links=document.querySelectorAll('button.tour-link');
+  const mode=links[0]&&links[0].dataset.first;
+  let steps=[],i=0,shown=-1,bg,ring,pop,back,timer;
+  // where the ring and the pop-up go for the step on show. `glide` lets the ring slide there, as it does from one step to the next
+  function place(glide){
+    if(shown<0)return;
+    const r=steps[shown].el.getBoundingClientRect();
+    ring.style.cssText=`left:${r.left-8}px;top:${r.top-8}px;width:${r.width+16}px;height:${r.height+16}px`+(glide?'':';transition:none');
     const pw=pop.offsetWidth, ph=pop.offsetHeight; let left=Math.min(Math.max(16,r.left),innerWidth-pw-16), top, cls;
     if(r.bottom+ph+24<innerHeight){top=r.bottom+18;cls='below';}else if(r.top-ph-18>0){top=r.top-ph-18;cls='above';}else{top=Math.max(16,innerHeight-ph-16);cls='over';}
     pop.className='tour-pop '+cls; pop.style.left=left+'px'; pop.style.top=top+'px';
     const ax=Math.min(Math.max(r.left+r.width/2-left-9,18),pw-36); pop.querySelector('.arrow').style.left=ax+'px';
   }
-  function start(){
-    i=0; bg=document.createElement('div');bg.className='tour-bg'; ring=document.createElement('div');ring.className='tour-ring'; pop=document.createElement('div');pop.className='tour-pop';
-    document.body.append(bg,ring,pop); place(); addEventListener('resize',place);
+  // brings step i into view when it is not, then puts its words in the pop-up
+  function show(){
+    const s=steps[i], r=s.el.getBoundingClientRect();
+    if((r.top<0||r.bottom>innerHeight)&&!s.scrolled){s.scrolled=true;s.el.scrollIntoView({block:r.height>innerHeight-120?'start':'center'});timer=setTimeout(show,350);return;}
+    steps.forEach(x=>{if(x!==s)x.scrolled=false;});
+    pop.innerHTML=`<i class="arrow"></i><div class="step">Step ${i+1} of ${steps.length}</div><h4 id="tour-title"></h4><p id="tour-text"></p>
+      <div class="row"><button class="skip" type="button">Skip Tour</button><button class="btn btn-blue tour-next" type="button">${i===steps.length-1?'Done':'Next'}</button></div>`;
+    pop.querySelector('h4').textContent=s.title; pop.querySelector('p').textContent=s.text;
+    pop.querySelector('.skip').onclick=end; pop.querySelector('.tour-next').onclick=()=>{if(shown!==i)return; i++; i<steps.length?show():end();};   // a second press while the page is still moving to the next part is let go
+    ring.hidden=pop.hidden=false; shown=i; place(true);
+    pop.focus({preventScroll:true});
   }
-  function end(){localStorage.setItem('sxp-tour-done','1');[bg,ring,pop].forEach(x=>x&&x.remove());removeEventListener('resize',place);}
-  document.querySelectorAll('.tour-link').forEach(b=>b.addEventListener('click',start));
-  // First visit, or the Show Me Around link on the Help page (dashboard.html?tour=1)
-  if((!localStorage.getItem('sxp-tour-done')&&!location.search.includes('notour'))||/[?&]tour=1/.test(location.search))setTimeout(start,500);
+  const follow=()=>place(false);
+  // The page stays still under the tour, so the ring stays on its part. Two fingers (to zoom) are let through.
+  const still=e=>{if(e.cancelable&&!e.ctrlKey&&!(e.touches&&e.touches.length>1))e.preventDefault();};
+  function keys(e){
+    if(e.key==='Escape'){e.preventDefault();end();return;}
+    if(e.key==='Tab'){
+      // Tab moves between the pop-up's two buttons and stays there
+      const f=[...pop.querySelectorAll('button')]; if(!f.length)return;
+      const at=f.indexOf(document.activeElement); e.preventDefault();
+      f[at<0?(e.shiftKey?f.length-1:0):(at+(e.shiftKey?f.length-1:1))%f.length].focus();
+      return;
+    }
+    if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)||(e.key===' '&&e.target.tagName!=='BUTTON'))e.preventDefault();
+  }
+  function start(){
+    if(bg)return;
+    steps=[...document.querySelectorAll('[data-tour]')].filter(el=>el.getClientRects().length).map(el=>({el,title:el.dataset.tourTitle,text:el.dataset.tour}));
+    if(!steps.length)return;
+    i=0; shown=-1; back=document.activeElement;
+    bg=document.createElement('div');bg.className='tour-bg'; ring=document.createElement('div');ring.className='tour-ring'; pop=document.createElement('div');pop.className='tour-pop';
+    pop.tabIndex=-1; pop.setAttribute('role','dialog'); pop.setAttribute('aria-modal','true'); pop.setAttribute('aria-labelledby','tour-title'); pop.setAttribute('aria-describedby','tour-text');
+    ring.hidden=pop.hidden=true;
+    [bg,pop].forEach(x=>{x.addEventListener('wheel',still,{passive:false});x.addEventListener('touchmove',still,{passive:false});});
+    document.body.append(bg,ring,pop);
+    addEventListener('resize',follow); addEventListener('scroll',follow,true); document.addEventListener('keydown',keys,true);
+    show();
+  }
+  function end(){
+    if(!bg)return;
+    clearTimeout(timer);
+    if(mode==='device')try{localStorage.setItem('sxp-tour-done','1');}catch(e){}
+    [bg,ring,pop].forEach(x=>x.remove()); bg=ring=pop=null;
+    removeEventListener('resize',follow); removeEventListener('scroll',follow,true); document.removeEventListener('keydown',keys,true);
+    steps.forEach(s=>{s.scrolled=false;});
+    if(back&&back!==document.body&&back.focus)back.focus({preventScroll:true});
+  }
+  links.forEach(b=>b.addEventListener('click',start));
+  // The Help page's link, or a first visit. The link's ?tour=1 is taken off the address, so that loading the page again does not start the tour again.
+  let auto=/[?&]tour=1(&|$)/.test(location.search);
+  if(auto){try{const u=new URL(location.href);u.searchParams.delete('tour');history.replaceState(null,'',u);}catch(e){}}
+  else if(mode==='device'){try{auto=!localStorage.getItem('sxp-tour-done')&&!location.search.includes('notour');}catch(e){}}
+  else auto=mode==='yes';
+  if(auto)setTimeout(start,500);
 })();
 </script>

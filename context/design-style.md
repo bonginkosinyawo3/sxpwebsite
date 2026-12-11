@@ -144,6 +144,8 @@ Read this before styling anything. When a new preference appears, add it here in
 - Quiz and assignment page (first version, 9 Dec): a normal dashboard page with My Courses lit in the menu and a small "Back To Course" link above the title. One white card per question, the number in a pale circle, answers as large rounded rows. After submitting, the right answer is pale blue with a blue tick and a wrong choice is plain grey with "Your answer": no red. Assignment: one card for the instructions and question paper, one for the learner's work.
 - No tutor names on lessons and classes. Course names start with the curriculum.
 - First visit: a guided tour with pointers, replayable from "Show Me Around".
+  - While the tour is open the page behind stays still and Escape closes it (11 Dec, Claude's fix, not yet seen by the owner: the page used to scroll under the tour, which left the ring round the wrong part).
+  - On the live site "first visit" is once for each learner, on whichever device, and only once they have a course (**Proposed**).
 - Sidebar: Home, My Courses, Live Lessons, Timetable, Announcements, Assessments, Resources, then Help and Log Out at the bottom. Phones use a bottom tab bar with four pages and, since 9 Dec, a fifth tab, More, which opens a bottom sheet with the rest of the menu (the same rows and icons as the sidebar, Help and Log Out under a hairline). Tab names are 11px on phones up to 400px wide so five fit. Its design is being chosen: the owner asked for something more polished, sleek and modern, and five designs (A to E) are in the mock with a temporary "Bar Design" chooser above the bar.
 
 ## Assessments, Resources and Help (9 Dec; the look is Claude's, waiting for the owner's eye)

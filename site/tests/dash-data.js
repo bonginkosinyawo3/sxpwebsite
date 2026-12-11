@@ -77,7 +77,10 @@ function mockTopics(SXP, subject) {
   }));
 }
 
-const empty = () => ({ posts: {}, meta: {}, options: {}, transients: {}, mail: [], http: [], cron: [], paid: [], usermeta: {}, handed_in: [] });
+// The learner has seen the dashboard tour, so that Home does not start it by itself on the pages the checks look at.
+// The tour's own checks take the note away (FIRST_VISIT).
+const empty = () => ({ posts: {}, meta: {}, options: {}, transients: {}, mail: [], http: [], cron: [], paid: [], usermeta: { [LEARNER]: { sxp_tour_seen: '1800000000' } }, handed_in: [] });
+const FIRST_VISIT = site => { delete site.usermeta[LEARNER].sxp_tour_seen; return site; };
 
 // The mock's learner on the live site: enrolled in the mock's courses, as far along as the mock says.
 function siteFromMock() {
@@ -121,4 +124,4 @@ function mockSlots(SXP) {
   return SXP.timetable.map((s, n) => ({ course: key(L.curric, L.grade, s.subject), day: s.day === 0 ? 7 : s.day, join: s.join || '', start: s.start, end: s.end, link: TEAMS(n + 1) }));
 }
 
-module.exports = { mockData, siteFromMock, addCourse, addAnnouncement, sast, NEWS_AS_BUILT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING };
+module.exports = { mockData, siteFromMock, addCourse, addAnnouncement, sast, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING };

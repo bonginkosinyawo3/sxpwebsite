@@ -33,7 +33,7 @@ const at = text => Date.parse(text + ':00+02:00') / 1000;
 
 // what Home's box says
 function box(html) {
-  const m = html.match(/<section class="next( none)?">([\s\S]*?)<\/section>/);
+  const m = html.match(/<section class="next( none)?"(?: data-tour[a-z-]*="[^"]*")*>([\s\S]*?)<\/section>/);
   if (!m) return null;
   const a = m[2].match(/<a class="btn"([^>]*)>([\s\S]*?)<\/a>/);
   return { none: !!m[1], title: plain((m[2].match(/<h2>([\s\S]*?)<\/h2>/) || ['', ''])[1]), words: plain((m[2].match(/<p[^>]*>([\s\S]*?)<\/p>/) || ['', ''])[1]),
