@@ -1,9 +1,144 @@
 <?php
 /**
- * The emails this plugin sends, as plain text.
+ * The emails this plugin sends, as plain text. Also, for every email the site sends: the sender's name and where a
+ * reply goes; and WordPress's own two notices to a person about their account (a new password, a new email) in our
+ * words. The emails with a link to set a password are the Log In page's (the theme's inc/login.php).
  */
 
 defined( 'ABSPATH' ) || exit;
+
+/**
+ * Every email comes from "ScienceXperts eTutoring", not from "WordPress" (WordPress's own name for itself).
+ * A name an email plugin or WordPress.com has set is left as it is.
+ */
+add_filter(
+	'wp_mail_from_name',
+	function ( $name ) {
+		return 'WordPress' === $name ? 'ScienceXperts eTutoring' : $name;
+	}
+);
+
+/**
+ * A reply to an email for a family, a learner, a tutor or an applicant goes to our email address on the Contact Us page
+ * (the theme's inc/facts.php), not to the address the site sends from, which nobody reads. An email that already says
+ * where replies go (the Contact Us note to staff) and the notes to the staff address are left as they are.
+ *
+ * @param array $atts to, subject, message, headers and attachments, as wp_mail() was given them.
+ * @return array
+ */
+function sxp_mail_reply_to( $atts ) {
+	$ours = function_exists( 'sxp_fact' ) ? (string) sxp_fact( 'email' ) : '';
+	if ( ! is_array( $atts ) || ! is_email( $ours ) ) {
+		return $atts;
+	}
+	$headers = $atts['headers'] ?? array();
+	$lines   = is_array( $headers ) ? $headers : array_filter( explode( "\n", str_replace( "\r\n", "\n", (string) $headers ) ) );
+	foreach ( $lines as $line ) {
+		if ( 0 === stripos( trim( (string) $line ), 'reply-to:' ) ) {
+			return $atts;
+		}
+	}
+	$to    = array_map( 'strtolower', array_map( 'trim', is_array( $atts['to'] ?? '' ) ? $atts['to'] : explode( ',', (string) ( $atts['to'] ?? '' ) ) ) );
+	$staff = strtolower( trim( (string) sxp_setting( 'notify_email' ) ) );
+	if ( '' !== $staff && in_array( $staff, $to, true ) ) {
+		return $atts;
+	}
+	$lines[]         = 'Reply-To: ScienceXperts eTutoring <' . $ours . '>';
+	$atts['headers'] = array_values( $lines );
+	return $atts;
+}
+add_filter( 'wp_mail', 'sxp_mail_reply_to' );
+
+/**
+ * Text a person typed, made safe for WordPress's two account notices: WordPress fills in words such as
+ * ###ADMIN_EMAIL### after our text is in, so a name or an email may not carry three # in a row.
+ */
+function sxp_mail_typed( $text ) {
+	return preg_replace( '/#+/', '#', trim( (string) $text ) );
+}
+
+/**
+ * The name an account notice greets a person by: the first name (as it is after the change), or the name shown.
+ *
+ * @param array $user     The account before the change, as WordPress gives it.
+ * @param array $userdata The account after it.
+ */
+function sxp_mail_account_name( $user, $userdata ) {
+	foreach ( array( $userdata['first_name'] ?? '', $user['first_name'] ?? '', $userdata['display_name'] ?? '', $user['display_name'] ?? '' ) as $name ) {
+		if ( '' !== trim( (string) $name ) ) {
+			return sxp_mail_typed( $name );
+		}
+	}
+	return '';
+}
+
+/**
+ * The end of an account notice: who to tell when it was not the person who made the change, to follow
+ * "Then " or "If you did not, ".
+ */
+function sxp_mail_account_help() {
+	$phone = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
+	return '' !== $phone ? 'WhatsApp us on ' . $phone . ' straight away' : 'contact us straight away';
+}
+
+/**
+ * WordPress's email to a person whose password was changed (in Account Settings, or by staff in WP Admin), in our
+ * words. WordPress's own names the site's admin address, which is not for learners and families.
+ *
+ * @param array $email    to, subject, message and headers.
+ * @param array $user     The account before the change.
+ * @param array $userdata The account after it.
+ */
+function sxp_mail_password_changed( $email, $user, $userdata ) {
+	$name             = sxp_mail_account_name( (array) $user, (array) $userdata );
+	$email['subject'] = 'Your ScienceXperts eTutoring password was changed';
+	$email['message'] = implode(
+		"\n",
+		array(
+			'Hello' . ( '' !== $name ? ' ' . $name : '' ) . ',',
+			'',
+			'The password for your ScienceXperts eTutoring account, ' . sxp_mail_typed( $user['user_email'] ?? '' ) . ', was just changed.',
+			'',
+			'If you changed it, there is nothing more to do.',
+			'',
+			'If you did not, set a new password now with Forgot Password? on the Log In page: ' . sxp_page_url( 'login', array( 'step' => 'forgot' ) ),
+			'Then ' . sxp_mail_account_help() . ', so we can check your account.',
+			'',
+			'ScienceXperts eTutoring',
+		)
+	);
+	return $email;
+}
+add_filter( 'password_change_email', 'sxp_mail_password_changed', 10, 3 );
+
+/**
+ * WordPress's email to the old address when a person's email was changed, in our words. The new address is the one
+ * they now log in with.
+ *
+ * @param array $email    to, subject, message and headers.
+ * @param array $user     The account before the change.
+ * @param array $userdata The account after it.
+ */
+function sxp_mail_email_changed( $email, $user, $userdata ) {
+	$name             = sxp_mail_account_name( (array) $user, (array) $userdata );
+	$email['subject'] = 'Your ScienceXperts eTutoring email was changed';
+	$email['message'] = implode(
+		"\n",
+		array(
+			'Hello' . ( '' !== $name ? ' ' . $name : '' ) . ',',
+			'',
+			'The email for your ScienceXperts eTutoring account was changed from ' . sxp_mail_typed( $user['user_email'] ?? '' ) . ' to ' . sxp_mail_typed( $userdata['user_email'] ?? '' ) . '. From now on you log in with the new email.',
+			'',
+			'If you changed it, there is nothing more to do.',
+			'',
+			'If you did not, ' . sxp_mail_account_help() . ', so we can put it back.',
+			'',
+			'ScienceXperts eTutoring',
+		)
+	);
+	return $email;
+}
+add_filter( 'email_change_email', 'sxp_mail_email_changed', 10, 3 );
 
 /**
  * The fee as a number of rand, from the theme's figures ("R125" becomes 125).

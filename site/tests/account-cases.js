@@ -181,7 +181,7 @@ expect(sentTo(v) === '' && lineUnder(v.html, 'pw') === 'That password is not rig
 expect(person().user_email === 'thabo@example.com' && site().usermeta[LEARNER].sxp_phone === '082 555 0101' && !site().mail.length, `a refused new address saved something: ${person().user_email}, ${site().usermeta[LEARNER].sxp_phone}`);
 // a new address: kept, WordPress tells the old one, and the new one logs in from then on
 v = visit(details('Thabo Nkosi', '082 555 0101', 'thabo.nkosi@example.org', ['post=sxp_pw:correct-horse']));
-expect(sentTo(v) === '/account-settings/?saved=details' && person().user_email === 'thabo.nkosi@example.org' && mailTo('thabo@example.com', 'Email Changed') === 1, `a new address: ${person().user_email}, the old address told ${mailTo('thabo@example.com', 'Email Changed')} times`);
+expect(sentTo(v) === '/account-settings/?saved=details' && person().user_email === 'thabo.nkosi@example.org' && mailTo('thabo@example.com', 'email was changed') === 1, `a new address: ${person().user_email}, the old address told ${mailTo('thabo@example.com', 'email was changed')} times`);
 expect(sentTo(logIn('thabo.nkosi@example.org', 'correct-horse')) === '/dashboard/' && sentTo(logIn('thabo@example.com', 'correct-horse')) === '', 'logging in with the new address, and not the old one');
 
 // wrong passwords sent for a new email count with Change Password's: after five, the password cannot be changed either
@@ -220,7 +220,7 @@ const site3 = site(); site3.transients = {}; fs.writeFileSync(db, JSON.stringify
 const NEW = `It's a "new" one \\ 2027`;
 v = visit(password('correct-horse', NEW, ['now=2027-02-10T08:05']));
 expect(sentTo(v) === '/account-settings/?saved=password', `after changing: sent to "${sentTo(v) || v.html.slice(0, 60)}"`);
-expect(person().user_pass === 'shim-hash:' + NEW && mailTo('thabo@example.com', 'Password Changed') === 1, `the new password as kept: ${person().user_pass}, told ${mailTo('thabo@example.com', 'Password Changed')} times`);
+expect(person().user_pass === 'shim-hash:' + NEW && mailTo('thabo@example.com', 'password was changed') === 1, `the new password as kept: ${person().user_pass}, told ${mailTo('thabo@example.com', 'password was changed')} times`);
 v = visit(['user=learner', 'get=saved:password']);
 expect(rows(v.html).endsWith('Password ••••••••••; Last Changed 10 February 2027') && toast(v.html) === 'Password changed.', `the page after changing: ${rows(v.html)} "${toast(v.html)}"`);
 // the new password logs in, the old one no longer does
@@ -357,6 +357,44 @@ v = visit(picture('wide.jpg'));
 expect(formLine(v.html, 'picture') === 'Too many tries. Please try again in an hour.' && kept().length === 2, `the 21st photo: "${sentTo(v) || formLine(v.html, 'picture')}", kept ${kept().length}`);
 v = visit(removing());
 expect(sentTo(v) === '/account-settings/?saved=picture-removed', 'Remove Picture still works once the limit is reached');
+
+// ---------- the emails WordPress sends about an account, and every email's sender and reply address ----------
+begin('the emails about an account');
+const ask = more => { const v = visit(['user=learner', 'ask=sxp_fact:email', 'ask=sxp_fact:phone', ...more]); try { return JSON.parse(v.html.replace(/^JSON /, '')); } catch (e) { errors.push(`${story}: no answer: ${v.html.slice(0, 200)} ${v.log.slice(0, 200)}`); return [null, null, null]; } };
+const replies = m => (m && m.headers || []).filter(h => /^reply-to:/i.test(String(h).trim()));
+// WordPress's notice of a new password, in our words: no site admin address, and the help is our WhatsApp number
+let [ours, phone, sent] = ask(['ask=shim_account_notice_for:password,Thabo,thabo@example.com']);
+const forgot = (sent && sent.message.match(/: (\S*\/log-in\/\?step=forgot)$/m) || [])[1] || '(no link)';
+expect(sent && sent.subject === 'Your ScienceXperts eTutoring password was changed' && sent.message === [
+  'Hello Thabo,', '', 'The password for your ScienceXperts eTutoring account, thabo@example.com, was just changed.', '',
+  'If you changed it, there is nothing more to do.', '', `If you did not, set a new password now with Forgot Password? on the Log In page: ${forgot}`,
+  `Then WhatsApp us on ${phone} straight away, so we can check your account.`, '', 'ScienceXperts eTutoring'].join('\n'), `the password notice: ${JSON.stringify(sent)}`);
+expect(sent && sent.to.join() === 'thabo@example.com' && sent.from === 'ScienceXperts eTutoring' && replies(sent).join() === `Reply-To: ScienceXperts eTutoring <${ours}>`, `the password notice's sender and reply address: ${JSON.stringify(sent)}`);
+// WordPress's notice to the old address of a new email
+[ours, phone, sent] = ask(['ask=shim_account_notice_for:email,Thabo,thabo.n@example.org']);
+expect(sent && sent.subject === 'Your ScienceXperts eTutoring email was changed' && sent.to.join() === 'thabo@example.com' && sent.message === [
+  'Hello Thabo,', '', 'The email for your ScienceXperts eTutoring account was changed from thabo@example.com to thabo.n@example.org. From now on you log in with the new email.', '',
+  'If you changed it, there is nothing more to do.', '', `If you did not, WhatsApp us on ${phone} straight away, so we can put it back.`, '', 'ScienceXperts eTutoring'].join('\n'), `the email notice: ${JSON.stringify(sent)}`);
+// a name typed with WordPress's fill-in words cannot make the notice print the site admin's address
+[ours, phone, sent] = ask(['ask=shim_account_notice_for:password,Th###ADMIN_EMAIL###abo,thabo@example.com']);
+expect(sent && sent.message.startsWith('Hello Th#ADMIN_EMAIL#abo,\n') && !/admin@example\.com|###/.test(sent.message), `a name with ###ADMIN_EMAIL###: ${sent && sent.message.split('\n')[0]}`);
+[ours, phone, sent] = ask(['ask=shim_account_notice_for:email,Thabo,x###ADMIN_EMAIL###@example.org']);
+expect(sent && !/admin@example\.com|###/.test(sent.message), `an email with ###ADMIN_EMAIL###: ${sent && sent.message.split('\n')[2]}`);
+// no first name: the name shown
+[ours, phone, sent] = ask(['ask=shim_account_notice_for:password,,thabo@example.com']);
+expect(sent && /^Hello \S/.test(sent.message) && !/^Hello ,/.test(sent.message), `with no first name: ${sent && sent.message.split('\n')[0]}`);
+// any other email (wp_mail() answers true, then the email as sent): from us, and a reply comes to our email on Contact Us
+[ours, phone, , sent] = ask(['ask=wp_mail:thabo@example.com,A subject,Some words', 'ask=shim_last_mail']);
+expect(sent && sent.from === 'ScienceXperts eTutoring' && replies(sent).join() === `Reply-To: ScienceXperts eTutoring <${ours}>` && /@/.test(ours), `an email to a learner: ${JSON.stringify(sent)}`);
+// the notes to the staff address (the site's admin address until one is set in Registrations, Settings, which the
+// site then keeps) are left as they are, whatever the capitals
+for (const [to, more] of [['admin@example.com', []], ['office@example.com', ['bank']], ['Office@Example.com', []]]) {
+  [ours, phone, , sent] = ask([...more, `ask=wp_mail:${to},A note for staff,Some words`, 'ask=shim_last_mail']);
+  expect(sent && sent.from === 'ScienceXperts eTutoring' && !replies(sent).length, `a note to ${to} has a reply address: ${JSON.stringify(sent)}`);
+}
+// an email that already says where replies go keeps it (Contact Us: a reply goes to the person who wrote)
+[ours, phone, , sent] = ask(['ask=wp_mail:thabo@example.com,A subject,Some words,Reply-To: parent@example.org', 'ask=shim_last_mail']);
+expect(sent && replies(sent).join() === 'Reply-To: parent@example.org', `an email with its own reply address: ${JSON.stringify(sent && sent.headers)}`);
 
 // ---------- the rest of the dashboard ----------
 begin('the rest of the dashboard');

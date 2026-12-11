@@ -271,7 +271,7 @@ function apply_filters( $hook, $value, ...$more ) {
 		}
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
-	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'lostpassword_url', 'tutor_lostpassword_url' ), true ) ) {
+	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'lostpassword_url', 'tutor_lostpassword_url', 'wp_mail', 'wp_mail_from_name', 'password_change_email', 'email_change_email' ), true ) ) {
 		$by_priority = $shim['filter_order'][ $hook ] ?? array();
 		ksort( $by_priority );
 		foreach ( $by_priority as $fns ) {
@@ -420,10 +420,10 @@ function wp_update_user( $userdata ) {
 	if ( ! empty( $userdata['user_pass'] ) ) {
 		$shim['db']['users'][ $id ]['user_pass'] = 'shim-hash:' . $userdata['user_pass'];
 		do_action( 'wp_set_password', $userdata['user_pass'], $id, (object) $old );
-		wp_mail( $old['user_email'], '[ScienceXperts] Password Changed', 'This notice confirms that your password was changed on ScienceXperts.' );
+		shim_account_notice( 'password', $old, array_merge( $old, $userdata ) );
 	}
 	if ( isset( $userdata['user_email'] ) && $userdata['user_email'] !== $old['user_email'] ) {
-		wp_mail( $old['user_email'], '[ScienceXperts] Email Changed', 'This notice confirms that your email address on ScienceXperts was changed to ' . $userdata['user_email'] . '.' );
+		shim_account_notice( 'email', $old, array_merge( $old, $userdata ) );
 	}
 	return $id;
 }
@@ -1046,13 +1046,52 @@ function sanitize_textarea_field( $text ) {
 function esc_textarea( $text ) {
 	return htmlspecialchars( (string) $text, ENT_QUOTES );
 }
+// As WordPress does: the wp_mail filter may change any part, and the sender's name is WordPress's unless a filter
+// names another. What was sent is kept in the site's "mail", with the sender's name as "from".
 function wp_mail( $to, $subject, $message, $headers = '' ) {
 	global $shim;
 	if ( $shim['maildown'] ) {
 		return false;
 	}
-	$shim['db']['mail'][] = array( 'to' => (array) $to, 'subject' => $subject, 'message' => $message, 'headers' => (array) $headers );
+	$atts = apply_filters( 'wp_mail', array( 'to' => $to, 'subject' => $subject, 'message' => $message, 'headers' => $headers, 'attachments' => array() ) );
+	$shim['db']['mail'][] = array( 'to' => (array) $atts['to'], 'subject' => $atts['subject'], 'message' => $atts['message'], 'headers' => (array) $atts['headers'], 'from' => apply_filters( 'wp_mail_from_name', 'WordPress' ) );
 	return true;
+}
+// WordPress's notice to a person whose password or email changed (wp_update_user()): its own text, through the
+// filter, then its words in ### filled in (the site's admin address among them) and the site's name put in the subject.
+function shim_account_notice( $kind, $user, $userdata ) {
+	$words = 'password' === $kind ? 'password was changed' : 'email address on ###SITENAME### was changed to ###NEW_EMAIL###';
+	$email = array(
+		'to'      => $user['user_email'],
+		'subject' => 'password' === $kind ? '[%s] Password Changed' : '[%s] Email Changed',
+		'message' => "Hi ###USERNAME###,\n\nThis notice confirms that your $words.\n\nIf you did not change it, please contact the Site Administrator at\n###ADMIN_EMAIL###\n\nThis email has been sent to ###EMAIL###\n\nRegards,\nAll at ###SITENAME###\n###SITEURL###",
+		'headers' => '',
+	);
+	$email = apply_filters( 'password' === $kind ? 'password_change_email' : 'email_change_email', $email, $user, $userdata );
+	$fill  = array(
+		'###USERNAME###'    => $user['user_login'],
+		'###ADMIN_EMAIL###' => get_option( 'admin_email' ),
+		'###NEW_EMAIL###'   => $userdata['user_email'],
+		'###EMAIL###'       => $user['user_email'],
+		'###SITENAME###'    => 'ScienceXperts eTutoring',
+		'###SITEURL###'     => 'https://sciencexperts.test',
+	);
+	foreach ( $fill as $from => $to ) {
+		$email['message'] = str_replace( $from, $to, $email['message'] );
+	}
+	wp_mail( $email['to'], sprintf( $email['subject'], 'ScienceXperts eTutoring' ), $email['message'], $email['headers'] );
+}
+// One such notice for the learner (number 21) with the first name and new email given, for ask=: the email sent.
+function shim_account_notice_for( $kind, $first, $new_email ) {
+	global $shim;
+	$user = shim_people()[21];
+	shim_account_notice( $kind, $user, array_merge( $user, array( 'first_name' => $first, 'user_email' => $new_email ) ) );
+	return end( $shim['db']['mail'] );
+}
+// The last email sent in this visit, for ask= (wp_mail() itself answers only true or false).
+function shim_last_mail() {
+	global $shim;
+	return $shim['db']['mail'] ? end( $shim['db']['mail'] ) : null;
 }
 // --- what locked files call: the kind a file really is, the uploads folder, and staff opening a file ---
 function wp_check_filetype_and_ext( $file, $filename, $mimes ) {
