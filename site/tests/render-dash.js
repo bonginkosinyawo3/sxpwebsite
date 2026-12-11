@@ -9,6 +9,8 @@
 // For compare-news.js: the Announcements page for the mock's learner (as it opens, and with the earlier ones asked
 // for), with nothing posted, with announcements the mock's sample does not have, and Home with one announcement.
 // For compare-help.js: the Help page for the mock's learner and for a learner with no courses yet.
+// For compare-account.js: Account Settings for the mock's learner (WhatsApp 071 555 0199, password last changed 15 December 2026),
+// with each form open, with Edit Personal Details sent back with problems, after a save, and with long details.
 // For compare-tour.js: Home for the mock's learner on a first visit (the tour starts by itself), and for a learner
 // with no next lesson, no announcements and no courses (the tour is left with two parts).
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
@@ -111,6 +113,17 @@ draw('dashboard', 'dash-home-news-one.html', one.site);
 // ----- the dashboard tour -----
 draw('dashboard', 'dash-home-first.html', FIRST_VISIT(siteFromMock().site));
 draw('dashboard', 'dash-home-none-first.html', FIRST_VISIT(empty()));
+
+// ----- Account Settings -----
+const acct = () => { const x = siteFromMock().site; Object.assign(x.usermeta[21], { sxp_password_changed: Date.UTC(2026, 11, 15, 8, 0) / 1000, sxp_phone: '071 555 0199' }); return x; };
+draw('account-settings', 'dash-account.html', acct());
+draw('account-settings', 'dash-account-details.html', acct(), ['get=edit:details']);
+draw('account-settings', 'dash-account-password.html', acct(), ['get=edit:password']);
+draw('account-settings', 'dash-account-wrong.html', acct(), ['post=sxp_form:details', `post=sxp_account_nonce:${require('crypto').createHash('md5').update('shim-nonce' + 'sxp_account_21').digest('hex')}`, 'post=sxp_name:', 'post=sxp_phone:082 555', 'post=sxp_email:thabo-at-example']);
+draw('account-settings', 'dash-account-saved.html', acct(), ['get=saved:details']);
+const longOne = acct(); longOne.users = { 21: { display_name: 'Thabo Sibusiso Nkosinathi Mahlangu-Dlamini-Nkosi', first_name: 'Thabo', last_name: 'Sibusiso Nkosinathi Mahlangu-Dlamini-Nkosi', user_email: 'thabo.sibusiso.nkosinathi.mahlangu.dlamini@longschoolname.example.org' } };
+longOne.usermeta[21].sxp_phone = '+27 (0) 82 555 0101 0202';
+draw('account-settings', 'dash-account-long.html', longOne, ['get=edit:details']);
 
 // ----- Help -----
 draw('help', 'dash-help.html', siteFromMock().site);

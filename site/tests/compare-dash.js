@@ -99,7 +99,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       await m.click('.avatar'); await t.click('.avatar');
       await same(errors, `${w} ${name} account menu`, m, t, '.acct-menu');
       const menu = await t.evaluate(() => [...document.querySelectorAll('.acct-menu a')].map(a => [a.textContent.trim(), a.getAttribute('href') || '', a.getAttribute('aria-disabled') || '']));
-      if (JSON.stringify(menu) !== JSON.stringify([['Account Settings', '', 'true'], ['Subscription', '', 'true'], ['Log Out', '/wp-login.php?action=logout&redirect_to=%2F&_wpnonce=shim', '']])) errors.push(`${w} ${name} the account menu holds ${JSON.stringify(menu)}`);
+      if (JSON.stringify(menu) !== JSON.stringify([['Account Settings', '/account-settings/', ''], ['Subscription', '', 'true'], ['Log Out', '/wp-login.php?action=logout&redirect_to=%2F&_wpnonce=shim', '']])) errors.push(`${w} ${name} the account menu holds ${JSON.stringify(menu)}`);
       if (name === 'home' && (w === 1440 || w === 390)) await t.screenshot({ path: `${out}/dash-account-${w}.png` });
       await t.keyboard.press('Escape'); await m.keyboard.press('Escape');
       if (await t.evaluate(() => !document.querySelector('.acct-menu').hidden || document.querySelector('.avatar').getAttribute('aria-expanded') !== 'false')) errors.push(`${w} ${name} Escape does not close the account menu`);

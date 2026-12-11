@@ -31,6 +31,7 @@ function sxp_pages() {
 		'timetable'         => 'Timetable',
 		'announcements'     => 'Announcements',
 		'help'              => 'Help',
+		'account-settings'  => 'Account Settings',
 	) + sxp_legal_pages();
 }
 

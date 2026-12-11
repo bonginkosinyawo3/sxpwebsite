@@ -5,6 +5,8 @@
  * More is marked while one of its pages is open, as the mock's is.
  * On the course page (called with 'course' => true) the side menu is printed here, as a drawer.
  * A page that drew live lessons gets their Class Details and the clock for assets/js/live.js (inc/live.php).
+ * A page may hand over more to print after the bar (called with 'after' => its HTML, escaped by that page):
+ * Account Settings prints its forms' sheets there.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -34,7 +36,12 @@ foreach ( sxp_dash_menu() as $sxp_key => $sxp_item ) {
 ?>
   <a<?php echo $sxp_more ? ' class="active"' : ''; ?> href="#more" role="button" data-more aria-haspopup="dialog" aria-expanded="false"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></a>
 </nav>
-<?php sxp_live_foot(); ?>
+<?php
+if ( ! empty( $args['after'] ) ) {
+	echo $args['after']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the page that drew it.
+}
+sxp_live_foot();
+?>
 <?php wp_footer(); ?>
 </body>
 </html>

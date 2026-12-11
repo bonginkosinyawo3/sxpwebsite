@@ -1,0 +1,108 @@
+<?php
+/**
+ * Account Settings, at /account-settings/: a person's own details and password. Reached from the profile circle.
+ * The mock: mock/templates/account.html, its Profile tab. The words are the mock's.
+ *
+ * Each card shows the details and has one button; the button opens the card's form over the page (a "sheet").
+ * The forms are on the page from the start, hidden, and assets/js/account.js opens and checks them. With
+ * JavaScript off the button asks for the page again with the form open (?edit=details), and Close asks for
+ * the page without it. What is typed is checked and saved by the plugin (inc/profile.php) before the page is drawn.
+ * The boxes and the top of a sheet are printed by inc/account.php.
+ *
+ * Not here yet: the mock's Profile Picture card, and its Subscription tab, which comes with payments
+ * (plan/tech-stack.md, step 5). Until then the page has no tabs.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$sxp_user  = wp_get_current_user();
+$sxp_id    = (int) $sxp_user->ID;
+$sxp_state = function_exists( 'sxp_profile_state' ) ? sxp_profile_state() : array(
+	'open'   => '',
+	'values' => array(),
+	'errors' => array(),
+	'saved'  => '',
+);
+$sxp_phone = function_exists( 'sxp_profile_phone' ) ? sxp_profile_phone( $sxp_id ) : '';
+$sxp_day   = function_exists( 'sxp_profile_password_day' ) ? sxp_profile_password_day( $sxp_id ) : null;
+$sxp_here  = sxp_url( 'account' );
+// The one-time code each form carries. Printed by hand, not with wp_nonce_field(), whose id would appear twice.
+$sxp_code  = wp_create_nonce( 'sxp_account_' . $sxp_id );
+
+// What each box of Edit Personal Details starts with: what was typed when the form came back with a problem, else what is kept.
+$sxp_fill = $sxp_state['values'] + array(
+	'name'  => (string) $sxp_user->display_name,
+	'phone' => $sxp_phone,
+	'email' => (string) $sxp_user->user_email,
+);
+
+get_header( 'dash' );
+?>
+  <a class="backlink" href="<?php echo esc_url( sxp_dash_home_url() ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to Dashboard</a>
+<?php sxp_dash_topbar( 'Account Settings' ); ?>
+
+  <div class="narrow">
+    <div id="profile">
+      <section class="sec">
+        <div class="sec-head"><h2>Personal Details</h2></div>
+        <div class="card info">
+          <dl class="info-list"><div><dt>Full Name</dt><dd><?php echo esc_html( (string) $sxp_user->display_name ); ?></dd></div><div><dt>WhatsApp Number</dt><dd><?php echo esc_html( '' !== $sxp_phone ? $sxp_phone : 'Not added yet' ); ?></dd></div><div><dt>Email</dt><dd><?php echo esc_html( (string) $sxp_user->user_email ); ?></dd></div></dl>
+          <div class="info-foot"><button class="btn btn-ghost" type="submit" form="acct-open" name="edit" value="details" data-edit="details">Edit Personal Details</button></div>
+        </div>
+      </section>
+      <section class="sec">
+        <div class="sec-head"><h2>Password</h2></div>
+        <div class="card info">
+          <dl class="info-list"><div><dt>Password</dt><dd class="dots">••••••••••</dd></div><?php if ( $sxp_day ) : ?><div><dt>Last Changed</dt><dd><?php echo esc_html( $sxp_day->format( 'j F Y' ) ); ?></dd></div><?php endif; ?></dl>
+          <div class="info-foot"><button class="btn btn-ghost" type="submit" form="acct-open" name="edit" value="password" data-edit="password">Change Password</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <form id="acct-open" method="get" action="<?php echo esc_url( $sxp_here ); ?>" hidden></form>
+  <form id="acct-shut" method="get" action="<?php echo esc_url( $sxp_here ); ?>" hidden></form>
+<?php
+// The sheets and the line after a save are printed after the phone's tab bar, outside the page, as the mock's are.
+ob_start();
+?>
+<div class="sheet-bg" id="acct-bg"<?php echo '' !== $sxp_state['open'] ? '' : ' hidden'; ?>></div>
+<?php
+$sxp_errors = 'details' === $sxp_state['open'] ? $sxp_state['errors'] : array();
+sxp_account_sheet_top( 'details', 'Edit Personal Details', 'details' === $sxp_state['open'] );
+?>
+      <form class="sheet-form" method="post" action="<?php echo esc_url( $sxp_here ); ?>" novalidate>
+        <input type="hidden" name="sxp_form" value="details"><input type="hidden" name="sxp_account_nonce" value="<?php echo esc_attr( $sxp_code ); ?>">
+
+        <small class="f-err" data-form-err<?php echo isset( $sxp_errors['form'] ) ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $sxp_errors['form'] ?? '' ) ); ?></small>
+<?php
+sxp_account_field( 'name', 'Full Name', 'type="text" autocomplete="name" maxlength="100"', $sxp_fill['name'], $sxp_errors );
+sxp_account_field( 'phone', 'WhatsApp Number', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="24"', $sxp_fill['phone'], $sxp_errors );
+sxp_account_field( 'email', 'Email', 'type="email" autocomplete="email" maxlength="100"', $sxp_fill['email'], $sxp_errors );
+?>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="submit" form="acct-shut" data-close>Close</button><button class="btn btn-blue" type="submit">Save Changes</button></div>
+      </form>
+    </div>
+  </div>
+<?php
+$sxp_errors = 'password' === $sxp_state['open'] ? $sxp_state['errors'] : array();
+sxp_account_sheet_top( 'password', 'Change Password', 'password' === $sxp_state['open'] );
+?>
+      <form class="sheet-form" method="post" action="<?php echo esc_url( $sxp_here ); ?>" novalidate>
+        <input type="hidden" name="sxp_form" value="password"><input type="hidden" name="sxp_account_nonce" value="<?php echo esc_attr( $sxp_code ); ?>">
+
+        <input type="email" autocomplete="username" value="<?php echo esc_attr( (string) $sxp_user->user_email ); ?>" hidden>
+        <small class="f-err" data-form-err<?php echo isset( $sxp_errors['form'] ) ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $sxp_errors['form'] ?? '' ) ); ?></small>
+<?php
+sxp_account_field( 'old', 'Current Password', 'type="password" autocomplete="current-password"', null, $sxp_errors );
+sxp_account_field( 'new', 'New Password', 'type="password" autocomplete="new-password"', null, $sxp_errors, 'At least 8 characters.' );
+?>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="submit" form="acct-shut" data-close>Close</button><button class="btn btn-blue" type="submit">Change Password</button></div>
+      </form>
+    </div>
+  </div>
+<?php if ( '' !== $sxp_state['saved'] ) : ?>
+<div class="toast show" id="toast" role="status"><?php echo esc_html( $sxp_state['saved'] ); ?></div>
+<?php endif; ?>
+<?php
+get_footer( 'dash', array( 'after' => ob_get_clean() ) );

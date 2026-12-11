@@ -21,7 +21,7 @@ $sxp_questions = array(
 	array( array( 'courses' ), 'Where do I find the recording of a lesson?', 'Open My Courses and choose the course. Pick the lesson from the topic list. The recording is at the top of the lesson, with the notes and files under it.' ),
 	array( array( 'assessments' ), 'How do I hand in an assignment?', "Open Assessments and choose the assignment. Add clear photos of each page, or one PDF or Word document, then choose Submit Assignment. Your mark and your tutor's feedback show on the same page once it is marked." ),
 	array( array( 'resources' ), 'Where are the past papers and worksheets?', "They are in Resources, grouped by course. A file that belongs to one lesson is on that lesson's page." ),
-	array( array( 'account' ), 'How do I change my details or my password?', 'Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.' ),
+	array( array( 'account', 'picture' ), 'How do I change my details or my password?', 'Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.' ),
 	array( array( 'account', 'parent' ), 'Who can change my package or my subjects?', 'Only your parent or guardian can, from their own dashboard. You can see the package under Account Settings, on the Subscription tab.' ),
 );
 $sxp_shown     = array();

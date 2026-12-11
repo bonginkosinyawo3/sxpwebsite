@@ -43,6 +43,9 @@
 #  16. the dashboard tour: when Home says the tour is to start by itself, which parts it goes round, and who has
 #      it at all (dash-cases.js); on Home it matches the mock's tour step by step, ends with Done, Skip Tour and
 #      Escape, keeps the page still under it, and starts by itself once or from the Help page's link (compare-tour.js)
+#  17. Account Settings: who gets it, what each form refuses and saves, the emails, the limit on wrong passwords,
+#      and logging in afterwards with the new email or password (account-cases.js); the page and its forms match
+#      the mock, open and close, and send what the server reads, also with JavaScript off (compare-account.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -88,6 +91,7 @@ node "$HERE/dash-cases.js" "$THEME" "$OUT/dash-cases" || true
 node "$HERE/timetable-cases.js" "$THEME" "$OUT/timetable-cases" || true
 node "$HERE/live-cases.js" "$THEME" "$OUT/live-cases" || true
 node "$HERE/news-cases.js" "$THEME" "$OUT/news-cases" || true
+node "$HERE/account-cases.js" "$THEME" "$OUT/account-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -109,6 +113,7 @@ node "$HERE/compare-live.js" "$OUT/shots" || true
 node "$HERE/compare-help.js" "$OUT/shots" || true
 node "$HERE/compare-news.js" "$OUT/shots" || true
 node "$HERE/compare-tour.js" "$OUT/shots" || true
+node "$HERE/compare-account.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

@@ -52,6 +52,7 @@ function sxp_dash_own_pages() {
 		'timetable'     => 'timetable',
 		'announcements' => 'announcements',
 		'help'          => 'help',
+		'account-settings' => 'account',
 	);
 }
 
@@ -108,10 +109,15 @@ function sxp_dash_foot_menu() {
 }
 
 /**
- * Is a page of the menu built? It is once the menu has an address for it. Any other name counts as not built.
- * The Help page asks, so that no answer sends a learner to a page that is not there yet.
+ * Is a page of the menu built? It is once the menu has an address for it. So is Account Settings ('account'),
+ * which is reached from the profile circle. Any other name counts as not built: 'picture' (the profile picture
+ * on Account Settings), 'subscription', 'parent'.
+ * The Help page asks, so that no answer sends a learner to something that is not there yet.
  */
 function sxp_dash_is_built( $key ) {
+	if ( 'account' === $key ) {
+		return true;
+	}
 	$menu = sxp_dash_menu() + sxp_dash_foot_menu();
 	return isset( $menu[ $key ] ) && '' !== $menu[ $key ][2];
 }
@@ -241,7 +247,7 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
     <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( $first, 0, 1 ) : substr( $first, 0, 1 ) ); ?></button>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
-        <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
+        <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
         <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
         <a role="menuitem" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['out']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Log Out</a>
       </div>

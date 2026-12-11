@@ -15,6 +15,7 @@ require get_theme_file_path( 'inc/jobs.php' );
 require get_theme_file_path( 'inc/dash.php' );
 require get_theme_file_path( 'inc/live.php' );
 require get_theme_file_path( 'inc/news.php' );
+require get_theme_file_path( 'inc/account.php' );
 require get_theme_file_path( 'inc/closed.php' );
 
 // The Register, Contact Us, Choose Subjects, Checkout and Tutor Application pages get their working parts from the ScienceXperts plugin, which is sent to
@@ -81,7 +82,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -101,6 +102,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/timetable.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/timetable.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// Account Settings opens its forms over the page and checks them before they are sent.
+		if ( is_page( 'account-settings' ) ) {
+			wp_enqueue_script(
+				'sxp-account',
+				get_theme_file_uri( 'assets/js/account.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/account.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

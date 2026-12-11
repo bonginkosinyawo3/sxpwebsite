@@ -285,14 +285,30 @@ function is_user_logged_in() {
 	global $shim;
 	return null !== $shim['user'];
 }
-function wp_get_current_user() {
+// The stand-in's three people. What a visit changed about one of them (a name, an email, a password) is kept in
+// the site's "users", as is "registered", the moment an account was made. Everyone's password starts as "correct-horse".
+function shim_people() {
 	global $shim;
 	$people = array(
-		'learner' => array( 'ID' => 21, 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'user_email' => 'thabo@example.com' ),
-		'staff'   => array( 'ID' => 1, 'display_name' => 'Site Owner', 'first_name' => 'Site', 'user_email' => 'owner@example.com' ),
-		'tutor'   => array( 'ID' => 31, 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'user_email' => 'sipho@example.com' ),
+		21 => array( 'role' => 'learner', 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'last_name' => 'Nkosi', 'user_email' => 'thabo@example.com' ),
+		1  => array( 'role' => 'staff', 'display_name' => 'Site Owner', 'first_name' => 'Site', 'last_name' => 'Owner', 'user_email' => 'owner@example.com' ),
+		31 => array( 'role' => 'tutor', 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'last_name' => 'Mokoena', 'user_email' => 'sipho@example.com' ),
 	);
-	return (object) ( array( 'role' => $shim['user'] ) + ( $people[ $shim['user'] ] ?? array( 'ID' => 0, 'display_name' => '', 'first_name' => '', 'user_email' => '' ) ) );
+	foreach ( $people as $id => $person ) {
+		$kept          = (array) ( $shim['db']['users'][ $id ] ?? array() );
+		$changed       = array_intersect_key( $kept, array_flip( array( 'display_name', 'first_name', 'last_name', 'user_email', 'user_pass' ) ) );
+		$people[ $id ] = array( 'ID' => $id ) + $changed + $person + array( 'user_pass' => 'shim-hash:correct-horse', 'user_registered' => $kept['registered'] ?? '' );
+	}
+	return $people;
+}
+function wp_get_current_user() {
+	global $shim;
+	foreach ( shim_people() as $person ) {
+		if ( $person['role'] === $shim['user'] ) {
+			return (object) $person;
+		}
+	}
+	return (object) array( 'role' => $shim['user'], 'ID' => 0, 'display_name' => '', 'first_name' => '', 'user_email' => '' );
 }
 function get_current_user_id() {
 	return (int) wp_get_current_user()->ID;
@@ -312,15 +328,58 @@ function update_user_meta( $id, $key, $value ) {
 	$shim['db']['usermeta'][ $id ][ $key ] = $value;
 	return true;
 }
-// A person by number: the three people of the stand-in. "registered" in the site's users says when an account was made.
+// A person by number.
 function get_userdata( $id ) {
-	global $shim;
-	foreach ( array( 21 => 'learner', 1 => 'staff', 31 => 'tutor' ) as $number => $role ) {
-		if ( (int) $id === $number ) {
-			return (object) array( 'ID' => $number, 'role' => $role, 'user_registered' => $shim['db']['users'][ $number ]['registered'] ?? '' );
+	$people = shim_people();
+	return isset( $people[ (int) $id ] ) ? (object) $people[ (int) $id ] : false;
+}
+// Whose account an email address belongs to, or false.
+function email_exists( $email ) {
+	foreach ( shim_people() as $id => $person ) {
+		if ( strtolower( $person['user_email'] ) === strtolower( (string) $email ) ) {
+			return $id;
 		}
 	}
 	return false;
+}
+function wp_check_password( $password, $hash, $user_id = '' ) {
+	return 'shim-hash:' . $password === $hash;
+}
+// Changes a person's account, as WordPress does: the password is scrambled and noted (the wp_set_password hook),
+// the person is told by email of a new password, and the old address of a new email.
+// WordPress expects every value but the password as a form sends it, through wp_slash(): a caller that forgets
+// would save a name such as O'Brien with a stray backslash, so the stand-in checks that it was done.
+// users=down makes the change fail.
+function wp_update_user( $userdata ) {
+	global $shim;
+	$id     = (int) ( $userdata['ID'] ?? 0 );
+	$people = shim_people();
+	if ( ! isset( $people[ $id ] ) ) {
+		return new WP_Error( 'invalid_user_id' );
+	}
+	if ( in_array( 'users=down', $GLOBALS['argv'], true ) ) {
+		return new WP_Error( 'db_update_error' );
+	}
+	$old     = $people[ $id ];
+	$slashed = ( $shim['slashed'] ?? '' ) === md5( serialize( $userdata ) );
+	if ( isset( $userdata['user_pass'] ) ? $slashed : ! $slashed ) {
+		// A password comes from the form with WordPress's slashes already on: slashing it again would change it.
+		trigger_error( isset( $userdata['user_pass'] ) ? 'wp_update_user was given a password that went through wp_slash() a second time' : 'wp_update_user was given values that did not go through wp_slash()', E_USER_NOTICE );
+	}
+	foreach ( array( 'display_name', 'first_name', 'last_name', 'user_email' ) as $field ) {
+		if ( isset( $userdata[ $field ] ) ) {
+			$shim['db']['users'][ $id ][ $field ] = $userdata[ $field ];
+		}
+	}
+	if ( ! empty( $userdata['user_pass'] ) ) {
+		$shim['db']['users'][ $id ]['user_pass'] = 'shim-hash:' . $userdata['user_pass'];
+		do_action( 'wp_set_password', $userdata['user_pass'], $id, (object) $old );
+		wp_mail( $old['user_email'], '[ScienceXperts] Password Changed', 'This notice confirms that your password was changed on ScienceXperts.' );
+	}
+	if ( isset( $userdata['user_email'] ) && $userdata['user_email'] !== $old['user_email'] ) {
+		wp_mail( $old['user_email'], '[ScienceXperts] Email Changed', 'This notice confirms that your email address on ScienceXperts was changed to ' . $userdata['user_email'] . '.' );
+	}
+	return $id;
 }
 function add_meta_box() {}
 function checked( $chosen, $current = true, $display = true ) {
@@ -347,14 +406,14 @@ function wp_signon() {
 	if ( 'blocked@example.com' === $_POST['log'] ) {
 		return new WP_Error( 'too_many_tries' ); // stands for a refusal by a login protection plugin.
 	}
-	$accounts = array( 'thabo@example.com' => 'learner', 'owner@example.com' => 'staff' );
-	if ( ! isset( $accounts[ $_POST['log'] ] ) ) {
-		return new WP_Error( 'invalid_email' );
+	// The learner and staff can log in, with their email as it is kept now and their password as it is kept now.
+	// WordPress checks the password as the form sent it (it does not take off the slashes it adds), and so does this.
+	foreach ( shim_people() as $id => $person ) {
+		if ( in_array( $person['role'], array( 'learner', 'staff' ), true ) && strtolower( $person['user_email'] ) === strtolower( $_POST['log'] ) ) {
+			return wp_check_password( $_POST['pwd'], $person['user_pass'], $id ) ? (object) array( 'role' => $person['role'] ) : new WP_Error( 'incorrect_password' );
+		}
 	}
-	if ( 'correct-horse' !== $_POST['pwd'] ) {
-		return new WP_Error( 'incorrect_password' );
-	}
-	return (object) array( 'role' => $accounts[ $_POST['log'] ] );
+	return new WP_Error( 'invalid_email' );
 }
 function retrieve_password( $login ) {
 	global $shim;
@@ -617,7 +676,10 @@ function wp_insert_post( $post ) {
 // --- what the ScienceXperts plugin calls (registrations, the forms, Paystack, emails) ---
 function register_post_type() {}
 function remove_filter() {}
+// The stand-in keeps no slashes; it remembers what was last "slashed", for wp_update_user() to check.
 function wp_slash( $value ) {
+	global $shim;
+	$shim['slashed'] = md5( serialize( $value ) );
 	return $value;
 }
 function get_post_type( $id ) {
@@ -851,6 +913,9 @@ function wp_nonce_url( $url, $action ) {
 }
 function wp_nonce_field( $action, $name = '_wpnonce' ) {
 	echo '<input type="hidden" name="' . $name . '" value="' . md5( 'shim-nonce' . $action ) . '">';
+}
+function wp_create_nonce( $action ) {
+	return md5( 'shim-nonce' . $action );
 }
 function wp_verify_nonce( $nonce, $action ) {
 	return md5( 'shim-nonce' . $action ) === $nonce ? 1 : false;

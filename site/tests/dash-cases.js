@@ -427,7 +427,7 @@ expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x =>
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the Help page may be saved as a copy or listed by a search engine');
 // which pages count as built
 v = visit('x', ['tutor', 'user=learner', 'ask=sxp_dash_is_built:home', 'ask=sxp_dash_is_built:live', 'ask=sxp_dash_is_built:help', 'ask=sxp_dash_is_built:logout', 'ask=sxp_dash_is_built:announcements', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:resources', 'ask=sxp_dash_is_built:account', 'ask=sxp_dash_is_built:parent', 'ask=sxp_dash_is_built:tour']);
-expect(v.html.trim() === 'JSON [true,true,true,true,true,false,false,false,false,false]', `which pages count as built: ${v.html.trim()}`);
+expect(v.html.trim() === 'JSON [true,true,true,true,true,false,false,true,false,false]', `which pages count as built: ${v.html.trim()}`);
 // Dashboard Tour: the mock's card, for a learner; its button leads to Home with the tour asked for
 const tourCard = html => (html.match(/<section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour<\/h2><\/div>\s*<div class="card help-tour"><p>([^<]*)<\/p><a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a><\/div>\s*<\/section>\s*<noscript><style>#help-tour\{display:none\}<\/style><\/noscript>/) || []).slice(1).join(' | ');
 v = visit('help', ['tutor', 'user=learner']);
