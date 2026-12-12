@@ -66,14 +66,29 @@ function sxp_profile_saved_lines() {
 /**
  * A person's WhatsApp number, or '' when there is none yet: the number they saved here, or else the learner's
  * number given on Register, found by the account's email (the newest registration with it as the learner's email).
+ * For a parent: the parent's number given on their learner's newest registration, when that registration names
+ * the parent's own email as the parent's.
  */
 function sxp_profile_phone( $user_id ) {
 	$phone = trim( (string) get_user_meta( (int) $user_id, 'sxp_phone', true ) );
 	if ( '' !== $phone ) {
 		return $phone;
 	}
-	$user   = get_userdata( (int) $user_id );
-	$ids    = $user ? sxp_registration_find( 'learner_email', (string) $user->user_email ) : array();
+	$user = get_userdata( (int) $user_id );
+	if ( ! $user ) {
+		return '';
+	}
+	$child = function_exists( 'sxp_parent_child' ) ? sxp_parent_child( (int) $user_id ) : 0;
+	if ( $child ) {
+		$learner = get_userdata( $child );
+		$ids     = $learner ? sxp_registration_find( 'learner_email', (string) $learner->user_email ) : array();
+		$record  = $ids ? sxp_registration_get( $ids[0] ) : null;
+		return ( $record && 0 === strcasecmp( trim( $record['parent_email'] ), trim( (string) $user->user_email ) ) ) ? trim( $record['parent_phone'] ) : '';
+	}
+	if ( function_exists( 'sxp_is_parent' ) && sxp_is_parent( $user ) ) {
+		return '';
+	}
+	$ids    = sxp_registration_find( 'learner_email', (string) $user->user_email );
 	$record = $ids ? sxp_registration_get( $ids[0] ) : null;
 	return $record ? trim( $record['learner_phone'] ) : '';
 }

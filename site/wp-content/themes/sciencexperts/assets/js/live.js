@@ -55,8 +55,8 @@
   if(sheet){
     bg.addEventListener('click',close); shut.addEventListener('click',close);
     document.addEventListener('click',function(e){
-      var row=e.target.closest('.lesson[data-i]');
-      if(!row||e.target.closest('.btn:not([aria-disabled])'))return;       // a working Join button goes to Teams
+      var row=e.target.closest('.lesson[data-i],button[data-i]');          // a row, or a parent's Class Details button
+      if(!row||(row.matches('.lesson')&&e.target.closest('.btn:not([aria-disabled])')))return;       // a working Join button goes to Teams
       open(row);
     });
     document.addEventListener('keydown',function(e){
@@ -66,7 +66,7 @@
     // Class Details that was open when the page was asked for again opens again
     var was=null; try{ was=sessionStorage.getItem(KEY); }catch(e){}
     keep(null);
-    if(was)document.querySelectorAll('.lesson[data-key]').forEach(function(row){ if(!from&&row.getAttribute('data-key')===was)open(row); });
+    if(was)document.querySelectorAll('[data-i][data-key]').forEach(function(row){ if(!from&&row.getAttribute('data-key')===was)open(row); });
   }
 
   // ----- asking for the page again when something changes -----

@@ -331,13 +331,21 @@ function is_user_logged_in() {
 function shim_people() {
 	global $shim;
 	$people = array(
-		21 => array( 'role' => 'learner', 'user_login' => 'thabo', 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'last_name' => 'Nkosi', 'user_email' => 'thabo@example.com' ),
-		1  => array( 'role' => 'staff', 'user_login' => 'owner', 'display_name' => 'Site Owner', 'first_name' => 'Site', 'last_name' => 'Owner', 'user_email' => 'owner@example.com' ),
-		31 => array( 'role' => 'tutor', 'user_login' => 'sipho', 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'last_name' => 'Mokoena', 'user_email' => 'sipho@example.com' ),
+		21 => array( 'role' => 'learner', 'roles' => array( 'subscriber' ), 'user_login' => 'thabo', 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'last_name' => 'Nkosi', 'user_email' => 'thabo@example.com' ),
+		1  => array( 'role' => 'staff', 'roles' => array( 'administrator' ), 'user_login' => 'owner', 'display_name' => 'Site Owner', 'first_name' => 'Site', 'last_name' => 'Owner', 'user_email' => 'owner@example.com' ),
+		31 => array( 'role' => 'tutor', 'roles' => array( 'tutor_instructor' ), 'user_login' => 'sipho', 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'last_name' => 'Mokoena', 'user_email' => 'sipho@example.com' ),
+		// Thabo's mother, with the role Parent; whose parent she is, is kept with her account (sxp_parent_of).
+		41 => array( 'role' => 'parent', 'roles' => array( 'sxp_parent' ), 'user_login' => 'nomsa', 'display_name' => 'Nomsa Nkosi', 'first_name' => 'Nomsa', 'last_name' => 'Nkosi', 'user_email' => 'nomsa@example.com' ),
 	);
+	// An account made in the run (Add New User, shim_user_screen_save()) is kept whole in the site.
+	foreach ( (array) ( $shim['db']['users'] ?? array() ) as $id => $made ) {
+		if ( ! isset( $people[ $id ] ) && isset( $made['user_email'] ) ) {
+			$people[ (int) $id ] = (array) $made + array( 'role' => 'made', 'roles' => array( 'subscriber' ), 'user_login' => 'made' . $id, 'display_name' => '', 'first_name' => '', 'last_name' => '' );
+		}
+	}
 	foreach ( $people as $id => $person ) {
 		$kept          = (array) ( $shim['db']['users'][ $id ] ?? array() );
-		$changed       = array_intersect_key( $kept, array_flip( array( 'display_name', 'first_name', 'last_name', 'user_email', 'user_pass' ) ) );
+		$changed       = array_intersect_key( $kept, array_flip( array( 'display_name', 'first_name', 'last_name', 'user_email', 'user_pass', 'roles' ) ) );
 		$people[ $id ] = array( 'ID' => $id ) + $changed + $person + array( 'user_pass' => 'shim-hash:correct-horse', 'user_registered' => $kept['registered'] ?? '' );
 	}
 	return $people;
@@ -354,10 +362,41 @@ function wp_get_current_user() {
 function get_current_user_id() {
 	return (int) wp_get_current_user()->ID;
 }
-// Staff may do everything; a tutor may work on courses; a learner neither.
+// Staff may do everything; a tutor may work on courses; a learner and a parent neither. A person whose roles were
+// changed in the site (users: roles) has the powers of the new role.
 function user_can( $user, $what ) {
-	$role = $user->role ?? '';
-	return 'staff' === $role || ( 'tutor' === $role && 'edit_tutor_course' === $what );
+	if ( is_int( $user ) || is_string( $user ) ) {
+		$user = get_userdata( (int) $user );
+	}
+	$roles = (array) ( $user->roles ?? array() );
+	if ( in_array( 'administrator', $roles, true ) || ( ! $roles && 'staff' === ( $user->role ?? '' ) ) ) {
+		return true;
+	}
+	return 'edit_tutor_course' === $what && in_array( 'tutor_instructor', $roles, true );
+}
+// The roles the site keeps (WordPress keeps them in the database).
+function get_role( $name ) {
+	global $shim;
+	return in_array( $name, array( 'administrator', 'subscriber', 'tutor_instructor' ), true ) || isset( $shim['db']['roles'][ $name ] ) ? (object) array( 'name' => $name ) : null;
+}
+function add_role( $name, $label, $caps ) {
+	global $shim;
+	$shim['db']['roles'][ $name ] = array( 'label' => $label, 'caps' => $caps );
+	return get_role( $name );
+}
+// The accounts with a role, and with a note of a given value (the arguments the plugin uses).
+function get_users( $args ) {
+	$found = array();
+	foreach ( shim_people() as $id => $person ) {
+		if ( isset( $args['role'] ) && ! in_array( $args['role'], $person['roles'], true ) ) {
+			continue;
+		}
+		if ( isset( $args['meta_key'] ) && (string) get_user_meta( $id, $args['meta_key'], true ) !== (string) ( $args['meta_value'] ?? '' ) ) {
+			continue;
+		}
+		$found[] = (object) $person;
+	}
+	return $found;
 }
 // A note kept on a person's account, for example Tutor LMS's note that a lesson was finished.
 function get_user_meta( $id, $key, $single = false ) {
@@ -452,10 +491,10 @@ function wp_signon() {
 	if ( 'blocked@example.com' === $_POST['log'] ) {
 		return new WP_Error( 'too_many_tries' ); // stands for a refusal by a login protection plugin.
 	}
-	// The learner and staff can log in, with their email as it is kept now and their password as it is kept now.
+	// The learner, staff and the parent can log in, with their email as it is kept now and their password as it is kept now.
 	// WordPress checks the password as the form sent it (it does not take off the slashes it adds), and so does this.
 	foreach ( shim_people() as $id => $person ) {
-		if ( in_array( $person['role'], array( 'learner', 'staff' ), true ) && strtolower( $person['user_email'] ) === strtolower( $_POST['log'] ) ) {
+		if ( in_array( $person['role'], array( 'learner', 'staff', 'parent' ), true ) && strtolower( $person['user_email'] ) === strtolower( $_POST['log'] ) ) {
 			return wp_check_password( $_POST['pwd'], $person['user_pass'], $id ) ? (object) array( 'role' => $person['role'] ) : new WP_Error( 'incorrect_password' );
 		}
 	}
@@ -1088,6 +1127,29 @@ function shim_account_notice_for( $kind, $first, $new_email ) {
 	shim_account_notice( $kind, $user, array_merge( $user, array( 'first_name' => $first, 'user_email' => $new_email ) ) );
 	return end( $shim['db']['mail'] );
 }
+// An account's screen in WP Admin sent by staff, as WordPress saves it (edit_user()): the problems first, and only
+// when there are none, the account saved (its role, when one was sent and the person saving may choose roles) and
+// then profile_update. For ask=: the problem's words, or ''. shim_user_screen_save:0 is Add New User: the new account
+// is made as number 42 (user_register).
+function shim_user_screen_save( $id ) {
+	global $shim;
+	$errors = new WP_Error();
+	$user   = $id ? get_userdata( $id ) : (object) array( 'ID' => 0 );
+	do_action( 'user_profile_update_errors', $errors, (bool) $id, $user );
+	if ( $errors->has_errors() ) {
+		return $errors->get_error_message();
+	}
+	$new = ! $id;
+	if ( $new ) {
+		$id = 42;
+		$shim['db']['users'][ $id ] = array( 'user_email' => (string) ( $_POST['email'] ?? 'new@example.com' ), 'display_name' => 'A New Account' );
+	}
+	if ( isset( $_POST['role'] ) && current_user_can( 'promote_users' ) ) {
+		$shim['db']['users'][ $id ]['roles'] = array( $_POST['role'] );
+	}
+	do_action( $new ? 'user_register' : 'profile_update', $id );
+	return '';
+}
 // The last email sent in this visit, for ask= (wp_mail() itself answers only true or false).
 function shim_last_mail() {
 	global $shim;
@@ -1494,6 +1556,10 @@ if ( $shim['adminpage'] ) {
 	ob_start();
 	if ( '' === $shim_record ) {
 		call_user_func( $shim_screen );
+	} elseif ( 0 === strpos( $shim_record, 'user' ) ) {
+		// admin-page=<function>:user41 hands it person 41, as WordPress hands an account's screen its account;
+		// admin-page=<function>:user-new is the Add New User screen, which hands it a word.
+		call_user_func( $shim_screen, 'user-new' === $shim_record ? 'add-new-user' : get_userdata( (int) substr( $shim_record, 4 ) ) );
 	} else {
 		call_user_func( $shim_screen, (object) array( 'ID' => (int) $shim_record ) );
 	}

@@ -16,7 +16,7 @@ $sxp_course_page = ! empty( $args['course'] );
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?php wp_head(); ?>
 </head>
-<body <?php body_class( $sxp_course_page ? 'dash cpage' : 'dash' ); ?> data-role="learner">
+<body <?php body_class( $sxp_course_page ? 'dash cpage' : 'dash' ); ?> data-role="<?php echo sxp_dash_is_parent() ? 'parent' : 'learner'; ?>">
 <?php wp_body_open(); ?>
 <div class="app">
 <?php

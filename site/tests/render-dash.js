@@ -25,11 +25,15 @@
 // For compare-course.js: the course page on two of the mock's lessons (one of text, one with a recording and files),
 // on the first and the last step of a course, on the mock's lesson that is one file, and on lessons that hold what
 // the mock's do not (among them lessons that are files and nothing else).
+// For compare-parent.js: the same pages for the mock's sample parent (Nomsa Nkosi, Thabo's mother) with the mock's
+// announcements for parents: Home (also as joining opens, during a lesson, and with no learner linked yet), Courses,
+// Upcoming Live Lessons (also as joining opens: it is not in a parent's menu, but a parent can reach it), a course page,
+// Timetable, Announcements, Assessments, Resources and Help.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addCourse, addAnnouncement, addResource, addMockResources, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, RES_SOME, RES_NONE } = require('./dash-data.js');
+const { siteFromMock, addParentNews, addCourse, addAnnouncement, addResource, addMockResources, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, RES_SOME, RES_NONE } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -226,6 +230,26 @@ draw(`step:${idOf(rich, 'Phyla table to fill in')}`, 'dash-lesson-sheet.html', r
 draw(`step:${idOf(rich, 'A diagram on its own')}`, 'dash-lesson-picture.html', rich);
 draw(`step:${idOf(rich, 'Two worksheets')}`, 'dash-lesson-twofiles.html', rich);
 draw(`step:${idOf(rich, 'A file that has gone')}`, 'dash-lesson-gone.html', rich);
+
+// ----- a parent's pages: the mock's sample parent, linked to its sample learner -----
+const parentSite = (extra = '', files = false) => { const P = siteFromMock(extra); addParentNews(P.site, P.next, P.SXP); if (files) addMockResources(P); return P.site; };
+const asParent = ['user=parent'];
+draw('dashboard', 'parent-home.html', parentSite(), asParent);
+draw('dashboard', 'parent-home-open.html', parentSite(), asParent.concat(['now=2027-02-09T17:50']));
+draw('dashboard', 'parent-home-now.html', parentSite(), asParent.concat(['now=2027-02-09T18:30']));
+const alone = parentSite(); delete alone.usermeta[41].sxp_parent_of;
+draw('dashboard', 'parent-home-none.html', alone, asParent);
+draw('my-courses', 'parent-courses.html', parentSite(), asParent);
+draw('live-lessons', 'parent-live.html', parentSite(), asParent);
+draw('live-lessons', 'parent-live-open.html', parentSite(), asParent.concat(['now=2027-02-09T17:50']));
+draw('timetable', 'parent-timetable.html', parentSite(), asParent);
+draw('announcements', 'parent-news.html', parentSite(), asParent);
+draw('assessments', 'parent-assess.html', parentSite(), asParent);
+draw('resources', 'parent-res.html', parentSite('', true), asParent);
+draw('help', 'parent-help.html', parentSite(), asParent);
+const pm = parentSite();
+draw(`step:${idOf(pm, 'Key words for body plans')}`, 'parent-lesson-text.html', pm, asParent);
+draw(`step:${idOf(pm, 'Body plans')}`, 'parent-lesson-video.html', pm, asParent);
 
 // The mock's sample files, where the pages' file links point, for compare-viewer.js. The other files the links name are
 // not there, as a file that has gone would not be.

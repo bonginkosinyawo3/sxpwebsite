@@ -59,6 +59,11 @@
 #      and Escape, downloads the same file, lets a learner type in an Excel file, loads each reader from the theme only
 #      when needed, leaves Ctrl and a tap to the browser, offers a new tab for a file that has gone, and is only on a
 #      lesson, on Resources, on Home and on Announcements (compare-viewer.js)
+#  21. parents: the account link staff make in WP Admin and every refusal, which learner a parent sees, the menu,
+#      Home, the other pages in a parent's words, never a Join button or the Teams link, the announcements sent to
+#      parents (parent-cases.js); a parent's Home, Courses, course page, Upcoming Live Lessons, Timetable,
+#      Assessments, Resources, Help and Announcements match the mock set to its parent, with Class Details, the
+#      account menu and More, at five screen sizes (compare-parent.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -112,6 +117,7 @@ node "$HERE/news-cases.js" "$THEME" "$OUT/news-cases" || true
 node "$HERE/account-cases.js" "$THEME" "$OUT/account-cases" || true
 node "$HERE/assessment-cases.js" "$THEME" "$OUT/assessment-cases" || true
 node "$HERE/resource-cases.js" "$THEME" "$OUT/resource-cases" || true
+node "$HERE/parent-cases.js" "$THEME" "$OUT/parent-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -137,6 +143,7 @@ node "$HERE/compare-account.js" "$OUT/shots" || true
 node "$HERE/compare-assessments.js" "$OUT/shots" || true
 node "$HERE/compare-resources.js" "$OUT/shots" || true
 node "$HERE/compare-viewer.js" "$OUT/shots" || true
+node "$HERE/compare-parent.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

@@ -90,6 +90,13 @@ function sxp_closed_target() {
 		return $in ? sxp_url( 'courses' ) : sxp_url( 'packages' );
 	}
 
+	// A parent who opens one of their learner's quizzes or assignments (from the course page) is shown Assessments,
+	// where its mark is (Proposed): the page for looking at one is not built yet, and Tutor LMS's would ask the
+	// parent to enrol.
+	if ( $in && sxp_dash_is_parent() && function_exists( 'sxp_step_kinds' ) && is_singular( array_diff( sxp_step_kinds(), array( 'lesson' ) ) ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
+		return sxp_url( 'assessments' );
+	}
+
 	// The front page Tutor LMS draws for a course, with its "Enrol" button. Only for the year's courses:
 	// a course made by hand is left to Tutor LMS, as its lessons are.
 	if ( is_singular( $type ) && sxp_is_year_course( get_queried_object_id() ) ) {
@@ -99,7 +106,7 @@ function sxp_closed_target() {
 			return sxp_url( 'login', array( 'redirect_to' => rawurlencode( (string) get_permalink( $id ) ) ) );
 		}
 		// Someone enrolled goes on to the lesson they are at. Anyone else sees their own courses.
-		foreach ( sxp_learner_courses( get_current_user_id() ) as $course ) {
+		foreach ( sxp_learner_courses( sxp_dash_learner_id() ) as $course ) {
 			if ( $course['id'] === $id && $course['total'] ) {
 				return $course['link'];
 			}

@@ -9,7 +9,9 @@
  *
  * Who it is for is one of: everyone, every learner of one grade, or the learners of one course. A learner reads
  * the ones for everyone, for a grade they have a course in, and for their own courses. One with nothing saved
- * for "who" is shown to nobody.
+ * for "who" is shown to nobody. Send To (12 Dec, Proposed, as the mock's samples have it) says whether learners,
+ * their parents, or both read it; a parent reads the ones sent to parents for their learner's grade and courses.
+ * One saved before Send To existed counts as sent to learners only, as it was when it was posted.
  *
  * Nothing on the dashboard marks an announcement as read or not (owner, 9 Dec). The only sign is a number beside
  * Announcements in the menu: how many were posted since the person last opened the Announcements page.
@@ -127,9 +129,30 @@ function sxp_announcement( $post ) {
 		'subject'   => $course ? $course['subject'] : '',
 		'course'    => $course ? $key : '',
 		'important' => '1' === (string) get_post_meta( $post->ID, '_sxp_important', true ),
+		'to'        => sxp_announcement_to( $post->ID ),
 		'files'     => sxp_media_files( array_slice( (array) get_post_meta( $post->ID, '_sxp_files', true ), 0, sxp_announcement_files_most() ) ),
 		'button'    => $button,
 	);
+}
+
+/**
+ * Who an announcement is sent to: the key that is saved => the words staff choose from. The first is the choice for
+ * a new announcement.
+ */
+function sxp_announcement_sends() {
+	return array(
+		'both'     => 'Learners and parents',
+		'learners' => 'Learners only',
+		'parents'  => 'Parents only',
+	);
+}
+
+/**
+ * Who an announcement is sent to: 'both', 'learners' or 'parents'. One saved before Send To existed is 'learners'.
+ */
+function sxp_announcement_to( $id ) {
+	$to = (string) get_post_meta( $id, '_sxp_to', true );
+	return isset( sxp_announcement_sends()[ $to ] ) ? $to : 'learners';
 }
 
 /**
@@ -164,11 +187,14 @@ function sxp_announcements_most() {
 }
 
 /**
- * A person's announcements, newest first.
+ * A learner's announcements, newest first: the ones sent to learners, or, with $reader 'parent', the ones sent to
+ * the learner's parents.
  *
+ * @param int    $user_id The learner's account number.
+ * @param string $reader  'learner' or 'parent'.
  * @return array[] Each as sxp_announcement() gives it.
  */
-function sxp_announcements_for( $user_id ) {
+function sxp_announcements_for( $user_id, $reader = 'learner' ) {
 	$posts = get_posts(
 		array(
 			'post_type'      => 'sxp_announcement',
@@ -185,7 +211,15 @@ function sxp_announcements_for( $user_id ) {
 			),
 		)
 	);
-	return array_values( array_filter( array_map( 'sxp_announcement', $posts ) ) );
+	$sent = 'parent' === $reader ? array( 'both', 'parents' ) : array( 'both', 'learners' );
+	return array_values(
+		array_filter(
+			array_map( 'sxp_announcement', $posts ),
+			function ( $one ) use ( $sent ) {
+				return $one && in_array( $one['to'], $sent, true );
+			}
+		)
+	);
 }
 
 /**
@@ -299,6 +333,13 @@ function sxp_announcement_box( $post ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( '' === $for ? 'all' : $for, $key, false ) . '>' . esc_html( $words ) . '</option>';
 	}
 	echo '</select><p class="description">A learner sees the announcements for everyone, for their grade and for their own subjects.</p></td></tr>';
+	$to = (string) get_post_meta( $id, '_sxp_to', true );
+	$to = '' === $to && '' === $for ? 'both' : sxp_announcement_to( $id );
+	echo '<tr><th scope="row">Send To</th><td><fieldset><legend class="screen-reader-text">Send To</legend>';
+	foreach ( sxp_announcement_sends() as $key => $words ) {
+		echo '<label><input type="radio" name="sxp_ann_to" value="' . esc_attr( $key ) . '"' . checked( $to, $key, false ) . '> ' . esc_html( $words ) . '</label><br>';
+	}
+	echo '</fieldset><p class="description">A parent sees the ones sent to parents, for their learner\'s grade and subjects.</p></td></tr>';
 	echo '<tr><th scope="row">Important</th><td><label><input type="checkbox" name="sxp_ann_important" value="1"' . checked( '1', (string) get_post_meta( $id, '_sxp_important', true ), false ) . '> Show the Important label on it</label></td></tr>';
 	$files   = array_slice( array_values( array_map( 'intval', (array) get_post_meta( $id, '_sxp_files', true ) ) ), 0, sxp_announcement_files_most() );
 	$choices = sxp_media_choices( $files );
@@ -337,6 +378,11 @@ add_action(
 			update_post_meta( $id, '_sxp_for', $for );
 		}
 		update_post_meta( $id, '_sxp_important', '1' === sxp_posted( 'sxp_ann_important' ) ? '1' : '' );
+		// Send To: a choice that cannot be keeps what was saved before.
+		$to = sxp_posted( 'sxp_ann_to' );
+		if ( isset( sxp_announcement_sends()[ $to ] ) ) {
+			update_post_meta( $id, '_sxp_to', $to );
+		}
 		// The files: each list's choice when it is a file of the Media Library, in order, none twice. "No file", or a
 		// choice that cannot be, leaves that place empty.
 		$files = array();

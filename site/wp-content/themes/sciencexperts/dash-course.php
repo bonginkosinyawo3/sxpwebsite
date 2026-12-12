@@ -9,12 +9,13 @@
  * A lesson that is only one file shows that file on the page, in the file viewer, as the mock's file step does.
  * A quiz or an assignment opens on Tutor LMS's own page for now. Under a recording the page says when the
  * course's next live lesson is, with its Join button (inc/live.php), as the mock does.
+ * A parent sees their learner's course page the same way, without Mark As Complete, Completed or Join.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 $sxp_lesson = get_queried_object();
-$sxp_view   = sxp_course_view( sxp_step_course_id( $sxp_lesson->ID ), get_current_user_id() );
+$sxp_view   = sxp_course_view( sxp_step_course_id( $sxp_lesson->ID ), sxp_dash_learner_id() );
 $sxp_steps  = $sxp_view['steps'];
 $sxp_cur    = 0;
 foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
@@ -99,8 +100,13 @@ foreach ( $sxp_topics as $sxp_topic ) :
 if ( $sxp_live ) :
 	sxp_live_drawn( $sxp_live );
 	list( $sxp_status, $sxp_count ) = sxp_live_status( $sxp_live );
-	?>
+	if ( sxp_dash_is_parent() ) :
+		// A parent sees when the next live lesson is, without the joining line or Join (Proposed: the mock shows them).
+		?>
+      <div class="live"><div><b><?php echo esc_html( 'Next Live Lesson: ' . sxp_live_day( $sxp_live['start'] ) . ' at ' . $sxp_live['start']->format( 'H:i' ) ); ?></b></div></div>
+	<?php else : ?>
       <div class="live"><div><b><?php echo esc_html( 'Next Live Lesson: ' . sxp_live_day( $sxp_live['start'] ) . ' at ' . $sxp_live['start']->format( 'H:i' ) ); ?></b><span<?php echo $sxp_count; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints. ?>><?php echo esc_html( $sxp_status ); ?></span></div><?php sxp_live_join( $sxp_live, 'btn', 'btn', 'Join' ); ?></div>
+	<?php endif; ?>
 <?php endif; ?>
 <?php if ( '' !== $sxp_text ) : ?>
       <div class="prose"><?php echo $sxp_text; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the lesson's own text, as WordPress saved it and made it ready (sxp_lesson_text()). ?></div>
@@ -122,9 +128,10 @@ if ( $sxp_live ) :
         <button class="btn btn-ghost" type="button" id="prev" disabled>‹ Previous</button>
 <?php endif; ?>
         <div class="nav-right"><?php
-		if ( $sxp_now['done'] ) {
+		// A parent looks and the learner does: no Mark As Complete and no Completed for a parent, as in the mock.
+		if ( ! sxp_dash_is_parent() && $sxp_now['done'] ) {
 			echo '<span class="btn done-btn is-done">' . $sxp_tick . 'Completed</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above.
-		} else {
+		} elseif ( ! sxp_dash_is_parent() ) {
 			sxp_dash_done_form( $sxp_lesson->ID );
 		}
 		?>

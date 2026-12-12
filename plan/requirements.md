@@ -34,6 +34,8 @@ Built in the mock on 8 Dec (`mock/parent.html`, `mock/subscription.html`, `mock/
 - Subjects are limited to the largest package for the curriculum (4 for CAPS).
 - Cancelling keeps access until the end of the paid month, and can be undone with Resume Subscription.
 
+On the live site (12 Dec, **Proposed**, `site/README.md`, "How a parent's dashboard goes"): staff link a parent's account to one learner under WP Admin, Users, until accounts are made at registration (step 5). The parent sees the mock's parent pages; no Join button, no Teams link and no Mark As Complete anywhere. Subscription waits for step 5.
+
 **Owner's answers (8 Dec, later the same day)**
 - **Adding a subject mid-month:** "if a subject is added for example, then the additional amount can be paid as a once off at that time then the subscription with the new package continues to bill on the next date it was already set to bill". So: the extra amount is paid once, straight away; the monthly date does not move; the next monthly payment is at the new package price.
 - **Who may cancel:** "only the parent can cancel especially if the parent is the account holder".

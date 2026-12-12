@@ -16,6 +16,7 @@ function mockData(extra = '') {
 }
 
 const LEARNER = 21;   // the stand-in's learner, Thabo Nkosi
+const PARENT = 41;    // the stand-in's parent, Nomsa Nkosi
 const key = (curric, grade, subject) => `${curric}-${grade}-${subject}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // One course with its topics and steps. `done` steps from the start are finished by the learner.
@@ -136,10 +137,11 @@ const local = sec => gmt(sec + 7200);
 // One announcement as staff post it under Registrations, Announcements. `at` is seconds; `forWhom` a key such as
 // 'all', 'set:caps-11' or 'course:caps-11-mathematics'. `files`: [{name, file}], each a new file in the media library.
 // Returns its number.
-function addAnnouncement(site, next, { title, text = [], at, forWhom = 'all', important = false, button = '', words = '', address = '', status = 'publish', files = [] }) {
+function addAnnouncement(site, next, { title, text = [], at, forWhom = 'all', important = false, button = '', words = '', address = '', status = 'publish', files = [], to }) {
   const id = next.id++;
   site.posts[id] = { type: 'sxp_announcement', status, title, at };
   site.meta[id] = { _sxp_text: text.join('\n'), _sxp_for: forWhom, _sxp_important: important ? '1' : '', _sxp_button: button, _sxp_button_words: words, _sxp_button_address: address };
+  if (to) site.meta[id]._sxp_to = to;   // Send To: 'both', 'learners' or 'parents'; none, as saved before Send To, is learners only
   if (files.length) site.meta[id]._sxp_files = files.map(f => {
     const fid = next.id++;
     site.posts[fid] = { type: 'attachment', status: 'inherit', title: f.name, url: `/wp-content/uploads/2027/01/${f.file}` };
@@ -152,11 +154,21 @@ function addAnnouncement(site, next, { title, text = [], at, forWhom = 'all', im
 // ScienceXperts team (the comparisons change the mock's page to match: NEWS_AS_BUILT). Their files are files in the media library.
 // The mock counts the ones it does not mark "read" as new: here the learner last opened the Announcements page
 // just after the newest of those was posted.
+// Send To as the mock's sample has it: learners and parents, learners only, or parents only.
+const sendTo = a => a.to.includes('learner') ? (a.to.includes('parent') ? 'both' : 'learners') : 'parents';
+const mockNews = (site, next, SXP, a) => addAnnouncement(site, next, { title: a.title, text: a.body, at: sast(a.at), forWhom: a.subject ? `course:${key(SXP.learner.curric, SXP.learner.grade, a.subject)}` : 'all', important: !!a.important, button: a.link ? 'course' : '', files: mockFiles(a.files || []), to: sendTo(a) });
 function addNews(site, next, SXP) {
-  const L = SXP.learner, mine = SXP.announcements.filter(a => a.to.includes('learner')).sort((a, b) => a.at - b.at);
-  mine.forEach(a => addAnnouncement(site, next, { title: a.title, text: a.body, at: sast(a.at), forWhom: a.subject ? `course:${key(L.curric, L.grade, a.subject)}` : 'all', important: !!a.important, button: a.link ? 'course' : '', files: mockFiles(a.files || []) }));
+  const mine = SXP.announcements.filter(a => a.to.includes('learner')).sort((a, b) => a.at - b.at);
+  mine.forEach(a => mockNews(site, next, SXP, a));
   const read = mine.filter(a => a.read).map(a => sast(a.at));
   (site.usermeta[LEARNER] = site.usermeta[LEARNER] || {}).sxp_announcements_seen = read.length ? Math.max(...read) + 60 : 0;
+}
+// The mock's announcements for parents only (the learner's are in every site from the mock already), and the mock's
+// parent: Nomsa's account linked to Thabo, having seen the ones the mock marks as read.
+function addParentNews(site, next, SXP) {
+  SXP.announcements.filter(a => !a.to.includes('learner')).sort((a, b) => a.at - b.at).forEach(a => mockNews(site, next, SXP, a));
+  const read = SXP.announcements.filter(a => a.to.includes('parent') && a.read).map(a => sast(a.at));
+  site.usermeta[PARENT] = Object.assign(site.usermeta[PARENT] || {}, { sxp_parent_of: LEARNER, sxp_announcements_seen: read.length ? Math.max(...read) + 60 : 0 });
 }
 // One resource as staff add it under Registrations, Resources: its course's key, its group ('papers', 'worksheets',
 // 'notes'), the name learners see, and its file as a file in the media library (`file` is the file's name; `media`
@@ -224,4 +236,4 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+module.exports = { PARENT, addParentNews, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

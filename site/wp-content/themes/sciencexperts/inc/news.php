@@ -17,7 +17,8 @@ defined( 'ABSPATH' ) || exit;
 function sxp_news_list() {
 	static $list = null;
 	if ( null === $list ) {
-		$list = function_exists( 'sxp_announcements_for' ) && is_user_logged_in() ? sxp_announcements_for( get_current_user_id() ) : array();
+		// A parent reads the ones sent to parents, for their learner's grade and courses.
+		$list = function_exists( 'sxp_announcements_for' ) && is_user_logged_in() ? sxp_announcements_for( sxp_dash_learner_id(), sxp_dash_is_parent() ? 'parent' : 'learner' ) : array();
 	}
 	return $list;
 }
@@ -60,7 +61,7 @@ function sxp_news_button( $one ) {
 		static $places = null;
 		if ( null === $places ) {
 			$places = array();
-			foreach ( function_exists( 'sxp_learner_courses' ) ? sxp_learner_courses( get_current_user_id() ) : array() as $course ) {
+			foreach ( function_exists( 'sxp_learner_courses' ) ? sxp_learner_courses( sxp_dash_learner_id() ) : array() as $course ) {
 				$places[ $course['key'] ] = $course['link'];
 			}
 		}

@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$sxp_courses = function_exists( 'sxp_learner_courses' ) ? sxp_learner_courses( get_current_user_id() ) : array();
+$sxp_courses = function_exists( 'sxp_learner_courses' ) ? sxp_learner_courses( sxp_dash_learner_id() ) : array();
 $sxp_hour    = sxp_dash_hour();
 $sxp_greet   = $sxp_hour < 12 ? 'Good morning' : ( $sxp_hour < 18 ? 'Good afternoon' : 'Good evening' );
 $sxp_first   = sxp_dash_first_name();

@@ -31,7 +31,7 @@ function sxp_assess_stamp( $seconds ) {
  */
 function sxp_assess_line( $item ) {
 	$what = $item['subject'] . ( 'quiz' === $item['kind'] ? ' quiz.' : ' assignment.' );
-	$wait = " Waiting for your tutor's mark.";
+	$wait = sxp_dash_is_parent() ? " Waiting for the tutor's mark." : " Waiting for your tutor's mark.";
 	if ( ! $item['sent'] ) {
 		if ( 'quiz' === $item['kind'] ) {
 			$n = (int) $item['questions'];
@@ -60,13 +60,16 @@ function sxp_assess_line( $item ) {
  */
 function sxp_assess_row( $item, $hidden = false, $first = false ) {
 	$look = sxp_subject_look( $item['subject'] );
-	if ( $item['sent'] ) {
+	if ( $item['sent'] || sxp_dash_is_parent() ) {
 		$button = 'View';
 	} else {
 		$button = 'quiz' === $item['kind'] ? 'Start Quiz' : 'Open Assignment';
 	}
+	// A parent's View is switched off until the page for looking at one is built (Proposed): Tutor LMS's own page
+	// would ask the parent to enrol.
+	$open = sxp_dash_is_parent() ? ' aria-disabled="true"' : ' href="' . esc_url( $item['link'] ) . '"';
 	echo '        <li class="as-row"' . ( $first ? ' id="earlier"' : '' ) . ( $hidden ? ' hidden' : '' ) . '><span class="ic" style="background:' . esc_attr( $look['grad'] ) . '" aria-hidden="true">' . esc_html( $look['letter'] ) . '</span>'
 		. '<div class="t"><h3>' . esc_html( $item['title'] ) . '</h3><p>' . esc_html( sxp_assess_line( $item ) ) . '</p></div>'
 		. '<div class="act">' . ( '' !== $item['mark'] ? '<b class="got">' . esc_html( $item['mark'] ) . '</b>' : '' )
-		. '<a class="btn' . ( $item['sent'] ? ' btn-ghost' : '' ) . '" href="' . esc_url( $item['link'] ) . '">' . esc_html( $button ) . '</a></div></li>' . "\n";
+		. '<a class="btn' . ( $item['sent'] || sxp_dash_is_parent() ? ' btn-ghost' : '' ) . '"' . $open . '>' . esc_html( $button ) . '</a></div></li>' . "\n";
 }

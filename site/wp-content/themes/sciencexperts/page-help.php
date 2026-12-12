@@ -4,11 +4,11 @@
  * The mock: mock/templates/help.html. The questions and answers are the mock's, word for word.
  *
  * A question shows once every page its answer sends the learner to is built (sxp_dash_is_built()), so that
- * no answer points at something that is not there yet. The parent's questions come with parent accounts.
+ * no answer points at something that is not there yet. A parent gets the mock's questions for a parent (12 Dec).
  * The contact details are the site's own (inc/facts.php).
  * Dashboard Tour sends a learner to Home with ?tour=1, which starts the tour there (assets/js/tour.js). Staff and
  * tutors have Tutor LMS's own dashboard as their Home, with no tour, so the card is left out for them; it is hidden
- * with JavaScript off, when the tour cannot run.
+ * with JavaScript off, when the tour cannot run. A parent has no tour, as in the mock.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -24,6 +24,16 @@ $sxp_questions = array(
 	array( array( 'account', 'picture' ), 'How do I change my details or my password?', 'Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.' ),
 	array( array( 'account', 'parent' ), 'Who can change my package or my subjects?', 'Only your parent or guardian can, from their own dashboard. You can see the package under Account Settings, on the Subscription tab.' ),
 );
+if ( sxp_dash_is_parent() ) {
+	$sxp_who       = '' !== sxp_dash_child_first() ? sxp_dash_child_first() : 'your child';
+	$sxp_questions = array(
+		array( array( 'courses', 'assessments' ), 'How do I see how ' . $sxp_who . ' is doing?', 'Courses shows how far ' . $sxp_who . " is in each course. Assessments shows every quiz and assignment, with the marks and the tutor's feedback." ),
+		array( array( 'subscription' ), 'How do I change the package or the subjects?', 'Open Subscription and choose Change Package. Tick the subjects ' . $sxp_who . ' takes. The package follows the number of subjects.' ),
+		array( array( 'subscription' ), 'A payment did not go through. What now?', 'A notice shows on your Home page and on the Subscription page. Choose Retry Payment. If the card has changed, edit the payment method first.' ),
+		array( array( 'subscription' ), 'Where do I find my receipts?', 'Open Subscription. Each payment in the Payments list has a receipt that you can download as a PDF.' ),
+		$sxp_questions[4],
+	);
+}
 $sxp_shown     = array();
 foreach ( $sxp_questions as $sxp_question ) {
 	if ( count( array_filter( $sxp_question[0], 'sxp_dash_is_built' ) ) === count( $sxp_question[0] ) ) {
@@ -51,7 +61,7 @@ sxp_dash_topbar( 'Help' );
         <div class="info-foot help-acts"><a class="btn" href="<?php echo esc_url( sxp_fact( 'whatsapp_link' ) ); ?>" target="_blank" rel="noopener">WhatsApp Us</a><a class="btn btn-ghost" href="<?php echo esc_url( 'mailto:' . sxp_fact( 'email' ) ); ?>">Email Us</a></div>
       </div>
     </section>
-<?php if ( ! sxp_dash_is_staff() ) : ?>
+<?php if ( ! sxp_dash_is_staff() && ! sxp_dash_is_parent() ) : ?>
     <section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour</h2></div>
       <div class="card help-tour"><p>A short tour that points out each part of your dashboard.</p><a class="btn btn-ghost" href="<?php echo esc_url( add_query_arg( array( 'tour' => '1' ), sxp_dash_home_url() ) ); ?>">Show Me Around</a></div>
     </section>

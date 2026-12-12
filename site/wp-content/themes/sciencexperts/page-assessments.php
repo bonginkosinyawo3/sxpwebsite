@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$sxp_list  = function_exists( 'sxp_assessments' ) && is_user_logged_in() ? sxp_assessments( get_current_user_id() ) : array();
+$sxp_list  = function_exists( 'sxp_assessments' ) && is_user_logged_in() ? sxp_assessments( sxp_dash_learner_id() ) : array();
 $sxp_todo  = array_values(
 	array_filter(
 		$sxp_list,
@@ -47,7 +47,7 @@ $sxp_all   = isset( $_GET['earlier'] );
 $sxp_more  = ! $sxp_all && count( $sxp_done ) > $sxp_first;
 
 get_header( 'dash' );
-sxp_dash_topbar( 'Assessments' );
+sxp_dash_topbar( sxp_dash_whose( 'Assessments', '{first}\'s Assessments' ) );
 ?>
   <div class="narrow" id="asl">
 <?php if ( ! $sxp_list ) : ?>
@@ -63,7 +63,7 @@ sxp_dash_topbar( 'Assessments' );
 		?>
       </ul>
 	<?php else : ?>
-      <div class="card ann-none">Nothing to do right now.</div>
+      <div class="card ann-none"><?php echo esc_html( sxp_dash_whose( 'Nothing to do right now.', '{first} has nothing to do right now.' ) ); ?></div>
 	<?php endif; ?>
     </section>
     <section class="sec"><div class="sec-head"><h2>Submitted</h2></div>

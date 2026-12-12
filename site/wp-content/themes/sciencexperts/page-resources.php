@@ -12,13 +12,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$sxp_courses = function_exists( 'sxp_resources_for' ) && is_user_logged_in() ? sxp_resources_for( get_current_user_id() ) : array();
+$sxp_courses = function_exists( 'sxp_resources_for' ) && is_user_logged_in() ? sxp_resources_for( sxp_dash_learner_id() ) : array();
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says which group to open.
 $sxp_open    = isset( $_GET['subject'] ) && is_string( $_GET['subject'] ) ? sanitize_text_field( wp_unslash( $_GET['subject'] ) ) : '';
 $sxp_down    = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 get_header( 'dash' );
-sxp_dash_topbar( 'Resources' );
+sxp_dash_topbar( sxp_dash_whose( 'Resources', '{first}\'s Resources' ) );
 ?>
   <div class="narrow">
     <div id="res-box">
@@ -50,7 +50,7 @@ foreach ( $sxp_courses as $sxp_course ) :
       </section>
 <?php endforeach; ?>
     </div>
-    <p class="res-note" id="res-note">Looking for a file from a lesson? It is on the lesson's page in <a href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>">My Courses</a>.</p>
+    <p class="res-note" id="res-note">Looking for a file from a lesson? It is on the lesson's page in <a href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><?php echo sxp_dash_is_parent() ? 'Courses' : 'My Courses'; ?></a>.</p>
   </div>
 <?php
 get_footer( 'dash' );

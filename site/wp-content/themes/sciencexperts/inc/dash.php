@@ -43,6 +43,26 @@ function sxp_dash_is_staff() {
 }
 
 /**
+ * Is the person logged in a parent (an account with the role Parent, the plugin's inc/parents.php)? A parent sees
+ * their learner's dashboard, and cannot join a lesson, mark one done or hand in work.
+ */
+function sxp_dash_is_parent() {
+	return is_user_logged_in() && ! sxp_dash_is_staff() && function_exists( 'sxp_is_parent' ) && sxp_is_parent( get_current_user_id() );
+}
+
+/**
+ * Whose courses, lessons, announcements and marks the dashboard shows: the learner's own, or, for a parent, their
+ * learner's (0 while the parent's account has no learner). What the person does on the page (their name, picture,
+ * Account Settings, the announcements they have seen) stays their own.
+ */
+function sxp_dash_learner_id() {
+	if ( sxp_dash_is_parent() ) {
+		return function_exists( 'sxp_parent_child' ) ? (int) sxp_parent_child( get_current_user_id() ) : 0;
+	}
+	return get_current_user_id();
+}
+
+/**
  * The dashboard pages that are pages of this theme: the page's address => its name in the menu and in inc/links.php.
  */
 function sxp_dash_own_pages() {
@@ -77,18 +97,30 @@ function sxp_dash_page() {
 	if ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) ) {
 		return 'home';
 	}
-	if ( is_singular( 'lesson' ) && function_exists( 'sxp_lesson_is_open' ) && sxp_lesson_is_open( get_queried_object_id(), get_current_user_id() ) ) {
+	if ( is_singular( 'lesson' ) && function_exists( 'sxp_lesson_is_open' ) && sxp_dash_learner_id() && sxp_lesson_is_open( get_queried_object_id(), sxp_dash_learner_id() ) ) {
 		return 'course';
 	}
 	return '';
 }
 
 /**
- * The dashboard's menu for a learner, in the mock's order.
+ * The dashboard's menu for a learner, in the mock's order, or for a parent.
  * Each: the page's name in the menu, its shorter name in the phone's bar ('' when it is not in the bar),
  * its address ('' until the page is built) and its icon.
  */
 function sxp_dash_menu() {
+	if ( sxp_dash_is_parent() ) {
+		// A parent's menu, as the mock's: no Live Lessons, and Subscription last (switched off until it is built).
+		return array(
+			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
+			'courses'       => array( 'Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
+			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
+			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
+			'assessments'   => array( 'Assessments', '', sxp_url( 'assessments' ), '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
+			'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
+			'subscription'  => array( 'Subscription', 'Subscription', '', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>' ),
+		);
+	}
 	return array(
 		'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
@@ -345,7 +377,7 @@ function sxp_dash_tour_first() {
  */
 function sxp_dash_course_cards( $courses, $button, $live = false ) {
 	if ( ! $courses ) {
-		echo '<div class="card empty">Your courses will show here once your package is active.</div>';
+		echo '<div class="card empty">' . esc_html( sxp_dash_no_courses() ) . '</div>';
 		return;
 	}
 	foreach ( $courses as $course ) {
@@ -368,6 +400,45 @@ function sxp_dash_course_cards( $courses, $button, $live = false ) {
 }
 
 /**
+ * The line in place of the course cards when there are none (Proposed for a parent).
+ */
+function sxp_dash_no_courses() {
+	if ( ! sxp_dash_is_parent() ) {
+		return 'Your courses will show here once your package is active.';
+	}
+	$child = sxp_dash_child_first();
+	return '' !== $child ? $child . '\'s courses will show here once the package is active.' : 'Your child\'s courses will show here once we have linked your account to theirs.';
+}
+
+/**
+ * A parent's learner: the first name ('' when the parent's account has no learner yet), as the mock's {first}.
+ */
+function sxp_dash_child_first() {
+	$user = sxp_dash_is_parent() && sxp_dash_learner_id() ? get_userdata( sxp_dash_learner_id() ) : null;
+	if ( ! $user ) {
+		return '';
+	}
+	$name = trim( (string) ( $user->first_name ?? '' ) );
+	if ( '' === $name ) {
+		$parts = preg_split( '/\s+/', trim( (string) ( $user->display_name ?? '' ) ) );
+		$name  = (string) ( $parts[0] ?? '' );
+	}
+	return $name;
+}
+
+/**
+ * A page's heading: as it is for a learner, or, for a parent, with their learner's first name ("Thabo's Courses",
+ * as the mock's data-parent words).
+ *
+ * @param string $learner The heading for a learner.
+ * @param string $parent  The heading for a parent, with {first} where the learner's first name goes.
+ */
+function sxp_dash_whose( $learner, $parent ) {
+	$first = sxp_dash_child_first();
+	return '' !== $first ? str_replace( '{first}', $first, $parent ) : $learner;
+}
+
+/**
  * The line under the greeting: the curriculum and grade the learner's courses share, for example "CAPS Grade 11".
  */
 function sxp_dash_who( $courses ) {
@@ -385,7 +456,7 @@ add_filter(
 	function ( $template ) {
 		$page = sxp_dash_page();
 		if ( 'home' === $page ) {
-			return get_theme_file_path( 'dash-home.php' );
+			return get_theme_file_path( sxp_dash_is_parent() ? 'dash-parent.php' : 'dash-home.php' );
 		}
 		return 'course' === $page ? get_theme_file_path( 'dash-course.php' ) : $template;
 	},

@@ -9,8 +9,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$sxp_user   = wp_get_current_user();
-$sxp_sets   = function_exists( 'sxp_learner_sets' ) ? sxp_learner_sets( get_current_user_id() ) : array();
+$sxp_user   = sxp_dash_learner_id() ? get_userdata( sxp_dash_learner_id() ) : wp_get_current_user(); // A parent's PDF names their learner.
+$sxp_sets   = function_exists( 'sxp_learner_sets' ) ? sxp_learner_sets( sxp_dash_learner_id() ) : array();
 $sxp_now    = function_exists( 'sxp_now' ) ? sxp_now() : new DateTimeImmutable( 'now', new DateTimeZone( 'Africa/Johannesburg' ) );
 $sxp_shown  = function_exists( 'sxp_timetable_monday' ) ? sxp_timetable_monday() : array( 'monday' => $sxp_now, 'current' => true );
 $sxp_monday = $sxp_shown['monday'];
@@ -89,7 +89,7 @@ else :
 		'libs'  => array( get_theme_file_uri( 'assets/js/vendor/jspdf.umd.min.js' ), get_theme_file_uri( 'assets/js/vendor/logo-print.js' ) ),
 	);
 	?>
-  <div class="tt-tools"><p>Your subjects are in bold.</p><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
+  <div class="tt-tools"><p><?php echo esc_html( sxp_dash_whose( 'Your subjects are in bold.', '{first}\'s subjects are in bold.' ) ); ?></p><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
 	<?php foreach ( $sxp_tables as $sxp_table ) : ?>
   <div class="card tt-card"><table class="tt"><caption><?php echo esc_html( $sxp_table['title'] ); ?></caption><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Subject</th></tr></thead><tbody>
 		<?php
@@ -104,14 +104,14 @@ else :
 			foreach ( $sxp_day['slots'] as $sxp_i => $sxp_slot ) :
 				?>
 <tr class="<?php echo esc_attr( ( $sxp_i ? '' : 'first ' ) . ( $sxp_slot['mine'] ? 'mine' : 'other' ) . ( $sxp_slot['past'] ? ' past' : '' ) ); ?>"><?php echo $sxp_i ? '' : $sxp_head; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><td class="t"><span><?php echo esc_html( $sxp_slot['start'] ); ?> to</span> <span><?php echo esc_html( $sxp_slot['end'] ); ?></span></td>
-        <td class="s"><div><i style="background:<?php echo esc_attr( sxp_subject_look( $sxp_slot['subject'] )['colour'] ); ?>"></i><b><?php echo esc_html( $sxp_slot['subject'] ); ?></b><?php echo $sxp_slot['mine'] ? '<span class="sr">Your subject</span>' : ''; ?></div></td></tr>
+        <td class="s"><div><i style="background:<?php echo esc_attr( sxp_subject_look( $sxp_slot['subject'] )['colour'] ); ?>"></i><b><?php echo esc_html( $sxp_slot['subject'] ); ?></b><?php echo $sxp_slot['mine'] ? '<span class="sr">' . esc_html( sxp_dash_whose( 'Your subject', '{first}\'s subject' ) ) . '</span>' : ''; ?></div></td></tr>
 				<?php
 			endforeach;
 		endforeach;
 		?>
 </tbody></table></div>
 	<?php endforeach; ?>
-  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>This is the timetable for every subject in your grade. Lessons run on Microsoft Teams, and you can join 15 to 20 minutes before a lesson starts. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</span></p>
+  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><?php echo esc_html( sxp_dash_whose( 'This is the timetable for every subject in your grade. Lessons run on Microsoft Teams, and you can join 15 to 20 minutes before a lesson starts.', 'This is the timetable for every subject in {first}\'s grade. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts.' ) ); ?> The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</span></p>
   <noscript><style>#tt-pdf{display:none}</style></noscript>
   <script type="application/json" id="tt-data"><?php echo wp_json_encode( $sxp_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ); ?></script>
 	<?php

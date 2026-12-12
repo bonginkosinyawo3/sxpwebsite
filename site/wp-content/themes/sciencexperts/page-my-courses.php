@@ -6,10 +6,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$sxp_courses = function_exists( 'sxp_learner_courses' ) ? sxp_learner_courses( get_current_user_id() ) : array();
+$sxp_courses = function_exists( 'sxp_learner_courses' ) ? sxp_learner_courses( sxp_dash_learner_id() ) : array();
 
 get_header( 'dash' );
-sxp_dash_topbar( 'My Courses' );
+sxp_dash_topbar( sxp_dash_whose( 'My Courses', '{first}\'s Courses' ) );
 ?>
   <div class="courses big">
 <?php sxp_dash_course_cards( $sxp_courses, 'View Course', true ); ?>
