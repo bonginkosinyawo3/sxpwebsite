@@ -49,7 +49,7 @@ const ANSWERS = {
   whatsapp_phone: '082 555 0199', cell_phone: '', personal_email: 'zanele@example.com', citizen: 'yes',
   university: 'University of Cape Town', degree: 'MBChB', study_year: '3rd Year', residence: 'Rondebosch', school_email: 'mknzan001@myuct.ac.za',
   curriculum: 'ieb', subject_mark: '92', average: '88',
-  can_tutor: ['Accounting', 'Mathematics'], job: 'ieb-12-accounting',
+  can_tutor: ['Accounting', 'Mathematics'], job: 'ieb-12-life-sciences',
   experience: 'yes', experience_text: 'I tutored Grade 11 Accounting for two years.', start_date: `${nextYear}-01-15`, terms: '1',
 };
 const FILES = ['file=id_copy:my-id.pdf', 'file=photo:me.jpg', 'file=certificate:matric.png'];
@@ -63,7 +63,7 @@ const cards = [...v.html.matchAll(/<a class="job" href="\/join-our-team\/\?job=(
 expect(cards.length === 15, `${cards.length} positions are listed, expected 15`);
 expect(/<h1>Become Part Of The ScienceXperts Team<\/h1>/.test(v.html) && /Want to make a positive impact while earning a few bucks\? Join our team! We&#039;re just uni students|We're just uni students who would love to get more helping hands to make the dream work!/.test(v.html), 'the heading or the sentence under it is not the previous website\'s');
 expect(/<div class="jobs-set" data-curric="caps">\s*<p class="count">10 positions available for CAPS\.<\/p>/.test(v.html) && /<div class="jobs-set" data-curric="ieb" hidden>\s*<p class="count">5 positions available for IEB\.<\/p>/.test(v.html), 'the CAPS positions should show first, 10 of them, with the 5 IEB ones out of sight');
-expect(cards[0] && cards[0].join() === 'caps-12-maths,Gr. 12 CAPS Maths Tutor' && cards.some(c => c.join() === 'caps-10-11-physical-sciences,Gr. 10/11 CAPS Physical Sciences Tutor') && cards.some(c => c.join() === 'caps-11-geography,Gr. 11 CAPS Geography Tutor') && cards.some(c => c.join() === 'ieb-12-accounting,Gr. 12 IEB Accounting Tutor'), `the positions are not named as expected: ${cards.slice(0, 3)}`);
+expect(cards[0] && cards[0].join() === 'caps-12-maths,Gr. 12 CAPS Maths Tutor' && cards.some(c => c.join() === 'caps-10-11-physical-sciences,Gr. 10/11 CAPS Physical Sciences Tutor') && cards.some(c => c.join() === 'caps-11-geography,Gr. 11 CAPS Geography Tutor') && cards.some(c => c.join() === 'ieb-12-life-sciences,Gr. 12 IEB Life Sciences Tutor'), `the positions are not named as expected: ${cards.slice(0, 3)}`);
 expect(new Set(cards.map(c => c[0])).size === 15, 'two positions share an address');
 expect(/join-our-team\.js/.test(v.html) && /<noscript><style>/.test(v.html), 'the switch script, or what shows both lists without it, is missing');
 expect(/join-our-team "Join Our Team" publish; tutor-application "Tutor Application" publish/.test(v.log), 'the two pages are not added to the site');
@@ -77,7 +77,7 @@ for (const [key, title] of cards) {
   const esc = title.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
   expect(new RegExp(`<h1>${esc}</h1>`).test(v.html) && (v.html.match(new RegExp(`href="/tutor-application/\\?job=${key}">Apply Now`, 'g')) || []).length === 2, `${key}: the page does not carry its title and two Apply Now buttons`);
 }
-v = visit('join-our-team', ['get=job:ieb-12-accounting']);
+v = visit('join-our-team', ['get=job:ieb-12-life-sciences']);
 expect(/<a class="back" href="\/join-our-team\/\?curric=IEB">Back<\/a>/.test(v.html), 'Back from an IEB position does not lead to the IEB positions');
 expect(/<h2>About the Role<\/h2>/.test(v.html) && /<h2>Requirements<\/h2>/.test(v.html) && /<h2>A Bit About the Programme<\/h2>/.test(v.html), 'a heading of the position page is missing');
 expect(/A <strong>minimum of 85%<\/strong> for the subject you want to tutor\./.test(v.html) && /The business was founded in 2023\./.test(v.html), 'the requirements or the story are not there');
@@ -86,16 +86,19 @@ v = visit('join-our-team', ['get=job:caps-12-maths']);
 expect(/<a class="back" href="\/join-our-team\/">Back<\/a>/.test(v.html), 'Back from a CAPS position does not lead to the positions');
 v = visit('join-our-team', ['get=job:nonsense']);
 expect(/<h1>Become Part Of The ScienceXperts Team<\/h1>/.test(v.html), 'an unknown position does not show the list');
+// IEB Grade 12 has no Accounting (owner, 17 Dec): an old link to that position shows the list, like any unknown one
+v = visit('join-our-team', ['get=job:ieb-12-accounting']);
+expect(/<h1>Become Part Of The ScienceXperts Team<\/h1>/.test(v.html) && !/IEB Accounting Tutor/.test(v.html), 'the old IEB Grade 12 Accounting position still has a page');
 // Our Story is told from one place: About Us and the position page print the same words
 v = visit('about-us');
 expect(/<h1>Our Story<\/h1>\s*<p>We are an online tutoring business in South Africa, founded by Provincial Top Achievers[^<]*The business was founded in 2023\.<\/p>/.test(v.html), 'About Us lost Our Story');
 
 // ---------- opening the form ----------
 begin('opening the form');
-v = visit('tutor-application', ['get=job:ieb-12-accounting']);
+v = visit('tutor-application', ['get=job:ieb-12-life-sciences']);
 expect(open(v.html) === 'personal', `opens on "${open(v.html)}"`);
 expect((v.html.match(/<section class="fstep/g) || []).length === 5 && /Application, step 1 of 5/.test(v.html) && /Application, step 5 of 5/.test(v.html), 'the form does not hold five parts');
-expect(/<option value="ieb-12-accounting" selected>Gr\. 12 IEB Accounting Tutor<\/option>/.test(v.html), 'the position from "Apply Now" is not chosen');
+expect(/<option value="ieb-12-life-sciences" selected>Gr\. 12 IEB Life Sciences Tutor<\/option>/.test(v.html), 'the position from "Apply Now" is not chosen');
 expect((v.html.match(/<option value="(caps|ieb)-[a-z0-9-]+"/g) || []).length === 15, 'the form does not list the 15 positions');
 expect(/<a class="back" href="\/join-our-team\/\?curric=IEB">Back to positions<\/a>/.test(v.html), 'Back does not lead to the IEB positions');
 expect(/enctype="multipart\/form-data"/.test(v.html) && /name="sxp_extra"/.test(v.html) && /name="sxp_t" value="\d+\.[a-f0-9]{32}"/.test(v.html), 'the form cannot carry files, or lacks its hidden fields');
@@ -116,7 +119,7 @@ let r = records(v);
 expect(sentTo(v) === '/tutor-application/?sent=1', `goes to "${sentTo(v)}" (${formLine(v.html)} ${open(v.html)})`);
 expect(r.length === 1 && r[0].state === 'private' && r[0].title === 'Zanele Mokoena', `saved as ${JSON.stringify(r.map(x => [x.title, x.state]))}`);
 const a = r[0] || {};
-expect(a.job === 'ieb-12-accounting' && a.job_title === 'Gr. 12 IEB Accounting Tutor' && a.birth_date === '2004-03-14' && a.citizen === 'yes' && a.study_year === '3rd Year' && a.curriculum === 'ieb' && a.subject_mark === '92' && a.average === '88' && a.can_tutor === 'Mathematics|Accounting' && a.experience === 'yes' && a.start_date === `${nextYear}-01-15` && a.year === '2027' && a.status === 'received' && / UTC$/.test(a.terms_at || ''), `the answers are not all saved: ${JSON.stringify(a)}`);
+expect(a.job === 'ieb-12-life-sciences' && a.job_title === 'Gr. 12 IEB Life Sciences Tutor' && a.birth_date === '2004-03-14' && a.citizen === 'yes' && a.study_year === '3rd Year' && a.curriculum === 'ieb' && a.subject_mark === '92' && a.average === '88' && a.can_tutor === 'Mathematics|Accounting' && a.experience === 'yes' && a.start_date === `${nextYear}-01-15` && a.year === '2027' && a.status === 'received' && / UTC$/.test(a.terms_at || ''), `the answers are not all saved: ${JSON.stringify(a)}`);
 expect(a.personal_email === 'zanele@example.com' && a.whatsapp_phone === '082 555 0199' && a.school_email === 'mknzan001@myuct.ac.za' && a.university === 'University of Cape Town', 'the contact details are not all saved');
 // the three files: locked, under names nobody can guess
 const files = kept();
@@ -132,8 +135,8 @@ expect(typeof v.site.options.sxp_file_key === 'string' && Buffer.from(v.site.opt
 // the emails: one to the applicant, one to us; neither carries a file
 expect(v.site.mail.length === 2, `${v.site.mail.length} emails went out`);
 const [toApplicant, toStaff] = v.site.mail;
-expect(toApplicant && toApplicant.to.join() === 'zanele@example.com' && toApplicant.subject === 'We have your application: Gr. 12 IEB Accounting Tutor' && toApplicant.message.includes('Hello Zanele Mokoena,') && toApplicant.message.includes(`Your application number is ${a.id}.`) && toApplicant.message.includes('063 881 8244'), `the email to the applicant: ${JSON.stringify(toApplicant)}`);
-expect(toStaff && toStaff.to.join() === 'admin@example.com' && toStaff.subject === 'New tutor application: Zanele Mokoena, Gr. 12 IEB Accounting Tutor' && toStaff.message.includes(`/wp-admin/post.php?post=${a.id}&action=edit`), `the email to us: ${JSON.stringify(toStaff)}`);
+expect(toApplicant && toApplicant.to.join() === 'zanele@example.com' && toApplicant.subject === 'We have your application: Gr. 12 IEB Life Sciences Tutor' && toApplicant.message.includes('Hello Zanele Mokoena,') && toApplicant.message.includes(`Your application number is ${a.id}.`) && toApplicant.message.includes('063 881 8244'), `the email to the applicant: ${JSON.stringify(toApplicant)}`);
+expect(toStaff && toStaff.to.join() === 'admin@example.com' && toStaff.subject === 'New tutor application: Zanele Mokoena, Gr. 12 IEB Life Sciences Tutor' && toStaff.message.includes(`/wp-admin/post.php?post=${a.id}&action=edit`), `the email to us: ${JSON.stringify(toStaff)}`);
 expect(!v.site.mail.some(m => /\.bin|sxp-applications|my-id/.test(m.message)), 'an email points at a file');
 
 // staff open a file; nobody else can

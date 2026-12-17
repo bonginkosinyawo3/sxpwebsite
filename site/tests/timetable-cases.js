@@ -60,7 +60,8 @@ expect(/<h2>CAPS Grade 11<\/h2>/.test(v.html) && r.length === 5 && r.every(x => 
 expect(r[0] && r[0].subjects.join() === 'Mathematics,Physical Sciences,Life Sciences,Geography,Accounting', `the subjects offered for CAPS Grade 11: ${r[0] && r[0].subjects}`);
 expect(new RegExp(`name="_wpnonce" value="${nonce}"`).test(v.html) && /name="action" value="sxp_save_timetable"/.test(v.html) && /name="set" value="caps-11"/.test(v.html) && /value="Save Timetable"/.test(v.html), 'the form is not ready to be sent');
 v = screen('ieb-12');
-expect(formRows(v.html)[0].subjects.join() === 'Mathematics,Physical Sciences,Accounting', 'the subjects offered for IEB Grade 12');
+// IEB Grade 12 has Life Sciences, not Accounting (owner, 17 Dec)
+expect(formRows(v.html)[0].subjects.join() === 'Mathematics,Physical Sciences,Life Sciences', 'the subjects offered for IEB Grade 12');
 v = screen('caps-99');
 expect(/<h2>CAPS Grade 10<\/h2>/.test(v.html), 'a grade that does not exist does not fall back to the first');
 v = visit(['admin-page=sxp_timetable_page', 'user=learner']);

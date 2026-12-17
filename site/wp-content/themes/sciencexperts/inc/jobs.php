@@ -2,7 +2,8 @@
 /**
  * Join Our Team: the tutor positions that are open.
  *
- * The list is the one on the previous website's Join Our Team page (10 Dec 2026). To open or close a
+ * The list is the one on the previous website's Join Our Team page (10 Dec 2026), except that IEB Grade 12 has
+ * Life Sciences instead of Accounting since 17 Dec (owner: IEB Grade 12 has no Accounting). To open or close a
  * position, change the list in sxp_jobs(): the Join Our Team page, each position's page and the list in
  * the application form all follow it. Staff cannot change it from WP Admin yet (site/README.md).
  */
@@ -28,7 +29,7 @@ function sxp_jobs() {
 			'11'    => array( 'Geography' ),
 		),
 		'ieb'  => array(
-			'12'    => array( 'Accounting', 'Maths', 'Physical Sciences' ),
+			'12'    => array( 'Life Sciences', 'Maths', 'Physical Sciences' ), // Life Sciences in Accounting's place (owner, 17 Dec)
 			'10/11' => array( 'Maths', 'Physical Sciences' ),
 		),
 	);

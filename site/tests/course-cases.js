@@ -36,7 +36,7 @@ let v = screen();
 expect(/Tutor LMS is not switched on, so courses cannot be made yet\./.test(v.html) && !/<button/.test(v.html), 'the screen should say Tutor LMS is off, with no button');
 let r = rows(v.html);
 expect(r.length === 22 && r.every(x => x[1] === 'Not made yet' && !x[2]), `the screen lists ${r.length} courses`);
-expect(r[0] && r[0][0] === 'CAPS Grade 10 Mathematics' && r.some(x => x[0] === 'CAPS Grade 12 Economics') && r.some(x => x[0] === 'IEB Grade 12 Accounting') && !r.some(x => x[0] === 'IEB Grade 11 Accounting' || x[0] === 'CAPS Grade 10 Geography'), `the courses are not the catalogue's: ${r.slice(0, 3).map(x => x[0])}`);
+expect(r[0] && r[0][0] === 'CAPS Grade 10 Mathematics' && r.some(x => x[0] === 'CAPS Grade 12 Economics') && r.some(x => x[0] === 'IEB Grade 12 Life Sciences') && !r.some(x => x[0] === 'IEB Grade 12 Accounting' || x[0] === 'IEB Grade 11 Accounting' || x[0] === 'CAPS Grade 10 Geography'), `the courses are not the catalogue's: ${r.slice(0, 3).map(x => x[0])}`);
 v = press(['user=staff']);
 expect(/^REDIRECT \/wp-admin\/edit\.php\?post_type=sxp_registration&page=sxp-courses&sxp_made=0/.test(v.html) && courses(v).length === 0, `without Tutor LMS the button made something: ${v.html.slice(0, 80)}`);
 
@@ -50,7 +50,8 @@ expect(c.length === 22 && c.every(x => x.status === 'draft'), `${c.length} cours
 expect(new Set(c.map(x => x.course_key)).size === 22 && c.every(x => /^(caps|ieb)-1[0-2]-[a-z-]+$/.test(x.course_key)), 'the keys are not one per course');
 const maths = c.find(x => x.course_key === 'caps-11-mathematics') || {};
 expect(maths.title === 'CAPS Grade 11 Mathematics' && maths.curric === 'caps' && maths.grade === '11' && maths.subject === 'Mathematics' && maths._tutor_course_price_type === 'free', `CAPS Grade 11 Mathematics was saved as ${JSON.stringify(maths)}`);
-expect(c.some(x => x.course_key === 'caps-12-physical-sciences' && x.subject === 'Physical Sciences') && c.some(x => x.course_key === 'ieb-12-accounting'), 'a course with a two-word subject, or an IEB one, is missing');
+expect(c.some(x => x.course_key === 'caps-12-physical-sciences' && x.subject === 'Physical Sciences') && c.some(x => x.course_key === 'ieb-12-life-sciences' && x.title === 'IEB Grade 12 Life Sciences') && !c.some(x => x.course_key === 'ieb-12-accounting'), 'a course with a two-word subject, or an IEB one, is missing');
+expect(!/No Longer Offered/.test(v.html), 'No Longer Offered shows with nothing in it');
 expect(v.site.mail.length === 0, 'making courses sent an email');
 v = screen(['tutor', 'get=sxp_made:22']);
 r = rows(v.html);
@@ -75,6 +76,33 @@ v = screen(['tutor', 'get=sxp_made:1']);
 expect(/1 course was made, as a draft\./.test(v.html), 'the line after making one course');
 v = screen(['tutor', 'get=sxp_made:<script>alert(1)</script>']);
 expect(!/<script>alert/.test(v.html) && !/were made/.test(v.html), 'a made-up number in the address is printed');
+
+// IEB Grade 12 has Life Sciences, not Accounting (owner, 17 Dec). A site where the button was pressed before then
+// has an IEB Grade 12 Accounting draft: the screen makes the Life Sciences course, leaves the old one alone and
+// lists it under No Longer Offered until staff move it to the bin.
+begin('a course no longer offered');
+v = press();
+site = JSON.parse(fs.readFileSync(db, 'utf8'));
+const old = Object.keys(site.posts).find(id => (site.meta[id] || {})._sxp_course_key === 'ieb-12-life-sciences');
+Object.assign(site.posts[old], { title: 'IEB Grade 12 Accounting' });
+Object.assign(site.meta[old], { _sxp_course_key: 'ieb-12-accounting', _sxp_subject: 'Accounting' });
+fs.writeFileSync(db, JSON.stringify(site));
+v = screen(['tutor']);
+r = rows(v.html);
+const before = v.html.split('No Longer Offered')[0];
+expect(/Create the 1 Missing Course</.test(v.html) && rows(before).find(x => x[0] === 'IEB Grade 12 Life Sciences')[1] === 'Not made yet' && !rows(before).some(x => x[0] === 'IEB Grade 12 Accounting'), 'the year\'s list with the old course in it');
+const gone12 = rows(v.html.split('No Longer Offered')[1] || '');
+expect(/<h2[^>]*>No Longer Offered<\/h2>/.test(v.html) && /Learners and parents never see them\./.test(v.html) && JSON.stringify(gone12.map(x => x.slice(0, 2))) === '[["IEB Grade 12 Accounting","Draft"]]' && /course_id=\d+$/.test(gone12[0] && gone12[0][2]), `No Longer Offered lists ${JSON.stringify(gone12)}`);
+v = press();
+c = courses(v);
+expect(/sxp_made=1$/m.test(v.html.trim()) && c.length === 23 && c.filter(x => x.course_key === 'ieb-12-life-sciences').length === 1 && c.find(x => x.course_key === 'ieb-12-accounting').status === 'draft', 'pressing the button made the wrong courses, or touched the old one');
+v = screen(['tutor']);
+expect(/All 22 courses are made\./.test(v.html) && /No Longer Offered/.test(v.html), 'after the button: all made, the old one still listed');
+site = JSON.parse(fs.readFileSync(db, 'utf8'));
+site.posts[old].status = 'trash';
+fs.writeFileSync(db, JSON.stringify(site));
+v = screen(['tutor']);
+expect(!/No Longer Offered/.test(v.html) && rows(v.html).length === 22, 'a course in the bin is still listed');
 
 begin('who may press the button');
 v = press(['user=learner', 'tutor']);

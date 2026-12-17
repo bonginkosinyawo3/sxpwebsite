@@ -9,7 +9,7 @@ const SXP = {
             12: ['Mathematics','Physical Sciences','Life Sciences','Geography','Accounting','Economics'] },
     IEB:  { 10: ['Mathematics','Physical Sciences'],
             11: ['Mathematics','Physical Sciences'],
-            12: ['Mathematics','Physical Sciences','Accounting'] }
+            12: ['Mathematics','Physical Sciences','Life Sciences'] }   // Life Sciences, not Accounting (owner, 17 Dec)
   },
   // price null = not confirmed yet (shown as "price to be confirmed"). Every price is confirmed as of 10 Dec 2026.
   // Live lessons: 3 a week per subject (1h30 each), 12 a month per subject (the packages as sold).

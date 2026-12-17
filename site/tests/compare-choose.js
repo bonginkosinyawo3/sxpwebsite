@@ -263,7 +263,7 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     await t.click('[data-grade="10"]', { force: true });
     if (await step(t) !== 'grade') errors.push(`${w} a grade that is off was taken`);
     await m.click('[data-grade="12"]'); await t.click('[data-grade="12"]');
-    for (const s of ['Mathematics', 'Physical Sciences', 'Accounting']) { await tick(m, s); await tick(t, s); }
+    for (const s of ['Mathematics', 'Physical Sciences', 'Life Sciences']) { await tick(m, s); await tick(t, s); }
     await m.click('#to-summary'); await t.click('#to-summary');
     await same(errors, `${w} summary ieb-3`, m, t);
 

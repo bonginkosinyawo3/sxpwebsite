@@ -169,9 +169,12 @@ v = visit('choose-subjects', [...post({ ...base('ieb-1'), sxp_at: 'who', sxp_who
 expect(shown(v.html) === 'details' && /<div id="parent-fields" hidden>/.test(v.html), "the parent's boxes should be out of sight");
 v = visit('choose-subjects', [...post({ ...base('ieb-1'), sxp_at: 'details', who: 'learner', sxp_go: 'grade', ...LEARNER })]);
 expect(shown(v.html) === 'grade', `with only the learner's details it shows "${shown(v.html)}"`);
-v = visit('choose-subjects', whole({ who: 'learner', grade: '12', subjects: ['Accounting'] }, 'ieb-1'));
+v = visit('choose-subjects', whole({ who: 'learner', grade: '12', subjects: ['Life Sciences'] }, 'ieb-1'));
 o = orders(v);
-expect(o.length === 1 && o[0].who === 'learner' && o[0].parent_name === '' && o[0].parent_email === '' && o[0].price === '500' && o[0].curric === 'ieb' && o[0].subjects === 'Accounting', `saved as ${JSON.stringify(o[0])}`);
+expect(o.length === 1 && o[0].who === 'learner' && o[0].parent_name === '' && o[0].parent_email === '' && o[0].price === '500' && o[0].curric === 'ieb' && o[0].subjects === 'Life Sciences', `saved as ${JSON.stringify(o[0])}`);
+// IEB Grade 12 has no Accounting (owner, 17 Dec): it is refused like any subject the grade does not have
+v = visit('choose-subjects', whole({ who: 'learner', grade: '12', subjects: ['Accounting'] }, 'ieb-1'));
+expect(shown(v.html) === 'subjects' && orders(v).length === 1, `IEB Grade 12 Accounting was taken: shows ${shown(v.html)}, ${orders(v).length} orders`);
 
 begin('nobody chooses a package before registering');
 const atDetails = { ...base(), sxp_at: 'details', who: 'parent', sxp_go: 'grade', ...PARENT, ...LEARNER };

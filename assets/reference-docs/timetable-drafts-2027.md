@@ -57,7 +57,7 @@ Times down the side: 17:00 (16:40 written above it), 17:40 "Joining time", 18:00
 - Read as: a one hour lesson (18:00 to 19:00, 20:00 to 21:00), then half an hour marked SDL, and a 2 hour lesson for each of Mathematics and Physical Sciences on Sunday.
 - A and B are probably the two IEB groups (see `plan/requirements.md`, section 9: 15 learners in each of 2 groups). To confirm, with what A1, A2, A3, B1 and B2 mean.
 - SDL is not explained. To confirm what it stands for and whether learners see it on their timetable.
-- LS (Life Sciences) is on the board and Accounting is not. The class catalogue in `context/offer.md` has IEB Grade 12 as Mathematics, Physical Sciences and Accounting, with Life Sciences crossed out. To confirm.
+- LS (Life Sciences) is on the board and Accounting is not. **Settled by the owner on 17 Dec:** IEB Grade 12 has Life Sciences, not Accounting (`context/offer.md`).
 
 ## How the mock uses the drafts
 See `plan/requirements.md`, section 3, and `mock/README.md`. In short: the mock learner is in CAPS Grade 11, which has no timetable yet, so the mock borrows the CAPS Grade 12 draft days and times (without Economics, which Grade 11 does not offer).

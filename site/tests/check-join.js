@@ -89,7 +89,7 @@ const RED = 'rgb(184, 67, 58)';
     await p.click('.jobs-page .toggle button[data-curric="ieb"]');
     m = await list();
     if (m.pressed !== 'IEB' || m.cards !== 5 || m.count !== '5 positions available for IEB.' || m.where !== '?curric=IEB') errors.push(`${w} after IEB: ${m.pressed}, ${m.cards} cards, "${m.count}", address ${m.where}`);
-    if (!m.first.startsWith('/join-our-team/?job=ieb-12-accounting Gr. 12 IEB Accounting Tutor')) errors.push(`${w} the first IEB card: ${m.first}`);
+    if (!m.first.startsWith('/join-our-team/?job=ieb-12-life-sciences Gr. 12 IEB Life Sciences Tutor')) errors.push(`${w} the first IEB card: ${m.first}`);
     await p.click('.jobs-page .toggle button[data-curric="caps"]');
     m = await list();
     if (m.pressed !== 'CAPS' || m.cards !== 10 || m.where !== '?curric=CAPS') errors.push(`${w} back on CAPS: ${m.pressed}, ${m.cards} cards, address ${m.where}`);
@@ -101,7 +101,7 @@ const RED = 'rgb(184, 67, 58)';
     await p.close();
 
     // ---------- a position ----------
-    for (const [address, label, title, key, back] of [['join-position.html', 'position', 'Gr. 12 IEB Accounting Tutor', 'ieb-12-accounting', '/join-our-team/?curric=IEB'], ['join-position-long.html', 'position long', 'Gr. 10/11 CAPS Physical Sciences Tutor', 'caps-10-11-physical-sciences', '/join-our-team/']]) {
+    for (const [address, label, title, key, back] of [['join-position.html', 'position', 'Gr. 12 IEB Life Sciences Tutor', 'ieb-12-life-sciences', '/join-our-team/?curric=IEB'], ['join-position-long.html', 'position long', 'Gr. 10/11 CAPS Physical Sciences Tutor', 'caps-10-11-physical-sciences', '/join-our-team/']]) {
       p = await open(address, label);
       m = await p.evaluate(() => ({
         h1: document.querySelector('main h1').textContent,
@@ -227,7 +227,7 @@ const RED = 'rgb(184, 67, 58)';
     if (s.step !== 'tutoring' || s.bar !== 'Application, step 4 of 5 Tutoring Details') errors.push(`${w} after the third part: "${s.step}" "${s.bar}" ${s.lines}`);
     await fits('tutoring');
     const chosen = await p.evaluate(() => { const e = document.querySelector('#a-job'); return e.options[e.selectedIndex].textContent + ' of ' + (e.options.length - 1); });
-    if (chosen !== 'Gr. 12 IEB Accounting Tutor of 15') errors.push(`${w} the position chosen from "Apply Now": ${chosen}`);
+    if (chosen !== 'Gr. 12 IEB Life Sciences Tutor of 15') errors.push(`${w} the position chosen from "Apply Now": ${chosen}`);
     await press();
     s = await at();
     if (s.step !== 'tutoring' || s.lines.join('|') !== 'Choose at least one subject.') errors.push(`${w} no subject ticked: on "${s.step}", lines ${s.lines.join(' | ')}`);
@@ -266,7 +266,7 @@ const RED = 'rgb(184, 67, 58)';
     await press();
     s = await at();
     if (s.step !== 'tutoring' || s.lines.join('|') !== 'Choose a position.' || posted.length) errors.push(`${w} sending with an earlier part wrong: on "${s.step}", lines ${s.lines.join(' | ')}, sent ${posted.length}`);
-    await p.selectOption('#a-job', 'ieb-12-accounting');
+    await p.selectOption('#a-job', 'ieb-12-life-sciences');
     await press();
     if ((await at()).step !== 'final') errors.push(`${w} Continue from the fourth part does not come back to the last`);
 
@@ -285,7 +285,7 @@ const RED = 'rgb(184, 67, 58)';
     if (posted.length !== 1 || posted[0].method !== 'POST' || !posted[0].type.startsWith('multipart/form-data')) errors.push(`${w} sent ${posted.length} times as ${posted[0] && posted[0].method} ${posted[0] && posted[0].type}`);
     const body = posted[0] ? posted[0].body : '';
     const sentField = (name, value) => new RegExp(`name="${name.replace(/[[\]]/g, '\\$&')}"\\r\\n\\r\\n${value.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\\r\\n`).test(body);
-    const want = { sxp_form: 'apply', full_name: 'Zanele Mokoena', birth_day: '14', birth_month: '3', birth_year: '2004', gender: 'Female', pronouns: 'she/her', whatsapp_phone: '082 555 0199', cell_phone: '', personal_email: 'zanele@example.com', citizen: 'yes', university: 'University of Cape Town', degree: 'MBChB', study_year: '3rd Year', residence: 'Rondebosch', school_email: 'mknzan001@myuct.ac.za', curriculum: 'ieb', subject_mark: '92%', average: '88,5', job: 'ieb-12-accounting', experience: 'yes', experience_text: 'I tutored Grade 11 Accounting for two years.', start_date: start, terms: '1', sxp_extra: '' };
+    const want = { sxp_form: 'apply', full_name: 'Zanele Mokoena', birth_day: '14', birth_month: '3', birth_year: '2004', gender: 'Female', pronouns: 'she/her', whatsapp_phone: '082 555 0199', cell_phone: '', personal_email: 'zanele@example.com', citizen: 'yes', university: 'University of Cape Town', degree: 'MBChB', study_year: '3rd Year', residence: 'Rondebosch', school_email: 'mknzan001@myuct.ac.za', curriculum: 'ieb', subject_mark: '92%', average: '88,5', job: 'ieb-12-life-sciences', experience: 'yes', experience_text: 'I tutored Grade 11 Accounting for two years.', start_date: start, terms: '1', sxp_extra: '' };
     const missing = Object.entries(want).filter(([k, v]) => !sentField(k, v)).map(([k]) => k);
     if (missing.length || (body.match(/name="can_tutor\[\]"/g) || []).length !== 2 || !/name="sxp_t"\r\n\r\n\d+\.[a-f0-9]{32}/.test(body)) errors.push(`${w} what was sent lacks: ${missing.join()} (${(body.match(/name="can_tutor\[\]"/g) || []).length} subjects)`);
     for (const [box, name] of [['id_copy', 'my-id.pdf'], ['photo', 'me.jpg'], ['certificate', 'matric.png']]) if (!body.includes(`name="${box}"; filename="${name}"`)) errors.push(`${w} the file "${name}" was not sent`);
@@ -301,7 +301,7 @@ const RED = 'rgb(184, 67, 58)';
     s = await at();
     if (s.step !== 'personal' || s.lines.join('|') !== 'Something went wrong while sending the form. Please try again.|Attach this file again.|Attach this file again.' || s.colours !== RED) errors.push(`${w} a form that was refused: on "${s.step}", lines ${s.lines.join(' | ')}`);
     const keptValues = await p.evaluate(() => [document.querySelector('#a-name').value, document.querySelector('#a-university').value, document.querySelector('#a-job').value, document.querySelector('#a-past').value.length > 10, document.querySelector('#terms').checked, [...document.querySelectorAll('[name="can_tutor[]"]:checked')].length].join());
-    if (keptValues !== 'Zanele Mokoena,University of Cape Town,ieb-12-accounting,true,true,2') errors.push(`${w} a form that was refused keeps: ${keptValues}`);
+    if (keptValues !== 'Zanele Mokoena,University of Cape Town,ieb-12-life-sciences,true,true,2') errors.push(`${w} a form that was refused keeps: ${keptValues}`);
     if (s.footer < 0) errors.push(`${w} a form that was refused: the footer shows on the first screen`);
     if (w === 1440 || w === 390) await p.screenshot({ path: `${out}/join-form-refused-${w}.png` });
     await sound(p, 'form refused');

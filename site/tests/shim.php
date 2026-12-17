@@ -943,10 +943,16 @@ function get_posts( $args ) {
 		if ( isset( $args['meta_key'] ) && ( $shim['db']['meta'][ $id ][ $args['meta_key'] ] ?? null ) !== $args['meta_value'] ) {
 			continue;
 		}
-		// one saved detail that must be one of a list (WordPress's meta_query with compare IN)
+		// one saved detail that must be one of a list (WordPress's meta_query with compare IN), or must be there (EXISTS)
 		foreach ( $args['meta_query'] ?? array() as $shim_need ) {
+			if ( 'EXISTS' === ( $shim_need['compare'] ?? '' ) ) {
+				if ( ! isset( $shim['db']['meta'][ $id ][ $shim_need['key'] ] ) ) {
+					continue 2;
+				}
+				continue;
+			}
 			if ( 'IN' !== ( $shim_need['compare'] ?? '' ) ) {
-				trigger_error( 'the stand-in only knows meta_query with compare IN' );
+				trigger_error( 'the stand-in only knows meta_query with compare IN or EXISTS' );
 			}
 			if ( ! in_array( $shim['db']['meta'][ $id ][ $shim_need['key'] ] ?? null, (array) $shim_need['value'], true ) ) {
 				continue 2;

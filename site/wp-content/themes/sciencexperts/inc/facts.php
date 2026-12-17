@@ -153,7 +153,7 @@ function sxp_catalogue() {
 			'grades' => array(
 				10 => array( 'Mathematics', 'Physical Sciences' ),
 				11 => array( 'Mathematics', 'Physical Sciences' ),
-				12 => array( 'Mathematics', 'Physical Sciences', 'Accounting' ),
+				12 => array( 'Mathematics', 'Physical Sciences', 'Life Sciences' ), // Life Sciences, not Accounting (owner, 17 Dec)
 			),
 		),
 	);

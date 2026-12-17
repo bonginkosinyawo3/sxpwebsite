@@ -38,7 +38,7 @@ Each class = curriculum + grade + subject. The plan form only offers the subject
 | CAPS | 12 | Mathematics, Physical Sciences, Life Sciences, Geography, Accounting, Economics |
 | CAPS | 11 | Mathematics, Physical Sciences, Life Sciences, Geography, Accounting |
 | CAPS | 10 | Mathematics, Physical Sciences, Life Sciences, Accounting |
-| IEB | 12 | Mathematics, Physical Sciences, Accounting (Life Sciences crossed out) |
+| IEB | 12 | Mathematics, Physical Sciences, Life Sciences (owner, 17 Dec 2026: "we do not have accounting for gr 12 IEB, instead we have life sciences"; the previous website listed Accounting with Life Sciences crossed out) |
 | IEB | 11 | Mathematics, Physical Sciences |
 | IEB | 10 | Mathematics, Physical Sciences |
 

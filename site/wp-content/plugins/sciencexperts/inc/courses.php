@@ -89,6 +89,42 @@ function sxp_course_id( $key ) {
 }
 
 /**
+ * Courses this screen made for a curriculum, grade and subject that is no longer in the year's list (for example
+ * IEB Grade 12 Accounting, which became Life Sciences on 17 Dec). Nothing on the dashboard reads them; the screen
+ * lists them so staff can move them to the bin. Each: id, title, status.
+ *
+ * @return array[]
+ */
+function sxp_courses_retired() {
+	$type = sxp_tutor_course_type();
+	if ( '' === $type ) {
+		return array();
+	}
+	$expected = sxp_courses_expected();
+	$found    = get_posts(
+		array(
+			'post_type'        => $type,
+			'post_status'      => array( 'publish', 'private', 'draft', 'pending', 'future' ),
+			'meta_query'       => array( array( 'key' => '_sxp_course_key', 'compare' => 'EXISTS' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery -- a short list.
+			'posts_per_page'   => -1,
+			'orderby'          => 'ID',
+			'order'            => 'ASC',
+			'fields'           => 'ids',
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+		)
+	);
+	$retired = array();
+	foreach ( $found as $id ) {
+		$key = (string) get_post_meta( $id, '_sxp_course_key', true );
+		if ( '' !== $key && ! isset( $expected[ $key ] ) ) {
+			$retired[] = array( (int) $id, get_the_title( $id ), get_post_status( $id ) );
+		}
+	}
+	return $retired;
+}
+
+/**
  * Makes every course that is not there yet, as a draft. Safe to run again: a course that exists is left alone.
  *
  * @return int How many were made.
@@ -223,6 +259,23 @@ function sxp_courses_page() {
 			<?php endforeach; ?>
 			</tbody>
 		</table>
+		<?php $retired = sxp_courses_retired(); ?>
+		<?php if ( $retired ) : ?>
+			<h2 style="margin-top:28px">No Longer Offered</h2>
+			<p style="max-width:720px">This screen made these courses for a subject we no longer tutor in that grade. Learners and parents never see them. Once you are sure nothing in one is needed, open it in Tutor LMS and move it to the Bin.</p>
+			<table class="widefat striped" style="max-width:720px">
+				<thead><tr><th>Course</th><th>In Tutor LMS</th><th></th></tr></thead>
+				<tbody>
+				<?php foreach ( $retired as $row ) : ?>
+					<tr>
+						<td><?php echo esc_html( $row[1] ); ?></td>
+						<td><?php echo esc_html( sxp_course_status_words( $row[2] ) ); ?></td>
+						<td><a href="<?php echo esc_url( sxp_course_edit_link( $row[0] ) ); ?>">Open in Tutor LMS</a></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php endif; ?>
 	</div>
 	<?php
 }
