@@ -10,8 +10,12 @@
  * at a set time, or keeps it as a draft; only a published one is shown, and only to learners of its course.
  * Within a group, files show in the order they were added; the Order box moves one (lower numbers first).
  *
- * Only administrators add resources for now (**Proposed**: who adds them is the owner's to say). Tutors and Subject
- * Advisors get their own way in with their dashboards.
+ * Who adds them (owner, 17 Dec: "all tutors SAs and admin can add"): administrators, tutors and Subject Advisors
+ * (inc/staff.php says who those are). An administrator sees and changes every resource. A tutor or a Subject
+ * Advisor sees and changes the ones they added, and chooses among the files they put in the Media Library
+ * themselves. A tutor adds to the courses they tutor; a Subject Advisor to any course (**Proposed**, until an
+ * advisor's subjects are kept). For them Resources is a menu of its own in WP Admin; their dashboards get a page
+ * for it when those are built.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -19,7 +23,9 @@ defined( 'ABSPATH' ) || exit;
 add_action(
 	'init',
 	function () {
-		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ), 'manage_options' );
+		// An administrator finds Resources under Registrations, with the other screens. A tutor or a Subject Advisor
+		// cannot open Registrations, so for them it is a menu of its own.
+		$under = current_user_can( 'manage_options' ) ? 'edit.php?post_type=sxp_registration' : true;
 		register_post_type(
 			'sxp_resource',
 			array(
@@ -37,7 +43,9 @@ add_action(
 				),
 				'public'              => false,
 				'show_ui'             => true,
-				'show_in_menu'        => 'edit.php?post_type=sxp_registration',
+				'show_in_menu'        => $under,
+				'menu_position'       => 26,
+				'menu_icon'           => 'dashicons-portfolio',
 				'show_in_rest'        => false,
 				'exclude_from_search' => true,
 				'publicly_queryable'  => false,
@@ -45,12 +53,108 @@ add_action(
 				'rewrite'             => false,
 				'query_var'           => false,
 				'supports'            => array( 'title', 'page-attributes' ),
-				'capabilities'        => $only_admins,
-				'map_meta_cap'        => false,
+				// Rights of its own (edit_sxp_resources and the rest), which WordPress works out for each resource:
+				// one's own, or someone else's. No role holds them; sxp_resource_grant() gives them as they are asked.
+				'capability_type'     => array( 'sxp_resource', 'sxp_resources' ),
+				'map_meta_cap'        => true,
 			)
 		);
 	}
 );
+
+/**
+ * How far a person's hand reaches in Resources: 'all' (an administrator: every resource, every course), 'own'
+ * (a tutor or a Subject Advisor: the resources they added) or '' (nobody else adds resources).
+ *
+ * @param int|WP_User $user An account, or its number.
+ */
+function sxp_resource_reach( $user ) {
+	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
+	if ( ! $user || empty( $user->ID ) ) {
+		return '';
+	}
+	if ( user_can( $user, 'manage_options' ) ) {
+		return 'all';
+	}
+	return ( sxp_is_tutor( $user ) || sxp_is_advisor( $user ) ) ? 'own' : '';
+}
+
+/**
+ * WordPress's rights over resources that go with a reach: to add, publish, change and bin one's own; and for
+ * 'all', the same over everyone's.
+ *
+ * @return string[]
+ */
+function sxp_resource_rights( $reach ) {
+	$own = array( 'edit_sxp_resources', 'publish_sxp_resources', 'edit_published_sxp_resources', 'delete_sxp_resources', 'delete_published_sxp_resources' );
+	if ( 'all' === $reach ) {
+		return array_merge( $own, array( 'edit_others_sxp_resources', 'delete_others_sxp_resources', 'read_private_sxp_resources', 'edit_private_sxp_resources', 'delete_private_sxp_resources' ) );
+	}
+	return 'own' === $reach ? $own : array();
+}
+
+/**
+ * Gives a person their rights over resources at the moment WordPress asks about one of them. It reads the rights
+ * WordPress has already found (it may not ask WordPress again from here: the question would come straight back).
+ *
+ * @param bool[]   $has  The rights the person has.
+ * @param string[] $asks The rights this question needs.
+ * @param array    $args What was asked.
+ * @param WP_User  $user The person.
+ * @return bool[]
+ */
+function sxp_resource_grant( $has, $asks, $args = array(), $user = null ) {
+	if ( ! array_intersect( (array) $asks, sxp_resource_rights( 'all' ) ) ) {
+		return $has;
+	}
+	$reach = '';
+	if ( ! empty( $has['manage_options'] ) ) {
+		$reach = 'all';
+	} elseif ( ! empty( $has['edit_tutor_course'] ) || ( is_object( $user ) && in_array( sxp_advisor_role(), (array) ( $user->roles ?? array() ), true ) ) ) {
+		$reach = 'own';
+	}
+	foreach ( sxp_resource_rights( $reach ) as $right ) {
+		$has[ $right ] = true;
+	}
+	return $has;
+}
+add_filter( 'user_has_cap', 'sxp_resource_grant', 10, 4 );
+
+/**
+ * The courses a person may put a resource in, as their keys, in the order of the year's list: every course for an
+ * administrator and for a Subject Advisor, a tutor's own courses for a tutor, none for anyone else.
+ *
+ * @param int|WP_User $user An account, or its number.
+ * @return string[]
+ */
+function sxp_resource_course_keys( $user ) {
+	$user  = is_object( $user ) ? $user : get_userdata( (int) $user );
+	$reach = sxp_resource_reach( $user );
+	if ( '' === $reach ) {
+		return array();
+	}
+	if ( 'all' === $reach || sxp_is_advisor( $user ) ) {
+		return array_keys( sxp_courses_expected() );
+	}
+	return sxp_tutor_course_keys( (int) $user->ID );
+}
+
+/**
+ * May this person choose this file for a resource? An administrator may choose any file of the Media Library;
+ * a tutor or a Subject Advisor one they put there themselves.
+ *
+ * @param int|WP_User $user An account, or its number.
+ * @param int         $file The file's number in the Media Library.
+ */
+function sxp_resource_file_ok( $user, $file ) {
+	$user  = is_object( $user ) ? $user : get_userdata( (int) $user );
+	$reach = sxp_resource_reach( $user );
+	$item  = $file ? get_post( (int) $file ) : null;
+	if ( '' === $reach || ! $item || 'attachment' !== $item->post_type ) {
+		return false;
+	}
+	return 'all' === $reach || (int) $item->post_author === (int) $user->ID;
+}
 
 /**
  * The groups of a course's resources, in the order the page shows them: the key that is saved => the group's name.
@@ -197,10 +301,50 @@ add_filter(
 			'sxp_course' => 'Course',
 			'sxp_group'  => 'Group',
 			'sxp_file'   => 'File',
+			'sxp_by'     => 'Added By',
 			'date'       => 'Added',
 		);
 	}
 );
+
+// A tutor's or a Subject Advisor's list holds the resources they added, with no links to anyone else's.
+add_action(
+	'pre_get_posts',
+	function ( $query ) {
+		if ( ! is_admin() || ! $query->is_main_query() || 'sxp_resource' !== $query->get( 'post_type' ) ) {
+			return;
+		}
+		if ( 'own' === sxp_resource_reach( get_current_user_id() ) ) {
+			$query->set( 'author', get_current_user_id() );
+		}
+	}
+);
+add_filter(
+	'views_edit-sxp_resource',
+	function ( $views ) {
+		// WordPress's links above the list count everyone's resources, so they are left out of a list of one's own.
+		return 'own' === sxp_resource_reach( get_current_user_id() ) ? array() : $views;
+	}
+);
+
+// What an administrator is told above the list while Tutor LMS keeps tutors out of WP Admin.
+add_action(
+	'admin_notices',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'sxp_resource' !== $screen->post_type || ! current_user_can( 'manage_options' ) || ! sxp_tutors_kept_out() ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p>' . esc_html( sxp_tutors_kept_out_words() ) . '</p></div>';
+	}
+);
+
+/**
+ * The words an administrator reads while Tutor LMS keeps tutors out of WP Admin.
+ */
+function sxp_tutors_kept_out_words() {
+	return 'Tutors cannot reach this screen at the moment: Tutor LMS is set to hide the admin bar and keep tutors out of WP Admin. To let tutors add resources, switch that setting off under Tutor LMS, Settings, Advanced. Subject Advisors are not held back by it.';
+}
 
 add_action(
 	'manage_sxp_resource_posts_custom_column',
@@ -214,6 +358,9 @@ add_action(
 		} elseif ( 'sxp_file' === $column ) {
 			$url = wp_get_attachment_url( (int) get_post_meta( $id, '_sxp_file', true ) );
 			echo esc_html( $url ? wp_basename( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) ) : 'Not chosen yet' );
+		} elseif ( 'sxp_by' === $column ) {
+			$by = get_userdata( (int) get_post_field( 'post_author', $id ) );
+			echo esc_html( $by ? $by->display_name : '' );
 		}
 	},
 	10,
@@ -250,10 +397,20 @@ add_action(
 	function () {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		if ( $screen && in_array( $screen->post_type, array( 'sxp_resource', 'sxp_announcement' ), true ) && function_exists( 'wp_enqueue_media' ) ) {
-			wp_enqueue_media();
+			// On a record's own screen the window is told which record it serves, so a new file is kept with it and
+			// the window can list the right files (see ajax_query_attachments_args below).
+			$post = 'post' === $screen->base ? get_post() : null;
+			wp_enqueue_media( $post ? array( 'post' => $post ) : array() );
 		}
 	}
 );
+
+/**
+ * The line a tutor reads in the box while Tutor LMS lists them on none of the year's courses.
+ */
+function sxp_resource_no_course_words() {
+	return 'You are not listed as the tutor of a course yet, so there is no course to choose. Ask admin to add you to your course in Tutor LMS, then come back to this screen.';
+}
 
 /**
  * The box on a resource's own screen: the course, the group and the file.
@@ -263,14 +420,23 @@ function sxp_resource_box( $post ) {
 	$course = (string) get_post_meta( $id, '_sxp_course', true );
 	$group  = (string) get_post_meta( $id, '_sxp_group', true );
 	$file   = (int) get_post_meta( $id, '_sxp_file', true );
+	$me    = wp_get_current_user();
+	$known = sxp_courses_expected();
+	$mine  = sxp_resource_course_keys( $me );
+	// The course a resource already has stays among the choices, even when it is no longer one of the person's.
+	$offer = array_values( array_filter( array_keys( $known ), function ( $key ) use ( $mine, $course ) { return $key === $course || in_array( $key, $mine, true ); } ) );
 	wp_nonce_field( 'sxp_resource_' . $id, 'sxp_resource_nonce' );
 	echo '<table class="form-table" role="presentation">';
 	echo '<tr><th scope="row"><label for="sxp-res-course">Course</label></th><td><select id="sxp-res-course" name="sxp_res_course">';
 	echo '<option value="">Choose a course</option>';
-	foreach ( sxp_courses_expected() as $key => $one ) {
-		echo '<option value="' . esc_attr( $key ) . '"' . selected( $course, $key, false ) . '>' . esc_html( $one['title'] ) . '</option>';
+	foreach ( $offer as $key ) {
+		echo '<option value="' . esc_attr( $key ) . '"' . selected( $course, $key, false ) . '>' . esc_html( $known[ $key ]['title'] ) . '</option>';
 	}
-	echo '</select><p class="description">Learners of this course see it on their Resources page.</p></td></tr>';
+	echo '</select><p class="description">Learners of this course see it on their Resources page.</p>';
+	if ( ! $mine ) {
+		echo '<p class="description" id="sxp-res-none"><strong>' . esc_html( sxp_resource_no_course_words() ) . '</strong></p>';
+	}
+	echo '</td></tr>';
 	echo '<tr><th scope="row"><label for="sxp-res-group">Group</label></th><td><select id="sxp-res-group" name="sxp_res_group">';
 	echo '<option value="">Choose a group</option>';
 	foreach ( sxp_resource_groups() as $key => $name ) {
@@ -278,8 +444,9 @@ function sxp_resource_box( $post ) {
 	}
 	echo '</select></td></tr>';
 	echo '<tr><th scope="row"><label for="sxp-res-file">File</label></th><td>';
-	sxp_media_select( 'sxp-res-file', 'sxp_res_file', $file, sxp_media_choices( array( $file ) ), 'Choose a file' );
-	echo '<p class="description">A file from the Media Library. Choose From Media Library also takes a new file from your computer. Anyone who has a file\'s address can open it, so put nothing private here.</p></td></tr>';
+	$all = 'all' === sxp_resource_reach( $me );
+	sxp_media_select( 'sxp-res-file', 'sxp_res_file', $file, sxp_media_choices( array( $file ), $all ? 0 : (int) $me->ID ), 'Choose a file' );
+	echo '<p class="description">' . ( $all ? 'A file from the Media Library.' : 'A file you put in the Media Library.' ) . ' Choose From Media Library also takes a new file from your computer. Anyone who has a file\'s address can open it, so put nothing private here.</p></td></tr>';
 	echo '</table>';
 	echo '<p class="description">Press Publish to show it now. Within a group, files show in the order they were added; to move one, give it a number in the Order box (lower numbers show first).</p>';
 	sxp_media_script();
@@ -291,12 +458,16 @@ add_action(
 		if ( ! isset( $_POST['sxp_resource_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_resource_nonce'] ) ), 'sxp_resource_' . $id ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		// WordPress works out whether this resource is the person's to change: any resource for an administrator,
+		// their own for a tutor or a Subject Advisor.
+		$me = wp_get_current_user();
+		if ( '' === sxp_resource_reach( $me ) || ! current_user_can( 'edit_post', $id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
-		// A choice that cannot be is not saved: the resource keeps what it had.
+		// A choice that cannot be is not saved: the resource keeps what it had. A course must be one of the
+		// person's, and a file one they may choose (or the one the resource already has).
 		$course = sxp_posted( 'sxp_res_course' );
-		if ( isset( sxp_courses_expected()[ $course ] ) ) {
+		if ( isset( sxp_courses_expected()[ $course ] ) && ( in_array( $course, sxp_resource_course_keys( $me ), true ) || (string) get_post_meta( $id, '_sxp_course', true ) === $course ) ) {
 			update_post_meta( $id, '_sxp_course', $course );
 		}
 		$group = sxp_posted( 'sxp_res_group' );
@@ -304,8 +475,21 @@ add_action(
 			update_post_meta( $id, '_sxp_group', $group );
 		}
 		$file = sxp_media_posted( sxp_posted( 'sxp_res_file' ) );
-		if ( $file ) {
+		if ( $file && ( sxp_resource_file_ok( $me, $file ) || (int) get_post_meta( $id, '_sxp_file', true ) === $file ) ) {
 			update_post_meta( $id, '_sxp_file', $file );
 		}
+	}
+);
+
+// The Media Library's window, opened from a resource's screen by a tutor or a Subject Advisor, lists the files they
+// put there themselves: the ones they may choose. Elsewhere in WP Admin the window is left as it is.
+add_filter(
+	'ajax_query_attachments_args',
+	function ( $query ) {
+		$from = isset( $_REQUEST['post_id'] ) ? (int) $_REQUEST['post_id'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only read to see which screen asks.
+		if ( $from && 'sxp_resource' === get_post_type( $from ) && 'own' === sxp_resource_reach( get_current_user_id() ) ) {
+			$query['author'] = get_current_user_id();
+		}
+		return $query;
 	}
 );

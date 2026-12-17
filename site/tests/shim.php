@@ -14,7 +14,8 @@
  *   get=name:value      a value in the page's address, for example get=curric:IEB or get=as:parent
  *   post=name:value     a value sent by a form; any of these makes the visit a form being sent.
  *                       post=subjects[]:Mathematics, given more than once, sends a list of ticked boxes
- *   user=learner|staff|tutor  the visitor is already logged in (the learner is Thabo Nkosi, number 21)
+ *   user=learner|staff|tutor|tutor2|advisor|parent  the visitor is already logged in (the learner is Thabo Nkosi,
+ *                       number 21; tutor2 is a second tutor, number 32; the advisor is a Subject Advisor, number 51)
  *   hour=15             the hour of the day the dashboard's greeting goes by
  *   now=2027-02-09T14:10  the moment in South Africa the timetable and live lessons go by; it also sets today= and
  *                       hour= when those are not given
@@ -334,6 +335,9 @@ function shim_people() {
 		21 => array( 'role' => 'learner', 'roles' => array( 'subscriber' ), 'user_login' => 'thabo', 'display_name' => 'Thabo Nkosi', 'first_name' => 'Thabo', 'last_name' => 'Nkosi', 'user_email' => 'thabo@example.com' ),
 		1  => array( 'role' => 'staff', 'roles' => array( 'administrator' ), 'user_login' => 'owner', 'display_name' => 'Site Owner', 'first_name' => 'Site', 'last_name' => 'Owner', 'user_email' => 'owner@example.com' ),
 		31 => array( 'role' => 'tutor', 'roles' => array( 'tutor_instructor' ), 'user_login' => 'sipho', 'display_name' => 'Sipho Mokoena', 'first_name' => 'Sipho', 'last_name' => 'Mokoena', 'user_email' => 'sipho@example.com' ),
+		// A second tutor, and a Subject Advisor (the plugin's role, inc/staff.php).
+		32 => array( 'role' => 'tutor2', 'roles' => array( 'tutor_instructor' ), 'user_login' => 'kagiso', 'display_name' => 'Kagiso Molefe', 'first_name' => 'Kagiso', 'last_name' => 'Molefe', 'user_email' => 'kagiso.molefe@example.com' ),
+		51 => array( 'role' => 'advisor', 'roles' => array( 'sxp_subject_advisor' ), 'user_login' => 'palesa', 'display_name' => 'Palesa Khumalo', 'first_name' => 'Palesa', 'last_name' => 'Khumalo', 'user_email' => 'palesa.khumalo@example.com' ),
 		// Thabo's mother, with the role Parent; whose parent she is, is kept with her account (sxp_parent_of).
 		41 => array( 'role' => 'parent', 'roles' => array( 'sxp_parent' ), 'user_login' => 'nomsa', 'display_name' => 'Nomsa Nkosi', 'first_name' => 'Nomsa', 'last_name' => 'Nkosi', 'user_email' => 'nomsa@example.com' ),
 	);
@@ -364,15 +368,56 @@ function get_current_user_id() {
 }
 // Staff may do everything; a tutor may work on courses; a learner and a parent neither. A person whose roles were
 // changed in the site (users: roles) has the powers of the new role.
-function user_can( $user, $what ) {
+// The rights over resources are worked out as WordPress does for a kind of record with rights of its own: no role
+// holds them, so they are only there when a user_has_cap filter gives them (an administrator's too), and a right
+// over one resource (edit_post, delete_post) becomes the right over one's own or over someone else's.
+function user_can( $user, $what, ...$args ) {
+	global $shim;
 	if ( is_int( $user ) || is_string( $user ) ) {
 		$user = get_userdata( (int) $user );
 	}
 	$roles = (array) ( $user->roles ?? array() );
-	if ( in_array( 'administrator', $roles, true ) || ( ! $roles && 'staff' === ( $user->role ?? '' ) ) ) {
-		return true;
+	$admin = in_array( 'administrator', $roles, true ) || ( ! $roles && 'staff' === ( $user->role ?? '' ) );
+	$tutor = in_array( 'tutor_instructor', $roles, true );
+	$asks  = array( $what );
+	if ( in_array( $what, array( 'edit_post', 'delete_post' ), true ) && $args && 'sxp_resource' === get_post_type( (int) $args[0] ) ) {
+		$verb = 'edit_post' === $what ? 'edit' : 'delete';
+		$post = get_post( (int) $args[0] );
+		$live = in_array( $post->post_status, array( 'publish', 'future' ), true );
+		$asks = array( $verb . '_sxp_resources' );
+		if ( (int) $post->post_author !== (int) ( $user->ID ?? 0 ) ) {
+			$asks[] = $verb . '_others_sxp_resources';
+		}
+		if ( $live ) {
+			$asks[] = $verb . '_published_sxp_resources';
+		}
 	}
-	return 'edit_tutor_course' === $what && in_array( 'tutor_instructor', $roles, true );
+	if ( ! preg_grep( '/_sxp_resources$/', $asks ) ) {
+		return $admin || ( 'edit_tutor_course' === $what && $tutor );
+	}
+	$has = array();
+	if ( $admin ) {
+		$has = array( 'manage_options' => true, 'edit_tutor_course' => true, 'upload_files' => true, 'read' => true );
+	} elseif ( $tutor ) {
+		$has = array( 'edit_tutor_course' => true, 'edit_posts' => true, 'upload_files' => true, 'read' => true );
+	} else {
+		foreach ( $roles as $role ) {
+			$has += array_filter( (array) ( $shim['db']['roles'][ $role ]['caps'] ?? array() ) );
+		}
+	}
+	$by_priority = $shim['filter_order']['user_has_cap'] ?? array();
+	ksort( $by_priority );
+	foreach ( $by_priority as $fns ) {
+		foreach ( $fns as $fn ) {
+			$has = $fn( $has, $asks, array_merge( array( $what, (int) ( $user->ID ?? 0 ) ), $args ), $user );
+		}
+	}
+	foreach ( $asks as $ask ) {
+		if ( empty( $has[ $ask ] ) ) {
+			return false;
+		}
+	}
+	return true;
 }
 // The roles the site keeps (WordPress keeps them in the database).
 function get_role( $name ) {
@@ -481,8 +526,8 @@ function get_query_var( $name, $default = '' ) {
 	global $shim;
 	return $shim['qv'][ $name ] ?? $default;
 }
-function current_user_can( $what ) {
-	return user_can( wp_get_current_user(), $what );
+function current_user_can( $what, ...$args ) {
+	return user_can( wp_get_current_user(), $what, ...$args );
 }
 function wp_signon() {
 	if ( empty( $_POST['log'] ) || empty( $_POST['pwd'] ) ) {
@@ -491,11 +536,11 @@ function wp_signon() {
 	if ( 'blocked@example.com' === $_POST['log'] ) {
 		return new WP_Error( 'too_many_tries' ); // stands for a refusal by a login protection plugin.
 	}
-	// The learner, staff and the parent can log in, with their email as it is kept now and their password as it is kept now.
+	// The learner, staff, the parent and the Subject Advisor can log in, with their email as it is kept now and their password as it is kept now.
 	// WordPress checks the password as the form sent it (it does not take off the slashes it adds), and so does this.
 	foreach ( shim_people() as $id => $person ) {
-		if ( in_array( $person['role'], array( 'learner', 'staff', 'parent' ), true ) && strtolower( $person['user_email'] ) === strtolower( $_POST['log'] ) ) {
-			return wp_check_password( $_POST['pwd'], $person['user_pass'], $id ) ? (object) array( 'role' => $person['role'] ) : new WP_Error( 'incorrect_password' );
+		if ( in_array( $person['role'], array( 'learner', 'staff', 'parent', 'advisor' ), true ) && strtolower( $person['user_email'] ) === strtolower( $_POST['log'] ) ) {
+			return wp_check_password( $_POST['pwd'], $person['user_pass'], $id ) ? (object) array( 'role' => $person['role'], 'ID' => (int) $id, 'roles' => $person['roles'] ) : new WP_Error( 'incorrect_password' );
 		}
 	}
 	return new WP_Error( 'invalid_email' );
@@ -717,6 +762,11 @@ if ( $shim['tutor'] ) {
 	class Shim_Tutor_Config {
 		private $settings = array( 'course_post_type' => 'courses', 'lesson_post_type' => 'lesson', 'quiz_post_type' => 'tutor_quiz', 'assignment_post_type' => 'tutor_assignments' );
 		public function __get( $key ) {
+			global $shim;
+			// Tutor LMS Pro is on when the site says so (db options: tutor_pro).
+			if ( 'has_pro' === $key ) {
+				return ! empty( $shim['db']['options']['tutor_pro'] );
+			}
 			return array_key_exists( $key, $this->settings ) ? $this->settings[ $key ] : null;
 		}
 	}
@@ -969,6 +1019,10 @@ function get_posts( $args ) {
 		if ( isset( $args['post_parent'] ) && (int) ( $post['parent'] ?? 0 ) !== (int) $args['post_parent'] ) {
 			continue;
 		}
+		// only the records one person made
+		if ( isset( $args['author'] ) && (int) ( $post['author'] ?? 0 ) !== (int) $args['author'] ) {
+			continue;
+		}
 		if ( isset( $args['post_parent__in'] ) && ! in_array( (int) ( $post['parent'] ?? 0 ), array_map( 'intval', $args['post_parent__in'] ), true ) ) {
 			continue;
 		}
@@ -1006,10 +1060,16 @@ function get_post( $id ) {
 		'post_type'    => $post['type'],
 		'post_status'  => $post['status'],
 		'post_title'   => $post['title'] ?? '',
+		'post_author'  => (int) ( $post['author'] ?? 0 ),
 		'post_parent'  => (int) ( $post['parent'] ?? 0 ),
 		'post_content' => $post['content'] ?? '',
 		'menu_order'   => (int) ( $post['order'] ?? 0 ),
 	);
+}
+// One detail of a record, such as who made it (post_author).
+function get_post_field( $field, $id ) {
+	$post = get_post( (int) $id );
+	return $post ? ( $post->$field ?? '' ) : '';
 }
 // The moment a record was posted, in seconds ("at" in the stand-in's records).
 function get_post_timestamp( $post ) {
@@ -1476,6 +1536,82 @@ function shim_registration_list() {
 				echo htmlspecialchars( $shim['db']['posts'][ $id ]['title'] ?? '' );
 			} else {
 				do_action( 'manage_sxp_registration_posts_custom_column', $column, $id );
+			}
+			echo '</td>';
+		}
+		echo "</tr>\n";
+	}
+	echo "</table>\n";
+}
+// The screen of WP Admin being drawn, when the stand-in draws one (the list of resources); otherwise none.
+function get_current_screen() {
+	global $shim;
+	return $shim['screen'] ?? null;
+}
+// What the person logged in may do with resources, as WordPress would answer (admin-page=shim_resource_rights):
+// the rights that are not about one resource, then for each resource whether they may change it and bin it.
+function shim_resource_rights() {
+	global $shim;
+	$rights = array();
+	foreach ( array( 'edit_sxp_resources', 'publish_sxp_resources', 'edit_published_sxp_resources', 'delete_sxp_resources', 'delete_published_sxp_resources', 'edit_others_sxp_resources', 'delete_others_sxp_resources', 'read_private_sxp_resources', 'edit_private_sxp_resources', 'delete_private_sxp_resources', 'manage_options', 'edit_users' ) as $right ) {
+		$rights[ $right ] = current_user_can( $right );
+	}
+	$each = array();
+	foreach ( $shim['db']['posts'] as $id => $post ) {
+		if ( 'sxp_resource' === $post['type'] ) {
+			$each[ $id ] = array( 'edit' => current_user_can( 'edit_post', (int) $id ), 'delete' => current_user_can( 'delete_post', (int) $id ) );
+		}
+	}
+	echo '<script type="application/json" id="rights">' . json_encode( array( 'rights' => $rights, 'each' => $each, 'reach' => sxp_resource_reach( get_current_user_id() ), 'courses' => sxp_resource_course_keys( get_current_user_id() ) ) ) . '</script>';
+}
+// The list of resources as WP Admin draws it for the person logged in (admin-page=shim_resource_list): what is said
+// above the list, WordPress's links above it (All, Published) as the plugin leaves them, then a row for each resource
+// the list holds, with the columns the plugin fills in. The plugin narrows the list through pre_get_posts.
+function shim_resource_list() {
+	global $shim;
+	$shim['in_admin'] = true;
+	$shim['screen']   = (object) array( 'post_type' => 'sxp_resource', 'base' => 'edit' );
+	echo '<div id="notices">';
+	do_action( 'admin_notices' );
+	echo "</div>\n";
+	$views = array( 'all' => 'All', 'publish' => 'Published' );
+	foreach ( $shim['filters']['views_edit-sxp_resource'] ?? array() as $fn ) {
+		$views = $fn( $views );
+	}
+	echo '<ul class="subsubsub">';
+	foreach ( $views as $key => $link ) {
+		echo '<li class="' . $key . '">' . $link . '</li>';
+	}
+	echo "</ul>\n";
+	$query        = new Shim_List_Query();
+	$query->asked = array( 'post_type' => 'sxp_resource' );
+	do_action( 'pre_get_posts', $query );
+	$ask = array(
+		'post_type'      => 'sxp_resource',
+		'post_status'    => array( 'publish', 'draft', 'future', 'pending', 'private' ),
+		'posts_per_page' => -1,
+		'order'          => 'ASC',
+		'fields'         => 'ids',
+	);
+	if ( isset( $query->asked['author'] ) ) {
+		$ask['author'] = $query->asked['author'];
+	}
+	$columns = array( 'cb' => '' );
+	foreach ( $shim['filters']['manage_sxp_resource_posts_columns'] ?? array() as $fn ) {
+		$columns = $fn( $columns );
+	}
+	echo "<table>\n";
+	foreach ( get_posts( $ask ) as $id ) {
+		echo '<tr data-id="' . (int) $id . '" data-edit="' . ( current_user_can( 'edit_post', $id ) ? 'yes' : 'no' ) . '">';
+		foreach ( array_keys( $columns ) as $column ) {
+			if ( 'cb' === $column || 'date' === $column ) {
+				continue;
+			}
+			echo '<td class="' . $column . '">';
+			if ( 'title' === $column ) {
+				echo htmlspecialchars( $shim['db']['posts'][ $id ]['title'] ?? '' );
+			} else {
+				do_action( 'manage_sxp_resource_posts_custom_column', $column, $id );
 			}
 			echo '</td>';
 		}

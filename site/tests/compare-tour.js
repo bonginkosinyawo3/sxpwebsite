@@ -57,7 +57,6 @@ async function start(p) { await p.click('button.tour-link'); await p.waitForTime
     t.on('pageerror', x => quiet.push(String(x)));
 
     await m.goto(MOCK + 'dashboard.html?notour'); await t.goto(THEME + 'dash-home.html');
-    await m.addStyleTag({ content: '#barpick{display:none!important}' });
     await settle(m); await settle(t);
     // neither starts by itself: the mock was told not to, and the theme's learner has seen the tour
     await t.waitForTimeout(800);

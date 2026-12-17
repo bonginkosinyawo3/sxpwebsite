@@ -11,6 +11,8 @@
  * Staff and tutors are left alone: they keep every screen as Tutor LMS made it, to build and preview courses.
  * Tutor LMS's cart and checkout are left alone too until the way packages are paid for is chosen
  * (plan/tech-stack.md, step 5).
+ *
+ * WP Admin is closed to learners and parents here as well (17 Dec): see sxp_closed_admin_target() at the end.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -151,4 +153,55 @@ add_filter(
 	},
 	10,
 	2
+);
+
+// ---------- WP Admin ----------
+
+/**
+ * Is WP Admin, with WordPress's bar across the top of a page, for the person logged in? It is for staff, tutors and
+ * Subject Advisors, and for anyone WordPress lets write posts. A learner and a parent have nothing there: everything
+ * of theirs is on the dashboard. This does not lean on Tutor LMS Pro's own setting for it, which shuts tutors out
+ * too, and tutors add resources in WP Admin (the plugin's inc/resources.php).
+ */
+function sxp_closed_admin_is_theirs() {
+	return sxp_dash_is_staff() || current_user_can( 'edit_posts' );
+}
+
+/**
+ * Where a screen of WP Admin sends the person logged in, or '' when it is left as it is. A learner or a parent who
+ * opens WP Admin (a typed address, an old link, WordPress's own profile screen) is sent to their dashboard.
+ * admin-post.php is left alone: it answers forms and links to files, and each of those checks who is asking.
+ * Someone not logged in is left to WordPress, which sends them to log in.
+ *
+ * @param string $screen The file of WP Admin that was asked for, such as index.php or profile.php.
+ */
+function sxp_closed_admin_target( $screen = '' ) {
+	if ( ! is_user_logged_in() || sxp_closed_admin_is_theirs() || 'admin-post.php' === $screen ) {
+		return '';
+	}
+	return sxp_dash_home_url();
+}
+
+add_action(
+	'admin_init',
+	function () {
+		// Pages of the site ask WP Admin for things in the background (Tutor LMS's quizzes do): those are not screens.
+		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
+			return;
+		}
+		$to = sxp_closed_admin_target( isset( $GLOBALS['pagenow'] ) ? (string) $GLOBALS['pagenow'] : '' );
+		if ( '' !== $to ) {
+			nocache_headers();
+			wp_safe_redirect( $to );
+			exit;
+		}
+	}
+);
+
+// WordPress's bar across the top leads into WP Admin: a learner and a parent do not get it on any page.
+add_filter(
+	'show_admin_bar',
+	function ( $show ) {
+		return ( is_user_logged_in() && ! sxp_closed_admin_is_theirs() ) ? false : $show;
+	}
 );

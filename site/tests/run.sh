@@ -49,8 +49,9 @@
 #  18. Assessments: which quizzes and assignments a learner has, the line under each, what counts as handed in and
 #      marked, the order, who gets the page (assessment-cases.js); the page matches the mock as it opens, with the
 #      earlier ones shown, with none, with all or none handed in, and holds up with JavaScript off (compare-assessments.js)
-#  19. Resources: the box staff fill in and what is saved, which files a learner sees and in what order, the groups,
-#      the lines for no files and no courses (resource-cases.js); the page matches the mock as it opens, with every
+#  19. Resources: the box staff fill in and what is saved, who may add and change one (an administrator everyone's,
+#      a tutor and a Subject Advisor their own, a tutor only in the courses they tutor), the list in WP Admin, which
+#      files a learner sees and in what order, the groups, the lines for no files and no courses (resource-cases.js); the page matches the mock as it opens, with every
 #      group open, with ?subject=, with one file and with none, and holds up with long names and JavaScript off
 #      (compare-resources.js)
 #  20. the file viewer: the links that open a file in it and the ones that stay links (dash-cases.js and

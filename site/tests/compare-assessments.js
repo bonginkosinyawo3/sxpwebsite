@@ -15,7 +15,7 @@ const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const ROOTS = '.app,.tabbar';
-const HIDE = '#barpick,.mock-tools{display:none!important}';
+const HIDE = '.mock-tools{display:none!important}';
 
 async function settle(p) {
   await p.waitForLoadState('networkidle');

@@ -21,23 +21,23 @@ function sxp_media_most() {
  * they are older than that.
  *
  * @param int[] $chosen The files already chosen.
+ * @param int   $by     Only the files this person put there (their account number), or 0 for everyone's.
  * @return int[]
  */
-function sxp_media_choices( $chosen = array() ) {
-	$media = array_map(
-		'intval',
-		get_posts(
-			array(
-				'post_type'      => 'attachment',
-				'post_status'    => 'inherit',
-				'posts_per_page' => sxp_media_most(),
-				'orderby'        => 'date',
-				'order'          => 'DESC',
-				'fields'         => 'ids',
-				'no_found_rows'  => true,
-			)
-		)
+function sxp_media_choices( $chosen = array(), $by = 0 ) {
+	$ask = array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'inherit',
+		'posts_per_page' => sxp_media_most(),
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+		'fields'         => 'ids',
+		'no_found_rows'  => true,
 	);
+	if ( $by ) {
+		$ask['author'] = (int) $by;
+	}
+	$media = array_map( 'intval', get_posts( $ask ) );
 	foreach ( array_reverse( array_map( 'intval', $chosen ) ) as $file ) {
 		if ( $file && wp_get_attachment_url( $file ) && ! in_array( $file, $media, true ) ) {
 			array_unshift( $media, $file );

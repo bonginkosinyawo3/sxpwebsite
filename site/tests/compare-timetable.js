@@ -97,7 +97,6 @@ async function download(p, file) {
     const phone = w <= 900;
 
     await m.goto(MOCK + 'timetable.html'); await t.goto(THEME + 'dash-timetable.html');
-    await m.addStyleTag({ content: '#barpick{display:none!important}' });
     await same(errors, `${w} timetable`, m, t);
     await t.screenshot({ path: `${out}/timetable-${w}.png`, fullPage: true });
     for (const sel of ['.topbar h1', '.chip', '.tt-tools p', '.tt-tools .btn', '.tt caption', '.tt thead th', '.tt .d', '.tt .d b', '.tt .d span', '.tt td.t', '.tt td.s b', '.tt td.s i', '.tt-note', phone ? '.tabbar a.active' : '.side nav a.active']) {

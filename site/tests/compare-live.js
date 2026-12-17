@@ -89,7 +89,7 @@ const TEAMS = /^https:\/\/teams\.microsoft\.com\/l\/meetup-join\//;
       t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
       t.on('pageerror', x => quiet.push(String(x)));
       const at = `${w} ${hour}:${minute}`;
-      const HIDE = '#barpick,.tour-link.full,.mock-tools,.sheet .posted{display:none!important}';
+      const HIDE = '.tour-link.full,.mock-tools,.sheet .posted{display:none!important}';
 
       // ----- Upcoming Live Lessons -----
       await m.goto(MOCK + 'live.html'); await t.goto(`${THEME}dash-live${name}.html`);

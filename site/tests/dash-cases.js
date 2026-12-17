@@ -412,6 +412,24 @@ for (const [slug, mark] of [['register', '<form'], ['join-our-team', 'Join Our T
   v = visit(slug, ['tutor', 'tutor-pages=ours']);
   expect(sentTo(v) === '' && v.html.includes(mark), `Tutor LMS pointed at our ${slug} page: "${sentTo(v) || v.html.slice(0, 60)}"`);
 }
+// WP Admin is closed to a learner and a parent: any screen of it sends them to their dashboard, except admin-post.php,
+// which answers forms and file links. Staff, a tutor and a Subject Advisor keep it; someone not logged in is left to WordPress.
+begin('WP Admin', siteFromMock().site);
+const adminSends = (more, screen) => (visit('x', ['tutor', ...more, `ask=sxp_closed_admin_target:${screen}`]).html.match(/^JSON \["?([^"\]]*)"?\]/) || [, '?'])[1].replace(/\\\//g, '/');
+for (const who of ['learner', 'parent']) {
+  for (const screen of ['index.php', 'profile.php', 'edit.php', 'upload.php', 'async-upload.php']) expect(adminSends([`user=${who}`], screen) === '/dashboard/', `a ${who} who opens ${screen} in WP Admin is sent to "${adminSends([`user=${who}`], screen)}"`);
+  expect(adminSends([`user=${who}`], 'admin-post.php') === '', `a ${who}'s form or file link through admin-post.php is sent to "${adminSends([`user=${who}`], 'admin-post.php')}"`);
+}
+for (const who of ['staff', 'tutor', 'tutor2', 'advisor']) expect(adminSends([`user=${who}`], 'index.php') === '' && adminSends([`user=${who}`], 'edit.php') === '', `${who} is sent out of WP Admin to "${adminSends([`user=${who}`], 'index.php')}"`);
+expect(adminSends([], 'index.php') === '', 'someone not logged in is not left to WordPress');
+// and WordPress's bar across the top, which leads there, is on no page of theirs: not on a public page either
+for (const [who, want] of [['learner', false], ['parent', false], ['staff', true], ['tutor', true], ['advisor', true]]) {
+  v = visit('about-us', ['tutor', `user=${who}`, 'admin-bar']);
+  expect(/logged-in admin-bar/.test(v.html) === want, `WordPress's bar on About Us for ${who}: ${/logged-in admin-bar/.test(v.html)}`);
+}
+v = visit('about-us', ['tutor', 'admin-bar']);
+expect(/logged-in admin-bar/.test(v.html), "the stand-in's bar, asked for with nobody logged in, is left out");
+
 // "Anyone can register" stays off whatever is saved, and the lists for search engines leave courses and people out
 const open = empty(); open.options.users_can_register = '1';
 begin('accounts and search engines', open);

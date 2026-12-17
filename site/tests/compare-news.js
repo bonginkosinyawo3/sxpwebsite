@@ -83,7 +83,7 @@ const listed = p => p.evaluate(() => [...document.querySelectorAll('#ann-box .po
     t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
     t.on('pageerror', x => quiet.push(String(x)));
     const phone = w <= 900;
-    const HIDE = '#barpick,.mock-tools{display:none!important}';
+    const HIDE = '.mock-tools{display:none!important}';
 
     // ----- as the page opens: six showing -----
     await m.goto(MOCK + 'announcements.html'); await t.goto(THEME + 'dash-news.html');

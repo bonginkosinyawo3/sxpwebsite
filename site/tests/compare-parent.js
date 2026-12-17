@@ -21,7 +21,7 @@ const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const ROOTS = '.app,.tabbar';
 // the mock's own tools, and what is not built yet: the payment notice, Home's Subscription part and class plans
-const HIDE = '#barpick,.mock-tools,#pay-notice,.sec:has(#sub-sum),.sheet .posted{display:none!important}';
+const HIDE = '.mock-tools,#pay-notice,.sec:has(#sub-sum),.sheet .posted{display:none!important}';
 // what a parent never gets (see above), taken off the mock's page
 const NO_JOIN = () => document.querySelectorAll('.live > div > span, .live > .btn, .lesson .btn').forEach(e => e.remove());
 const TEAMS = /teams\.microsoft\.com/;

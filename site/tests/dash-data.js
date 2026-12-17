@@ -173,14 +173,16 @@ function addParentNews(site, next, SXP) {
 // One resource as staff add it under Registrations, Resources: its course's key, its group ('papers', 'worksheets',
 // 'notes'), the name learners see, and its file as a file in the media library (`file` is the file's name; `media`
 // an existing file's number instead). `at` is seconds. Returns the resource's number.
-function addResource(site, next, { course, group, name, file, media, at = 0, order = 0, status = 'publish' }) {
+function addResource(site, next, { course, group, name, file, media, at = 0, order = 0, status = 'publish', author }) {
   let fid = media;
   if (fid == null && file != null) {
     fid = next.id++;
     site.posts[fid] = { type: 'attachment', status: 'inherit', title: name, url: `/wp-content/uploads/2027/01/${file}` };
+    if (author) site.posts[fid].author = author;
   }
   const id = next.id++;
   site.posts[id] = { type: 'sxp_resource', status, title: name, at, order };
+  if (author) site.posts[id].author = author;   // who added it: an account's number (none: added before people were kept)
   site.meta[id] = { _sxp_course: course, _sxp_group: group, _sxp_file: fid == null ? '' : fid };
   return id;
 }

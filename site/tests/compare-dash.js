@@ -80,7 +80,6 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
 
     for (const [name, mockPage, themePage] of [['home', 'dashboard.html?notour', 'dash-home.html'], ['courses', 'courses.html', 'dash-courses.html']]) {
       await m.goto(MOCK + mockPage); await t.goto(THEME + themePage);
-      await m.addStyleTag({ content: '#barpick{display:none!important}' });
       await same(errors, `${w} ${name}`, m, t, '.app,.tabbar');
       await t.screenshot({ path: `${out}/dash-${name}-${w}.png`, fullPage: true });
       // the same type and colours where it matters: headings, the cards, the bar, the buttons, the open menu link

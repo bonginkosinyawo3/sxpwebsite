@@ -87,7 +87,6 @@ const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold su
     const phone = w <= 900;
 
     await m.goto(MOCK + 'help.html'); await t.goto(THEME + 'dash-help.html');
-    await m.addStyleTag({ content: '#barpick{display:none!important}' });
     await settle(m); await settle(t);
 
     // which questions show: the ones whose pages are built, in the mock's order, and each is one of the mock's

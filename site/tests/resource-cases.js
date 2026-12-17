@@ -1,6 +1,9 @@
 // What Resources does, checked with the WordPress stand-in (shim.php). No browser is needed.
 // Staff add a resource under WP Admin, Registrations, Resources: this plays the box on that screen, what is saved,
-// what is refused and who may save; then what a learner's Resources page shows: their own courses only, the groups
+// what is refused and who may save. Tutors and Subject Advisors add them too (owner, 17 Dec): a tutor to the courses
+// they tutor, a Subject Advisor to any course, each with the files they put in the Media Library themselves, and each
+// changing only the resources they added; the list in WP Admin holds one's own, and an administrator is told when
+// Tutor LMS keeps tutors out of WP Admin. Then what a learner's Resources page shows: their own courses only, the groups
 // in order with their files, what is left out (a draft, a file gone from the Media Library, another course's files),
 // the order within a group, the group asked open by ?subject=, the lines for no files and no courses, the short word
 // for each kind of file, and what never reaches the page (code in a name).
@@ -59,7 +62,7 @@ const names = p => p.sections.map(s => `${s.title}: ${s.none ? 'none' : s.groups
 const fields = f => Object.entries(f).map(([k, v]) => `post=sxp_res_${k}:${v}`);
 const save = (id, f, more = ['user=staff']) => visit('x', [`cron=save_post_sxp_resource:${id}`, `post=sxp_resource_nonce:${code(id)}`, ...fields(f), ...more]);
 const kept = (v, id) => v.site.meta[id] || {};
-const media = (site, next, title, file, at = 0) => { const id = next.id++; site.posts[id] = { type: 'attachment', status: 'inherit', title, url: `/wp-content/uploads/2027/01/${file}`, at }; return id; };
+const media = (site, next, title, file, at = 0, author = 0) => { const id = next.id++; site.posts[id] = { type: 'attachment', status: 'inherit', title, url: `/wp-content/uploads/2027/01/${file}`, at }; if (author) site.posts[id].author = author; return id; };
 
 // ---------- the box on the resource's screen ----------
 let S = siteFromMock();
@@ -125,7 +128,7 @@ const guarded = addResource(S.site, S.next, { course: 'caps-11-mathematics', gro
 begin('who may save', S.site);
 const before = JSON.stringify(S.site.meta[guarded]);
 const change = { course: 'caps-11-life-sciences', group: 'notes', file: String(otherFile) };
-for (const [whoIs, more] of [['a learner', ['user=learner']], ['a tutor', ['user=tutor']], ['nobody logged in', []]]) {
+for (const [whoIs, more] of [['a learner', ['user=learner']], ['a parent', ['user=parent']], ['a tutor (it is not theirs)', ['user=tutor']], ['a Subject Advisor (it is not theirs)', ['user=advisor']], ['nobody logged in', []]]) {
   v = save(guarded, change, more);
   expect(JSON.stringify(kept(v, guarded)) === before, `${whoIs} changed a resource: ${JSON.stringify(kept(v, guarded))}`);
 }
@@ -138,13 +141,243 @@ expect(JSON.stringify(kept(v, guarded)) === before, 'a save with no code (Quick 
 v = save(guarded, change);
 expect(JSON.stringify(kept(v, guarded)) === JSON.stringify({ _sxp_course: 'caps-11-life-sciences', _sxp_group: 'notes', _sxp_file: otherFile }), `an administrator could not save: ${JSON.stringify(kept(v, guarded))}`);
 
+// ---------- tutors and Subject Advisors (owner, 17 Dec: "all tutors SAs and admin can add") ----------
+const OWNER = 1, TUTOR = 31, TUTOR2 = 32, ADVISOR = 51;
+let p;
+const rights = more => { const r = visit('x', ['admin-page=shim_resource_rights', ...more]); const m = r.html.match(/<script type="application\/json" id="rights">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : { rights: {}, each: {}, reach: '?', courses: [] }; };
+const OWN = ['edit_sxp_resources', 'publish_sxp_resources', 'edit_published_sxp_resources', 'delete_sxp_resources', 'delete_published_sxp_resources'];
+const OTHERS = ['edit_others_sxp_resources', 'delete_others_sxp_resources', 'read_private_sxp_resources', 'edit_private_sxp_resources', 'delete_private_sxp_resources'];
+const has = (r, list) => list.filter(x => r.rights[x]).length;
+function staffSite() {
+  const T = siteFromMock();
+  // Tutor LMS lists Sipho on two of the year's courses; and, to be left out, on a course in the bin, on a course that is
+  // not one of the year's, on a lesson and on a number with no record
+  const binned = addCourse(T.site, T.next, { curric: 'CAPS', grade: 10, subject: 'Mathematics', topics: [], status: 'trash', enrolled: false });
+  const extra = addCourse(T.site, T.next, { curric: 'CAPS', grade: 11, subject: 'Mathematics', topics: [], enrolled: false });
+  T.site.meta[extra]._sxp_course_key = 'caps-9-mathematics';
+  const aLesson = Number(Object.keys(T.site.posts).find(id => T.site.posts[id].type === 'lesson'));
+  T.site.usermeta = Object.assign(T.site.usermeta || {}, { [TUTOR]: { _tutor_instructor_course_id: [String(T.ids['Life Sciences']), String(T.ids['Mathematics']), String(binned), String(extra), String(aLesson), '99999', ''] } });
+  T.files = {
+    tutor: media(T.site, T.next, "Sipho's worksheet", 'sipho-worksheet.pdf', sast(new Date(2027, 0, 22, 9, 0)), TUTOR),
+    tutorOld: media(T.site, T.next, "Sipho's notes", 'sipho-notes.docx', sast(new Date(2027, 0, 21, 9, 0)), TUTOR),
+    owner: media(T.site, T.next, "The owner's paper", 'owner-paper.pdf', sast(new Date(2027, 0, 23, 9, 0)), OWNER),
+    tutor2: media(T.site, T.next, "Kagiso's paper", 'kagiso-paper.pdf', sast(new Date(2027, 0, 24, 9, 0)), TUTOR2),
+    advisor: media(T.site, T.next, "Palesa's guide", 'palesa-guide.pdf', sast(new Date(2027, 0, 25, 9, 0)), ADVISOR),
+  };
+  T.res = {
+    owner: addResource(T.site, T.next, { course: 'caps-11-mathematics', group: 'papers', name: "The owner's", media: T.files.owner, author: OWNER, at: sast(new Date(2027, 1, 1, 9, 0)) }),
+    tutor: addResource(T.site, T.next, { course: 'caps-11-mathematics', group: 'worksheets', name: "Sipho's", media: T.files.tutor, author: TUTOR, at: sast(new Date(2027, 1, 2, 9, 0)) }),
+    tutorDraft: addResource(T.site, T.next, { course: 'caps-11-life-sciences', group: 'notes', name: "Sipho's draft", media: T.files.tutorOld, author: TUTOR, status: 'draft', at: sast(new Date(2027, 1, 3, 9, 0)) }),
+    tutor2: addResource(T.site, T.next, { course: 'caps-11-accounting', group: 'papers', name: "Kagiso's", media: T.files.tutor2, author: TUTOR2, at: sast(new Date(2027, 1, 4, 9, 0)) }),
+    advisor: addResource(T.site, T.next, { course: 'ieb-12-physical-sciences', group: 'notes', name: "Palesa's", media: T.files.advisor, author: ADVISOR, at: sast(new Date(2027, 1, 5, 9, 0)) }),
+    before: addResource(T.site, T.next, { course: 'caps-11-mathematics', group: 'notes', name: 'From before', file: 'before.pdf', at: sast(new Date(2027, 0, 5, 9, 0)) }),
+  };
+  T.blank = who => { const id = T.next.id++; T.site.posts[id] = { type: 'sxp_resource', status: 'auto-draft', title: '', author: who }; return id; };
+  return T;
+}
+
+// what each person may do, as WordPress would answer
+let T = staffSite();
+begin('who may do what', T.site);
+let r = rights(['user=staff']);
+expect(r.reach === 'all' && has(r, OWN) === 5 && has(r, OTHERS) === 5 && r.courses.length === 22 && Object.values(r.each).every(x => x.edit && x.delete), `an administrator: ${JSON.stringify(r)}`);
+r = rights(['user=tutor']);
+const mineOnly = (r, list) => Object.keys(r.each).every(id => { const ok = list.includes(Number(id)); return r.each[id].edit === ok && r.each[id].delete === ok; });
+expect(r.reach === 'own' && has(r, OWN) === 5 && has(r, OTHERS) === 0 && !r.rights.manage_options && !r.rights.edit_users, `a tutor's rights: ${JSON.stringify(r.rights)}`);
+expect(mineOnly(r, [T.res.tutor, T.res.tutorDraft]), `a tutor may change these: ${JSON.stringify(r.each)}`);
+// Tutor LMS's list, in the order of the year's list; the binned course, the one from another year, the lesson and the number with no record are left out
+expect(r.courses.join() === 'caps-11-mathematics,caps-11-life-sciences', `a tutor's courses: ${r.courses}`);
+r = rights(['user=tutor2']);
+expect(r.reach === 'own' && has(r, OWN) === 5 && has(r, OTHERS) === 0 && mineOnly(r, [T.res.tutor2]) && r.courses.length === 0, `a tutor on no course: ${JSON.stringify(r)}`);
+r = rights(['user=advisor']);
+expect(r.reach === 'own' && has(r, OWN) === 5 && has(r, OTHERS) === 0 && !r.rights.manage_options && !r.rights.edit_users && mineOnly(r, [T.res.advisor]) && r.courses.length === 22, `a Subject Advisor: ${JSON.stringify(r)}`);
+for (const [whoIs, more] of [['a learner', ['user=learner']], ['a parent', ['user=parent']], ['nobody logged in', []]]) {
+  r = rights(more);
+  expect(r.reach === '' && has(r, OWN) === 0 && has(r, OTHERS) === 0 && r.courses.length === 0 && Object.values(r.each).every(x => !x.edit && !x.delete), `${whoIs}: ${JSON.stringify(r)}`);
+}
+// the role is kept once, with what it may do by itself: log in to WP Admin and put files in the Media Library
+v = visit('x', ['admin-page=shim_resource_rights', 'user=staff']);
+expect(JSON.stringify(v.site.roles.sxp_subject_advisor) === '{"label":"Subject Advisor","caps":{"read":true,"upload_files":true}}', `the role: ${JSON.stringify(v.site.roles)}`);
+// a tutor who made a course themselves tutors it; an administrator who is also listed as an instructor stays an administrator
+T = staffSite();
+const madeCourse = addCourse(T.site, T.next, { curric: 'CAPS', grade: 11, subject: 'Accounting', topics: [], enrolled: false });
+T.site.posts[madeCourse].author = TUTOR2;
+T.site.usermeta[OWNER] = { _tutor_instructor_course_id: [String(T.ids['Mathematics'])] };
+begin('a course a tutor made', T.site);
+r = rights(['user=tutor2']);
+expect(r.courses.join() === 'caps-11-accounting', `the course a tutor made: ${r.courses}`);
+r = rights(['user=staff']);
+expect(r.reach === 'all' && r.courses.length === 22, `an administrator listed on one course: ${r.reach}, ${r.courses.length} courses`);
+// a person who is both a tutor and a Subject Advisor chooses among every course
+T = staffSite();
+T.site.users = { [TUTOR2]: { roles: ['sxp_subject_advisor', 'tutor_instructor'] } };
+begin('a tutor who is also a Subject Advisor', T.site);
+r = rights(['user=tutor2']);
+expect(r.reach === 'own' && r.courses.length === 22 && mineOnly(r, [T.res.tutor2]), `both roles: ${r.reach}, ${r.courses.length} courses`);
+// with Tutor LMS off there is no tutor, and a Subject Advisor still adds
+T = staffSite();
+begin('Tutor LMS off', T.site);
+const offVisit = more => { const file = path.join(out, `visit-${++visits}.html`); const run = spawnSync('php', [shim, theme, 'named', file, 'slug=x', `db=${db}`, NOW, 'admin-page=shim_resource_rights', ...more], { encoding: 'utf8' }); if (run.status !== 0) errors.push(`${story}: the visit gave a PHP notice or stopped (${run.stderr.trim().slice(0, 300)})`); const m = fs.readFileSync(file, 'utf8').match(/id="rights">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; };
+r = offVisit(['user=tutor']);
+expect(r && r.reach === 'own' && r.courses.length === 0, `a tutor while Tutor LMS is off: ${JSON.stringify(r && [r.reach, r.courses])}`);
+r = offVisit(['user=advisor']);
+expect(r && r.reach === 'own' && r.courses.length === 22, `a Subject Advisor while Tutor LMS is off: ${JSON.stringify(r && [r.reach, r.courses.length])}`);
+
+// ---------- a tutor's box ----------
+T = staffSite();
+const mineNew = T.blank(TUTOR);
+begin("a tutor's box", T.site);
+v = visit('x', [`admin-page=sxp_resource_box:${mineNew}`, 'user=tutor']);
+course = options('sxp-res-course'); group = options('sxp-res-group'); file = options('sxp-res-file');
+expect(course.map(x => x.key).join() === ',caps-11-mathematics,caps-11-life-sciences' && course.every(x => !x.on), `a tutor's courses to choose from: ${course.map(x => x.key)}`);
+expect(group.length === 4, `a tutor's groups: ${group.length}`);
+// only the files the tutor put in the Media Library, the newest first
+expect(file.map(x => x.key).join() === `,${T.files.tutor},${T.files.tutorOld}`, `a tutor's files to choose from: ${file.map(x => x.words)}`);
+expect(/<p class="description">A file you put in the Media Library\. Choose From Media Library also takes a new file from your computer\./.test(v.html) && !/id="sxp-res-none"/.test(v.html), 'the box does not say whose files a tutor chooses from, or says there is no course');
+v = save(mineNew, { course: 'caps-11-life-sciences', group: 'worksheets', file: String(T.files.tutor) }, ['user=tutor']);
+m = kept(v, mineNew);
+expect(m._sxp_course === 'caps-11-life-sciences' && m._sxp_group === 'worksheets' && m._sxp_file === T.files.tutor, `a tutor's save: ${JSON.stringify(m)}`);
+// a course that is not the tutor's, and a file that is someone else's, are not saved: the resource keeps what it had
+for (const [what, f] of [
+  ["another tutor's course", { course: 'caps-11-accounting', group: 'notes', file: String(T.files.tutorOld) }],
+  ['a course of another grade', { course: 'caps-12-mathematics', group: 'notes', file: String(T.files.tutorOld) }],
+  ['a course that does not exist', { course: 'caps-13-magic', group: 'notes', file: String(T.files.tutorOld) }],
+]) {
+  v = save(mineNew, f, ['user=tutor']); m = kept(v, mineNew);
+  expect(m._sxp_course === 'caps-11-life-sciences' && m._sxp_group === 'notes' && m._sxp_file === T.files.tutorOld, `${what}: ${JSON.stringify(m)}`);
+  save(mineNew, { course: 'caps-11-life-sciences', group: 'worksheets', file: String(T.files.tutor) }, ['user=tutor']);
+}
+for (const [what, bad] of [["the owner's file", T.files.owner], ["another tutor's file", T.files.tutor2], ["a Subject Advisor's file", T.files.advisor], ['a file from before people were kept', T.site.meta[T.res.before]._sxp_file]]) {
+  v = save(mineNew, { course: 'caps-11-mathematics', group: 'papers', file: String(bad) }, ['user=tutor']); m = kept(v, mineNew);
+  expect(m._sxp_course === 'caps-11-mathematics' && m._sxp_group === 'papers' && m._sxp_file === T.files.tutor, `${what} chosen by a tutor: ${JSON.stringify(m)}`);
+  save(mineNew, { course: 'caps-11-life-sciences', group: 'worksheets', file: String(T.files.tutor) }, ['user=tutor']);
+}
+// someone else's resource stays as it was, whatever a tutor sends
+for (const [what, id] of [["the owner's", T.res.owner], ["another tutor's", T.res.tutor2], ["a Subject Advisor's", T.res.advisor], ['one from before people were kept', T.res.before]]) {
+  const was = JSON.stringify(T.site.meta[id]);
+  v = save(id, { course: 'caps-11-mathematics', group: 'worksheets', file: String(T.files.tutor) }, ['user=tutor']);
+  expect(JSON.stringify(kept(v, id)) === was, `a tutor changed ${what} resource: ${JSON.stringify(kept(v, id))}`);
+}
+// a resource whose course is no longer the tutor's keeps it: the course stays among the choices, and saving it again changes nothing
+T = staffSite();
+T.site.meta[T.res.tutor]._sxp_course = 'caps-11-physical-sciences';
+T.site.meta[T.res.tutor]._sxp_file = T.files.owner;
+begin("a course that is no longer the tutor's", T.site);
+v = visit('x', [`admin-page=sxp_resource_box:${T.res.tutor}`, 'user=tutor']);
+course = options('sxp-res-course'); file = options('sxp-res-file');
+expect(course.map(x => x.key).join() === ',caps-11-mathematics,caps-11-physical-sciences,caps-11-life-sciences' && course.filter(x => x.on).map(x => x.key).join() === 'caps-11-physical-sciences', `the kept course among the choices: ${course.map(x => x.key + (x.on ? '*' : ''))}`);
+// the file it has stays chosen, in front of the tutor's own
+expect(file.map(x => x.key).join() === `,${T.files.owner},${T.files.tutor},${T.files.tutorOld}` && file.filter(x => x.on).map(x => x.key).join() === String(T.files.owner), `the kept file among the choices: ${file.map(x => x.words + (x.on ? '*' : ''))}`);
+v = save(T.res.tutor, { course: 'caps-11-physical-sciences', group: 'papers', file: String(T.files.owner) }, ['user=tutor']); m = kept(v, T.res.tutor);
+expect(m._sxp_course === 'caps-11-physical-sciences' && m._sxp_group === 'papers' && m._sxp_file === T.files.owner, `saving what it had: ${JSON.stringify(m)}`);
+v = save(T.res.tutor, { course: 'caps-11-mathematics', group: 'papers', file: String(T.files.tutor) }, ['user=tutor']);
+v = save(T.res.tutor, { course: 'caps-11-physical-sciences', group: 'papers', file: String(T.files.owner) }, ['user=tutor']); m = kept(v, T.res.tutor);
+expect(m._sxp_course === 'caps-11-mathematics' && m._sxp_file === T.files.tutor, `once moved to their own course and file, a tutor cannot go back: ${JSON.stringify(m)}`);
+
+// a tutor Tutor LMS lists on no course: no course to choose, and a line that says what to do
+T = staffSite();
+const noneNew = T.blank(TUTOR2);
+begin('a tutor on no course', T.site);
+v = visit('x', [`admin-page=sxp_resource_box:${noneNew}`, 'user=tutor2']);
+course = options('sxp-res-course'); file = options('sxp-res-file');
+expect(course.length === 1 && course[0].words === 'Choose a course', `a tutor on no course chooses from: ${course.map(x => x.key)}`);
+expect(/<p class="description" id="sxp-res-none"><strong>You are not listed as the tutor of a course yet, so there is no course to choose\. Ask admin to add you to your course in Tutor LMS, then come back to this screen\.<\/strong><\/p>/.test(v.html), 'a tutor on no course is not told what to do');
+expect(file.map(x => x.key).join() === `,${T.files.tutor2}`, `their files: ${file.map(x => x.words)}`);
+v = save(noneNew, { course: 'caps-11-mathematics', group: 'papers', file: String(T.files.tutor2) }, ['user=tutor2']); m = kept(v, noneNew);
+expect(m._sxp_course === undefined && m._sxp_group === 'papers' && m._sxp_file === T.files.tutor2, `a tutor on no course saved: ${JSON.stringify(m)}`);
+// with no course it does not reach a learner's page, even published
+T.site.posts[noneNew].status = 'publish'; T.site.posts[noneNew].title = 'No course';
+T.site.meta[noneNew] = { _sxp_group: 'papers', _sxp_file: T.files.tutor2 };
+begin('a resource with no course', T.site);
+v = visit('resources', ['user=learner']);
+expect(!/No course|kagiso-paper/.test(v.html.replace(/<h2>[^<]*<\/h2>/g, '')), 'a resource with no course reached a learner');
+
+// ---------- a Subject Advisor's box ----------
+T = staffSite();
+const advNew = T.blank(ADVISOR);
+begin("a Subject Advisor's box", T.site);
+v = visit('x', [`admin-page=sxp_resource_box:${advNew}`, 'user=advisor']);
+course = options('sxp-res-course'); file = options('sxp-res-file');
+expect(course.length === 23 && course.some(x => x.key === 'ieb-12-life-sciences') && !/id="sxp-res-none"/.test(v.html), `a Subject Advisor's courses to choose from: ${course.length}`);
+expect(file.map(x => x.key).join() === `,${T.files.advisor}` && /A file you put in the Media Library\./.test(v.html), `a Subject Advisor's files to choose from: ${file.map(x => x.words)}`);
+v = save(advNew, { course: 'ieb-10-mathematics', group: 'notes', file: String(T.files.advisor) }, ['user=advisor']); m = kept(v, advNew);
+expect(m._sxp_course === 'ieb-10-mathematics' && m._sxp_group === 'notes' && m._sxp_file === T.files.advisor, `a Subject Advisor's save: ${JSON.stringify(m)}`);
+v = save(advNew, { course: 'caps-12-accounting', group: 'papers', file: String(T.files.tutor) }, ['user=advisor']); m = kept(v, advNew);
+expect(m._sxp_course === 'caps-12-accounting' && m._sxp_group === 'papers' && m._sxp_file === T.files.advisor, `a tutor's file chosen by a Subject Advisor: ${JSON.stringify(m)}`);
+for (const [what, id] of [["the owner's", T.res.owner], ["a tutor's", T.res.tutor], ['one from before people were kept', T.res.before]]) {
+  const was = JSON.stringify(T.site.meta[id]);
+  v = save(id, { course: 'caps-11-mathematics', group: 'worksheets', file: String(T.files.advisor) }, ['user=advisor']);
+  expect(JSON.stringify(kept(v, id)) === was, `a Subject Advisor changed ${what} resource: ${JSON.stringify(kept(v, id))}`);
+}
+
+// ---------- an administrator over everyone's ----------
+T = staffSite();
+begin("an administrator and a tutor's resource", T.site);
+v = visit('x', [`admin-page=sxp_resource_box:${T.res.tutor}`, 'user=staff']);
+course = options('sxp-res-course'); file = options('sxp-res-file');
+expect(course.length === 23 && /<p class="description">A file from the Media Library\. Choose From Media Library/.test(v.html), `an administrator's courses: ${course.length}`);
+expect(file.length === 1 + Object.values(T.site.posts).filter(x => x.type === 'attachment').length && file.filter(x => x.on).map(x => x.key).join() === String(T.files.tutor), `an administrator's files: ${file.length}`);
+v = save(T.res.tutor, { course: 'ieb-12-physical-sciences', group: 'notes', file: String(T.files.advisor) }); m = kept(v, T.res.tutor);
+expect(m._sxp_course === 'ieb-12-physical-sciences' && m._sxp_group === 'notes' && m._sxp_file === T.files.advisor, `an administrator's change to a tutor's resource: ${JSON.stringify(m)}`);
+
+// ---------- the list in WP Admin ----------
+T = staffSite();
+begin('the list in WP Admin', T.site);
+const list = more => {
+  const l = visit('x', ['admin-page=shim_resource_list', ...more]);
+  return {
+    html: l.html,
+    notice: unescape(((l.html.match(/<div id="notices">([\s\S]*?)<\/div>\n<ul/) || [])[1] || '').replace(/<[^>]+>/g, '')),
+    links: [...((l.html.match(/<ul class="subsubsub">([\s\S]*?)<\/ul>/) || [])[1] || '').matchAll(/<li class="([^"]*)">/g)].map(x => x[1]),
+    rows: [...l.html.matchAll(/<tr data-id="(\d+)" data-edit="(yes|no)">([\s\S]*?)<\/tr>/g)].map(x => ({ id: Number(x[1]), edit: x[2] === 'yes', cells: Object.fromEntries([...x[3].matchAll(/<td class="([^"]*)">([^<]*)<\/td>/g)].map(c => [c[1], unescape(c[2])])) })),
+  };
+};
+let l = list(['user=staff']);
+const all = Object.values(T.res);
+expect(l.links.join() === 'all,publish' && l.rows.length === all.length && l.rows.every(x => x.edit) && l.notice === '', `an administrator's list: links ${l.links}, ${l.rows.length} rows, notice "${l.notice}"`);
+const row = id => l.rows.find(x => x.id === id) || { cells: {} };
+expect(Object.keys(row(T.res.tutor).cells).join() === 'title,sxp_course,sxp_group,sxp_file,sxp_by', `the columns: ${Object.keys(row(T.res.tutor).cells)}`);
+expect(row(T.res.tutor).cells.sxp_by === 'Sipho Mokoena' && row(T.res.owner).cells.sxp_by === 'Site Owner' && row(T.res.advisor).cells.sxp_by === 'Palesa Khumalo' && row(T.res.before).cells.sxp_by === '', `Added By: ${l.rows.map(x => x.cells.sxp_by)}`);
+expect(row(T.res.tutor).cells.title === "Sipho's" && row(T.res.tutor).cells.sxp_course === 'CAPS Grade 11 Mathematics' && row(T.res.tutor).cells.sxp_group === 'Worksheets' && row(T.res.tutor).cells.sxp_file === 'sipho-worksheet.pdf', `a row: ${JSON.stringify(row(T.res.tutor).cells)}`);
+l = list(['user=tutor']);
+expect(l.links.length === 0 && l.rows.map(x => x.id).join() === `${T.res.tutor},${T.res.tutorDraft}` && l.rows.every(x => x.edit) && l.notice === '', `a tutor's list: links ${l.links}, rows ${l.rows.map(x => x.id)}`);
+l = list(['user=tutor2']);
+expect(l.links.length === 0 && l.rows.map(x => x.id).join() === String(T.res.tutor2), `another tutor's list: ${l.rows.map(x => x.id)}`);
+l = list(['user=advisor']);
+expect(l.links.length === 0 && l.rows.map(x => x.id).join() === String(T.res.advisor) && l.rows.every(x => x.edit), `a Subject Advisor's list: ${l.rows.map(x => x.id)}`);
+// while Tutor LMS Pro keeps tutors out of WP Admin, an administrator is told above the list; nobody else is, and not otherwise
+const KEPT_OUT = 'Tutors cannot reach this screen at the moment: Tutor LMS is set to hide the admin bar and keep tutors out of WP Admin. To let tutors add resources, switch that setting off under Tutor LMS, Settings, Advanced. Subject Advisors are not held back by it.';
+for (const [what, pro, setting, want] of [['Pro on, the setting on', 1, true, KEPT_OUT], ['Pro on, the setting off', 1, false, ''], ['Pro off, the setting on', 0, true, ''], ['neither', 0, false, '']]) {
+  T = staffSite();
+  if (pro) T.site.options.tutor_pro = 1;
+  T.site.options.tutor_option = { hide_admin_bar_for_users: setting };
+  begin(`tutors kept out of WP Admin: ${what}`, T.site);
+  l = list(['user=staff']);
+  expect(l.notice === want, `${what}: an administrator reads "${l.notice}"`);
+  l = list(['user=advisor']);
+  expect(l.notice === '', `${what}: a Subject Advisor reads "${l.notice}"`);
+}
+
+// ---------- what a tutor adds reaches the learner ----------
+T = staffSite();
+begin('what a tutor adds reaches the learner', T.site);
+v = visit('resources', ['user=learner']);
+p = page(v.html);
+const maths = p && p.sections.find(x => x.title === 'CAPS Grade 11 Mathematics');
+expect(maths && maths.groups.map(g => `${g.name}: ${g.files.map(f => f.replace(/ \/wp-content.*$/, '')).join(', ')}`).join(' | ') === "Past Papers: PDF The owner's | Worksheets: PDF Sipho's | Notes And Guides: PDF From before", `Mathematics shows: ${maths && JSON.stringify(maths.groups)}`);
+// the tutor's draft does not show; another tutor's file is in a course this learner is not in
+const life = p && p.sections.find(x => x.title === 'CAPS Grade 11 Life Sciences');
+expect(life && life.none, `Life Sciences, where the tutor's resource is a draft: ${life && JSON.stringify(life.groups)}`);
+// a Subject Advisor is staff to the dashboard: Tutor LMS's own dashboard, not a learner's, and no parent may be given them as their learner
+expect(visit('dashboard', ['user=advisor']).html.trim() === 'TUTOR its own dashboard', "a Subject Advisor was drawn a learner's dashboard");
+
 // ---------- the mock's learner ----------
 S = siteFromMock(); addMockResources(S);
 begin("the mock's learner", S.site);
 v = visit('resources', []);
 expect(sentTo(v) === '/log-in/?redirect_to=%2Fresources%2F', `someone not logged in is sent to "${sentTo(v) || v.html.slice(0, 60)}"`);
 v = visit('resources', ['user=learner']);
-let p = page(v.html);
+p = page(v.html);
 const L = S.SXP.learner;
 expect(p && p.sections.length === L.subjects.length && p.note === NOTE, `the page: ${p ? p.sections.length : 'not found'} courses, note "${p && p.note}"`);
 L.subjects.forEach((s, i) => {

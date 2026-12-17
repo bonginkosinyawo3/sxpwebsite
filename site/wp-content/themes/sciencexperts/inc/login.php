@@ -68,7 +68,8 @@ function sxp_login_input( $name, $kind = 'text' ) {
 
 /**
  * Where a person goes after logging in: back to the page that sent them here if it is on this site,
- * staff to the admin area, everyone else to their dashboard.
+ * staff to the admin area, a Subject Advisor to Resources there (the one screen they have until their dashboard
+ * is built), everyone else to their dashboard.
  */
 function sxp_after_login_url( $user, $requested = '' ) {
 	$requested = $requested ? wp_validate_redirect( $requested, '' ) : '';
@@ -77,6 +78,9 @@ function sxp_after_login_url( $user, $requested = '' ) {
 	}
 	if ( user_can( $user, 'manage_options' ) ) {
 		return admin_url();
+	}
+	if ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( $user ) && ! user_can( $user, 'edit_tutor_course' ) ) {
+		return admin_url( 'edit.php?post_type=sxp_resource' );
 	}
 	// Tutor LMS's dashboard page, when Tutor LMS is on and that page is published.
 	if ( function_exists( 'tutor_utils' ) && is_callable( array( tutor_utils(), 'dashboard_page_id' ) ) ) {

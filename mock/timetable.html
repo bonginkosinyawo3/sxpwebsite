@@ -81,25 +81,6 @@
   addEventListener('resize',()=>{ if(filled&&!sheet.hidden&&innerWidth>900)set(false); });
 })();
 </script>
-<!-- Temporary: lets the owner try the bottom bar designs. Remove this block, its script and the unused body[data-bar] rules in dash.css once one is chosen. -->
-<div class="barpick" id="barpick" role="group" aria-label="Bottom bar design">
-  <b>Bar Design</b>
-  <button type="button" data-bar="now">Now</button><button type="button" data-bar="a">A</button><button type="button" data-bar="b">B</button><button type="button" data-bar="c">C</button><button type="button" data-bar="d">D</button><button type="button" data-bar="e">E</button>
-</div>
-<script>
-(function(){
-  const pick=document.getElementById('barpick'); if(!pick)return;
-  const fromUrl=new URLSearchParams(location.search).get('bar');
-  let cur='now'; try{cur=fromUrl||localStorage.getItem('sxp-bar')||'now';}catch(e){cur=fromUrl||'now';}
-  const set=v=>{
-    document.body.dataset.bar=v;
-    pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bar===v));
-    try{localStorage.setItem('sxp-bar',v);}catch(e){}
-  };
-  pick.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.bar);});
-  set(cur);
-})();
-</script>
 
 <script src="data.js"></script>
 <script>

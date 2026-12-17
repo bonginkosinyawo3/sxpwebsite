@@ -125,7 +125,6 @@ function formParts(buf, type) {
 
     // ----- the page -----
     await m.goto(MOCK + 'account.html'); await t.goto(THEME + 'dash-account.html');
-    await m.addStyleTag({ content: '#barpick{display:none!important}' });
     await settle(m); await trim(m);
     await same(errors, `${w} account`, m, t);
     await t.screenshot({ path: `${out}/account-${w}.png`, fullPage: true });

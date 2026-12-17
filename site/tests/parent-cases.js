@@ -44,11 +44,13 @@ for (const [what, fn] of [
   ['the parent\'s role taken away', s => { s.users = { [PARENT]: { roles: ['subscriber'] } }; }],
   ['the learner made staff', s => { s.users = { [LEARNER]: { roles: ['administrator'] } }; }],
   ['the learner made a tutor', s => { s.users = { [LEARNER]: { roles: ['tutor_instructor'] } }; }],
+  ['the learner made a Subject Advisor', s => { s.users = { [LEARNER]: { roles: ['sxp_subject_advisor'] } }; }],
   ['the learner made a parent', s => { s.users = { [LEARNER]: { roles: ['sxp_parent'] } }; }],
   ['the learner\'s account deleted', s => { s.usermeta[PARENT].sxp_parent_of = 99; }],
   ['linked to the parent\'s own account', s => { s.usermeta[PARENT].sxp_parent_of = PARENT; }],
   ['linked to staff', s => { s.usermeta[PARENT].sxp_parent_of = 1; }],
   ['linked to a tutor', s => { s.usermeta[PARENT].sxp_parent_of = 31; }],
+  ['linked to a Subject Advisor', s => { s.usermeta[PARENT].sxp_parent_of = 51; }],
 ]) {
   begin(`which learner a parent sees: ${what}`);
   change(s => { s.usermeta = { [PARENT]: { sxp_parent_of: LEARNER } }; fn(s); });
@@ -130,7 +132,7 @@ expect(/^Parent Of is only for an account with the role Parent/.test(said) && !(
 // the role is added once, with nothing but reading
 begin('the role Parent');
 visit(['user=learner', 'slug=help']);
-expect(JSON.stringify(site().roles) === '{"sxp_parent":{"label":"Parent","caps":{"read":true}}}', `the role kept: ${JSON.stringify(site().roles)}`);
+expect(JSON.stringify(site().roles.sxp_parent) === '{"label":"Parent","caps":{"read":true}}' && Object.keys(site().roles).sort().join() === 'sxp_parent,sxp_subject_advisor', `the role kept: ${JSON.stringify(site().roles)}`);
 
 // ===================== the parent's dashboard =====================
 // The mock's learner and parent: Nomsa linked to Thabo, the mock's courses, timetable and announcements (the ones for

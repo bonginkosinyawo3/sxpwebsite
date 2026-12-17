@@ -36,10 +36,11 @@ function sxp_dash_home_url() {
 }
 
 /**
- * Is the person a member of staff or a tutor? They keep Tutor LMS's own dashboard.
+ * Is the person a member of staff, a tutor or a Subject Advisor? They keep Tutor LMS's own dashboard: the
+ * learner's dashboard is not drawn for them.
  */
 function sxp_dash_is_staff() {
-	return current_user_can( 'manage_options' ) || current_user_can( 'edit_tutor_course' );
+	return current_user_can( 'manage_options' ) || current_user_can( 'edit_tutor_course' ) || ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) );
 }
 
 /**

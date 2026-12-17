@@ -84,7 +84,7 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
 
     for (const [name, at, page] of [['text', 6, 'dash-lesson-text.html'], ['video', 5, 'dash-lesson-video.html'], ['file', 7, 'dash-lesson-file.html']]) {
       await m.goto(`${MOCK}course.html?subject=Life%20Sciences&l=${at}`); await t.goto(THEME + page);
-      await m.addStyleTag({ content: '#barpick,.mock-tools{display:none!important}' });
+      await m.addStyleTag({ content: '.mock-tools{display:none!important}' });
       if (name === 'file') for (const p of [m, t]) await p.waitForFunction(() => { const z = document.getElementById('fv-zoom'); return z && !z.hidden; }, null, { timeout: 30000 });
       await same(errors, `${w} ${name}`, m, t);
       await t.screenshot({ path: `${out}/course-${name}-${w}.png`, fullPage: true });

@@ -16,7 +16,7 @@ const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
-const HIDE = '#barpick,.mock-tools{display:none!important}';
+const HIDE = '.mock-tools{display:none!important}';
 const FILES = [
   ['pdf', 'body-plans-practice-questions.pdf'],
   ['docx', 'body-plans-lesson-notes.docx'],
