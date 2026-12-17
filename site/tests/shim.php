@@ -35,10 +35,18 @@
  *                       sent (emails, calls to Paystack), kept in this file from one run to the next. Files the
  *                       site keeps are written to a folder named uploads beside this file. With tutor, it also holds what
  *                       Tutor LMS keeps of quizzes and assignments: attempts (shim-quiz.php), submissions (each time an
- *                       assignment was handed in, a note with its meta) and quiz_questions (a quiz's number of questions)
+ *                       assignment was handed in, a note with its meta), quiz_questions (a quiz's number of questions),
+ *                       quiz_paper (a quiz's questions with their answers, by the quiz's number) and attempt_answers
+ *                       (what was picked in each attempt, as Tutor LMS's marking writes it: shim-quiz-do.php)
+ *   post=sxp_q[12]:34   one of several named boxes of a form (here: question 12 was answered with answer 34)
+ *   file=sxp_work[]:page1.jpg  one of several files sent in one box; give it once for each file
+ *   too-big             a form was sent whose files together were more than the server takes: PHP hands over nothing
+ *   notes=down          a note (a comment) cannot be saved
+ *   tutor-quiz=old      Tutor LMS has no marking that can be called from outside (an older version)
  *   file=proof:pop.pdf  a file sent with the form, in the box named proof; file=proof:pop.pdf:9000000 gives its size.
  *                       A small file of that kind is really written, so the plugin can read it. A fourth part,
- *                       file=photo:me.jpg::fake, makes it a file that is not what its ending says
+ *                       file=photo:me.jpg::fake, makes it a file that is not what its ending says (a web page);
+ *                       file=proof:pop.pdf::zip makes it a zip under that name, which WordPress's own check lets pass
  *   admin-post=<action> staff open an address under WP Admin (a Proof of Payment, a tutor application's file) in place of a page:
  *                       the out file holds what was sent back, or one line: DIED <the message>
  *   admin-page=<function>  a screen of WP Admin is drawn in place of a page: the function that prints it is called;
@@ -146,6 +154,9 @@ foreach ( $argv as $shim_arg ) {
 			// a name that ends in [] is one of several ticked boxes: post=subjects[]:Mathematics post=subjects[]:Accounting
 			if ( '[]' === substr( $shim_name, -2 ) ) {
 				$_POST[ substr( $shim_name, 0, -2 ) ][] = $shim_value;
+			} elseif ( preg_match( '/^(\w+)\[(\w+)\]$/', $shim_name, $shim_key ) ) {
+				// a name with a key is one of several named boxes: post=sxp_q[12]:34
+				$_POST[ $shim_key[1] ][ $shim_key[2] ] = $shim_value;
 			} else {
 				$_POST[ $shim_name ] = $shim_value;
 			}
@@ -189,11 +200,21 @@ foreach ( $argv as $shim_arg ) {
 		$shim_file = explode( ':', substr( $shim_arg, 5 ) );
 		// A small file that starts the way a file of its kind does, or, with "fake", a web page under another name.
 		$shim_kind = strtolower( pathinfo( $shim_file[1], PATHINFO_EXTENSION ) );
-		$shim_body = array( 'pdf' => "%PDF-1.4\n", 'jpg' => "\xFF\xD8\xFF\xE0JFIF", 'jpeg' => "\xFF\xD8\xFF\xE0JFIF", 'png' => "\x89PNG\r\n\x1a\n" )[ $shim_kind ] ?? '';
-		$shim_body = 'fake' === ( $shim_file[3] ?? '' ) ? '<html><script>alert(1)</script></html>' : $shim_body . 'stand-in for ' . $shim_file[1];
-		$shim_tmp  = dirname( $shim['out'] ) . '/sent-' . $shim_file[0] . '-' . getmypid();
+		$shim_body = array( 'pdf' => "%PDF-1.4\n", 'jpg' => "\xFF\xD8\xFF\xE0JFIF", 'jpeg' => "\xFF\xD8\xFF\xE0JFIF", 'png' => "\x89PNG\r\n\x1a\n", 'docx' => "PK\x03\x04\x14\x00\x06\x00", 'zip' => "PK\x03\x04\x14\x00\x06\x00" )[ $shim_kind ] ?? '';
+		$shim_body = 'fake' === ( $shim_file[3] ?? '' ) ? '<html><script>alert(1)</script></html>' : ( 'zip' === ( $shim_file[3] ?? '' ) ? "PK\x03\x04\x14\x00\x00\x00a zip under another name" : $shim_body . 'stand-in for ' . $shim_file[1] );
+		// A box whose name ends in [] takes several files, as PHP hands them over: each part a list.
+		$shim_many = '[]' === substr( $shim_file[0], -2 );
+		$shim_box  = $shim_many ? substr( $shim_file[0], 0, -2 ) : $shim_file[0];
+		$shim_tmp  = dirname( $shim['out'] ) . '/sent-' . $shim_box . '-' . getmypid() . ( $shim_many ? '-' . count( $_FILES[ $shim_box ]['name'] ?? array() ) : '' );
 		file_put_contents( $shim_tmp, $shim_body );
-		$_FILES[ $shim_file[0] ] = array( 'name' => $shim_file[1], 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => (int) ( ( $shim_file[2] ?? '' ) ?: 48213 ) );
+		$shim_one = array( 'name' => $shim_file[1], 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => (int) ( ( $shim_file[2] ?? '' ) ?: 48213 ) );
+		if ( $shim_many ) {
+			foreach ( $shim_one as $shim_part => $shim_piece ) {
+				$_FILES[ $shim_box ][ $shim_part ][] = $shim_piece;
+			}
+		} else {
+			$_FILES[ $shim_box ] = $shim_one;
+		}
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 	}
 	// photo=<box>:<name>:<path>: a real file sent with a form, for example a photo for the profile picture.
@@ -203,6 +224,11 @@ foreach ( $argv as $shim_arg ) {
 		copy( $shim_path, $shim_tmp );
 		$_FILES[ $shim_box ]       = array( 'name' => $shim_name, 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => filesize( $shim_tmp ) );
 		$_SERVER['REQUEST_METHOD'] = 'POST';
+	}
+	// too-big: a form was sent whose files together were more than the server takes, so PHP hands over nothing.
+	if ( 'too-big' === $shim_arg ) {
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_SERVER['CONTENT_LENGTH'] = '90000000';
 	}
 	if ( 0 === strpos( $shim_arg, 'admin-post=' ) ) {
 		$shim['adminpost'] = substr( $shim_arg, 11 );
@@ -238,8 +264,10 @@ register_shutdown_function(
 	function () {
 		global $shim;
 		foreach ( $_FILES as $shim_sent ) {
-			if ( is_file( $shim_sent['tmp_name'] ) ) {
-				unlink( $shim_sent['tmp_name'] );
+			foreach ( (array) $shim_sent['tmp_name'] as $shim_tmp ) {
+				if ( is_file( $shim_tmp ) ) {
+					unlink( $shim_tmp );
+				}
 			}
 		}
 		if ( $shim['dbfile'] ) {
@@ -833,6 +861,42 @@ if ( $shim['tutor'] ) {
 				global $shim;
 				return (int) ( $shim['db']['quiz_questions'][ $quiz_id ] ?? 0 );
 			}
+			// A quiz's questions as its builder saved them (db quiz_paper, by the quiz's number: each question with its
+			// answers), in the builder's order, or false when it has none.
+			public function get_questions_by_quiz( $quiz_id ) {
+				global $shim;
+				$found = array();
+				foreach ( $shim['db']['quiz_paper'][ $quiz_id ] ?? array() as $question ) {
+					$found[] = (object) ( array_diff_key( $question, array( 'answers' => 1 ) ) + array( 'quiz_id' => (int) $quiz_id ) );
+				}
+				return $found ? $found : false;
+			}
+			// A quiz's settings as its builder saves them (post meta tutor_quiz_option); a dotted key reads inside.
+			public function get_quiz_option( $quiz_id = 0, $key = '', $default = false ) {
+				$value = get_post_meta( $quiz_id, 'tutor_quiz_option', true );
+				foreach ( '' === $key ? array() : explode( '.', $key ) as $part ) {
+					$value = is_array( $value ) && array_key_exists( $part, $value ) ? $value[ $part ] : null;
+				}
+				return ( null === $value || '' === $value ) ? $default : $value;
+			}
+			// The attempt the person logged in has started and not ended, or false.
+			public function is_started_quiz( $quiz_id = 0 ) {
+				foreach ( \Tutor\Models\QuizModel::rows( $quiz_id, get_current_user_id() ) as $row ) {
+					if ( 'attempt_started' === $row->attempt_status ) {
+						return $row;
+					}
+				}
+				return false;
+			}
+			public function get_attempt( $attempt_id = 0 ) {
+				global $shim;
+				foreach ( $shim['db']['attempts'] ?? array() as $row ) {
+					if ( (int) $row['attempt_id'] === (int) $attempt_id ) {
+						return (object) $row;
+					}
+				}
+				return null;
+			}
 			// An assignment: each time the learner hands it in is a note on it (db submissions), newest first.
 			public function is_assignment_submitted( $assignment_id = 0, $user_id = 0 ) {
 				global $shim;
@@ -901,6 +965,10 @@ if ( $shim['tutor'] ) {
 	}
 	// Tutor LMS's record of quiz attempts (db attempts), in a file of its own because it has a namespace.
 	require __DIR__ . '/shim-quiz.php';
+	// tutor-quiz=old: a Tutor LMS from before its marking could be called from outside (no \TUTOR\Quiz to call).
+	if ( ! in_array( 'tutor-quiz=old', $argv, true ) ) {
+		require __DIR__ . '/shim-quiz-do.php';
+	}
 	// Tutor LMS's own check for its forms, and what it does with "Mark As Complete": for someone enrolled in the
 	// lesson's course it notes the lesson on their account and sends them back to the lesson.
 	function tutor_nonce_field() {
@@ -1105,6 +1173,93 @@ function get_comment_meta( $id, $key, $single = false ) {
 		}
 	}
 	return '';
+}
+function add_comment_meta( $id, $key, $value, $unique = false ) {
+	global $shim;
+	foreach ( $shim['db']['submissions'] ?? array() as $at => $note ) {
+		if ( (int) $note['comment_ID'] === (int) $id ) {
+			$shim['db']['submissions'][ $at ]['meta'][ $key ] = $value;
+			return true;
+		}
+	}
+	return false;
+}
+function delete_comment_meta( $id, $key ) {
+	global $shim;
+	foreach ( $shim['db']['submissions'] ?? array() as $at => $note ) {
+		if ( (int) $note['comment_ID'] === (int) $id && isset( $note['meta'][ $key ] ) ) {
+			unset( $shim['db']['submissions'][ $at ]['meta'][ $key ] );
+			return true;
+		}
+	}
+	return false;
+}
+// A new note, as WordPress saves a comment: what it is given must have been through wp_slash(). It answers the
+// note's number, or false when the note could not be saved (notes=down).
+function wp_insert_comment( $data ) {
+	global $shim;
+	if ( ( $shim['slashed'] ?? '' ) !== md5( serialize( $data ) ) ) {
+		trigger_error( 'wp_insert_comment was given values that did not go through wp_slash()', E_USER_WARNING );
+	}
+	if ( in_array( 'notes=down', $GLOBALS['argv'], true ) ) {
+		return false;
+	}
+	$shim['db']['submissions'] = $shim['db']['submissions'] ?? array();
+	$id                        = max( array_merge( array( 900 ), array_map( 'intval', array_column( $shim['db']['submissions'], 'comment_ID' ) ) ) ) + 1;
+	$shim['db']['submissions'][] = array( 'comment_ID' => $id ) + $data + array( 'meta' => array() );
+	return $id;
+}
+// The notes that match, as records: here by the person, the kind of note and a detail they must hold.
+function get_comments( $args = array() ) {
+	global $shim;
+	$found = array();
+	foreach ( $shim['db']['submissions'] ?? array() as $note ) {
+		if ( isset( $args['user_id'] ) && (int) $note['user_id'] !== (int) $args['user_id'] ) {
+			continue;
+		}
+		if ( isset( $args['type'] ) && ( $note['comment_type'] ?? 'tutor_assignment' ) !== $args['type'] ) {
+			continue;
+		}
+		if ( 'any' !== ( $args['status'] ?? 'all' ) && ! in_array( (string) $note['comment_approved'], array( '0', '1' ), true ) ) {
+			continue;
+		}
+		if ( isset( $args['meta_key'] ) && ! isset( $note['meta'][ $args['meta_key'] ] ) ) {
+			continue;
+		}
+		$found[] = (object) array_diff_key( $note, array( 'meta' => 1 ) );
+	}
+	return $found;
+}
+// The site's own clock as text: South African time, or GMT when asked.
+function current_time( $type, $gmt = false ) {
+	$at = ( new DateTimeImmutable( '@' . shim_time() ) )->setTimezone( new DateTimeZone( $gmt ? 'UTC' : 'Africa/Johannesburg' ) );
+	return $at->format( 'mysql' === $type ? 'Y-m-d H:i:s' : $type );
+}
+// WordPress's cleaning of text that may hold HTML. The stand-in takes out scripts, anything a tag does on a
+// click or on loading, and, for wp_kses(), every tag that is not on the list it was given.
+function wp_kses_post( $html ) {
+	$html = preg_replace( '#<(script|style|iframe)\b.*?</\1>#is', '', (string) $html );
+	return preg_replace( '#\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $html );
+}
+function wp_kses( $html, $allowed ) {
+	$html = wp_kses_post( $html );
+	return preg_replace_callback(
+		'#<(/?)([a-z][a-z0-9]*)\b([^>]*)>#i',
+		function ( $tag ) use ( $allowed ) {
+			$name = strtolower( $tag[2] );
+			if ( ! is_array( $allowed ) || ! isset( $allowed[ $name ] ) ) {
+				return '';
+			}
+			$kept = '';
+			foreach ( array_keys( (array) $allowed[ $name ] ) as $attr ) {
+				if ( preg_match( '#\s' . preg_quote( $attr, '#' ) . '\s*=\s*"([^"]*)"#i', $tag[3], $value ) ) {
+					$kept .= ' ' . $attr . '="' . $value[1] . '"';
+				}
+			}
+			return '<' . $tag[1] . $name . ( '' === $tag[1] ? $kept : '' ) . '>';
+		},
+		$html
+	);
 }
 function get_post_meta( $id, $key, $single = false ) {
 	global $shim;
@@ -1414,9 +1569,11 @@ function shim_last_mail() {
 function wp_check_filetype_and_ext( $file, $filename, $mimes ) {
 	$ext   = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
 	$start = (string) file_get_contents( $file, false, null, 0, 8 );
-	$real  = 0 === strpos( $start, '%PDF-' ) ? 'application/pdf' : ( 0 === strpos( $start, "\xFF\xD8\xFF" ) ? 'image/jpeg' : ( 0 === strpos( $start, "\x89PNG" ) ? 'image/png' : 'text/html' ) );
+	$real  = 0 === strpos( $start, '%PDF-' ) ? 'application/pdf' : ( 0 === strpos( $start, "\xFF\xD8\xFF" ) ? 'image/jpeg' : ( 0 === strpos( $start, "\x89PNG" ) ? 'image/png' : ( 0 === strpos( $start, "PK\x03\x04" ) ? 'application/zip' : 'text/html' ) ) );
 	foreach ( $mimes as $endings => $mime ) {
-		if ( in_array( $ext, explode( '|', $endings ), true ) && $mime === $real ) {
+		// As WordPress: a file that reads as a plain zip passes for any "application/" kind its ending names
+		// (a Word document is a zip inside); any other file must be exactly the kind its ending names.
+		if ( in_array( $ext, explode( '|', $endings ), true ) && ( $mime === $real || ( 'application/zip' === $real && 0 === strpos( $mime, 'application/' ) ) ) ) {
 			return array( 'ext' => $ext, 'type' => $mime, 'proper_filename' => false );
 		}
 	}

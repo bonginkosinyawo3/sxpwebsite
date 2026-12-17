@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // More is marked as the open page when the page is one of those it holds.
-$sxp_open = sxp_dash_page();
+$sxp_open = sxp_dash_menu_page();
 $sxp_menu = sxp_dash_menu() + sxp_dash_foot_menu();
 $sxp_more = isset( $sxp_menu[ $sxp_open ] ) && '' === $sxp_menu[ $sxp_open ][1];
 ?>

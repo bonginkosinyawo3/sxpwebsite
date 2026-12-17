@@ -3,7 +3,7 @@
  * Plugin Name: ScienceXperts
  * Description: The working parts of the ScienceXperts website that are not Tutor LMS: 2027 registrations (the form, the fee, Proof of Payment), package orders (the package, grade and subjects a family chooses), the package's monthly payments through Paystack with the family's accounts and classes, the contact form, tutor applications, the year's courses in Tutor LMS, and later the parts of the dashboard Tutor LMS does not have.
  * Author: ScienceXperts eTutoring
- * Version: 0.17.0
+ * Version: 0.18.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: sciencexperts
@@ -37,6 +37,7 @@ require SXP_PLUGIN_DIR . '/inc/courses.php';
 require SXP_PLUGIN_DIR . '/inc/learning.php';
 require SXP_PLUGIN_DIR . '/inc/media.php';
 require SXP_PLUGIN_DIR . '/inc/assessments.php';
+require SXP_PLUGIN_DIR . '/inc/assess-do.php';
 require SXP_PLUGIN_DIR . '/inc/accounts.php';
 require SXP_PLUGIN_DIR . '/inc/staff.php';
 require SXP_PLUGIN_DIR . '/inc/parents.php';

@@ -21,7 +21,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `login.html` | Log in with the role switch and forgot-password steps. Stands alone: `body.auth`, no header, footer or `{{scripts}}` partial (that script needs the header) |
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page (`?subject=Life Sciences&l=7` opens a step) |
-| `assessment.html` | The page where a quiz or an assignment is done (`?id=ls-q1`, `?id=ls-a1`, `?id=m-a1` is a marked one). Reached from a course step, or from the Assessments page (`&from=assessments`, which sets where Back goes) |
+| `assessment.html` | The page where a quiz or an assignment is done (`?id=ls-q1`, `?id=ls-a1`, `?id=m-a1` is a marked one). Reached from a course step, or from the Assessments page (`&from=assessments`, which sets where Back goes and marks Assessments in the side menu and More in the phone's bar, 17 Dec) |
 | `assessments.html` | Every quiz and assignment in the learner's courses: To Do, then Submitted with the marks. Either role |
 | `resources.html` | Past papers, worksheets, notes and guides per course (`?subject=Mathematics` opens that course's first group). Either role |
 | `help.html` | Common questions per role, contact details, and the tour link (`dashboard.html?tour=1` starts the tour) |

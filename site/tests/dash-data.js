@@ -42,7 +42,25 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
       });
       // a quiz's questions, and an assignment's options as the course builder saves them: its total mark and the time
       // the learner has, counted from when it was published (7 days, so that it is due at `due`)
-      if (step.kind === 'tutor_quiz') site.quiz_questions[sid] = step.questions == null ? 5 : step.questions;
+      if (step.kind === 'tutor_quiz') site.quiz_questions[sid] = step.questions == null ? (step.paper ? step.paper.length : 5) : step.questions;
+      // A quiz's questions with their answers, as Tutor LMS's quiz builder saves them (`paper`: each q, options, answer
+      // (the right one's place), why, and, to try the kinds our page cannot show: type, format, more, mark, right (the
+      // places of several right answers)). Numbers: the question's from the quiz's, the answer's from the question's.
+      // `time`: a time limit in minutes.
+      if (step.kind === 'tutor_quiz' && step.paper) {
+        site.quiz_paper[sid] = step.paper.map((q, qi) => {
+          const qid = sid * 100 + qi + 1;
+          return { question_id: qid, question_title: q.q, question_description: q.more || '', answer_explanation: q.why ? `<p>${esc(q.why)}</p>` : '', question_type: q.type || 'single_choice', question_mark: q.mark == null ? '1.00' : Number(q.mark).toFixed(2),
+            answers: q.options.map((o, oi) => ({ answer_id: qid * 10 + oi + 1, answer_title: o, is_correct: (q.right ? q.right.includes(oi) : oi === q.answer) ? '1' : '0', answer_view_format: q.format || 'text' })) };
+        });
+        (site.meta[sid] = site.meta[sid] || {}).tutor_quiz_option = { time_limit: { time_value: step.time || 0, time_type: 'minutes' }, attempts_allowed: 10, passing_grade: 80, max_questions_for_answer: 10, questions_order: 'rand' };
+      }
+      // An assignment's question paper and anything else attached: files in the media library.
+      if (step.kind === 'tutor_assignments' && step.paperFiles && step.paperFiles.length) (site.meta[sid] = site.meta[sid] || {})._tutor_assignment_attachments = step.paperFiles.map(f => {
+        const fid = next.id++;
+        site.posts[fid] = { type: 'attachment', status: 'inherit', title: f.name, url: `/wp-content/uploads/2027/01/${f.file}` };
+        return fid;
+      });
       if (step.kind === 'tutor_assignments') {
         (site.meta[sid] = site.meta[sid] || {}).assignment_option = { total_mark: step.marks == null ? 10 : step.marks, pass_mark: 0, time_duration: step.due ? { value: '7', time: 'days' } : { value: '0', time: 'weeks' }, deadline_from_start: '0' };
         if (step.due) site.posts[sid].date_gmt = gmt(step.due - 7 * 86400);
@@ -59,12 +77,23 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
         const at = t.at || sast(new Date(2027, 0, 15, 10, k));
         if (step.kind === 'tutor_quiz') {
           const total = t.total == null ? site.quiz_questions[sid] : t.total;
-          site.attempts.push({ attempt_id: site.attempts.length + 1, course_id: id, quiz_id: sid, user_id: LEARNER, total_questions: site.quiz_questions[sid],
+          const attempt = site.attempts.length + 1;
+          site.attempts.push({ attempt_id: attempt, course_id: id, quiz_id: sid, user_id: LEARNER, total_questions: site.quiz_questions[sid],
             attempt_status: t.status || 'attempt_ended', attempt_ended_at: t.status === 'attempt_started' ? null : local(at),
             earned_marks: (t.earned == null ? total : t.earned).toFixed(2), total_marks: Number(total).toFixed(2) });
+          // what was picked in it (`picks`: for each question the place of the answer picked), as Tutor LMS's marking writes it
+          if (site.quiz_paper[sid] && t.picks) site.quiz_paper[sid].forEach((q, qi) => {
+            const a = q.answers[t.picks[qi]];
+            if (a) site.attempt_answers.push({ attempt_answer_id: site.attempt_answers.length + 1, user_id: LEARNER, quiz_id: sid, question_id: q.question_id, quiz_attempt_id: attempt, given_answer: String(a.answer_id), question_mark: q.question_mark, achieved_mark: a.is_correct === '1' ? q.question_mark : '0.00', is_correct: a.is_correct });
+          });
         } else {
+          // `files`: the names of the files handed in on our own page, as the plugin keeps them with the note (the locked
+          // files themselves are not made here). `feedback`: the tutor's words, as paragraphs.
+          const meta = t.mark == null ? {} : { assignment_mark: String(t.mark), evaluate_time: t.markedAt ? local(t.markedAt) : '' };
+          if (t.files) meta.sxp_work_files = t.files.map((f, fi) => { const ext = f.split('.').pop().toLowerCase(); return { file: kept(`${sid}-${k}-${fi}`), type: KINDS[ext] || '', ext, name: f }; });
+          if (t.feedback) meta.instructor_note = textHtml(t.feedback);
           site.submissions.push({ comment_ID: site.submissions.length + 1, comment_post_ID: sid, user_id: LEARNER, comment_type: 'tutor_assignment', comment_approved: t.approved || 'submitted',
-            comment_date_gmt: gmt(at), meta: t.mark == null ? {} : { assignment_mark: String(t.mark), evaluate_time: t.markedAt ? local(t.markedAt) : '' } });
+            comment_date_gmt: gmt(at), meta });
         }
       });
     });
@@ -72,6 +101,10 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
   if (enrolled) site.posts[next.id++] = { type: 'tutor_enrolled', status: enrolment, title: 'Course Enrolled', parent: id, author: LEARNER };
   return id;
 }
+
+// A made-up name of the shape a locked file has, and the kinds of file a learner may hand in.
+const kept = seed => require('crypto').createHash('md5').update(String(seed)).digest('hex') + '.bin';
+const KINDS = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
 
 // A lesson's text as the tutor's editor would save it, from the mock's own shape for text
 // (a string is a paragraph, {h} a small heading, {ul} a list of a term and its meaning).
@@ -105,18 +138,19 @@ function mockTopics(SXP, subject) {
 // total mark, and, when the mock's learner handed it in before the mock's moment (its `done`), when and with what mark.
 function mockAssessment(a) {
   const quiz = a.kind === 'quiz', at = ms => sast(new Date(ms));
-  const step = { title: a.title, kind: quiz ? 'tutor_quiz' : 'tutor_assignments' };
-  if (quiz) step.questions = a.questions.length;
-  else Object.assign(step, { due: sast(a.due), marks: a.marks });
+  const step = { title: a.title, kind: quiz ? 'tutor_quiz' : 'tutor_assignments', content: textHtml(a.about || []) };
+  // The mock's questions are ones our own page can show, so the quiz is saved with its questions and answers.
+  if (quiz) Object.assign(step, { questions: a.questions.length, paper: a.questions });
+  else Object.assign(step, { due: sast(a.due), marks: a.marks, paperFiles: a.paper ? mockFiles([a.paper]) : [] });
   step.sent = !a.done ? false : quiz
-    ? { at: at(a.done.at), earned: a.questions.filter((q, n) => a.done.picks[n] === q.answer).length, total: a.questions.length }
-    : { at: at(a.done.at), mark: a.done.mark, markedAt: a.done.markedAt ? at(a.done.markedAt) : null };
+    ? { at: at(a.done.at), earned: a.questions.filter((q, n) => a.done.picks[n] === q.answer).length, total: a.questions.length, picks: a.done.picks }
+    : { at: at(a.done.at), mark: a.done.mark, markedAt: a.done.markedAt ? at(a.done.markedAt) : null, files: a.done.files, feedback: a.done.feedback };
   return step;
 }
 
 // The learner has seen the dashboard tour, so that Home does not start it by itself on the pages the checks look at.
 // The tour's own checks take the note away (FIRST_VISIT).
-const empty = () => ({ posts: {}, meta: {}, options: { gmt_offset: 2 }, transients: {}, mail: [], http: [], cron: [], paid: [], usermeta: { [LEARNER]: { sxp_tour_seen: '1800000000' } }, attempts: [], submissions: [], quiz_questions: {} });
+const empty = () => ({ posts: {}, meta: {}, options: { gmt_offset: 2 }, transients: {}, mail: [], http: [], cron: [], paid: [], usermeta: { [LEARNER]: { sxp_tour_seen: '1800000000' } }, attempts: [], submissions: [], quiz_questions: {}, quiz_paper: {}, attempt_answers: [] });
 const FIRST_VISIT = site => { delete site.usermeta[LEARNER].sxp_tour_seen; return site; };
 
 // The mock's learner on the live site: enrolled in the mock's courses, as far along as the mock says.

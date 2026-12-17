@@ -1,7 +1,7 @@
 <?php
 /**
  * Quizzes and assignments, read from Tutor LMS for the Assessments page: what each learner still has to do,
- * what they handed in, and their marks.
+ * what they handed in, and their marks. Doing one on our own page is in inc/assess-do.php.
  *
  * A quiz and an assignment are steps of a course, as lessons are (inc/learning.php). Tutor LMS keeps the rest:
  * - a quiz's attempts in its own table. A quiz is marked as soon as it is handed in, unless it has a question the
@@ -131,18 +131,8 @@ function sxp_assignment_result( $assignment_id, $user_id, $course_id ) {
 	if ( $tools ) {
 		$result['due'] = sxp_gmt_clock( $tools->get_assignment_deadline_date_in_gmt( (int) $assignment_id, null, (int) $user_id, (int) $course_id ) );
 	}
-	$tools = sxp_tutor_tools( 'is_assignment_submitted' );
-	$sent  = $tools ? $tools->is_assignment_submitted( (int) $assignment_id, (int) $user_id ) : array();
-	if ( ! is_array( $sent ) || ! $sent ) {
-		return $result;
-	}
 	// The newest one handed in: an assignment can allow more than one try.
-	$latest = null;
-	foreach ( $sent as $note ) {
-		if ( is_object( $note ) && ( ! $latest || (int) $note->comment_ID > (int) $latest->comment_ID ) ) {
-			$latest = $note;
-		}
-	}
+	$latest = sxp_assignment_note( $assignment_id, $user_id );
 	if ( ! $latest ) {
 		return $result;
 	}
@@ -162,14 +152,14 @@ function sxp_assignment_result( $assignment_id, $user_id, $course_id ) {
 /**
  * Every quiz and assignment in a person's courses, in course order.
  *
- * @return array[] Each: id, kind ('quiz' or 'assignment'), title, subject, link (Tutor LMS's own page for it, for now),
+ * @return array[] Each: id, kind ('quiz' or 'assignment'), title, subject, ours (true when it is done on our own
+ *                 page, inc/assess-do.php), link (our page for it, or Tutor LMS's own page for a quiz ours cannot show),
  *                 questions (a quiz's number of questions), and the rest of sxp_quiz_result() or sxp_assignment_result()
  *                 (due, sent, waiting, mark, marked; each there for both kinds).
  */
 function sxp_assessments( $user_id ) {
 	$list  = array();
 	$known = sxp_courses_expected();
-	$count = sxp_tutor_tools( 'total_questions_for_student_by_quiz' );
 	foreach ( sxp_learner_course_ids( $user_id ) as $course_id ) {
 		$key     = (string) get_post_meta( $course_id, '_sxp_course_key', true );
 		$subject = isset( $known[ $key ] ) ? $known[ $key ]['subject'] : '';
@@ -177,7 +167,7 @@ function sxp_assessments( $user_id ) {
 			if ( 'tutor_quiz' === $step['kind'] ) {
 				$item = array(
 					'kind'      => 'quiz',
-					'questions' => $count ? (int) $count->total_questions_for_student_by_quiz( $step['id'] ) : 0,
+					'questions' => sxp_quiz_count( $step['id'] ),
 					'due'       => 0,
 					'marked'    => 0,
 				) + sxp_quiz_result( $step['id'], $user_id );
@@ -189,11 +179,13 @@ function sxp_assessments( $user_id ) {
 			} else {
 				continue;
 			}
+			$ours   = sxp_assess_ours( $step['id'] );
 			$list[] = array(
 				'id'      => $step['id'],
 				'title'   => $step['title'],
 				'subject' => $subject,
-				'link'    => (string) get_permalink( $step['id'] ),
+				'ours'    => $ours,
+				'link'    => $ours ? sxp_assess_url( $step['id'], 'assessments' ) : (string) get_permalink( $step['id'] ),
 			) + $item;
 		}
 	}

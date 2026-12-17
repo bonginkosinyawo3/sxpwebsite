@@ -157,10 +157,10 @@ const HELP_BUILT = ["How do I see how Thabo is doing?", 'How do I change my deta
       const role = await t.evaluate(() => document.body.dataset.role);
       if (role !== 'parent') errors.push(`${w} ${name} the page's role is ${role}`);
     }
-    // Assessments: a parent's View is switched off, greyed and not to be followed
+    // Assessments: a parent's View opens our own page for the quiz or assignment, to look at (17 Dec)
     await t.goto(THEME + 'parent-assess.html'); await settle(t);
-    const views = await t.evaluate(() => [...document.querySelectorAll('.as-row .btn')].filter(e => e.getClientRects().length).map(e => [e.textContent.trim(), e.getAttribute('aria-disabled'), e.hasAttribute('href'), getComputedStyle(e).pointerEvents]));
-    if (!views.length || views.some(v => JSON.stringify(v) !== JSON.stringify(['View', 'true', false, 'none']))) errors.push(`${w} Assessments' buttons for a parent: ${JSON.stringify(views)}`);
+    const views = await t.evaluate(() => [...document.querySelectorAll('.as-row .btn')].filter(e => e.getClientRects().length).map(e => [e.textContent.trim(), e.getAttribute('aria-disabled'), /^\/assessment\/\?id=\d+&from=assessments$/.test(e.getAttribute('href') || ''), getComputedStyle(e).pointerEvents]));
+    if (!views.length || views.some(v => JSON.stringify(v) !== JSON.stringify(['View', null, true, 'auto']))) errors.push(`${w} Assessments' buttons for a parent: ${JSON.stringify(views)}`);
 
     // what the mock cannot show: Home as joining opens and during a lesson (no Join, no Teams link, Class Details with
     // no button), Upcoming Live Lessons as joining opens, and a parent whose account is not linked to a learner yet

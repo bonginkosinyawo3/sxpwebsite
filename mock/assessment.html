@@ -884,7 +884,10 @@ window.DASH = (function(){
   const course=fromList?'assessments.html':'course.html?subject='+encodeURIComponent(a.subject)+(step?'&l='+step.i:'');
   const BACK=fromList?'Back To Assessments':'Back To Course', backLink=document.getElementById('as-back');
   backLink.href=course; backLink.lastChild.textContent=BACK;
-  if(fromList)document.querySelectorAll('.side nav a').forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='assessments.html'));   // the menu follows
+  if(fromList){   // the menu follows: Assessments in the side menu, and More in the bar on a phone, where Assessments sits
+    document.querySelectorAll('.side nav a').forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='assessments.html'));
+    document.querySelectorAll('.tabbar a').forEach(l=>l.classList.toggle('active',l.hasAttribute('data-more')));
+  }
   document.title=`${a.title} — ScienceXperts eTutoring (mock)`;
   document.getElementById('as-title').textContent=a.title;
   document.getElementById('as-sub').textContent=`${L.curric} Grade ${L.grade} ${a.subject}, ${a.topic}`;

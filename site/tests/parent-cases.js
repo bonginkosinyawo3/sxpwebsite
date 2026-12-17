@@ -214,7 +214,8 @@ p = asParent('resources');
 expect(h1(p.html) === "Thabo's Resources" && /It is on the lesson('|&#039;)s page in <a href="\/my-courses\/">Courses<\/a>\./.test(p.html), `Resources: "${h1(p.html)}"`);
 p = asParent('assessments');
 const rows = html => [...html.matchAll(/<li class="as-row"[^>]*>[\s\S]*?<h3>([^<]*)<\/h3><p>([^<]*)<\/p>[\s\S]*?<a class="(btn[^"]*)"( aria-disabled="true"| href="[^"]*")>([^<]*)<\/a>/g)].map(m => `${unescape(m[1])} [${m[3]}${m[4].startsWith(' aria') ? ' off' : ''} ${m[5]}]`);
-expect(h1(p.html) === "Thabo's Assessments" && rows(p.html).length && rows(p.html).every(r => / \[btn btn-ghost off View\]$/.test(r)), `Assessments: "${h1(p.html)}", ${rows(p.html).join(' | ')}`);
+// View opens our own page for each one, where the parent reads and hands nothing in (assess-do-cases.js)
+expect(h1(p.html) === "Thabo's Assessments" && rows(p.html).length === 5 && rows(p.html).every(r => / \[btn btn-ghost View\]$/.test(r)) && (p.html.match(/href="\/assessment\/\?id=\d+&amp;from=assessments">View</g) || []).length === 5, `Assessments: "${h1(p.html)}", ${rows(p.html).join(' | ')}`);
 expect(!/Start Quiz|Open Assignment|your tutor&#039;s mark/.test(p.html), 'a parent is asked to start or open something');
 p = page('assessments', ['user=learner']);
 expect(/Start Quiz|Open Assignment/.test(p.html) && h1(p.html) === 'Assessments', 'the learner\'s Assessments changed');
@@ -256,8 +257,9 @@ expect(teams(p.html) && /done-form|done-btn/.test(p.html), 'the learner\'s cours
 p = asParent(`step:${KEY}`);
 expect(/data-role="parent"/.test(p.html) && !/done-form|done-btn/.test(p.html), 'a lesson the learner finished');
 p = asParent(`step:${QUIZ}`);
-expect(/^REDIRECT \/assessments\/$/m.test(p.html), `a quiz leads a parent to "${(p.html.match(/^REDIRECT (.*)$/m) || [])[1] || p.html.slice(0, 60)}"`);
-expect(/^TUTOR /.test(page(`step:${QUIZ}`, ['user=learner']).html), 'a learner on a quiz is no longer left with Tutor LMS\'s page');
+// a quiz our own page shows is a step on the course page for a parent too, with View and nothing to start
+expect(/data-role="parent"/.test(p.html) && /<div class="live assess"><div><b>5 multiple choice questions<\/b><span>Thabo has not started this quiz yet\.<\/span><\/div><a class="btn btn-ghost" href="\/assessment\/\?id=\d+">View<\/a><\/div>/.test(p.html) && !/Start Quiz|done-form|done-btn/.test(p.html), `a quiz leads a parent to "${(p.html.match(/^REDIRECT (.*)$/m) || [])[1] || p.html.slice(0, 60)}"`);
+expect(/<a class="btn" href="\/assessment\/\?id=\d+">Start Quiz<\/a>/.test(page(`step:${QUIZ}`, ['user=learner']).html), 'a learner on a quiz does not get the step with Start Quiz');
 // a parent whose learner is not in a course is left with Tutor LMS's page, as a learner is
 change(s => { s.usermeta[PARENT].sxp_parent_of = 99; });
 p = asParent(`step:${BODY}`);

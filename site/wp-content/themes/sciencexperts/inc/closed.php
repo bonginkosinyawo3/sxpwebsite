@@ -92,10 +92,11 @@ function sxp_closed_target() {
 		return $in ? sxp_url( 'courses' ) : sxp_url( 'packages' );
 	}
 
-	// A parent who opens one of their learner's quizzes or assignments (from the course page) is shown Assessments,
-	// where its mark is (Proposed): the page for looking at one is not built yet, and Tutor LMS's would ask the
-	// parent to enrol.
-	if ( $in && sxp_dash_is_parent() && function_exists( 'sxp_step_kinds' ) && is_singular( array_diff( sxp_step_kinds(), array( 'lesson' ) ) ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
+	// A parent who opens one of their learner's quizzes or assignments sees it on the course page, as the learner
+	// does, when it is one our own page shows (inc/dash.php, sxp_dash_page()). For one it cannot show (a quiz with
+	// other kinds of question, or a time limit) the parent is shown Assessments, where its mark is (Proposed):
+	// Tutor LMS's own page would ask the parent to enrol.
+	if ( $in && sxp_dash_is_parent() && 'course' !== sxp_dash_page() && function_exists( 'sxp_step_kinds' ) && is_singular( array_diff( sxp_step_kinds(), array( 'lesson' ) ) ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
 		return sxp_url( 'assessments' );
 	}
 

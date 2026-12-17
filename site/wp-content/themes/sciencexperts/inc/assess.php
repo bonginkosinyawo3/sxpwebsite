@@ -1,9 +1,11 @@
 <?php
 /**
  * The Assessments page's rows (page-assessments.php): one quiz or assignment each, with the line under its name,
- * its mark and its button. The wording is the mock's (mock/templates/assessments.html and the stamp in
+ * its mark and its button. Also the words for one quiz or assignment where it is previewed on the course page
+ * (dash-course.php) and done on its own page (page-assessment.php). The wording is the mock's
+ * (mock/templates/assessments.html, course.html and assessment.html, and the stamp in
  * mock/partials/dash-scripts.html). What each one is and where the learner is with it come from the plugin
- * (its inc/assessments.php).
+ * (its inc/assessments.php and inc/assess-do.php).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -65,11 +67,112 @@ function sxp_assess_row( $item, $hidden = false, $first = false ) {
 	} else {
 		$button = 'quiz' === $item['kind'] ? 'Start Quiz' : 'Open Assignment';
 	}
-	// A parent's View is switched off until the page for looking at one is built (Proposed): Tutor LMS's own page
-	// would ask the parent to enrol.
-	$open = sxp_dash_is_parent() ? ' aria-disabled="true"' : ' href="' . esc_url( $item['link'] ) . '"';
+	// A parent's View is switched off for a quiz that stays on Tutor LMS's own page (Proposed): that page would
+	// ask the parent to enrol.
+	$open = ( sxp_dash_is_parent() && empty( $item['ours'] ) ) ? ' aria-disabled="true"' : ' href="' . esc_url( $item['link'] ) . '"';
 	echo '        <li class="as-row"' . ( $first ? ' id="earlier"' : '' ) . ( $hidden ? ' hidden' : '' ) . '><span class="ic" style="background:' . esc_attr( $look['grad'] ) . '" aria-hidden="true">' . esc_html( $look['letter'] ) . '</span>'
 		. '<div class="t"><h3>' . esc_html( $item['title'] ) . '</h3><p>' . esc_html( sxp_assess_line( $item ) ) . '</p></div>'
 		. '<div class="act">' . ( '' !== $item['mark'] ? '<b class="got">' . esc_html( $item['mark'] ) . '</b>' : '' )
 		. '<a class="btn' . ( $item['sent'] || sxp_dash_is_parent() ? ' btn-ghost' : '' ) . '"' . $open . '>' . esc_html( $button ) . '</a></div></li>' . "\n";
+}
+
+/**
+ * How many questions a quiz has, in words: "5 multiple choice questions".
+ */
+function sxp_assess_questions( $n ) {
+	return (int) $n . ( 1 === (int) $n ? ' multiple choice question' : ' multiple choice questions' );
+}
+
+/**
+ * A mark in a sentence: "You got 4 out of 5", or "Thabo got 4 out of 5" for a parent. As a heading each word takes
+ * a capital: "You Got 4 Out Of 5".
+ *
+ * @param string $mark    From the plugin's sxp_mark_words(): "4 out of 5".
+ * @param bool   $heading True for the heading on the quiz's or the assignment's own page.
+ */
+function sxp_assess_got( $mark, $heading = false ) {
+	$words = sxp_dash_whose( 'You', '{first}' ) . ' got ' . $mark;
+	return $heading ? ucwords( $words ) : $words;
+}
+
+/**
+ * "Your" for a learner, "Thabo's" for a parent.
+ */
+function sxp_assess_whose() {
+	return sxp_dash_whose( 'Your', "{first}'s" );
+}
+
+/**
+ * How many marks an assignment is out of, as a sentence: "40 marks." ('' when the tutor set none).
+ */
+function sxp_assess_marks( $marks ) {
+	return '' === (string) $marks ? '' : $marks . ( '1' === (string) $marks ? ' mark.' : ' marks.' );
+}
+
+/**
+ * A quiz or an assignment as the course page previews it (the mock's preview() in templates/course.html): the
+ * bold line, the line under it, and the button that leads to its own page.
+ *
+ * @param array $view From the plugin's sxp_assess_view().
+ * @return array b, s, button, ghost (true for the quieter button: handed in already, or a parent looking).
+ */
+function sxp_assess_preview( $view ) {
+	$parent = sxp_dash_is_parent();
+	$first  = sxp_dash_child_first();
+	if ( 'quiz' === $view['kind'] ) {
+		if ( $view['sent'] ) {
+			$b = '' !== $view['mark'] ? sxp_assess_got( $view['mark'] ) : 'Submitted';
+			$s = 'Submitted ' . sxp_assess_stamp( $view['sent'] ) . '.';
+		} else {
+			$b = sxp_assess_questions( count( $view['questions'] ) );
+			$s = $parent ? $first . ' has not started this quiz yet.' : 'Your mark shows as soon as you submit.';
+		}
+		$button = $view['sent'] ? 'View Your Answers' : 'Start Quiz';
+	} else {
+		$marks  = sxp_assess_marks( $view['marks'] );
+		$marked = $view['sent'] && '' !== $view['mark'];
+		if ( $marked ) {
+			$b = sxp_assess_got( $view['mark'] );
+			$s = $view['marked'] ? 'Marked ' . sxp_assess_stamp( $view['marked'] ) . '.' : '';
+		} elseif ( $view['sent'] ) {
+			$b = 'Submitted ' . sxp_assess_stamp( $view['sent'] );
+			$s = sxp_assess_whose() . ' tutor will mark it and return it here.';
+		} else {
+			$b = $view['due'] ? 'Due ' . preg_replace( '/^on /', '', sxp_assess_stamp( $view['due'] ) ) : 'No due date';
+			$s = trim( $marks . ' ' . ( $parent ? $first . ' has not handed it in yet.' : 'Hand in clear photos or one PDF of your written work.' ) );
+		}
+		$button = $marked ? 'View Feedback' : ( $view['sent'] ? 'View Your Work' : 'Open Assignment' );
+	}
+	return array(
+		'b'      => $b,
+		's'      => $s,
+		'button' => $parent ? 'View' : $button, // the parent reads; only the learner does the work
+		'ghost'  => $parent || (bool) $view['sent'],
+	);
+}
+
+/**
+ * A few words a tutor wrote with a question, kept to one paragraph: line breaks stay, and so do bold, italics and
+ * raised or lowered figures (x², H₂O). Anything else a tutor's editor put in is taken out.
+ */
+function sxp_assess_inline( $html ) {
+	$html = preg_replace( '#</p>\s*<p[^>]*>#i', '<br>', (string) $html );
+	$keep = array_fill_keys( array( 'b', 'strong', 'i', 'em', 'sup', 'sub', 'br' ), array() );
+	return trim( wp_kses( $html, $keep ) );
+}
+
+/**
+ * Prints the files handed in for an assignment, as the mock lists them. Each name opens the file.
+ *
+ * @param array[] $files From the plugin's sxp_assignment_work(): name, word, url.
+ */
+function sxp_assess_files( $files ) {
+	if ( ! $files ) {
+		return;
+	}
+	echo '<ul class="as-files">';
+	foreach ( $files as $file ) {
+		echo '<li><span>' . esc_html( $file['word'] ) . '</span><b><a href="' . esc_url( $file['url'] ) . '" target="_blank" rel="noopener">' . esc_html( $file['name'] ) . '</a></b></li>';
+	}
+	echo '</ul>';
 }

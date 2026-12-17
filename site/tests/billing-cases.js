@@ -964,7 +964,7 @@ same(asked(v.html), 'How do I see how Lerato is doing?|How do I change the packa
 has(text(v.html), 'Open Subscription and choose Change Package. Tick the subjects Lerato takes. The package follows the number of subjects.', "the parent's answer on changing the package");
 same([links(v.html, ' aria-label="Dashboard"'), links(v.html, ' class="tabbar" aria-label="Dashboard"'), account(v.html).split(',').slice(0, 2).join()], ['subscription /subscription/', 'subscription /subscription/', 'Account Settings /account-settings/,Subscription /subscription/'], "the parent's links to Subscription");
 v = visit('help', ['user=made61']);
-same(asked(v.html), 'How do I join a live lesson?|Where do I find the recording of a lesson?|Where are the past papers and worksheets?|How do I change my details or my password?|Who can change my package or my subjects?', "the learner's questions on Help");
+same(asked(v.html), 'How do I join a live lesson?|Where do I find the recording of a lesson?|How do I hand in an assignment?|Where are the past papers and worksheets?|How do I change my details or my password?|Who can change my package or my subjects?', "the learner's questions on Help");
 has(text(v.html), 'Only your parent or guardian can, from their own dashboard. You can see the package under Account Settings, on the Subscription tab.', "the learner's answer on who changes the package");
 same([links(v.html, ' aria-label="Dashboard"'), account(v.html).split(',').slice(0, 2).join()], ['', 'Account Settings /account-settings/,Subscription /account-settings/?tab=subscription'], "the learner's links to Subscription");
 // Home: nothing to say while the month is paid; a notice with Retry Payment once it is not.
@@ -983,7 +983,7 @@ hasNot(v.html, 'data-act="retry"', "the learner's Home offers Retry Payment");
 // A learner who holds the account: the answer about a parent is not for them.
 family('Help for a learner who pays for themself', '2027-01-20T10:00', ['Mathematics', 'Accounting'], 'learner');
 v = visit('help', ['user=made61']);
-same(asked(v.html), 'How do I join a live lesson?|Where do I find the recording of a lesson?|Where are the past papers and worksheets?|How do I change my details or my password?', 'the questions for a learner who pays for themself');
+same(asked(v.html), 'How do I join a live lesson?|Where do I find the recording of a lesson?|How do I hand in an assignment?|Where are the past papers and worksheets?|How do I change my details or my password?', 'the questions for a learner who pays for themself');
 
 // Every story ran without a card code, a key or a card number being written to an email or a page.
 for (let i = 1; i <= stories; i++) {

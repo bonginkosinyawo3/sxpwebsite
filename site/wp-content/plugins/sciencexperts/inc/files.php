@@ -1,7 +1,8 @@
 <?php
 /**
  * Files that people send with a form and that only staff may open: a Proof of Payment, and the documents
- * that come with a tutor application.
+ * that come with a tutor application. Kept the same way: a person's profile picture (inc/profile.php) and the
+ * work a learner hands in for an assignment (inc/assess-do.php), each with its own rule for who may open it.
  *
  * A file is looked at first: its size, and that it really is the kind its name says. It is then locked
  * (encrypted) before it is written to the site's files, under a name nobody can guess, in a folder of its
@@ -30,28 +31,74 @@ function sxp_file_kinds( $only_pictures = false ) {
  * @return array|WP_Error|null The file (tmp, ext, type), a problem to show, or null when no file was sent.
  */
 function sxp_upload_check( $box, $kinds ) {
-	// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- a public form, see sxp_form_ok(); every part is checked below.
+	// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- a public form, see sxp_form_ok(); every part is checked in sxp_upload_check_one().
 	if ( empty( $_FILES[ $box ] ) || ! is_array( $_FILES[ $box ] ) || ! isset( $_FILES[ $box ]['error'] ) || is_array( $_FILES[ $box ]['error'] ) ) {
 		return null;
 	}
-	$file = $_FILES[ $box ];
+	return sxp_upload_check_one( $_FILES[ $box ], $kinds );
 	// phpcs:enable
-	if ( UPLOAD_ERR_NO_FILE === (int) $file['error'] ) {
+}
+
+/**
+ * The files sent in a box that takes several (name="sxp_work[]"), each as PHP hands a single file over.
+ * A place in the box that was left empty is not in the list.
+ *
+ * @param string $box The file box's name, without the [].
+ * @return array[] Each: name, type, tmp_name, error, size.
+ */
+function sxp_upload_list( $box ) {
+	// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- the caller checks the form; every part of each file is checked in sxp_upload_check_one().
+	if ( empty( $_FILES[ $box ] ) || ! is_array( $_FILES[ $box ] ) || ! isset( $_FILES[ $box ]['error'] ) || ! is_array( $_FILES[ $box ]['error'] ) ) {
+		return array();
+	}
+	$list = array();
+	foreach ( $_FILES[ $box ]['error'] as $at => $error ) {
+		if ( is_array( $error ) || UPLOAD_ERR_NO_FILE === (int) $error ) {
+			continue;
+		}
+		$one = array();
+		foreach ( array( 'name', 'type', 'tmp_name', 'error', 'size' ) as $part ) {
+			$one[ $part ] = ( isset( $_FILES[ $box ][ $part ][ $at ] ) && is_scalar( $_FILES[ $box ][ $part ][ $at ] ) ) ? $_FILES[ $box ][ $part ][ $at ] : '';
+		}
+		$list[] = $one;
+	}
+	// phpcs:enable
+	return $list;
+}
+
+/**
+ * Looks at one file as PHP hands it over (one entry of $_FILES), without keeping it.
+ *
+ * @param array $file  name, tmp_name, error, size.
+ * @param array $kinds The kinds allowed, as in sxp_upload_check().
+ * @return array|WP_Error|null The file (tmp, ext, type), a problem to show, or null when no file was sent.
+ */
+function sxp_upload_check_one( $file, $kinds ) {
+	if ( ! is_array( $file ) || ! isset( $file['error'] ) || is_array( $file['error'] ) || UPLOAD_ERR_NO_FILE === (int) $file['error'] ) {
 		return null;
 	}
-	if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) || (int) $file['size'] > 8 * MB_IN_BYTES ) {
+	$size = isset( $file['size'] ) && is_scalar( $file['size'] ) ? (int) $file['size'] : 0;
+	if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) || $size > 8 * MB_IN_BYTES ) {
 		return new WP_Error( 'sxp_too_big', 'The file is too big. The limit is 8 MB.' );
 	}
 	$tmp = isset( $file['tmp_name'] ) && is_string( $file['tmp_name'] ) ? $file['tmp_name'] : '';
 	// Only a file PHP itself received with this form is read. (The project's tests hand files over differently.)
 	$received = '' !== $tmp && ( is_uploaded_file( $tmp ) || ( defined( 'SXP_TESTING' ) && SXP_TESTING && is_file( $tmp ) ) );
-	if ( UPLOAD_ERR_OK !== (int) $file['error'] || ! $received || (int) $file['size'] < 1 ) {
+	if ( UPLOAD_ERR_OK !== (int) $file['error'] || ! $received || $size < 1 ) {
 		return new WP_Error( 'sxp_upload', 'The file did not upload. Please try again.' );
 	}
 	// The file's ending and what the file really is must both be one of the kinds allowed.
 	$found = wp_check_filetype_and_ext( $tmp, isset( $file['name'] ) && is_string( $file['name'] ) ? $file['name'] : '', $kinds );
+	$wrong = new WP_Error( 'sxp_file_type', isset( $kinds['pdf'] ) ? 'Upload a PDF, JPG or PNG file.' : 'Upload a JPG or PNG file.' );
 	if ( empty( $found['ext'] ) || empty( $found['type'] ) || ! in_array( $found['type'], $kinds, true ) ) {
-		return new WP_Error( 'sxp_file_type', isset( $kinds['pdf'] ) ? 'Upload a PDF, JPG or PNG file.' : 'Upload a JPG or PNG file.' );
+		return $wrong;
+	}
+	// WordPress lets a file it cannot tell apart (a plain zip) pass for any document its ending names. So a PDF
+	// must also start the way a PDF does, and a Word document the way the zip inside it does.
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file PHP just received, read from this server's own disk.
+	$start = (string) file_get_contents( $tmp, false, null, 0, 1024 );
+	if ( ( 'application/pdf' === $found['type'] && false === strpos( $start, '%PDF-' ) ) || ( 'docx' === $found['ext'] && 0 !== strpos( $start, "PK\x03\x04" ) ) ) {
+		return $wrong;
 	}
 	return array(
 		'tmp'  => $tmp,
@@ -85,7 +132,8 @@ function sxp_file_key() {
 
 /**
  * One of the folders locked files are kept in, inside the uploads folder:
- * 'sxp-applications' for tutor applications, 'sxp-proofs' for Proof of Payment files.
+ * 'sxp-applications' for tutor applications, 'sxp-proofs' for Proof of Payment files, 'sxp-pictures' for
+ * profile pictures, 'sxp-work' for the work learners hand in.
  */
 function sxp_file_dir( $folder ) {
 	$uploads = wp_upload_dir( null, false );
@@ -170,22 +218,26 @@ function sxp_file_remove( $files, $folder ) {
 
 /**
  * Sends a kept file to the person asking, and ends the visit. The caller has already checked that this
- * person is a signed-in administrator who followed the record's own link.
+ * person may open it: a signed-in administrator who followed the record's own link, or, for work a learner
+ * handed in, one of the people sxp_work_may_see() names.
  *
  * @param array|null $kept   From a record.
  * @param string     $folder See sxp_file_dir().
  * @param string     $name   The name the file is given on the way out, without its ending.
+ * @param array|null $kinds  The kinds that may be sent, as in sxp_upload_check(). Left out: a PDF or a picture.
  */
-function sxp_file_send( $kept, $folder, $name ) {
+function sxp_file_send( $kept, $folder, $name, $kinds = null ) {
 	$plain = $kept ? sxp_file_open( $kept, $folder ) : null;
 	// Only the kinds the forms take are ever sent back, whatever the record says.
-	if ( null === $plain || ! in_array( $kept['type'], array( 'application/pdf', 'image/jpeg', 'image/png' ), true ) ) {
+	if ( null === $plain || ! in_array( $kept['type'], array_values( is_array( $kinds ) ? $kinds : sxp_file_kinds() ), true ) ) {
 		wp_die( 'This file is no longer on the site.', '', array( 'response' => 404 ) );
 	}
+	// A PDF or a picture opens in the browser. Anything else (a Word document) is saved to the device.
+	$shows = in_array( $kept['type'], array( 'application/pdf', 'image/jpeg', 'image/png' ), true );
 	nocache_headers();
 	header( 'Content-Type: ' . $kept['type'] );
 	header( 'Content-Length: ' . strlen( $plain ) );
-	header( 'Content-Disposition: inline; filename="' . preg_replace( '/[^a-z0-9-]/', '', $name ) . '.' . preg_replace( '/[^a-z]/', '', (string) $kept['ext'] ) . '"' );
+	header( 'Content-Disposition: ' . ( $shows ? 'inline' : 'attachment' ) . '; filename="' . preg_replace( '/[^a-z0-9-]/', '', $name ) . '.' . preg_replace( '/[^a-z]/', '', (string) $kept['ext'] ) . '"' );
 	header( 'X-Content-Type-Options: nosniff' );
 	header( 'X-Robots-Tag: noindex' );
 	echo $plain; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the file itself, sent as a file.

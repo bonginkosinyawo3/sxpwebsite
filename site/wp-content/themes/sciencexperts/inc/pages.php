@@ -31,6 +31,7 @@ function sxp_pages() {
 		'timetable'         => 'Timetable',
 		'announcements'     => 'Announcements',
 		'assessments'       => 'Assessments',
+		'assessment'        => 'Assessment',
 		'resources'         => 'Resources',
 		'help'              => 'Help',
 		'account-settings'  => 'Account Settings',

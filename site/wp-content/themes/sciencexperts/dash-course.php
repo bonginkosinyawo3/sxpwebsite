@@ -7,8 +7,10 @@
  *
  * A lesson shows what the tutor gave it in Tutor LMS, in this order: the recording, the text, the files.
  * A lesson that is only one file shows that file on the page, in the file viewer, as the mock's file step does.
- * A quiz or an assignment opens on Tutor LMS's own page for now. Under a recording the page says when the
- * course's next live lesson is, with its Join button (inc/live.php), as the mock does.
+ * A quiz or an assignment is only previewed here, as in the mock: what it is, where the learner is with it, and a
+ * button to its own page (page-assessment.php), where it is done. A quiz that page cannot show keeps Tutor LMS's
+ * own page (inc/dash.php). Under a recording the page says when the course's next live lesson is, with its Join
+ * button (inc/live.php), as the mock does.
  * A parent sees their learner's course page the same way, without Mark As Complete, Completed or Join.
  */
 
@@ -25,10 +27,13 @@ foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
 }
 $sxp_now   = $sxp_steps[ $sxp_cur ];
 $sxp_total = count( $sxp_steps );
-$sxp_video = sxp_lesson_video( $sxp_lesson->ID );
-$sxp_files = sxp_lesson_files( $sxp_lesson->ID );
-$sxp_text  = sxp_lesson_text( $sxp_lesson );
-$sxp_doc   = sxp_dash_doc( $sxp_now, $sxp_files );
+// A quiz or an assignment: the step is its preview. What it asks comes first, as a lesson's text does.
+$sxp_as    = ( 'lesson' !== $sxp_now['kind'] && function_exists( 'sxp_assess_view' ) ) ? sxp_assess_view( $sxp_lesson->ID, sxp_dash_learner_id() ) : null;
+$sxp_video = $sxp_as ? null : sxp_lesson_video( $sxp_lesson->ID );
+$sxp_files = $sxp_as ? array() : sxp_lesson_files( $sxp_lesson->ID );
+$sxp_text  = $sxp_as ? $sxp_as['about'] : sxp_lesson_text( $sxp_lesson );
+$sxp_doc   = $sxp_as ? '' : sxp_dash_doc( $sxp_now, $sxp_files );
+$sxp_where = $sxp_as ? ( 'quiz' === $sxp_as['kind'] ? 'Quiz' : 'Assignment' ) . ' in ' . $sxp_now['topic'] : 'Lesson ' . $sxp_now['n'] . ' in ' . $sxp_now['topic'];
 $sxp_live  = $sxp_video ? sxp_live_next_in( (string) get_post_meta( $sxp_view['id'], '_sxp_course_key', true ) ) : null;
 
 // The small sign beside each step in the topic list says what kind of step it is. A blue tick takes its place once the step is done.
@@ -90,7 +95,7 @@ foreach ( $sxp_topics as $sxp_topic ) :
   <section class="card lesson-main">
     <button class="icon-btn focus-btn desk" type="button"><?php echo $sxp_full; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></button>
     <div id="main">
-      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( 'Lesson ' . $sxp_now['n'] . ' in ' . $sxp_now['topic'] ); ?></p></div></div>
+      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( $sxp_where ); ?></p></div></div>
 <?php if ( $sxp_video && 'frame' === $sxp_video['kind'] ) : ?>
       <div class="player"><iframe src="<?php echo esc_url( $sxp_video['src'] ); ?>" title="Lesson recording" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
 <?php elseif ( $sxp_video ) : ?>
@@ -121,6 +126,12 @@ if ( $sxp_live ) :
 	<?php endforeach; ?>
       </ul>
 <?php endif; ?>
+<?php
+if ( $sxp_as ) :
+	$sxp_pre = sxp_assess_preview( $sxp_as );
+	?>
+      <div class="live assess"><div><b><?php echo esc_html( $sxp_pre['b'] ); ?></b><span><?php echo esc_html( $sxp_pre['s'] ); ?></span></div><a class="btn<?php echo $sxp_pre['ghost'] ? ' btn-ghost' : ''; ?>" href="<?php echo esc_url( sxp_assess_url( $sxp_as['id'] ) ); ?>"><?php echo esc_html( $sxp_pre['button'] ); ?></a></div>
+<?php endif; ?>
       <div class="lesson-nav">
 <?php if ( $sxp_cur > 0 ) : ?>
         <a class="btn btn-ghost" id="prev" href="<?php echo esc_url( get_permalink( $sxp_steps[ $sxp_cur - 1 ]['id'] ) ); ?>">‹ Previous</a>
@@ -129,9 +140,11 @@ if ( $sxp_live ) :
 <?php endif; ?>
         <div class="nav-right"><?php
 		// A parent looks and the learner does: no Mark As Complete and no Completed for a parent, as in the mock.
-		if ( ! sxp_dash_is_parent() && $sxp_now['done'] ) {
+		// Nor for a quiz or an assignment: it is done once it is handed in.
+		$sxp_marks_done = ! $sxp_as && ! sxp_dash_is_parent();
+		if ( $sxp_marks_done && $sxp_now['done'] ) {
 			echo '<span class="btn done-btn is-done">' . $sxp_tick . 'Completed</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above.
-		} elseif ( ! sxp_dash_is_parent() ) {
+		} elseif ( $sxp_marks_done ) {
 			sxp_dash_done_form( $sxp_lesson->ID );
 		}
 		?>

@@ -149,10 +149,10 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
         files: [...document.querySelectorAll('.resources a')].map(a => `${a.querySelector('.ft').textContent} ${a.getAttribute('href')} ${a.target}`),
       }));
       const want = name === 'file'
-        ? { current: ['Body plans class slides'], prev: '/courses/caps-11-life-sciences/step/320/', next: '/courses/caps-11-life-sciences/step/323/', form: '_tutor_nonce=x&tutor_action=tutor_complete_lesson&lesson_id=321', done: 'BUTTON Mark As Complete', frame: '', files: [] }
+        ? { current: ['Body plans class slides'], prev: '/courses/caps-11-life-sciences/step/322/', next: '/courses/caps-11-life-sciences/step/325/', form: '_tutor_nonce=x&tutor_action=tutor_complete_lesson&lesson_id=323', done: 'BUTTON Mark As Complete', frame: '', files: [] }
         : name === 'text'
-        ? { current: ['Key words for body plans'], prev: '/courses/caps-11-life-sciences/step/316/', next: '/courses/caps-11-life-sciences/step/321/', form: '_tutor_nonce=x&tutor_action=tutor_complete_lesson&lesson_id=320', done: 'BUTTON Mark As Complete', frame: '', files: [] }
-        : { current: ['Body plans'], prev: '/courses/caps-11-life-sciences/step/312/', next: '/courses/caps-11-life-sciences/step/320/', form: '', done: 'SPAN Completed', frame: 'https://www.youtube-nocookie.com/embed/SxpLesson01?rel=0',
+        ? { current: ['Key words for body plans'], prev: '/courses/caps-11-life-sciences/step/318/', next: '/courses/caps-11-life-sciences/step/323/', form: '_tutor_nonce=x&tutor_action=tutor_complete_lesson&lesson_id=322', done: 'BUTTON Mark As Complete', frame: '', files: [] }
+        : { current: ['Body plans'], prev: '/courses/caps-11-life-sciences/step/314/', next: '/courses/caps-11-life-sciences/step/322/', form: '', done: 'SPAN Completed', frame: 'https://www.youtube-nocookie.com/embed/SxpLesson01?rel=0',
             files: ['DOC /wp-content/uploads/2027/01/body-plans-lesson-notes.docx _blank', 'XLS /wp-content/uploads/2027/01/phyla-comparison-table.xlsx _blank', 'PDF /wp-content/uploads/2027/01/body-plans-practice-questions.pdf _blank'] };
       for (const k of Object.keys(want)) if (JSON.stringify(live[k]) !== JSON.stringify(want[k])) errors.push(`${w} ${name} ${k}: ${JSON.stringify(live[k])}, expected ${JSON.stringify(want[k])}`);
       if (live.steps.length !== 27 || live.steps.some(x => !/^\/courses\/caps-11-life-sciences\/step\/\d+\/$/.test(x)) || new Set(live.steps).size !== 27) errors.push(`${w} ${name} the topic list's links: ${live.steps.length}, ${live.steps.slice(0, 3)}`);

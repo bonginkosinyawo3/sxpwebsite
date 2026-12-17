@@ -73,6 +73,7 @@ function sxp_dash_own_pages() {
 		'timetable'     => 'timetable',
 		'announcements' => 'announcements',
 		'assessments'   => 'assessments',
+		'assessment'    => 'assessment',
 		'resources'     => 'resources',
 		'help'          => 'help',
 		'account-settings' => 'account',
@@ -81,10 +82,12 @@ function sxp_dash_own_pages() {
 }
 
 /**
- * Which dashboard page of ours is being shown: 'home', a name from sxp_dash_own_pages(), 'course' (a lesson on
- * the course page) or '' for any other page.
+ * Which dashboard page of ours is being shown: 'home', a name from sxp_dash_own_pages(), 'course' (a lesson, a quiz
+ * or an assignment on the course page) or '' for any other page.
  * Home counts only for a learner, and only for the dashboard's first page, not Tutor LMS's pages under it.
- * The course page counts only for a learner who may open the lesson (the plugin's sxp_lesson_is_open()).
+ * The course page counts only for a learner who may open the step: a lesson (the plugin's sxp_lesson_is_open()),
+ * or a quiz or an assignment that is done on our own page (its sxp_assess_is_open()). A quiz our page cannot show
+ * keeps Tutor LMS's own page.
  */
 function sxp_dash_page() {
 	foreach ( sxp_dash_own_pages() as $slug => $key ) {
@@ -100,6 +103,9 @@ function sxp_dash_page() {
 		return 'home';
 	}
 	if ( is_singular( 'lesson' ) && function_exists( 'sxp_lesson_is_open' ) && sxp_dash_learner_id() && sxp_lesson_is_open( get_queried_object_id(), sxp_dash_learner_id() ) ) {
+		return 'course';
+	}
+	if ( is_singular( array( 'tutor_quiz', 'tutor_assignments' ) ) && function_exists( 'sxp_assess_is_open' ) && sxp_dash_learner_id() && sxp_assess_is_open( get_queried_object_id(), sxp_dash_learner_id() ) ) {
 		return 'course';
 	}
 	return '';
@@ -147,16 +153,31 @@ function sxp_dash_foot_menu() {
 /**
  * Is a page of the menu built? It is once the menu has an address for it. So are Account Settings ('account'),
  * which is reached from the profile circle, its profile picture ('picture'), the parent's dashboard ('parent')
- * and the Subscription page and tab ('subscription'). Any other name counts as not built: 'assessment' (the
- * mock's own page for doing a quiz or an assignment).
+ * the Subscription page and tab ('subscription') and the page for doing a quiz or an assignment ('assessment').
+ * Any other name counts as not built.
  * The Help page asks, so that no answer sends a learner to something that is not there yet.
  */
 function sxp_dash_is_built( $key ) {
-	if ( in_array( $key, array( 'account', 'picture', 'parent', 'subscription' ), true ) ) {
+	if ( in_array( $key, array( 'account', 'picture', 'parent', 'subscription', 'assessment' ), true ) ) {
 		return true;
 	}
 	$menu = sxp_dash_menu() + sxp_dash_foot_menu();
 	return isset( $menu[ $key ] ) && '' !== $menu[ $key ][2];
+}
+
+/**
+ * The page of the menu the person is in. On the course page that is My Courses. So it is on the page for one quiz
+ * or assignment, unless the person came from Assessments: then the menu follows, as in the mock.
+ */
+function sxp_dash_menu_page() {
+	$page = sxp_dash_page();
+	if ( 'course' === $page ) {
+		return 'courses';
+	}
+	if ( 'assessment' === $page ) {
+		return ( function_exists( 'sxp_asked' ) && 'assessments' === sxp_asked( 'from' ) ) ? 'assessments' : 'courses';
+	}
+	return $page;
 }
 
 /**
@@ -179,9 +200,7 @@ function sxp_dash_menu_link( $key, $item, $short = false ) {
 	if ( '' === $url ) {
 		$attrs .= ' aria-disabled="true"';
 	} else {
-		// On the course page, My Courses is the page the person is in.
-		$page   = sxp_dash_page();
-		$attrs .= ' href="' . esc_url( $url ) . '"' . ( ( $page === $key || ( 'course' === $page && 'courses' === $key ) ) ? ' class="active"' : '' );
+		$attrs .= ' href="' . esc_url( $url ) . '"' . ( sxp_dash_menu_page() === $key ? ' class="active"' : '' );
 	}
 	echo '<a' . $attrs . '>' . $svg . $label . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
 }
@@ -476,6 +495,18 @@ add_action(
 		$own  = sxp_dash_page();
 		if ( in_array( $own, sxp_dash_own_pages(), true ) ) {
 			$back = sxp_url( $own );
+			// One quiz or assignment: the one asked for is kept, and a handed-in file with it, so a tutor who
+			// follows a file's link comes back to the file after logging in.
+			if ( 'assessment' === $own && function_exists( 'sxp_asked' ) ) {
+				$kept = array();
+				foreach ( array( 'id', 'from', 'learner', 'file' ) as $sxp_name ) {
+					$sxp_value = sxp_asked( $sxp_name );
+					if ( 1 === preg_match( '/^[a-z0-9]{1,20}$/', $sxp_value ) ) {
+						$kept[ $sxp_name ] = $sxp_value;
+					}
+				}
+				$back = sxp_url( $own, $kept );
+			}
 		} elseif ( $home && is_page( $home ) && '' === (string) get_query_var( 'tutor_dashboard_page' ) ) {
 			$back = sxp_dash_home_url();
 		} elseif ( function_exists( 'sxp_is_year_course' ) && is_singular( sxp_step_kinds() ) && sxp_is_year_course( sxp_step_course_id( get_queried_object_id() ) ) ) {
@@ -501,6 +532,17 @@ add_action(
 			}
 			wp_safe_redirect( sxp_url( 'account', array( 'tab' => 'subscription' ) + $more ) );
 			exit;
+		}
+		// The page for one quiz or assignment is for a learner it is open to, and for their parent. A member of
+		// staff or a tutor gets Tutor LMS's own page for it; anyone else goes back to Assessments. A handed-in file
+		// asked for at this address is answered by the plugin, which checks who is asking (its sxp_work_send()).
+		if ( 'assessment' === $own && ! ( function_exists( 'sxp_work_send' ) && '' !== sxp_asked( 'file' ) ) ) {
+			$step = function_exists( 'sxp_asked' ) ? (int) sxp_asked( 'id' ) : 0;
+			if ( ! function_exists( 'sxp_assess_is_open' ) || sxp_dash_is_staff() || ! sxp_assess_is_open( $step, sxp_dash_learner_id() ) ) {
+				$kept = sxp_dash_is_staff() && function_exists( 'sxp_assess_kind' ) && '' !== sxp_assess_kind( $step ) ? get_permalink( $step ) : '';
+				wp_safe_redirect( $kept ? $kept : sxp_url( 'assessments' ) );
+				exit;
+			}
 		}
 		if ( '' !== sxp_dash_page() ) {
 			// The page shows one person's own details.

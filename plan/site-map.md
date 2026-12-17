@@ -26,7 +26,7 @@ Goal: as few steps and decisions as possible between landing and learning.
 - **Announcements (owner, 9 Dec):** a section on the home page and a full page. Tutors, Subject Advisors and admin post them; learners, parents and tutors read them. Rules and open questions: `plan/requirements.md`, 3b.
 - **My timetable:** upcoming live classes (Microsoft Teams links), recordings afterwards. The timetable is set by the admin team; learners only see it. Tapping a class opens its details, posted by the tutor: topic, what the class covers, what to prepare, materials, and the Join button (active from the lesson's joining time, 15 to 20 minutes before the start in the 2027 draft). The timetable page lists every subject in the grade; only the learner's own open. Mock: `mock/timetable.html`.
 - **My courses:** lessons, notes and videos, with progress tracking.
-- **Assignments and quizzes:** submit work, see marks and tutor feedback. In the mock since 9 Dec as the Assessments page (`plan/requirements.md`, 3d).
+- **Assignments and quizzes:** submit work, see marks and tutor feedback. In the mock since 9 Dec as the Assessments page (`plan/requirements.md`, 3d). On the live site since 17 Dec: the list, and our own page for doing one (`site/README.md`, "How the dashboard goes").
 - **Resource library:** worksheets, past papers, downloads. In the mock since 9 Dec as the Resources page (`plan/requirements.md`, 3d).
 - **Progress reports:** per subject; optionally a parent view.
 - **Messages / Q&A** with tutors.

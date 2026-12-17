@@ -29,6 +29,10 @@
 // announcements for parents: Home (also as joining opens, during a lesson, and with no learner linked yet), Courses,
 // Upcoming Live Lessons (also as joining opens: it is not in a parent's menu, but a parent can reach it), a course page,
 // Timetable, Announcements, Assessments, Resources and Help.
+// For compare-assess-do.js: our own page for one quiz or one assignment (the mock's assessment.html) for the mock's
+// learner and parent: a quiz to take, one taken before, one just handed in, one sent back with a question open; an
+// assignment to hand in, one handed in, one marked, one just handed in, one sent back with a file that cannot be used;
+// the course step that leads to each; and a quiz and an assignment that hold what the mock's sample does not.
 // Usage: node site/tests/render-dash.js <theme folder> <folder the pages go to>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -277,6 +281,61 @@ draw('help', 'parent-help.html', parentSite(), asParent);
 const pm = parentSite();
 draw(`step:${idOf(pm, 'Key words for body plans')}`, 'parent-lesson-text.html', pm, asParent);
 draw(`step:${idOf(pm, 'Body plans')}`, 'parent-lesson-video.html', pm, asParent);
+
+// ----- our own page for one quiz or one assignment, and the course step that leads to it: for compare-assess-do.js -----
+// The one-time code the page's form carries, as the stand-in makes it.
+const code = (id, user = LEARNER) => require('crypto').createHash('md5').update(`shim-noncesxp_assess_${id}_${user}`).digest('hex');
+const AS = siteFromMock().site;
+const QUIZ = idOf(AS, 'Body plans quiz'), QUIZ_SENT = idOf(AS, 'Exponents and surds quiz'), WORK = idOf(AS, 'Comparing body plans'), WORK_SENT = idOf(AS, 'Number patterns investigation'), WORK_MARKED = idOf(AS, 'Quadratic equations and inequalities');
+// a quiz's answers as the form sends them: for each question the place of the answer picked (none: left open)
+const picked = (id, picks) => picks.flatMap((k, i) => k == null ? [] : [`post=sxp_q[${id * 100 + i + 1}]:${(id * 100 + i + 1) * 10 + k + 1}`]);
+const sendQuiz = (id, picks) => [`get=id:${id}`, `post=sxp_assess_nonce:${code(id)}`, ...picked(id, picks)];
+const sendWork = (id, files) => [`get=id:${id}`, `post=sxp_assess_nonce:${code(id)}`, ...files.map(f => `file=sxp_work[]:${f}`)];
+const asPage = (file, id, args = [], before = [], site = siteFromMock().site) => draw('assessment', file, site, [`get=id:${id}`, ...args], before);
+asPage('dash-as-quiz.html', QUIZ);
+asPage('dash-as-quiz-list.html', QUIZ, ['get=from:assessments']);
+asPage('dash-as-quiz-sent.html', QUIZ_SENT);
+asPage('dash-as-quiz-now.html', QUIZ, ['get=did:quiz'], [sendQuiz(QUIZ, [0, 1, 0, 3, 1])]);          // handed in at the mock's moment: 4 out of 5
+asPage('dash-as-quiz-open.html', QUIZ, sendQuiz(QUIZ, [0, 1, null, 3, 1]).slice(1));                 // sent with question 3 open (JavaScript off)
+asPage('dash-as-work.html', WORK);
+asPage('dash-as-work-sent.html', WORK_SENT);
+asPage('dash-as-work-marked.html', WORK_MARKED);
+asPage('dash-as-work-now.html', WORK, ['get=did:assignment'], [sendWork(WORK, ['Body plans page 1.jpg', 'Body plans page 2.jpg'])]);
+asPage('dash-as-work-bad.html', WORK, sendWork(WORK, ['Body plans page 1.jpg', 'notes.txt']).slice(1));  // sent with a file that cannot be used
+draw(`step:${QUIZ}`, 'dash-step-quiz.html', siteFromMock().site);
+draw(`step:${QUIZ_SENT}`, 'dash-step-quiz-sent.html', siteFromMock().site);
+draw(`step:${WORK}`, 'dash-step-work.html', siteFromMock().site);
+draw(`step:${WORK_SENT}`, 'dash-step-work-sent.html', siteFromMock().site);
+draw(`step:${WORK_MARKED}`, 'dash-step-work-marked.html', siteFromMock().site);
+// the same for the mock's parent, who reads and hands nothing in
+asPage('parent-as-quiz.html', QUIZ, asParent, [], parentSite());
+asPage('parent-as-quiz-sent.html', QUIZ_SENT, asParent, [], parentSite());
+asPage('parent-as-work.html', WORK, asParent, [], parentSite());
+asPage('parent-as-work-sent.html', WORK_SENT, asParent, [], parentSite());
+asPage('parent-as-work-marked.html', WORK_MARKED, asParent.concat(['get=from:assessments']), [], parentSite());
+draw(`step:${QUIZ}`, 'parent-step-quiz.html', parentSite(), asParent);
+draw(`step:${QUIZ_SENT}`, 'parent-step-quiz-sent.html', parentSite(), asParent);
+draw(`step:${WORK}`, 'parent-step-work.html', parentSite(), asParent);
+draw(`step:${WORK_SENT}`, 'parent-step-work-sent.html', parentSite(), asParent);
+draw(`step:${WORK_MARKED}`, 'parent-step-work-marked.html', parentSite(), asParent);
+// What the mock's sample does not have: long words, text under a question, a true-or-false question, a question
+// worth more than one mark, an assignment with no due date, no total and no question paper, a Word document handed in
+// under a very long name, and feedback with a list in it.
+const oddDo = empty(), nextDo = { id: 200 };
+const LONGWORD = 'Supercalifragilisticexpialidocious'.repeat(3);
+addCourse(oddDo, nextDo, { curric: 'CAPS', grade: 12, subject: 'Physical Sciences', topics: [{ t: 'Momentum and impulse', steps: [
+  { title: `Momentum, impulse and Newton's laws: ${LONGWORD}`, kind: 'tutor_quiz', content: `<p>A long word: ${LONGWORD}</p>`, paper: [
+    { q: `A question with a very long word in it: ${LONGWORD}?`, more: '<p>Read the <strong>whole</strong> question first.</p><ul><li>A point under the question.</li></ul>', options: [`An answer with a long word: ${LONGWORD}`, 'A short answer'], answer: 1, why: '' },
+    { q: 'Momentum is a vector.', type: 'true_false', options: ['True', 'False'], answer: 0, why: 'It has a size and a direction.', mark: 2.5 },
+    { q: 'Which unit measures impulse? <b>Bold</b> & why', options: ['N', 'N s', 'kg', 'J', 'W', 'm/s'], answer: 1, why: 'Impulse is force multiplied by time.' },
+  ], sent: { at: sast(new Date(2027, 1, 9, 9, 15)), earned: 2.5, total: 4.5, picks: [0, 0, 5] } },
+  { title: 'Projectile motion <b>& gravity</b> write-up', kind: 'tutor_assignments', marks: 50, content: '',
+    sent: { at: sast(new Date(2027, 1, 8, 21, 3)), mark: 0, markedAt: sast(new Date(2027, 1, 9, 13, 2)), files: [`${LONGWORD} my work for the write-up.docx`, 'Page 1.png', 'Answers.pdf'], feedback: ['Please hand in the second page too.', { ul: [['Question 2:', 'the units are missing.'], ['Question 3:', 'draw the diagram.']] }] } },
+  { title: 'An assignment with nothing set', kind: 'tutor_assignments', marks: 0, content: '' },
+] }] });
+asPage('dash-as-odd-quiz.html', idOf(oddDo, `Momentum, impulse and Newton's laws: ${LONGWORD}`), [], [], oddDo);
+asPage('dash-as-odd-work.html', idOf(oddDo, 'Projectile motion <b>& gravity</b> write-up'), [], [], oddDo);
+asPage('dash-as-odd-bare.html', idOf(oddDo, 'An assignment with nothing set'), [], [], oddDo);
 
 // The mock's sample files, where the pages' file links point, for compare-viewer.js. The other files the links name are
 // not there, as a file that has gone would not be.

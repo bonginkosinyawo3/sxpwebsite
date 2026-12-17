@@ -168,6 +168,20 @@ add_action(
 			);
 		}
 
+		// The page for one quiz or assignment checks a quiz before it is sent and keeps the list of files to hand in.
+		if ( is_page( 'assessment' ) ) {
+			wp_enqueue_script(
+				'sxp-assessment',
+				get_theme_file_uri( 'assets/js/assessment.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/assessment.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The Assessments page opens its earlier quizzes and assignments in place.
 		if ( is_page( 'assessments' ) ) {
 			wp_enqueue_script(
@@ -182,10 +196,11 @@ add_action(
 			);
 		}
 
-		// A lesson, Resources and the announcements (on Home and their own page) open their files inside the dashboard.
+		// A lesson, Resources, an assignment's question paper and the announcements (on Home and their own page) open
+		// their files inside the dashboard.
 		// viewer.js is copied from the mock by site/build.py; it fetches its readers from assets/js/vendor/ only when a
 		// file of that kind is opened.
-		if ( in_array( sxp_dash_page(), array( 'course', 'home' ), true ) || is_page( array( 'resources', 'announcements' ) ) ) {
+		if ( in_array( sxp_dash_page(), array( 'course', 'home' ), true ) || is_page( array( 'resources', 'announcements', 'assessment' ) ) ) {
 			wp_enqueue_script(
 				'sxp-viewer',
 				get_theme_file_uri( 'assets/js/viewer.js' ),

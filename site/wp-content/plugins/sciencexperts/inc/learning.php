@@ -295,12 +295,15 @@ function sxp_file_word( $ext ) {
 }
 
 /**
- * The files a tutor attached to a lesson, in the tutor's order.
+ * The files a tutor attached to a lesson, in the tutor's order. An assignment keeps its question paper the same
+ * way, under a name of its own (_tutor_assignment_attachments).
  *
+ * @param int    $lesson_id The lesson, or the assignment.
+ * @param string $key       The name Tutor LMS keeps the list under.
  * @return array[] Each: name, url, word (the short word for the file's kind).
  */
-function sxp_lesson_files( $lesson_id ) {
-	$ids   = maybe_unserialize( get_post_meta( (int) $lesson_id, '_tutor_attachments', true ) );
+function sxp_lesson_files( $lesson_id, $key = '_tutor_attachments' ) {
+	$ids   = maybe_unserialize( get_post_meta( (int) $lesson_id, $key, true ) );
 	$files = array();
 	foreach ( is_array( $ids ) ? $ids : array() as $id ) {
 		$url = is_scalar( $id ) ? wp_get_attachment_url( (int) $id ) : false;

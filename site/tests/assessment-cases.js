@@ -57,8 +57,8 @@ expect(JSON.stringify(done.map(x => x.text)) === JSON.stringify([
   'Quadratic equations and inequalities | Mathematics assignment. Marked on Thursday 4 February at 15:10. | 33 out of 40 | View',
   'Exponents and surds quiz | Mathematics quiz. Submitted on Thursday 21 January at 16:32. | 4 out of 5 | View',
 ]), `Submitted: ${JSON.stringify(done.map(x => x.text))}`);
-// each opens on Tutor LMS's own page for it; the subject's letter and colour; the buttons as the mock has them
-expect(todo.concat(done).every(x => x.href === `/courses/caps-11-${x.tile === 'L' ? 'life-sciences' : 'mathematics'}/step/${idOf(S.site, x.title)}/`), `the links: ${todo.concat(done).map(x => x.href)}`);
+// each opens on our own page for it (the mock's are all ones it can show), which leads back here; the subject's letter and colour; the buttons as the mock has them
+expect(todo.concat(done).every(x => x.href === `/assessment/?id=${idOf(S.site, x.title)}&amp;from=assessments`), `the links: ${todo.concat(done).map(x => x.href)}`);
 expect(todo.concat(done).map(x => x.tile + (x.ghost ? 'g' : '')).join() === 'L,L,Mg,Mg,Mg' && done[0].grad === 'linear-gradient(150deg,#3f86dc,#4e90df)' && todo[0].grad === 'linear-gradient(150deg,#3d9f70,#4da77b)', 'the letters, colours or plain buttons');
 expect(!/as-more|as-earlier|id="earlier"|<li class="as-row"[^>]* hidden>/.test(v.html), 'with three handed in, something waits behind Show Earlier Assessments');
 // the page in the menu, its title, its styles and scripts, and that no copy is kept
@@ -66,11 +66,11 @@ expect(/<h1>Assessments<\/h1>/.test(v.html) && /<a data-key="assessments" href="
 expect(/<a class="active" href="#more" role="button" data-more /.test(v.html), "the phone's bar does not mark More");
 expect([...v.html.matchAll(/<link rel="stylesheet" id="([^"]*)-css"/g)].map(x => x[1]).join() === 'sxp-site,sxp-dash,sxp-wp' && [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join() === 'sxp-dash,sxp-assessments', `the styles and scripts: ${[...v.html.matchAll(/ id="([^"]*)-(css|js)"/g)].map(x => x[1])}`);
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by a search engine');
-// Help still keeps "How do I hand in an assignment?" back: it describes the mock's own page for doing one, not built yet
+// Help shows "How do I hand in an assignment?" now that our own page for doing one is built (assess-do-cases.js)
 v = visit('help', ['user=learner']);
-expect(!/How do I hand in an assignment\?/.test(v.html), 'Help shows how to hand in an assignment');
+expect(/How do I hand in an assignment\?/.test(v.html), 'Help does not show how to hand in an assignment');
 v = visit('x', ['user=learner', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:assessment']);
-expect(JSON.stringify(asked(v)) === '[true,false]', `built: ${JSON.stringify(asked(v))}`);
+expect(JSON.stringify(asked(v)) === '[true,true]', `built: ${JSON.stringify(asked(v))}`);
 // My Courses counts the same steps done as before: the quiz and the two assignments handed in
 v = visit('my-courses', ['user=learner']);
 const counts = [...v.html.matchAll(/<span>(\d+) of (\d+) lessons done<\/span>/g)].map(m => m[1]);

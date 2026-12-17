@@ -277,3 +277,19 @@ body.dash .as-row h3,.as-row p{overflow-wrap:anywhere}
 /* A file's name, a group's name or a course's name too long for its line (on Resources, on a lesson, in an
    announcement) breaks instead of pushing the page sideways. */
 body.dash .resources a,body.dash .fold summary span,body.dash .res-head h2{overflow-wrap:anywhere}
+
+/* One quiz or assignment (page-assessment.php). What the mock's page has no case for: extra text a tutor wrote under
+   a question, the line beside Submit Assignment (a file that cannot be used, how far the sending is), and the name
+   of a handed-in file as a link that opens it. */
+.as-q .q-more{margin:-8px 0 20px 44px}
+.as-q .q-more img{max-width:100%;height:auto;border-radius:10px}
+body.dash .as-card>.say{margin:16px 0 0;font-size:15px;line-height:1.5;color:var(--muted);max-width:none;overflow-wrap:anywhere}
+body.dash .as-card>.say:empty{display:none}
+.as-files li b a{color:inherit;text-decoration:none}
+.as-files li b a:hover{text-decoration:underline}
+.as-files li .quiet{flex:none}
+body.dash .as-q .q-t,body.dash .as-ans label,body.dash .as-ans .row{overflow-wrap:anywhere}
+/* The page's heading is the name the tutor gave the quiz or assignment: a very long word in it breaks. */
+body.dash .topbar>div:first-child{min-width:0}
+body.dash .topbar h1,body.dash .topbar .sub,body.dash .as-result h2{overflow-wrap:anywhere}
+@media (max-width:640px){.as-q .q-more{margin-left:0}}
