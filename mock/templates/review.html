@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Review — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <a class="back-link" href="reviews.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back To Demo Reviews</a>
+  <header class="topbar">
+    <div>
+      <h1 id="rv-name">Demo Review</h1>
+      <p class="sub" id="rv-sub"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="rv" id="rv"></div>
+  <div id="rv-tools"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// One applicant's demo video with its review (owner, 8 Dec; plan/requirements.md, 4b). The video stays in view while the page
+// is rated: beside the form on a laptop, above it on a phone.
+// A Subject Advisor rates the five things the owner's form asks, from 1 to 5, each level in the owner's words, with observations,
+// then gives a final recommendation and a comment. Everything is needed before it can be submitted; a draft can be saved.
+// Admin and the directors see the finished review beside the video and record the final outcome: Approved, Not Approved or
+// Resubmit Video. The applicant is told the outcome only, never the ratings or the comments.
+(function(){
+  const id=+new URLSearchParams(location.search).get('id'), F=TEAM.F, esc=TEAM.esc, sa=TEAM.role==='sa', box=document.getElementById('rv');
+  let A=TEAM.app(id);
+  if(!A||!A.video||(sa&&A.subject!==SXP.team.sa.subject)){ location.replace('reviews.html'); return; }
+  const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  document.getElementById('rv-name').textContent=A.name;
+  const video=`<div class="rv-video"><div class="player"><img src="img/recording-lesson.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Demo lesson, 14 min</div></div></div>`;
+
+  // The review as it was sent: the total, then each rating with its level and the observations.
+  function result(r){
+    return `<div class="card as-card as-result"><div><h2>${TEAM.total(r)} Out Of 25</h2><p class="m">${F.recs[r.rec]}. Reviewed by ${esc(r.by)} ${TEAM.stamp(r.at)}.</p></div></div>`
+      +F.criteria.map((c,i)=>`<div class="card as-card as-q"><h2>${c.t}</h2><p class="m">${c.q}</p>
+        <div class="as-ans"><div class="row right"><span class="mark">${TICK}</span>${c.levels[5-r.ratings[i]]}<small>${r.ratings[i]} out of 5</small></div></div>
+        <p class="why">${esc(r.notes[i])}</p></div>`).join('')
+      +`<div class="card as-card"><h2>Final Recommendation</h2><p class="m">${F.recs[r.rec]}.</p><p class="why">${esc(r.comment)}</p></div>`;
+  }
+  // Admin and the directors: the final outcome on the application.
+  function outcome(){
+    if(A.outcome)return `<div class="card as-card"><h2>Final Outcome</h2><p class="m">${TEAM.outcome(A.outcome).replace(/\.$/,'')}, by ${esc(A.outcome.by)}.</p></div>`;
+    return `<div class="card as-card" id="out"><h2>Final Outcome</h2><p class="m">${esc(A.name)} is told the outcome only, not the ratings or the comments.</p>
+      <div class="as-ans rv-out">${F.outcomes.map((o,i)=>`<label><input type="radio" name="out" value="${i}">${o}</label>`).join('')}</div>
+      <div class="as-foot"><p class="say" id="out-say" role="status"></p><button class="btn" type="button" id="out-send">Record Outcome</button></div></div>`;
+  }
+  // The Subject Advisor's form
+  function form(){
+    const d=A.draft||{ratings:[],notes:[]};
+    return `<div class="card as-card"><p class="m">Watch the whole video first, then fill in the review. ${TEAM.due(A)}</p></div>`
+      +F.criteria.map((c,i)=>`<div class="card as-card as-q" id="c${i}"><h2>${c.t}</h2><p class="m">${c.q}${c.hint?' '+c.hint:''}</p>
+        <div class="as-ans">${c.levels.map((l,k)=>`<label><input type="radio" name="r${i}" value="${5-k}"${d.ratings[i]===5-k?' checked':''}><b class="lv">${5-k}</b>${l}</label>`).join('')}</div>
+        <div class="field"><label for="n${i}">Observations</label><textarea id="n${i}" rows="3">${esc(d.notes[i]||'')}</textarea></div></div>`).join('')
+      +`<div class="card as-card as-q" id="c5"><h2>Final Recommendation</h2>
+        <div class="as-ans">${F.recs.map((r,k)=>`<label><input type="radio" name="rec" value="${k}"${d.rec===k?' checked':''}>${r}</label>`).join('')}</div>
+        <div class="field"><label for="n5">What Do You Think About This Candidate?</label><textarea id="n5" rows="4">${esc(d.comment||'')}</textarea><p class="f-hint">Brief comments: strengths, concerns, anything else.</p></div></div>
+      <div class="as-foot rv-foot"><p class="say" id="rv-say" role="status"></p><button class="btn btn-ghost" type="button" id="rv-draft">Save Draft</button><button class="btn" type="button" id="rv-send">Submit Review</button></div>`;
+  }
+  function draw(){
+    A=TEAM.app(id);
+    const sent=`Application ${A.id}, ${A.position}. Video submitted ${TEAM.stamp(A.video)}.`;
+    document.getElementById('rv-sub').textContent=sent;
+    let right;
+    if(A.review)right=result(A.review)+(sa?'':outcome());
+    else if(sa)right=form();
+    else right=`<div class="card as-card"><h2>With The Subject Advisor</h2><p class="m">The ${A.subject} Subject Advisor has not sent the review yet. ${A.late?`It was due ${TEAM.day(A.due)}.`:`It is due ${TEAM.day(A.due)}, in ${DASH.until(A.due)}.`}</p></div>`;
+    box.innerHTML=video+`<div class="as-list rv-form">${right}</div>`;
+    document.getElementById('rv-tools').innerHTML=(A.review&&sa&&!A.outcome&&TEAM.app(id).review.mine?'<p class="mock-tools">Mock only. <button type="button" id="rv-undo">Take The Review Back</button> to fill it in again.</p>':'')+TEAM.tools();
+  }
+  // what is on the form now
+  function read(){
+    const pick=n=>{ const x=box.querySelector(`input[name="${n}"]:checked`); return x?+x.value:null; };
+    return { ratings:F.criteria.map((c,i)=>pick('r'+i)), notes:F.criteria.map((c,i)=>box.querySelector('#n'+i).value.trim()), rec:pick('rec'), comment:box.querySelector('#n5').value.trim() };
+  }
+  const say=(t,at)=>{ box.querySelectorAll('.as-q.miss').forEach(c=>c.classList.remove('miss')); const s=document.getElementById('rv-say'); if(s)s.textContent=t;
+    if(at){ at.classList.add('miss'); at.scrollIntoView({behavior:'smooth',block:'center'}); } };
+  box.addEventListener('change',()=>{ const s=document.getElementById('rv-say'); if(s&&s.textContent)say(''); });
+  box.addEventListener('click',e=>{
+    if(e.target.closest('#rv-draft')){ TEAM.set(id,{draft:read()}); DASH.toast('Draft saved.'); return; }
+    if(e.target.closest('#rv-send')){
+      const v=read();
+      for(let i=0;i<F.criteria.length;i++){
+        if(!v.ratings[i])return say(`Please rate ${F.criteria[i].t} first.`,box.querySelector('#c'+i));
+        if(!v.notes[i])return say(`Please add your observations for ${F.criteria[i].t}.`,box.querySelector('#c'+i));
+      }
+      if(v.rec==null)return say('Please choose your final recommendation.',box.querySelector('#c5'));
+      if(!v.comment)return say('Please add your final comment.',box.querySelector('#c5'));
+      TEAM.set(id,{review:{...v,at:DASH.now.getTime(),by:TEAM.me.name,mine:true},draft:null});
+      draw(); scrollTo({top:0}); DASH.toast('Your review was submitted.'); return;
+    }
+    if(e.target.closest('#out-send')){
+      const x=box.querySelector('input[name="out"]:checked');
+      if(!x){ document.getElementById('out-say').textContent='Please choose the outcome first.'; return; }
+      TEAM.set(id,{outcome:{what:F.outcomes[+x.value],at:DASH.now.getTime(),by:TEAM.me.name}});
+      draw(); DASH.toast('The outcome was recorded.'); return;
+    }
+  });
+  document.getElementById('rv-tools').addEventListener('click',e=>{ if(e.target.closest('#rv-undo')){ TEAM.set(id,{review:null}); draw(); } });
+  draw();
+})();
+</script>
+</body>
+</html>

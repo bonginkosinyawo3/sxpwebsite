@@ -1,0 +1,64 @@
+<div class="sheet-bg" id="team-bg" hidden></div>
+<div class="sheet team-sheet" id="team-sheet" role="dialog" aria-modal="true" aria-labelledby="team-title" hidden>
+  <button class="sheet-close" type="button" id="team-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="team-body"></div>
+</div>
+<script>
+// Shared by the team's pages. What is done here (a demo video sent, a review, an outcome, a class plan) is kept in the browser
+// under sxp-team-v1, so one step can be followed from the applicant to the Subject Advisor to admin. On the real site it is saved.
+window.TEAM=(function(){
+  const KEY='sxp-team-v1', F=SXP.reviewForm, now=DASH.now, role=document.body.dataset.role;
+  let s={}; try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+  const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} };
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const date=v=>v==null?null:new Date(v);
+  const day=d=>DASH.DAYS[d.getDay()]+' '+DASH.dayMonth(d);                      // Friday 12 February
+  const stamp=d=>DASH.assess.stamp(d.getTime());                                // today at 14:10, on Friday 12 February at 18:00
+  const at=d=>{ const t=stamp(d).replace(/^on /,''); return t[0].toUpperCase()+t.slice(1); };   // Today at 14:10, Friday 12 February at 18:00
+  // One application, with what was done in this browser laid over the sample.
+  function app(id){
+    const a=SXP.applications.find(x=>x.id===+id); if(!a)return null;
+    const o={...a,...((s.apps||{})[a.id]||{})};
+    o.video=date(o.video); o.signed=date(o.signed); o.asked=date(o.asked);
+    if(o.review)o.review={...o.review,at:date(o.review.at)};
+    if(o.outcome)o.outcome={...o.outcome,at:date(o.outcome.at)};
+    o.due=o.video?new Date(o.video.getTime()+F.days*86400000):null;            // the review is due this many days after the video came in
+    o.late=!!(o.due&&!o.review&&o.due<now);
+    o.state=!o.video?'waiting':!o.review?'review':!o.outcome?'reviewed':'decided';
+    o.course=o.position.replace(/ Tutor$/,'');
+    return o;
+  }
+  const set=(id,v)=>{ s.apps=s.apps||{}; s.apps[id]={...(s.apps[id]||{}),...v}; keep(); };
+  const all=()=>SXP.applications.map(a=>app(a.id));
+  const mine=()=>all().filter(a=>role!=='sa'||a.subject===SXP.team.sa.subject);   // a Subject Advisor sees their own subject
+  const total=r=>r.ratings.reduce((n,x)=>n+x,0);
+  const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
+  const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
+  // The tutor's own live lessons in the days ahead, and each one's class plan.
+  const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
+  function lessons(days){ const out=[];
+    for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
+      SXP.timetable.filter(x=>SXP.team.tutor.subjects.includes(x.subject)&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
+    return out.sort((a,b)=>a.start-b.start); }
+  const plan=l=>(s.plans||{})[key(l)]||l.plan||null;
+  const savePlan=(l,p)=>{ s.plans=s.plans||{}; s.plans[key(l)]=p; keep(); };
+  const course=subject=>`${SXP.learner.curric} Grade ${SXP.learner.grade} ${subject}`;
+  // The sheet: one form over the page
+  const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
+  function open(html){ body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
+  function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow=''; }
+  bg.addEventListener('click',close); document.getElementById('team-close').addEventListener('click',close);
+  sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
+  // "Mock only": look at the pages as someone else, or start again
+  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="admin">Admin</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  document.addEventListener('click',e=>{
+    const as=e.target.closest('[data-as]'), reset=e.target.closest('[data-team-reset]');
+    if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
+    if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
+  });
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,
+    wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
+})();
+DASH.face();
+</script>

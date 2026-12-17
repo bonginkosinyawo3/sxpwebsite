@@ -106,9 +106,13 @@ window.DASH = (function(){
   const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
   const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
   // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  // A class plan the tutor saved on class-plans.html (kept in the browser in the mock) takes the place of the sample one.
+  const plans=(function(){ try{ return (JSON.parse(localStorage.getItem('sxp-team-v1'))||{}).plans||{}; }catch(e){ return {}; } })();
   function lessonOn(s,date){
-    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000);
-    return {...s,start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000), raw=plans[s.subject+'|'+s.day+'|'+s.start];
+    const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));      // the tutor's words are text, never markup
+    const mine=raw&&{topic:safe(raw.topic||''),...(raw.about?{about:safe(raw.about)}:{}),...(raw.outline?{outline:raw.outline.map(safe)}:{}),...(raw.prep?{prep:safe(raw.prep)}:{}),materials:(raw.materials||[]).map(m=>({t:safe(m.t),n:safe(m.n)}))};
+    return {...s,...(mine?{plan:mine}:{}),start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
   }
   // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
   function upcoming(days){
@@ -191,7 +195,8 @@ window.DASH = (function(){
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
-  const me=role==='parent'?SXP.parent:SXP.learner;
+  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, an administrator or a director
+  const me=team||(role==='parent'?SXP.parent:SXP.learner);
   // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
   function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
   // small message at the bottom of the screen
@@ -239,7 +244,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,face,toast,ann,assess,hidden};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,team:!!team,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -267,8 +272,8 @@ window.DASH = (function(){
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
     menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
-      <a role="menuitem" href="account.html">${IC.user}Account Settings</a>
-      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>
+      ${DASH.team?'':`<a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>`}
       <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
     wrap.appendChild(menu);
     const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};
@@ -294,9 +299,13 @@ window.DASH = (function(){
   const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
   const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
   // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  // A class plan the tutor saved on class-plans.html (kept in the browser in the mock) takes the place of the sample one.
+  const plans=(function(){ try{ return (JSON.parse(localStorage.getItem('sxp-team-v1'))||{}).plans||{}; }catch(e){ return {}; } })();
   function lessonOn(s,date){
-    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000);
-    return {...s,start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000), raw=plans[s.subject+'|'+s.day+'|'+s.start];
+    const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));      // the tutor's words are text, never markup
+    const mine=raw&&{topic:safe(raw.topic||''),...(raw.about?{about:safe(raw.about)}:{}),...(raw.outline?{outline:raw.outline.map(safe)}:{}),...(raw.prep?{prep:safe(raw.prep)}:{}),materials:(raw.materials||[]).map(m=>({t:safe(m.t),n:safe(m.n)}))};
+    return {...s,...(mine?{plan:mine}:{}),start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
   }
   // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
   function upcoming(days){
@@ -379,7 +388,8 @@ window.DASH = (function(){
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
-  const me=role==='parent'?SXP.parent:SXP.learner;
+  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, an administrator or a director
+  const me=team||(role==='parent'?SXP.parent:SXP.learner);
   // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
   function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
   // small message at the bottom of the screen
@@ -427,7 +437,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,face,toast,ann,assess,hidden};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,team:!!team,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording
@@ -455,8 +465,8 @@ window.DASH = (function(){
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
     menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
-      <a role="menuitem" href="account.html">${IC.user}Account Settings</a>
-      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>
+      ${DASH.team?'':`<a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>`}
       <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
     wrap.appendChild(menu);
     const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};

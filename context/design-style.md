@@ -185,3 +185,13 @@ Read this before styling anything. When a new preference appears, add it here in
 - Payment Method card has an outlined "Edit" button for both parent and learner (owner, 8 Dec). The form checks each field and shows a short red line under a field that needs fixing.
 - Changing to a bigger package: the sheet's main button becomes "Pay R200 Now", shows "Processing", then closes with a short confirmation. The once-off payment appears at the top of the Payments list.
 - The learner's Subscription view cannot change the package or cancel (owner, 8 Dec: only the parent can cancel): one fact line naming the account holder, one quiet grey sentence explaining why. Notices for the learner carry no button. The learner can edit the payment method.
+
+## The team's pages (17 Dec; the look is Claude's, **Proposed**, waiting for the owner's eye)
+- Same shell as the learner's dashboard: the side menu, the greeting, white cards. The profile circle's menu has Log Out only.
+- **The applicant's page**, after the bursary dashboard the owner sent as a reference (5 Dec): two cards side by side on a laptop, "Your Application" with the stages and "Awaiting Your Action". On a phone the action card comes first and there is no bottom bar, because the applicant has one page.
+- **Stages** run top to bottom on a thin line. Done: a blue tick on a pale blue circle, the name in bold, the date and time under it. The one being waited for: an empty circle with a blue edge and one plain line. Later ones: greyed. No green, no numbers, no percentages.
+- **A task** in "Awaiting Your Action" is a pale box inside the card: a heading, one sentence, one button. With nothing to do the card says "You are all caught up."
+- **Forms open in a sheet** (the video upload, the agreement, a class plan), as the parent's subscription forms do: a centred box on a laptop, a bottom sheet on a phone.
+- **Lists of people's work** (reviews, tasks) reuse the Assessments rows: bold name, one grey line, one button on the right.
+- **The review page**: the video on the left stays in view while the form scrolls on the right; on a phone it stays at the top. Each rating is its own card, with the five levels as the quiz's answer rows and the level's number in a small circle. The result repeats the same cards, read-only, under "20 Out Of 25".
+- A class plan row is a live lesson row with the topic under the course's name and Add Plan or Edit Plan on the right; on a phone the button goes under the words.

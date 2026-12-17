@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Plans — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="tutor">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1>Class Plans</h1>
+      <p class="sub">Learners see the plan in Class Details before the lesson.</p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">L</button></div>
+  </header>
+  <div id="days"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// The tutor's live lessons of the next seven days, each with its class plan: the topic, what the class is about, the points it
+// covers, what to do before it, and the materials. A saved plan is what learners and parents read in Class Details (live.html).
+(function(){
+  if(TEAM.role!=='tutor'){ location.replace('tutor.html'); return; }       // an applicant has no classes yet
+  const box=document.getElementById('days'), esc=TEAM.esc, L=TEAM.course; let up=[];
+  const kind=n=>{ const x=(n.split('.').pop()||'').toLowerCase(); return ({pdf:'PDF',doc:'DOC',docx:'DOC',ppt:'PPT',pptx:'PPT',xls:'XLS',xlsx:'XLS',jpg:'JPG',jpeg:'JPG',png:'PNG'})[x]||'FILE'; };
+  function draw(){
+    up=TEAM.lessons(7);
+    if(!up.length){ box.innerHTML='<div class="card empty">No Live Lessons In The Next 7 Days</div>'+TEAM.tools(); return; }
+    const groups={}; up.forEach((u,i)=>{ u.i=i; (groups[u.start.toDateString()]=groups[u.start.toDateString()]||[]).push(u); });
+    box.innerHTML=Object.values(groups).map(list=>{
+      const d=list[0].start, label=DASH.dayLabel(d);
+      return `<section class="sec"><div class="sec-head"><h2>${label==='Today'||label==='Tomorrow'?label:DASH.DAYS[d.getDay()]}</h2><span class="date">${TEAM.day(d)}</span></div><div class="card lessons">`
+        +list.map(u=>{ const p=TEAM.plan(u), has=!!(p&&p.topic);
+          return `<div class="lesson cplan"><div class="when"><b>${DASH.time(u.start)}</b><span>to ${DASH.time(u.end)}</span></div>
+            <div><h3>${L(u.subject)}</h3><p>${has?esc(p.topic):'No class plan yet'}</p></div>
+            <button class="btn ${has?'btn-ghost':''}" type="button" data-i="${u.i}">${has?'Edit Plan':'Add Plan'}</button></div>`; }).join('')
+        +'</div></section>'; }).join('')
+      +'<p class="mock-tools">Mock only. A saved plan shows to the learner: <a href="live.html">open Upcoming Live Lessons as the learner</a> and choose Class Details.</p>'+TEAM.tools();
+  }
+  function edit(u){
+    const c=SXP.courses[u.subject], p=TEAM.plan(u)||{}; let files=(p.materials||[]).map(m=>({...m}));
+    const when=`${TEAM.day(u.start)}, ${DASH.time(u.start)} to ${DASH.time(u.end)}`;
+    TEAM.sheet.open(`<div class="sheet-head"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h2 id="team-title">Class Plan</h2><p class="when">${L(u.subject)}, ${when}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <div class="field" data-f="topic"><label for="p-topic">Topic</label><input id="p-topic" value="${esc(p.topic||'')}"><small class="f-err" hidden></small></div>
+        <div class="field"><label for="p-about">About This Class</label><textarea id="p-about" rows="3">${esc(p.about||'')}</textarea></div>
+        <div class="field"><label for="p-outline">In This Class</label><textarea id="p-outline" rows="4">${esc((p.outline||[]).join('\n'))}</textarea><p class="f-hint">One point on each line.</p></div>
+        <div class="field"><label for="p-prep">Before Class</label><textarea id="p-prep" rows="2">${esc(p.prep||'')}</textarea><p class="f-hint">What learners should do or bring.</p></div>
+        <div class="field"><label for="p-add">Materials</label><ul class="as-files" id="p-files"></ul><input type="file" id="p-pick" multiple hidden><button class="btn btn-ghost" type="button" id="p-add">Add Files</button></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Class Plan</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, list=b.querySelector('#p-files'), pick=b.querySelector('#p-pick'), f=b.querySelector('[data-f="topic"]'), err=f.querySelector('.f-err');
+    const show=()=>{ list.hidden=!files.length; list.innerHTML=files.map((m,i)=>`<li><span>${m.t}</span><b>${esc(m.n)}</b><button class="quiet warn" type="button" data-drop="${i}">Remove</button></li>`).join(''); };
+    show();
+    b.querySelector('#p-topic').addEventListener('input',()=>{ f.classList.remove('bad'); err.hidden=true; });
+    b.querySelector('#p-add').addEventListener('click',()=>pick.click());
+    pick.addEventListener('change',()=>{ [...pick.files].forEach(x=>files.push({t:kind(x.name),n:x.name.replace(/\.[^.]+$/,'')})); pick.value=''; show(); });
+    list.addEventListener('click',e=>{ const d=e.target.closest('[data-drop]'); if(d){ files.splice(+d.dataset.drop,1); show(); } });
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      const v=id=>b.querySelector(id).value.trim(), topic=v('#p-topic');
+      if(!topic){ f.classList.add('bad'); err.hidden=false; err.textContent='Add the topic first.'; b.querySelector('#p-topic').focus(); return; }
+      const outline=v('#p-outline').split('\n').map(x=>x.trim()).filter(Boolean), plan={topic,materials:files};
+      if(v('#p-about'))plan.about=v('#p-about'); if(outline.length)plan.outline=outline; if(v('#p-prep'))plan.prep=v('#p-prep');
+      TEAM.savePlan(u,plan); TEAM.sheet.close(); draw(); DASH.toast('Class plan saved.'); });
+  }
+  box.addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b)edit(up[+b.dataset.i]); });
+  draw();
+  const open=new URLSearchParams(location.search).get('open'); if(open!==null&&up[+open])edit(up[+open]);
+})();
+</script>
+</body>
+</html>

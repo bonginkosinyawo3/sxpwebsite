@@ -460,6 +460,25 @@ The Paystack part was written on 10 Dec without its documentation, which could n
 
 After a push: the repository's Actions tab on GitHub shows the "Publish Website" run, and Deployments on WordPress.com shows "Deployed".
 
+## Opening the public site: the owner's steps
+Written on 17 Dec, after the owner said the site can be published once the dashboard pages are built. **Proposed**: no step here has been done on the real site yet. Only the owner does them; Claude cannot reach WordPress.com.
+
+On the real site (sciencexperts.co.za's WordPress.com site, called Production in the Hosting Dashboard):
+1. **Tutor LMS and Tutor LMS Pro** are installed and switched on under WP Admin, Plugins, with the licence typed in by the owner. (Tutor LMS was there on 9 Dec; check that Pro is too.)
+2. **Send the code.** Connect this repository to Production as under "The owner's set-up, done once", with automatic deployments off. Then the three dots beside the repository, **Trigger manual deployment**, and wait for "Deployed". Do this again after any later change that should reach the public.
+3. **Switch the theme on.** WP Admin, Appearance, Themes, hover ScienceXperts, **Activate**. The theme makes its own pages on the first visit (`inc/pages.php`). Under Plugins, switch on ScienceXperts as well.
+4. **Settings.** WP Admin, Settings, General: the Site Title, and Timezone set to Johannesburg. Then Registrations, Settings ("What the owner fills in"): the banking details, the email that hears about registrations, the Paystack **Live** key, and First Day of Lessons. Leave "Take package payments on the website" unticked until step 23 under "Checks before a push" has gone through on the test copy.
+5. **Courses.** Registrations, Course Set-Up, press the button once: 22 draft courses. Publish each one that is ready, and put each tutor on their courses.
+6. **Timetable.** Registrations, Timetable: each grade's week with the Teams links, and Dates And Breaks.
+7. **Look before opening**, logged out, on a phone and a laptop: Home, Register, 2027 Packages, Join Our Team, Contact Us, the four legal pages. Then one real registration from start to finish, by EFT with a proof, and see it under Registrations.
+8. **Open it.** In the Hosting Dashboard, **Launch site**. That takes the site off Coming Soon. The domain needs nothing more: sciencexperts.co.za has been this site's main address since 9 Dec (`STATUS.md`, "Live site progress").
+
+Never done on the real site:
+- **The test copy's database is not copied over the real site** once real families exist: it would replace them. If it is copied once, before opening, to carry the courses and settings across, the Test key and any test subscription come with it: save the Live key and end each test subscription first ("Rules").
+- The Paystack key is typed in by the owner only. It is never sent to anyone or shown in a screenshot.
+
+What must be answered first, because a family sees it or pays by it on day one: the banking details; the first day of lessons for 2027; the two Home sentences that end "from 15 Dec 2026"; the footer links that lead nowhere yet (Instagram, Groups, the six subjects); the old WhatsApp number, the old website address and the safeguarding email in the legal text. The full list follows.
+
 ## To settle before the public site opens
 - The two Home sentences that end "from 15 Dec 2026" (step 2 of How To Join, and the closing band). The owner has not said whether those words go on that day too.
 - The site's own Timezone setting (Settings, General). The theme does not depend on it, but Tutor LMS will show lesson and payment times by it.

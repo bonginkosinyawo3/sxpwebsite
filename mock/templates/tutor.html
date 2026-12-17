@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutor Home — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="tutor">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1 id="greet">Hi, Lerato</h1>
+      <p class="sub" id="who"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">L</button></div>
+  </header>
+  <div id="home"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// A tutor's Home. Until the application is approved and the agreement signed, it is the applicant's page: the stages of the
+// application with the date of each, and what the applicant must do next (owner, 5 Dec, after the Entsika bursary dashboard).
+// After that it is the tutor's Home: the next live lesson, the class plans for the lessons ahead, and the tutor's courses.
+(function(){
+  const ID=101, me=TEAM.me, box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
+  const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
+  document.getElementById('who').textContent=me.title;
+
+  // ----- the applicant -----
+  function applicant(){
+    const A=TEAM.app(ID), again=!!(A.outcome&&A.outcome.what==='Resubmit Video'), no=!!(A.outcome&&A.outcome.what==='Not Approved'), yes=!!(A.outcome&&A.outcome.what==='Approved');
+    // each stage: its name, when it was done, and the line it carries while it is the one being waited for
+    let stages=[
+      ['Application Submitted',A.applied],
+      ['Shortlisted',A.shortlisted],
+      ['Demo Video Submitted',again?null:A.video,again?`We asked for a new video ${TEAM.stamp(A.outcome.at)}.`:'Waiting for your demo video.'],
+      ['Demo Video Reviewed',again?null:A.review&&A.review.at,`The ${A.subject} Subject Advisor reviews your video within ${TEAM.F.days} days.`],
+      ['Final Outcome',again?null:A.outcome&&A.outcome.at,'We will email you as soon as the outcome is decided.'],
+      ['Tutor Agreement Signed',A.signed,'Waiting for you to sign.'],
+      ['Dashboard Unlocked',null,'']
+    ];
+    if(no)stages=stages.slice(0,5);
+    const open=stages.findIndex(x=>!x[1]);
+    const rows=stages.map((x,i)=>{
+      const done=!!x[1], cur=i===open;
+      const line=done?(i===4?(yes?'Approved ':'Not approved ')+TEAM.stamp(x[1]):TEAM.at(x[1])):cur?x[2]:'';
+      return `<li class="${done?'st-done':cur?'st-now':'st-todo'}"><span class="dot">${done?TICK:''}</span><div><b>${x[0]}</b>${line?`<span>${line}</span>`:''}</div></li>`;
+    }).join('');
+    let act='<p class="m">You are all caught up.</p>';
+    const task=(t,p,b,k)=>`<div class="act-row"><div><h3>${t}</h3><p>${p}</p></div><button class="btn" type="button" data-do="${k}">${b}</button></div>`;
+    if(again)act=task('Upload A New Demo Video','We would like to see another demo lesson before we decide. Record it and upload it here.','Upload Video','video');
+    else if(!A.video)act=task('Upload Your Demo Video',`Record a lesson for ${A.course} and upload it here. The ${A.subject} Subject Advisor will review it.`,'Upload Video','video');
+    else if(yes&&!A.signed)act=task('Sign Your Tutor Agreement','Your application was approved. Read the agreement and sign it to open your tutor dashboard.','Open Agreement','sign');
+    else if(no)act='<p class="m">Your application was not approved this time. Thank you for applying to ScienceXperts eTutoring.</p>';
+    box.innerHTML=`<div class="apply">
+        <section class="card steps-card"><h2>Your Application</h2><p class="m">Your application number is ${A.id}.</p><ol class="stages">${rows}</ol></section>
+        <section class="card act-card"><h2>Awaiting Your Action</h2>${act}</section>
+      </div>
+      <p class="mock-tools">Mock only. Show the application as <button type="button" data-stage="shortlisted">Shortlisted</button>, <button type="button" data-stage="video">Video Submitted</button>, <button type="button" data-stage="reviewed">Reviewed</button>, <button type="button" data-stage="approved">Approved</button>, <button type="button" data-stage="no">Not Approved</button>, <button type="button" data-stage="again">Resubmit Video</button> or <button type="button" data-stage="unlocked">Unlocked</button>.</p>${TEAM.tools()}`;
+  }
+  // Upload Your Demo Video: one video for the position. Nothing leaves the device in the mock.
+  function videoSheet(){
+    const A=TEAM.app(ID); let name='';
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Upload Your Demo Video</h2><p class="when">${A.position}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <p class="about">Choose the recording of your demo lesson. One video for this position.</p>
+        <ul class="as-files" id="v-list" hidden></ul>
+        <input type="file" id="v-pick" accept="video/*" hidden>
+        <button class="btn btn-ghost" type="button" id="v-add">Choose Video</button>
+        <p class="mock-tools">Mock only. Nothing is uploaded. <button type="button" id="v-sample">Use A Sample Video</button> to try the next step without a file.</p>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit" id="v-send" disabled>Submit Video</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, pick=b.querySelector('#v-pick'), list=b.querySelector('#v-list'), add=b.querySelector('#v-add'), send=b.querySelector('#v-send');
+    const chosen=n=>{ name=n; list.hidden=false; list.innerHTML=`<li><span>VID</span><b>${esc(n)}</b></li>`; add.textContent='Choose Another Video'; send.disabled=false; };
+    add.addEventListener('click',()=>pick.click());
+    pick.addEventListener('change',()=>{ if(pick.files[0])chosen(pick.files[0].name); });
+    b.querySelector('#v-sample').addEventListener('click',()=>chosen('demo-lesson-life-sciences.mp4'));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault(); if(!name)return;
+      const was=TEAM.app(ID).outcome;
+      TEAM.set(ID,{video:DASH.now.getTime(),file:name,review:null,draft:null,outcome:null,asked:was?was.at.getTime():null});
+      TEAM.sheet.close(); applicant(); DASH.toast('Your demo video was submitted.'); });
+  }
+  // Sign Your Tutor Agreement: read it, then sign with the full name. The agreement's own text is still to come from the owner.
+  function signSheet(){
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Tutor Agreement</h2><p class="when">ScienceXperts eTutoring, 2027</p></div></div>
+      <form class="sheet-form" novalidate>
+        <p class="about">Read the agreement, then sign it with your full name.</p>
+        <ul class="resources"><li><a href="#" data-nofile data-name="Tutor agreement 2027"><span class="ft">PDF</span>Tutor agreement 2027</a></li></ul>
+        <div class="field" data-f="name"><label for="s-name">Full Name</label><input id="s-name" autocomplete="name"><small class="f-err" hidden></small></div>
+        <p class="mock-tools">Mock only. The agreement's text is still to come.</p>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Sign Agreement</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, f=b.querySelector('[data-f="name"]'), err=f.querySelector('.f-err');
+    b.querySelector('[data-nofile]').addEventListener('click',e=>{ e.preventDefault(); DASH.toast('The agreement opens here on the real site.'); });
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      const v=b.querySelector('#s-name').value.trim();
+      if(v.split(/\s+/).length<2){ f.classList.add('bad'); err.hidden=false; err.textContent='Type your first name and surname.'; return; }
+      TEAM.set(ID,{signed:DASH.now.getTime(),unlocked:true}); location.href='tutor.html?welcome=1'; });
+  }
+  // "Mock only": put the application at a stage
+  const R=()=>({at:DASH.now.getTime()-86400000,by:SXP.team.sa.name,ratings:[4,4,5,4,4],rec:0,
+    notes:['Laptop with a writing pad. The writing was clear.','Clear and confident, and easy to follow.','Accurate, with strong knowledge of body plans.','She checked that the learner followed before moving on.','Suitable, and meets what the programme expects.'],
+    comment:'A confident first lesson. I recommend her for Grade 11.'});
+  function stage(k){
+    const t=DASH.now.getTime(), v=t-3*86400000, o=w=>({what:w,at:t-3600000,by:SXP.team.admin.name});
+    TEAM.wipe(ID);
+    if(k==='video')TEAM.set(ID,{video:t-3600000,file:'demo-lesson-life-sciences.mp4'});
+    if(['reviewed','approved','no','again','unlocked'].includes(k))TEAM.set(ID,{video:v,file:'demo-lesson-life-sciences.mp4',review:R()});
+    if(k==='approved'||k==='unlocked')TEAM.set(ID,{outcome:o('Approved')});
+    if(k==='no')TEAM.set(ID,{outcome:o('Not Approved')});
+    if(k==='again')TEAM.set(ID,{outcome:o('Resubmit Video')});
+    if(k==='unlocked'){ TEAM.set(ID,{signed:t,unlocked:true}); location.href='tutor.html'; return; }
+    applicant();
+  }
+
+  // ----- the tutor -----
+  function tutor(){
+    const up=TEAM.lessons(7), next=up[0], L=TEAM.course;
+    let top;
+    if(next){
+      const live=DASH.joinable(next), started=DASH.now>=next.start, open=DASH.opens(next), lab=DASH.dayLabel(next.start);
+      const lead=started?`Live now, until ${DASH.time(next.end)}`:`Your next live lesson is ${lab==='Today'||lab==='Tomorrow'?lab.toLowerCase():'on '+lab}, ${DASH.time(next.start)} to ${DASH.time(next.end)}`;
+      top=`<section class="next"><div><h2>${L(next.subject)}</h2><p>${lead}<br>${live?'You can join now':`Start joining from ${DASH.time(open)}, in ${DASH.until(open)}`}</p></div>
+        <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Join On Teams</a></section>`;
+    } else top='<section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>';
+    const rows=up.slice(0,3).map((l,i)=>{ const p=TEAM.plan(l);
+      return `<div class="lesson cplan"><div class="when"><b>${DASH.time(l.start)}</b><span>${DASH.dayLabel(l.start)}</span></div>
+        <div><h3>${L(l.subject)}</h3><p>${p&&p.topic?esc(p.topic):'No class plan yet'}</p></div>
+        <a class="btn ${p&&p.topic?'btn-ghost':''}" href="class-plans.html?open=${i}">${p&&p.topic?'Edit Plan':'Add Plan'}</a></div>`; }).join('');
+    const courses=me.subjects.map(s=>{ const c=SXP.courses[s], all=DASH.courseLessons(s,true), hid=all.filter(x=>x.hidden).length;
+      return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L(s)}</h3><p>${all.length} steps${hid?`, ${hid} hidden from learners`:''}.</p></div>
+        <div class="act"><a class="btn" href="course.html?subject=${encodeURIComponent(s)}&as=tutor">Open Course</a></div></li>`; }).join('');
+    box.innerHTML=`<div class="sec-head"><h2>Upcoming Live Lessons</h2></div>${top}
+      <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="class-plans.html">View All</a></div><div class="card lessons">${rows||'<div class="empty">No Live Lessons In The Next 7 Days</div>'}</div></section>
+      <section class="sec"><div class="sec-head"><h2>My Courses</h2></div><ul class="card as-rows">${courses}</ul></section>
+      <p class="mock-tools">Mock only. <button type="button" data-stage="shortlisted">Go Back To The Application</button> to see the applicant's page again.</p>${TEAM.tools()}`;
+    if(new URLSearchParams(location.search).get('welcome'))DASH.toast('Your tutor dashboard is open.');
+  }
+
+  box.addEventListener('click',e=>{
+    const d=e.target.closest('[data-do]'), st=e.target.closest('[data-stage]');
+    if(d)(d.dataset.do==='video'?videoSheet:signSheet)();
+    if(st){ if(TEAM.role==='tutor'){ TEAM.wipe(ID); location.href='tutor.html'; } else stage(st.dataset.stage); }
+  });
+  (TEAM.role==='tutor'?tutor:applicant)();
+})();
+</script>
+</body>
+</html>

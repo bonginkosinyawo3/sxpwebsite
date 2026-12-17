@@ -30,6 +30,10 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `parent.html` | Parent home. Forces the parent role |
 | `subscription.html` | The parent's Subscription page |
 | `account.html` | Account Settings for either role: Profile and Subscription (`?tab=subscription` opens the second) |
+| `tutor.html` | The tutor's Home. Until the dashboard is unlocked it is the applicant's page: the stages of the application and Awaiting Your Action. Reached from Log In, Tutor |
+| `class-plans.html` | The tutor's live lessons of the next seven days, each with its class plan (`?open=0` opens the first one's form) |
+| `team.html` | Home for a Subject Advisor, an administrator or a director (`?as=sa`, `?as=admin`, `?as=director`): Awaiting Your Action |
+| `reviews.html`, `review.html` | Demo Reviews: the list, and one application's demo video beside its assessment form, result and final outcome (`review.html?id=104`) |
 
 ## Dashboard tour
 - `partials/dash-tour.html` (`{{dash-tour}}`) is the tour, and the live site runs the same script. Its steps are the elements that carry `data-tour` (the words) and `data-tour-title`, in page order.
@@ -44,6 +48,17 @@ A clickable static mock of the new site, used to agree the design with the owner
 - `partials/dash-sub.html` also owns the sheet. Other forms on the same page open it through `DASH.sheet.open(html)`; form fields inside it use `.sheet-form`.
 - `partials/dash-sub.html` draws the whole subscription section into `#sub`, or only the payment notice into `#pay-notice`. Include it after `{{dash-scripts}}`.
 - The mock starts with February's payment failed so Retry Payment can be tried. The small "Mock only" line at the foot of the subscription section switches the payment to Paid, Pending or Failed, or resets everything.
+
+## The team's pages
+All **Proposed** (17 Dec): the first mock of these pages, not yet seen by the owner. What they cover and what is still to design is in `plan/requirements.md`.
+- They use their own menu: `partials/team-side.html` (`{{team-side}}`, which also sets the role), `partials/team-tabbar.html` and `partials/team-scripts.html` (`{{team-scripts}}`, after `{{dash-scripts}}`). Menu links carry `data-team` with the roles that see them.
+- `body[data-role]` is `applicant`, `tutor`, `sa`, `admin` or `director`. `tutor.html` and `class-plans.html` carry `data-force-role="tutor"`, which is `applicant` until application 101 is unlocked. The other pages take the role from `?as=`, kept in `localStorage` `sxp-team-role` (a Subject Advisor when nothing is set). The "Mock only" line at the foot of each page switches between them and resets everything.
+- `SXP.team` in `data.js` holds the sample people (all made up), `SXP.applications` the sample tutor applications, and `SXP.reviewForm` the demo video assessment form: five criteria with a 1 to 5 rating each, the three recommendations, the three outcomes and the days a review may take. The form's words follow the owner's form in `assets/reference-docs/`.
+- `TEAM` in `partials/team-scripts.html` is the shared script. `TEAM.app(id)` gives one application with what was done in this browser laid over the sample, plus `due`, `late` and `state` (`waiting`, `review`, `reviewed`, `decided`). `TEAM.set(id, {…})` saves a change. `TEAM.mine()` is the list for the current role: a Subject Advisor gets their own subject only. `TEAM.sheet.open(html)` opens the one form over the page.
+- Everything done here is kept in `localStorage` `sxp-team-v1`: `apps` (per application: `video`, `file`, `review`, `draft`, `outcome`, `signed`, `unlocked`, `asked`) and `plans`. So one application can be followed from the applicant to the Subject Advisor to admin and back in one browser.
+- **Class plans.** A plan is `{topic, about, outline, prep, materials}`, the shape Class Details already reads. A saved one is kept per weekly slot (`Subject|day|HH:MM`), and `DASH.lessonOn()` lays it over the sample, so the learner's and parent's Class Details show it. What the tutor typed is always written as text, never as markup. The real site keeps a plan per lesson date.
+- With `DASH.team` set, the account menu has Log Out only: Account Settings and Subscription belong to learners and parents.
+- The tutor's My Courses opens the course in the tutor's view (`course.html?…&as=tutor`, see Course steps).
 
 ## Announcements
 - `SXP.announcements` in `data.js` holds the samples: `{id, at, by ('tutor' | 'sa' | 'admin'), subject, to (['learner','parent']), title, body (paragraphs), files, link, important, read}`. They are made up and only show the layout.
@@ -95,5 +110,6 @@ A clickable static mock of the new site, used to agree the design with the owner
 - **`styles.css` leaks into the dashboard.** Its rules for `section`, `.card`, `.card h3`, `.card .btn`, `.back` and `.menu` have all caused odd spacing or hidden content. Scope dashboard rules with `body.dash …` and check the computed style when something looks off.
 - **`.next` is the next live lesson box.** The tour's Next button once carried the class `next` and picked up the box's grid and bottom margin; it is `tour-next` now. `.step` from the home page also leaked into the tour on phones.
 - **Do not reuse a component class as a page or state class on `body`.** `.course` and `.menu` on `body` both broke the course page. The course page uses `cpage`; states are `nav-open` and `focus`.
+- **`styles.css` class names that have leaked in:** `.steps` (the home page's How To Join grid), `.done` (centred text) and `.plan` (the package card: white box, shadow, centred). The application's stages are `.stages` with `st-done`, `st-now` and `st-todo`; a class plan's row is `.lesson.cplan`. Before naming a new class, search `styles.css` for it.
 - `.who`, `.price`, `.hint` and `.back` already exist with their own layout. The account menu uses `.acct-who`, the package card `.cost`, form hints `.f-hint` and the settings link `.backlink`.
 - **Fonts.** The dashboard font is Atkinson Hyperlegible Next: five files in `fonts/` (from the `@fontsource/atkinson-hyperlegible-next` package, Latin set), with the `@font-face` rules and the `--font-dash` variable in `styles.css`, just above the log in styles. It applies under `body.dash` (rule at the top of `dash.css`) and `body.auth` (the log in page); the public pages stay in Arial. The timetable PDF is still set in Helvetica (jsPDF's built-in font). The League Spartan and Inter files in `fonts/`, and their `@font-face` rules in `styles.css`, are left over from the first proposal and can be removed.

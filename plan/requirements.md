@@ -190,7 +190,7 @@ Still open:
 ## 4. Tutor dashboard
 - Application portal: apply → shortlisting → approved = full access (view counts). Step 2 of the application is the demo video submission, done inside the tutor dashboard (it is no longer a public page or menu item; owner, 5 Dec).
 - **Applicant view (owner, 5 Dec):** until approved, a tutor sees a stripped-down dashboard modelled on the Entsika Foundation bursary dashboard (`assets/reference-sites/entsika-applicant-dashboard.webp`): a greeting ("Hey, Name"), a vertical **timeline of application stages** with date and time per stage (done stages ticked, next stage pending), and an **"Awaiting Your Action"** panel listing what the applicant must do next (or "You're all caught up"). Once the application is approved, the full tutor dashboard (everything below) unlocks.
-- Stages for the timeline. The owner said on 8 Dec that the demo teaching video is the **final stage of selection** and that only **shortlisted** applicants submit one, so the earlier proposal of an interview or trial lesson after the video is dropped. Working list (**owner to confirm the wording and the last two steps**): Tutor profile created → Application submitted (details, subjects, Matric results) → Shortlisted → Demo video submitted → Demo video reviewed by a Subject Advisor (within 5 days, see 4b) → Final outcome decided by admin and the directors → Tutor agreement signed → Dashboard unlocked. "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement".
+- Stages for the timeline. The owner said on 8 Dec that the demo teaching video is the **final stage of selection** and that only **shortlisted** applicants submit one, so the earlier proposal of an interview or trial lesson after the video is dropped. Working list (**owner to confirm the wording and the last two steps**): Tutor profile created → Application submitted (details, subjects, Matric results) → Shortlisted → Demo video submitted → Demo video reviewed by a Subject Advisor (within 5 days, see 4b) → Final outcome decided by admin and the directors → Tutor agreement signed → Dashboard unlocked. "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement". The first mock (17 Dec, section 4c) shows seven stages: it leaves out "Tutor profile created".
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
 - Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic, and hiding or unhiding a step, are in section 3c.
@@ -256,6 +256,43 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 - A subject with more than one SA: does one SA get the task, or do all of them review?
 - If the SA misses the deadline, should admin be able to reassign the review?
 - Video: is there a length or size limit, and should applicants be able to paste a link (YouTube, Google Drive) instead of uploading?
+
+## 4c. The team's pages: first mock (17 Dec)
+The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashboard, starting with the application timeline. Then the Subject Advisor dashboard with the demo video review, then the admin and director views. These start in the mock." Built in the mock the same day. **Everything below is Proposed**: it is Claude's reading of sections 4 and 4b, and the owner has not seen it yet. How the pages are put together: `mock/README.md`, "The team's pages".
+
+**The applicant** (`mock/tutor.html`, from Log In, Tutor)
+- Two cards. "Your Application": the application number and the stages, top to bottom, each done stage with a blue tick and its date and time, the stage being waited for with one plain line, the rest greyed. "Awaiting Your Action": one task with one button, or "You are all caught up." On a phone the action card comes first.
+- Seven stages: Application Submitted, Shortlisted, Demo Video Submitted, Demo Video Reviewed, Final Outcome, Tutor Agreement Signed, Dashboard Unlocked. "Tutor profile created" is left out: the public application form makes no account, so the applicant's log in begins when they are shortlisted.
+- Upload Your Demo Video opens a small form: choose the video, Submit Video. One video for the position.
+- The applicant sees only the outcome, never the ratings or comments (owner, 8 Dec). Approved: the task becomes Sign Your Tutor Agreement. Not Approved: the list ends at Final Outcome with one plain line. Resubmit Video: the task becomes Upload A New Demo Video and the three stages after Shortlisted open again.
+- Signing: the applicant reads the agreement and types their full name. The dashboard opens at once. The agreement's own text is **TBD**.
+
+**The tutor** (`mock/tutor.html` once unlocked, `mock/class-plans.html`)
+- Home: the next live lesson (the same box as the learner's, with Join On Teams), Class Plans for the next three lessons, and My Courses, which opens the course in the tutor's view (section 3c).
+- Menu: Home and Class Plans only, for now.
+- **Class plans.** The tutor's live lessons of the next seven days, day by day. Each has a plan with five parts: Topic (the only one that must be filled in), About This Class, In This Class (one point on each line), Before Class (what learners should do or bring) and Materials (files). The learner and the parent read it in Class Details, where the same five parts already show. A lesson with no plan says "No class plan yet" to the tutor and "Topic to be posted by your tutor" to the learner.
+
+**The Subject Advisor, the administrator and the director** (`mock/team.html`, `mock/reviews.html`, `mock/review.html`)
+- Home: "Awaiting Your Action". A Subject Advisor: one row per demo video to review in their own subject, with the due date. An administrator or a director: one row per finished review that has no outcome yet, and under it "Reviews Running Late".
+- Demo Reviews, one page for all three. A Subject Advisor: To Review, then Submitted. An administrator or a director: To Decide, With The Subject Advisor, Decided.
+- The review page: the video stays in view beside the form on a laptop and above it on a phone. The form is the owner's (section 4b): five ratings from 1 to 5, each level in the form's own words, each with Observations; then the Final Recommendation and a final comment. Everything must be filled in before Submit Review. Save Draft keeps a half-done review.
+- A submitted review shows "20 Out Of 25", each rating with its level and the observations, and the recommendation. An administrator or a director sees the same beside the video, with one more card: Final Outcome (Approved, Not Approved, Resubmit Video), Record Outcome. The page then says who recorded it and when.
+- A Subject Advisor sees the applicant's name with the application number (the owner's "its okay", 8 Dec), and only their own subject's applications.
+- The review is due five days after the video came in, counted as calendar days until the owner answers the question in 4b.
+
+**Not in the mock yet** (sections 4 to 7 list them)
+- Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps, the ATP, hours with the monthly task log and invoice, posting announcements.
+- Subject Advisor: creating ATPs, the task log, reminders before a review is due.
+- Administrator and director: shortlisting applications in the dashboard (today in WP Admin, Tutor Applications), editing the timetable, the global overview, document banks, the finance overview, analytics, reassigning a late review.
+- Notices: the emails and dashboard notices at each step (to the Subject Advisor when a video arrives, to admin and the directors when a review is done, to the applicant at the outcome).
+
+**Questions for the owner** (besides the four in 4b)
+1. Are the seven stages and their names right?
+2. Signing the agreement: is typing the full name enough, or must a signed copy be uploaded? And may Claude have the agreement's text?
+3. May one administrator or one director record the final outcome alone, or must two people agree?
+4. Who shortlists, and should shortlisting make the applicant's log in and send it by email?
+5. Class plans: are the five parts right, and how long before the lesson should a plan be posted?
+6. What should the tutor's menu hold first after Home and Class Plans?
 
 ## 5. Subject Advisor dashboard
 - Same as tutor, plus creating ATPs.

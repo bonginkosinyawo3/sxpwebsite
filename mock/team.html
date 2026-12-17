@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Home — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+<!-- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director. tutor.html and
+     class-plans.html belong to the tutor, who is an applicant until the dashboard is unlocked; the other pages take the role from
+     ?as=sa|admin|director, kept in the browser. Menu links carry data-team with the roles that see them. -->
+<script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','admin','director'];
+try{S=JSON.parse(localStorage.getItem('sxp-team-v1'))||{};}catch(e){}
+if(f==='tutor')r=S.apps&&S.apps[101]&&S.apps[101].unlocked?'tutor':'applicant';
+else{try{var q=new URLSearchParams(location.search).get('as');if(own.indexOf(q)>=0)localStorage.setItem('sxp-team-role',q);r=localStorage.getItem('sxp-team-role');}catch(e){}if(own.indexOf(r)<0)r='sa';}
+b.setAttribute('data-role',r);})();</script>
+<aside class="side">
+  <button class="side-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <a href="tutor.html" data-team="applicant tutor" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+  <a href="team.html" data-team="sa admin director" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+  <nav aria-label="Dashboard">
+    <a data-team="applicant tutor" href="tutor.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-team="tutor" href="class-plans.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Class Plans</a>
+    <a class="active" data-team="sa admin director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-team="sa admin director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Demo Reviews</a>
+  </nav>
+  <div class="side-foot">
+    <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
+  </div>
+</aside>
+
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1 id="greet">Hi</h1>
+      <p class="sub" id="who"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="narrow" id="home"></div>
+</main>
+</div>
+<nav class="tabbar team-bar" aria-label="Dashboard">
+  <a data-team="tutor" href="tutor.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+  <a data-team="tutor" href="class-plans.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Class Plans</span></a>
+  <a class="active" data-team="sa admin director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+  <a data-team="sa admin director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Demo Reviews</span></a>
+</nav>
+
+<script src="data.js"></script>
+<script>
+// Shared helpers for the dashboard mock
+// Buttons marked aria-disabled (Join before the lesson opens) do nothing
+document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
+window.DASH = (function(){
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now=SXP.now;
+  const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
+  const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
+  // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  // A class plan the tutor saved on class-plans.html (kept in the browser in the mock) takes the place of the sample one.
+  const plans=(function(){ try{ return (JSON.parse(localStorage.getItem('sxp-team-v1'))||{}).plans||{}; }catch(e){ return {}; } })();
+  function lessonOn(s,date){
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000), raw=plans[s.subject+'|'+s.day+'|'+s.start];
+    const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));      // the tutor's words are text, never markup
+    const mine=raw&&{topic:safe(raw.topic||''),...(raw.about?{about:safe(raw.about)}:{}),...(raw.outline?{outline:raw.outline.map(safe)}:{}),...(raw.prep?{prep:safe(raw.prep)}:{}),materials:(raw.materials||[]).map(m=>({t:safe(m.t),n:safe(m.n)}))};
+    return {...s,...(mine?{plan:mine}:{}),start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+  }
+  // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
+  function upcoming(days){
+    const out=[];
+    for(let d=0;d<(days||7);d++){
+      const date=new Date(now); date.setDate(now.getDate()+d);
+      SXP.timetable.filter(s=>SXP.learner.subjects.includes(s.subject)&&s.day===date.getDay()).forEach(s=>{
+        const l=lessonOn(s,date); if(l.end>=now) out.push(l);
+      });
+    }
+    return out.sort((a,b)=>a.start-b.start);
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+  function dayLabel(d){
+    const a=new Date(now);a.setHours(0,0,0,0); const b=new Date(d);b.setHours(0,0,0,0);
+    const diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Today'; if(diff===1)return 'Tomorrow';
+    return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+  }
+  function relative(d,end){
+    const mins=Math.round((d-now)/60000);
+    if(mins<=0&&now<(end||new Date(d.getTime()+90*60000)))return 'Happening now';
+    if(mins<60)return 'in '+mins+' min';
+    if(mins<60*24){const h=Math.round(mins/60);return 'in '+h+(h===1?' hour':' hours');}
+    const days=Math.round(mins/1440);return 'in '+days+(days===1?' day':' days');
+  }
+  const opens=l=>l.opens||new Date(l.start.getTime()-JOIN_MIN*60000);
+  const joinable=l=>now>=opens(l)&&now<l.end;
+  function until(d){ // '35 min', '1 h 35 min', '2 days'
+    const mins=Math.max(0,Math.round((d-now)/60000));
+    if(mins<60)return mins+' min';
+    if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
+    const days=Math.round(mins/1440);return days+(days===1?' day':' days');
+  }
+  // One step of a topic's list, in one shape whatever the tutor made it (the kinds are listed in data.js):
+  // kind 'page' has parts, 'file' has src, 'quiz' and 'assignment' have the id of their entry in SXP.assessments.
+  function step(l){
+    if(typeof l==='string')return {title:l,kind:'page',icon:'video',parts:[{video:'1 h 28 min'},
+      {text:[{h:'About This Lesson'},'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']},
+      {files:[{t:'PDF',n:'Lesson notes: '+l},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]}]};
+    if(l.assess){const a=SXP.assessments[l.assess]; return {title:a.title,kind:a.kind,icon:a.kind,assess:l.assess};}
+    if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
+    return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
+  }
+  // Steps a tutor has hidden from learners and parents (owner, 9 Dec). Kept in the browser in the mock; on the real site it is saved with the course.
+  const hidden=(function(){
+    const KEY='sxp-hidden-v1'; let h={}; try{ h=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const of=s=>h[s]||(h[s]={});
+    return { has:(s,i)=>!!of(s)[i],
+      toggle(s,i){ const o=of(s); if(o[i])delete o[i]; else o[i]=1; try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(e){} return !!o[i]; } };
+  })();
+  // Flat list of a course's steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Learners and parents do not get the hidden steps. all: the tutor's view, which has every step, the hidden ones marked.
+  // i is the step's place in the whole course, hidden or not, so a link to a step stays the same.
+  function courseLessons(subject,all){
+    const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess, hid=hidden.has(subject,i);
+      if(all||!hid){list.push({...s,topic:t.t,ti,li:test?-1:li,i,hidden:hid,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++;} i++;});});
+    if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
+    return list;
+  }
+  // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
+  const assess=(function(){
+    const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
+    const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+      return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
+    // What was handed in: on this device, or before the mock's "now" (done, in data.js). mine: only the first kind, which the mock can clear.
+    const get=id=>got[id]||(SXP.assessments[id]&&SXP.assessments[id].done)||null;
+    const score=id=>{ const a=SXP.assessments[id], r=get(id); return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; };
+    // Every quiz and assignment in the learner's courses, in course order. A step the tutor has hidden is left out.
+    const list=()=>{ const out=[]; SXP.learner.subjects.forEach(s=>courseLessons(s).forEach(l=>{ if(l.assess)out.push({id:l.assess,a:SXP.assessments[l.assess],r:get(l.assess),step:l}); })); return out; };
+    // The result in a few words: '4 out of 5' for a quiz, '33 out of 40' for a marked assignment, nothing while it waits for a mark
+    const mark=id=>{ const a=SXP.assessments[id], r=get(id); return !r?'':a.questions?score(id)+' out of '+a.questions.length:r.mark!=null?r.mark+' out of '+a.marks:''; };
+    return { get, mine:id=>!!got[id], set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp, score, list, mark,
+      link:(id,from)=>'assessment.html?id='+encodeURIComponent(id)+(from?'&from='+from:'') };
+  })();
+  const money=n=>n==null?'price to be confirmed':'R'+n;
+  const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
+  const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
+  const role=document.body.dataset.role==='parent'?'parent':'learner';
+  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, an administrator or a director
+  const me=team||(role==='parent'?SXP.parent:SXP.learner);
+  // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
+  function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
+  // small message at the bottom of the screen
+  let toastTimer;
+  function toast(msg){
+    let t=document.getElementById('toast');
+    if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+    t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+  // Saving a file to the device. Inside the Claude preview a page cannot start a download itself, so the preview's own save is used there.
+  let saver; const warmSave=()=>saver||(saver=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null));
+  async function saveFile(blob,name,say){
+    say=say||{};
+    try{
+      const inPreview=!!(window.claude&&typeof window.claude.use==='function');
+      const save=await Promise.race([warmSave(),new Promise(r=>setTimeout(()=>r(null),inPreview?6000:0))]);
+      if(save){ await save.save({filename:name,data:blob}); toast(say.saved||'File saved.'); }
+      else if(inPreview){ toast('This preview cannot save files right now. Please try again.'); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast(say.started||'Your file is downloading.'); }
+    }catch(e){
+      const c=e&&e.code;
+      if(c==='declined'){}                                   // the viewer said no: say nothing
+      else if(c==='host_unavailable')toast('This app cannot save files. Open the page in a browser to save the file.');
+      else toast('The file could not be saved. Please try again.');
+    }
+  }
+  // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
+  const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
+  const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
+  // Announcements: the ones this person may read, newest first. Nothing on the page marks one as new; the only sign is the number
+  // beside Announcements in the menu. It counts the ones posted since this person last opened the Announcements page (kept in the
+  // browser, per role). A change sends the 'sxp:ann' event so the number redraws.
+  const ann=(function(){
+    const KEY='sxp-ann-v1'; let seen={}; try{ seen=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const mine=()=>seen[role]||(seen[role]={});
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(seen)); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); };
+    const isNew=a=>!a.read&&!mine()[a.id];
+    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject))).sort((a,b)=>b.at-a.at);
+    const day=d=>DAYS[d.getDay()]+' '+dayMonth(d);                                          // Sunday 7 February
+    // today at 11:40, yesterday, then the date: Sunday 7 February (short: Sun 7 Feb, for phones)
+    function when(a,short){ const a0=new Date(now), a1=new Date(a.at); a0.setHours(0,0,0,0); a1.setHours(0,0,0,0); const ago=Math.round((a0-a1)/86400000);
+      return ago===0?'today at '+time(a.at):ago===1?'yesterday':short?DAYS[a.at.getDay()].slice(0,3)+' '+a.at.getDate()+' '+MONTHS[a.at.getMonth()]:day(a.at); }
+    const from=a=>a.by==='admin'?'The ScienceXperts team':a.by==='sa'?a.subject+' Subject Advisor':role==='parent'?SXP.learner.first+"'s "+a.subject+' tutor':'Your '+a.subject+' tutor';
+    return { list, when, from, unread:()=>list().filter(isNew),
+      readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
+      reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
+  })();
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,team:!!team,face,toast,ann,assess,hidden};
+})();
+
+// Role: the parent sees the same pages with their own menu and wording
+(function(){
+  const parent=DASH.role==='parent', L=SXP.learner;
+  if(parent){
+    document.querySelectorAll('[data-home]').forEach(a=>a.href='parent.html');
+    document.querySelectorAll('[data-parent]').forEach(el=>el.textContent=el.dataset.parent.replace('{first}',L.first));
+  }
+  // How many announcements are new: a number beside Announcements in the menu, and nowhere else
+  function news(){
+    const n=DASH.ann.unread().length;
+    document.querySelectorAll('[data-ann-count]').forEach(el=>{el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',n+' new');});
+  }
+  news(); document.addEventListener('sxp:ann',news);
+  // Profile circle: opens the account menu (settings, subscription, log out)
+  DASH.face();
+  const IC={
+    user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
+    out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
+  };
+  document.querySelectorAll('.avatar').forEach(btn=>{
+    btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
+    const wrap=btn.parentElement; wrap.classList.add('has-acct');
+    const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
+    menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
+      ${DASH.team?'':`<a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>`}
+      <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
+    wrap.appendChild(menu);
+    const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};
+    btn.addEventListener('click',e=>{e.stopPropagation();set(menu.hidden);});
+    document.addEventListener('click',e=>{if(!menu.contains(e.target))set(false);});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+  });
+})();
+</script>
+
+<div class="sheet-bg" id="team-bg" hidden></div>
+<div class="sheet team-sheet" id="team-sheet" role="dialog" aria-modal="true" aria-labelledby="team-title" hidden>
+  <button class="sheet-close" type="button" id="team-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="team-body"></div>
+</div>
+<script>
+// Shared by the team's pages. What is done here (a demo video sent, a review, an outcome, a class plan) is kept in the browser
+// under sxp-team-v1, so one step can be followed from the applicant to the Subject Advisor to admin. On the real site it is saved.
+window.TEAM=(function(){
+  const KEY='sxp-team-v1', F=SXP.reviewForm, now=DASH.now, role=document.body.dataset.role;
+  let s={}; try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+  const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} };
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const date=v=>v==null?null:new Date(v);
+  const day=d=>DASH.DAYS[d.getDay()]+' '+DASH.dayMonth(d);                      // Friday 12 February
+  const stamp=d=>DASH.assess.stamp(d.getTime());                                // today at 14:10, on Friday 12 February at 18:00
+  const at=d=>{ const t=stamp(d).replace(/^on /,''); return t[0].toUpperCase()+t.slice(1); };   // Today at 14:10, Friday 12 February at 18:00
+  // One application, with what was done in this browser laid over the sample.
+  function app(id){
+    const a=SXP.applications.find(x=>x.id===+id); if(!a)return null;
+    const o={...a,...((s.apps||{})[a.id]||{})};
+    o.video=date(o.video); o.signed=date(o.signed); o.asked=date(o.asked);
+    if(o.review)o.review={...o.review,at:date(o.review.at)};
+    if(o.outcome)o.outcome={...o.outcome,at:date(o.outcome.at)};
+    o.due=o.video?new Date(o.video.getTime()+F.days*86400000):null;            // the review is due this many days after the video came in
+    o.late=!!(o.due&&!o.review&&o.due<now);
+    o.state=!o.video?'waiting':!o.review?'review':!o.outcome?'reviewed':'decided';
+    o.course=o.position.replace(/ Tutor$/,'');
+    return o;
+  }
+  const set=(id,v)=>{ s.apps=s.apps||{}; s.apps[id]={...(s.apps[id]||{}),...v}; keep(); };
+  const all=()=>SXP.applications.map(a=>app(a.id));
+  const mine=()=>all().filter(a=>role!=='sa'||a.subject===SXP.team.sa.subject);   // a Subject Advisor sees their own subject
+  const total=r=>r.ratings.reduce((n,x)=>n+x,0);
+  const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
+  const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
+  // The tutor's own live lessons in the days ahead, and each one's class plan.
+  const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
+  function lessons(days){ const out=[];
+    for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
+      SXP.timetable.filter(x=>SXP.team.tutor.subjects.includes(x.subject)&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
+    return out.sort((a,b)=>a.start-b.start); }
+  const plan=l=>(s.plans||{})[key(l)]||l.plan||null;
+  const savePlan=(l,p)=>{ s.plans=s.plans||{}; s.plans[key(l)]=p; keep(); };
+  const course=subject=>`${SXP.learner.curric} Grade ${SXP.learner.grade} ${subject}`;
+  // The sheet: one form over the page
+  const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
+  function open(html){ body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
+  function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow=''; }
+  bg.addEventListener('click',close); document.getElementById('team-close').addEventListener('click',close);
+  sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
+  // "Mock only": look at the pages as someone else, or start again
+  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="admin">Admin</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  document.addEventListener('click',e=>{
+    const as=e.target.closest('[data-as]'), reset=e.target.closest('[data-team-reset]');
+    if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
+    if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
+  });
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,
+    wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
+})();
+DASH.face();
+</script>
+
+<script>
+// Home for a Subject Advisor, an administrator and a director: what waits for them. A Subject Advisor has the demo videos of
+// their subject to review, each due five days after it came in. Admin and the directors have the finished reviews to decide on,
+// and see which reviews are running late.
+(function(){
+  const me=TEAM.me, sa=TEAM.role==='sa', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
+  document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
+  document.getElementById('who').textContent=me.title;
+  const all=TEAM.mine();
+  const row=(a,line,btn)=>{ const c=SXP.courses[a.subject];
+    return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${esc(a.name)}, application ${a.id}</h3><p>${line}</p></div>
+      <div class="act">${btn?`<a class="btn" href="review.html?id=${a.id}">${btn}</a>`:''}</div></li>`; };
+  const list=rows=>rows.length?`<ul class="card as-rows">${rows.join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>';
+  let html;
+  if(sa){
+    const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due);
+    html=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
+      ${list(todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review')))}</section>`;
+  } else {
+    const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
+    html=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
+      ${list(todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. Decide the final outcome.`,'View Review')))}</section>`
+      +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
+      ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');
+  }
+  box.innerHTML=html+TEAM.tools();
+})();
+</script>
+</body>
+</html>

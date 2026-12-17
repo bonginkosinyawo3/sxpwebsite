@@ -393,3 +393,60 @@ SXP.announcements = [
     body:['Welcome to ScienceXperts eTutoring for 2027. Your courses, live lessons and timetable are all on this dashboard.',
           'We are glad to have you with us this year.'] }
 ];
+
+// ----- The team's dashboards (17 Dec): a tutor applicant who becomes a tutor, a Subject Advisor, an administrator and a director. -----
+// Everyone here is made up. The pages are tutor.html, class-plans.html, team.html, reviews.html and review.html (partials/team-*.html).
+SXP.team = {
+  applicant:{ first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'Gr. 11 CAPS Life Sciences Tutor' },
+  tutor:    { first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'CAPS Grade 11 Life Sciences', subjects:['Life Sciences'] },
+  sa:       { first:'Palesa', name:'Palesa Mokoena', email:'palesa@example.com', title:'Life Sciences Subject Advisor', subject:'Life Sciences' },
+  admin:    { first:'Zanele', name:'Zanele Dube', email:'zanele@example.com', title:'Administrator' },
+  director: { first:'Sizwe', name:'Sizwe Ndlovu', email:'sizwe@example.com', title:'Director' }
+};
+// Tutor applications that reached the demo video (plan/requirements.md, 4b). video: when the video came in. review: what the Subject
+// Advisor sent (ratings in the order of SXP.reviewForm.criteria, 1 to 5; rec is the place in SXP.reviewForm.recs). outcome: what admin
+// and the directors decided. Application 101 is the mock's own applicant: its steps are taken on tutor.html and kept in the browser.
+SXP.applications = [
+  { id:101, name:'Lerato Khumalo', position:'Gr. 11 CAPS Life Sciences Tutor', subject:'Life Sciences', applied:new Date(2027,0,25,9,15), shortlisted:new Date(2027,1,3,11,30) },
+  { id:104, name:'Kagiso Molefe', position:'Gr. 10 CAPS Life Sciences Tutor', subject:'Life Sciences', applied:new Date(2027,0,28,13,5), shortlisted:new Date(2027,1,4,9,0), video:new Date(2027,1,7,16,20) },
+  { id:97, name:'Mpho Sithole', position:'Gr. 12 CAPS Life Sciences Tutor', subject:'Life Sciences', applied:new Date(2027,0,19,10,30), shortlisted:new Date(2027,0,28,15,0), video:new Date(2027,1,2,10,5) },
+  { id:98, name:'Anele Zulu', position:'Gr. 12 IEB Life Sciences Tutor', subject:'Life Sciences', applied:new Date(2027,0,20,8,45), shortlisted:new Date(2027,0,28,15,0), video:new Date(2027,1,1,14,40),
+    review:{ at:new Date(2027,1,4,19,10), by:'Palesa Mokoena', ratings:[4,5,5,4,5], rec:0,
+      notes:['Laptop with a writing pad. The handwriting was neat and easy to read throughout.',
+             'Calm and clear, with a good pace for Grade 12. She checked in with the learner often.',
+             'The meiosis content was accurate and followed the IEB guidelines closely.',
+             'She named the usual mix-up between meiosis I and II before it came up.',
+             'Ready to teach. I would be glad to have her on the Life Sciences team.'],
+      comment:'A strong candidate. Clear explanations, accurate content and a warm manner with learners.' } },
+  { id:99, name:'Ayanda Cele', position:'Gr. 12 CAPS Mathematics Tutor', subject:'Mathematics', applied:new Date(2027,0,21,17,20), shortlisted:new Date(2027,0,28,15,0), video:new Date(2027,0,30,11,15),
+    review:{ at:new Date(2027,1,2,20,30), by:'The Mathematics Subject Advisor', ratings:[2,4,4,3,3], rec:1,
+      notes:['Laptop only. He typed the working, which made the steps hard to follow.','Clear and confident.','Accurate, and suited to Grade 12.',
+             'Some effort to explain why each step is taken.','Suitable once he has a writing pad or a tablet.'],
+      comment:'Good subject knowledge. He needs a writing pad before he can teach Mathematics online.' },
+    outcome:{ what:'Resubmit Video', at:new Date(2027,1,3,9,40), by:'Zanele Dube' } },
+  { id:92, name:'Nandi Mthembu', position:'Gr. 11 IEB Life Sciences Tutor', subject:'Life Sciences', applied:new Date(2027,0,12,12,0), shortlisted:new Date(2027,0,18,10,0), video:new Date(2027,0,20,18,30),
+    review:{ at:new Date(2027,0,23,16,45), by:'Palesa Mokoena', ratings:[5,5,4,5,5], rec:0,
+      notes:['iPad with a digital pen. Smooth, natural writing.','Very clear and engaging.','Accurate and well aligned with the curriculum.',
+             'She anticipated where learners get stuck and slowed down there.','Highly suitable.'],
+      comment:'One of the best demo lessons I have reviewed this year.' },
+    outcome:{ what:'Approved', at:new Date(2027,0,26,10,15), by:'Sizwe Ndlovu' } }
+];
+// The review a Subject Advisor fills in. The questions and the five levels are the owner's own, from the form used until now
+// (assets/reference-docs/demo-video-assessment-form.md). levels run from 5 down to 1.
+SXP.reviewForm = {
+  days:5,
+  criteria:[
+    { t:'Teaching Methodology', q:'What device(s) does the tutor use to deliver the lesson?', hint:'Although not all subjects require a digital pen, having one allows more flexibility when tutoring.',
+      levels:['iPad with digital pen (very smooth, clear, and natural writing)','Laptop with writing pad and pen (smooth handwriting visible)','Laptop with writing pad, but writing quality is inconsistent','Laptop only, limited on-screen writing or interaction','Laptop only, no writing or visual explanation used'] },
+    { t:'Communication Skills', q:'How clear, confident and appropriate is the tutor\'s communication?',
+      levels:['Very clear, confident, engaging, and well suited to the grade level','Clear, confident, and easy to follow throughout','Mostly clear and understandable with reasonable confidence','Inconsistent clarity; limited confidence; sometimes hard to understand','Very unclear communication; difficult to follow; low confidence'] },
+    { t:'Subject Knowledge', q:'How accurate and appropriate is the subject content?',
+      levels:['Fully accurate, clearly explained, and shows strong subject knowledge','Accurate, clear, and well aligned with the curriculum','Content is mostly correct and suitable for the grade','Some inaccuracies or unclear explanations','Major errors or incorrect explanations of key concepts'] },
+    { t:'Learner-Centred Approach', q:'How well does the tutor support learner understanding?',
+      levels:['Strong learner focus; anticipates misunderstandings and explains difficult ideas clearly','Clear focus on learner understanding; addresses common difficulties','Some effort to explain concepts in a learner-friendly way','Limited effort to check or support learner understanding','Teaching is teacher-centred with little attention to learner understanding'] },
+    { t:'Overall Professional Judgement', q:'Based on your subject expertise, how suitable is this tutor for the programme?',
+      levels:['Highly suitable and would strengthen the programme','Suitable and meets programme expectations','Suitable with support or further training','Significant concerns about suitability','Not suitable for the programme'] }
+  ],
+  recs:['Recommend candidate','Recommend with support or conditions','Do not recommend'],
+  outcomes:['Approved','Not Approved','Resubmit Video']
+};

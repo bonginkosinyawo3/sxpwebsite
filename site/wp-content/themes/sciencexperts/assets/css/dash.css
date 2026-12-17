@@ -856,3 +856,76 @@ body.dash .help-tour .btn{min-height:48px;padding:0 22px;font-size:16px;border-r
   .tabbar{left:8px;right:8px;padding:5px;gap:2px}
   .tabbar a{font-size:11px}
 }
+
+/* ----- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director ----- */
+/* a menu link shows to the roles named in its data-team */
+body[data-role="applicant"] [data-team]:not([data-team~="applicant"]),body[data-role="tutor"] [data-team]:not([data-team~="tutor"]),body[data-role="sa"] [data-team]:not([data-team~="sa"]),body[data-role="admin"] [data-team]:not([data-team~="admin"]),body[data-role="director"] [data-team]:not([data-team~="director"]){display:none!important}
+/* the applicant's page: the stages of the application, and beside them what to do next */
+.apply{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+body.dash .apply .card{padding:34px 36px 36px}
+.apply h2{font-size:24px;color:var(--deep);margin:0 0 6px;line-height:1.25}
+.apply .m{color:var(--muted);font-size:16px;line-height:1.55;max-width:none;margin:0}
+.stages{list-style:none;margin:28px 0 0;padding:0}
+.stages li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:16px;padding-bottom:26px}
+.stages li:last-child{padding-bottom:0}
+.stages li::before{content:'';position:absolute;left:13px;top:32px;bottom:4px;width:2px;background:#e6ebf4;border-radius:2px}
+.stages li.st-done::before{background:#cfe0f3}
+.stages li:last-child::before{display:none}
+.stages .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #dbe3ef}
+.stages .st-done .dot{background:#e9f1fb;border-color:#e9f1fb}
+.stages .st-now .dot{border-color:var(--blue)}
+.stages .dot svg{width:16px;height:16px;fill:none;stroke:var(--blue);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.stages b{display:block;font-size:17px;line-height:1.35;color:var(--ink);padding-top:2px}
+.stages .st-todo b{color:#9aa3b8;font-weight:600}
+.stages div>span{display:block;font-size:15px;line-height:1.5;color:var(--muted);margin-top:3px}
+.act-card>.m{margin-top:12px}
+.act-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;margin-top:20px;padding:24px 26px;border-radius:16px;background:#f4f7fd}
+body.dash .act-row h3{font-size:18px;color:var(--deep);line-height:1.3;padding:0;border:0;display:block;min-width:0}
+.act-row p{font-size:15px;line-height:1.55;color:var(--muted);margin:5px 0 0;max-width:none}
+body.dash .act-row .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;box-shadow:none;white-space:nowrap}
+.apply+.mock-tools{margin-top:26px}
+/* longer answers: a class plan, a reviewer's observations */
+body.dash .field textarea{display:block;width:100%;font:inherit;font-size:17px;line-height:1.5;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);resize:vertical;min-height:58px;transition:border-color .2s ease,box-shadow .2s ease}
+body.dash .field textarea:focus{outline:none;border-color:#3b84c7;box-shadow:0 0 0 1px #3b84c7}
+.team-sheet .sheet-head{padding-right:40px}
+.team-sheet .sheet-foot{justify-content:flex-end;gap:12px}
+.team-sheet .sheet-foot .btn:disabled{background:#e6ebf4;color:#9aa3b8;cursor:not-allowed;pointer-events:none}
+.team-sheet .sheet-form>.about{margin-top:20px}
+.team-sheet .as-files{margin:14px 0 0}
+.team-sheet .as-files[hidden]{display:none}
+body.dash .team-sheet .sheet-form>.btn,body.dash .team-sheet .field>.btn{min-height:46px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none;margin-top:14px;background:#fff;color:var(--deep);border:1.5px solid #d5dfee}
+body.dash .team-sheet .sheet-form>.btn:hover,body.dash .team-sheet .field>.btn:hover{background:var(--pale)}
+.team-sheet .resources{margin-top:14px}
+body.dash .lesson button.btn{cursor:pointer}
+/* a demo video and its review: the video stays in view beside the form */
+.rv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+.rv-video{position:sticky;top:24px}
+.rv .as-card h2{margin-bottom:6px}
+.rv .as-q>.m{margin-bottom:20px}
+.rv .as-q .field{margin-top:22px}
+.rv .as-q>h2+.as-ans{margin-top:16px}
+.rv .f-hint{font-size:14px;color:#8089a0;margin:7px 0 0;max-width:none}
+.rv .as-ans .lv{width:28px;height:28px;border-radius:50%;background:#eef2fa;color:var(--deep);display:grid;place-items:center;font-size:14px;flex:none}
+.rv .as-ans label:has(input:checked) .lv{background:#fff}
+.rv .as-q .why{color:var(--ink);font-size:17px}
+.rv .as-result .m{margin-top:2px}
+body.dash .rv-foot .btn-ghost{background:#fff;color:var(--deep);border:1.5px solid #d5dfee}
+body.dash .rv-foot .btn-ghost:hover{background:var(--pale)}
+.rv-foot .say{flex:1;text-align:right}
+@media (max-width:1100px){
+  .apply,.rv{grid-template-columns:minmax(0,1fr)}
+  .apply .act-card{order:-1}
+  .rv-video{top:0;z-index:20;margin:0 -20px;padding:10px 20px 12px;background:#f8fafe}
+}
+@media (max-width:900px){
+  .tabbar.team-bar{grid-template-columns:repeat(2,1fr)}
+  body[data-role="applicant"] .tabbar{display:none}
+  body.dash .apply .card{padding:26px 22px 28px}
+  .apply h2{font-size:22px}
+  .act-row{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}
+  body.dash .act-row .btn{width:100%}
+  .rv-foot .say{text-align:center}
+  /* a class plan's row on a phone: the button sits under the words, so a long course name keeps its line */
+  .lesson.cplan{grid-template-columns:76px minmax(0,1fr);gap:8px 14px}
+  body.dash .lesson.cplan .btn{grid-column:2;justify-self:start;margin-top:4px}
+}

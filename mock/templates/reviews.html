@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Reviews — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Demo Reviews</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="narrow" id="list"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// Every demo video. A Subject Advisor: the ones of their subject still to review (the soonest due first), then the ones sent.
+// Admin and the directors: the reviews that wait for the final outcome, the videos still with a Subject Advisor, then the decided ones.
+(function(){
+  const sa=TEAM.role==='sa', box=document.getElementById('list'), esc=TEAM.esc, all=TEAM.mine(), F=TEAM.F;
+  const row=(a,line,btn,ghost)=>{ const c=SXP.courses[a.subject];
+    return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${esc(a.name)}, application ${a.id}</h3><p>${a.position}. ${line}</p></div>
+      <div class="act">${btn?`<a class="btn ${ghost?'btn-ghost':''}" href="review.html?id=${a.id}">${btn}</a>`:''}</div></li>`; };
+  const sec=(title,rows,none,done)=>`<section class="sec"><div class="sec-head"><h2>${title}</h2></div>${rows.length?`<ul class="card as-rows${done?' done':''}">${rows.join('')}</ul>`:`<div class="card ann-none">${none}</div>`}</section>`;
+  const sent=a=>`Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. ${F.recs[a.review.rec]}.`;
+  const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due), seen=all.filter(a=>a.state==='reviewed').sort((a,b)=>b.review.at-a.review.at),
+        done=all.filter(a=>a.state==='decided').sort((a,b)=>b.outcome.at-a.outcome.at);
+  box.innerHTML=(sa
+    ? sec('To Review',todo.map(a=>row(a,(a.draft?'Draft saved. ':'')+TEAM.due(a),a.draft?'Continue Review':'Start Review')),'You are all caught up.')
+      +sec('Submitted',seen.concat(done).sort((a,b)=>b.review.at-a.review.at).map(a=>row(a,sent(a),'View',true)),'No reviews submitted yet.',true)
+    : sec('To Decide',seen.map(a=>row(a,sent(a),'View Review')),'You are all caught up.')
+      +sec('With The Subject Advisor',todo.map(a=>row(a,a.late?`The review was due ${TEAM.day(a.due)}.`:`The review is due ${TEAM.day(a.due)}, in ${DASH.until(a.due)}.`,'View',true)),'No videos are waiting for a review.',true)
+      +sec('Decided',done.map(a=>row(a,TEAM.outcome(a.outcome),'View',true)),'No outcomes yet.',true))
+    +TEAM.tools();
+})();
+</script>
+</body>
+</html>
