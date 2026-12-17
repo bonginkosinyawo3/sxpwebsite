@@ -1,7 +1,7 @@
 // Compares the theme's Account Settings (WordPress stand-in, port 8771) with the mock's account.html (port 8765),
 // box by box and word by word, at five screen sizes: the page, each form open over it, the lines under the boxes
-// when something needs fixing, and the line after a save. The mock's two tabs are taken off the mock's page first:
-// the Subscription tab is not built yet (it comes with payments).
+// when something needs fixing, and the line after a save. The two tabs are on both pages, with Profile open: what
+// the Subscription tab holds is compared in compare-sub.js.
 // Then: the forms open and close (Close, the cross, Escape, a tap beside the sheet) and hand the keyboard back;
 // the page behind does not scroll while one is open; the checks run before a form is sent, and a form that passes
 // is sent with what the server reads; a page drawn with a form open (sent back with problems, or asked for)
@@ -31,7 +31,8 @@ const boxes = (p, roots) => p.evaluate(roots => [...document.querySelectorAll(ro
   .map(e => {
     const r = e.getBoundingClientRect();
     const cls = e.className && typeof e.className === 'string' ? e.className.trim().split(/\s+/).join('.') : '';
-    return [e.tagName.toLowerCase() + (cls ? '.' + cls : ''), Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width), Math.round(r.height)];
+    // the theme's tabs are a form, so that they work with JavaScript off; the mock's are a plain box
+    return [(e.matches('form.seg') ? 'div' : e.tagName.toLowerCase()) + (cls ? '.' + cls : ''), Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width), Math.round(r.height)];
   }), roots);
 const words = (p, roots) => p.evaluate(roots => {
   const seen = [];
@@ -78,7 +79,6 @@ async function looks(errors, label, m, t, sels) {
 const SHEET = '.sheet-bg:not([hidden]),.sheet:not([hidden])';
 const state = p => p.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].find(x => !x.hidden); const a = document.activeElement; return { open: s ? s.querySelector('h2').textContent : '', focus: a.id || a.className || a.tagName, scroll: document.body.style.overflow, bg: !!document.querySelector('.sheet-bg:not([hidden])') }; });
 // The mock's page without what is not built yet
-const trim = p => p.evaluate(() => { document.getElementById('tabs').remove(); });
 // The width and height a JPEG says it has, or null.
 function jpegSize(buf) {
   if (!buf || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
@@ -125,7 +125,7 @@ function formParts(buf, type) {
 
     // ----- the page -----
     await m.goto(MOCK + 'account.html'); await t.goto(THEME + 'dash-account.html');
-    await settle(m); await trim(m);
+    await settle(m);
     await same(errors, `${w} account`, m, t);
     await t.screenshot({ path: `${out}/account-${w}.png`, fullPage: true });
     await looks(errors, `${w}`, m, t, ['.backlink', '.topbar h1', '.sec-head h2', '.card.info', '.pic-row', '.pic-row p', '.pic', '.info-list>div', '.info-list dt', '.info-list dd', '.info-list dd.dots', '.info-foot .btn', '.avatar'].concat(phone ? ['.tabbar a'] : ['.side-foot a']));
@@ -215,7 +215,7 @@ function formParts(buf, type) {
     // ----- a page drawn with a form open -----
     // sent back with problems: the same lines as the mock's checks give, and the keyboard on the first box to fix
     await t.goto(THEME + 'dash-account-wrong.html'); await settle(t);
-    await m.goto(MOCK + 'account.html'); await settle(m); await trim(m);
+    await m.goto(MOCK + 'account.html'); await settle(m);
     await m.click('[data-edit="details"]');
     await m.fill('#e-name', ''); await m.fill('#e-phone', '082 555'); await m.fill('#e-email', 'thabo-at-example'); await m.click('.sheet:not([hidden]) .sheet-foot .btn-blue');
     await same(errors, `${w} sent back with problems`, m, t, SHEET);
@@ -255,7 +255,7 @@ function formParts(buf, type) {
     const circle = p => p.evaluate(() => { const c = document.querySelector('.sheet:not([hidden]) .pic.big'), s = document.querySelector('.sheet:not([hidden]) #pic-save'); return [c ? (c.style.backgroundImage ? 'picture' : 'initial ' + c.textContent) : 'no circle', s && s.disabled ? 'Save off' : 'Save on']; });
     // the mock forgets the details saved above, so that its page is the theme's again
     await m.evaluate(() => localStorage.removeItem('sxp-profile-v1'));
-    await m.goto(MOCK + 'account.html'); await settle(m); await trim(m);
+    await m.goto(MOCK + 'account.html'); await settle(m);
     await t.goto(THEME + 'dash-account.html'); await settle(t);
     await m.click('[data-edit="picture"]'); await t.click('[data-edit="picture"]');
     await same(errors, `${w} picture`, m, t, SHEET);

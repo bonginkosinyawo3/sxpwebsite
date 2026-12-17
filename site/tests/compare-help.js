@@ -15,7 +15,8 @@ const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const ROOTS = '.app,.tabbar';
-// the questions whose pages are built so far (page-help.php)
+// the questions whose pages are built so far (page-help.php). The one about who changes the package shows only
+// for a learner whose parent pays for a package on the website (billing-cases.js); the sample learner here has none.
 const BUILT = ['How do I join a live lesson?', 'Where do I find the recording of a lesson?', 'Where are the past papers and worksheets?', 'How do I change my details or my password?'];
 
 async function settle(p) {

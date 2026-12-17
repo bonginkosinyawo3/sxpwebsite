@@ -153,8 +153,10 @@ begin('the parent\'s Home', mockSite());
 let p = asParent('dashboard');
 expect(/<body class="[^"]*\bdash\b[^"]*" data-role="parent">/.test(p.html), 'the page is not marked as a parent\'s');
 expect(h1(p.html) === 'Good afternoon, Nomsa' && sub(p.html) === 'Parent of Thabo Nkosi, CAPS Grade 11', `the top: "${h1(p.html)}", "${sub(p.html)}"`);
-expect(menu(p.html) === 'home,courses,timetable,announcements,assessments,resources,subscription off', `the menu: ${menu(p.html)}`);
-expect(bar(p.html) === 'home,courses,timetable,subscription off', `the phone's bar: ${bar(p.html)}`);
+expect(menu(p.html) === 'home,courses,timetable,announcements,assessments,resources,subscription', `the menu: ${menu(p.html)}`);
+expect(bar(p.html) === 'home,courses,timetable,subscription', `the phone's bar: ${bar(p.html)}`);
+// with no package on the website, Home holds no payment notice and no Subscription part (with one: billing-cases.js)
+expect(!/id="pay-notice"|<h2>Subscription<\/h2>/.test(p.html), 'Home speaks of a subscription while there is no package');
 expect(heads(p.html) === "Upcoming Live Lessons, Announcements, Thabo's Courses", `the parts: ${heads(p.html)}`);
 expect(!/tour-link|data-tour/.test(p.html), 'a parent has the tour');
 expect(/<section class="next"><div><h2>Life Sciences<\/h2>\s*<p>Thabo&#039;s next live lesson is today, 18:00 to 19:30<\/p><\/div>\s*<button class="btn" type="button" data-i="0" data-key="caps-11-life-sciences@\d+">Class Details<\/button><\/section>/.test(p.html), `the next live lesson: ${(p.html.match(/<section class="next[\s\S]*?<\/section>/) || [''])[0]}`);

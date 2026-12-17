@@ -76,6 +76,7 @@ function sxp_dash_own_pages() {
 		'resources'     => 'resources',
 		'help'          => 'help',
 		'account-settings' => 'account',
+		'subscription'  => 'subscription',
 	);
 }
 
@@ -111,7 +112,7 @@ function sxp_dash_page() {
  */
 function sxp_dash_menu() {
 	if ( sxp_dash_is_parent() ) {
-		// A parent's menu, as the mock's: no Live Lessons, and Subscription last (switched off until it is built).
+		// A parent's menu, as the mock's: no Live Lessons, and Subscription last.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 			'courses'       => array( 'Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
@@ -119,7 +120,7 @@ function sxp_dash_menu() {
 			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
 			'assessments'   => array( 'Assessments', '', sxp_url( 'assessments' ), '<path d="M9 12l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/>' ),
 			'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
-			'subscription'  => array( 'Subscription', 'Subscription', '', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>' ),
+			'subscription'  => array( 'Subscription', 'Subscription', sxp_url( 'subscription' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>' ),
 		);
 	}
 	return array(
@@ -145,12 +146,13 @@ function sxp_dash_foot_menu() {
 
 /**
  * Is a page of the menu built? It is once the menu has an address for it. So are Account Settings ('account'),
- * which is reached from the profile circle, and its profile picture ('picture'). Any other name counts as not
- * built: 'subscription', 'parent', and 'assessment' (the mock's own page for doing a quiz or an assignment).
+ * which is reached from the profile circle, its profile picture ('picture'), the parent's dashboard ('parent')
+ * and the Subscription page and tab ('subscription'). Any other name counts as not built: 'assessment' (the
+ * mock's own page for doing a quiz or an assignment).
  * The Help page asks, so that no answer sends a learner to something that is not there yet.
  */
 function sxp_dash_is_built( $key ) {
-	if ( in_array( $key, array( 'account', 'picture' ), true ) ) {
+	if ( in_array( $key, array( 'account', 'picture', 'parent', 'subscription' ), true ) ) {
 		return true;
 	}
 	$menu = sxp_dash_menu() + sxp_dash_foot_menu();
@@ -345,7 +347,7 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
         <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
-        <a role="menuitem" aria-disabled="true"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
+        <a role="menuitem" href="<?php echo esc_url( sxp_dash_is_parent() ? sxp_url( 'subscription' ) : sxp_url( 'account', array( 'tab' => 'subscription' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
         <a role="menuitem" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['out']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Log Out</a>
       </div>
     </div>
@@ -486,6 +488,18 @@ add_action(
 		// Someone who is not logged in is sent to the Log In page, and comes back here afterwards.
 		if ( ! is_user_logged_in() ) {
 			wp_safe_redirect( sxp_url( 'login', array( 'redirect_to' => rawurlencode( $back ) ) ) );
+			exit;
+		}
+		// The Subscription page is a parent's. Anyone else sees their subscription under Account Settings.
+		if ( 'subscription' === $own && ! sxp_dash_is_parent() ) {
+			$more = array();
+			foreach ( array( 'did', 'back', 'sheet' ) as $word ) {
+				$said = function_exists( 'sxp_asked' ) ? sxp_asked( $word ) : '';
+				if ( '' !== $said ) {
+					$more[ $word ] = $said;
+				}
+			}
+			wp_safe_redirect( sxp_url( 'account', array( 'tab' => 'subscription' ) + $more ) );
 			exit;
 		}
 		if ( '' !== sxp_dash_page() ) {

@@ -34,6 +34,7 @@ function sxp_pages() {
 		'resources'         => 'Resources',
 		'help'              => 'Help',
 		'account-settings'  => 'Account Settings',
+		'subscription'      => 'Subscription',
 	) + sxp_legal_pages();
 }
 

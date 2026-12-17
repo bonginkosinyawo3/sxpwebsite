@@ -15,7 +15,8 @@
  * registrations for the year whose fee is paid or has a Proof of Payment. Without one the form stays on the
  * details step and says so, with a link to Register. Nothing is saved without a registration.
  *
- * Checkout (at /package-checkout/; /checkout/ is Tutor LMS's own page) shows the saved order. Taking the monthly payment is not built yet (plan/tech-stack.md, step 5).
+ * Checkout (at /package-checkout/; /checkout/ is Tutor LMS's own page) shows the saved order, and "Pay with
+ * Paystack" takes the package's first payment on Paystack's own page (inc/billing-do.php, since 17 Dec 2026).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -414,12 +415,15 @@ function sxp_choose_save( $plan, $values, $order, $registration ) {
 // ---------- Checkout ----------
 
 /**
- * What the Checkout page shows for this visit: the order, and the step ('pay' or 'done').
+ * What the Checkout page shows for this visit: the order, the step ('pay' or 'done'), the line under the button
+ * ('' for none), and whether the payment is in and the package is still being set up (the button is then off).
  */
 function sxp_checkout_state( $set = null ) {
 	static $state = array(
-		'step'  => 'pay',
-		'order' => null,
+		'step'       => 'pay',
+		'order'      => null,
+		'note'       => '',
+		'setting_up' => false,
 	);
 	if ( is_array( $set ) ) {
 		$state = array_merge( $state, $set );
@@ -428,17 +432,18 @@ function sxp_checkout_state( $set = null ) {
 }
 
 /**
- * Can a package be paid for on the website? Not yet: taking the monthly payment is the next part to build
- * (plan/tech-stack.md, step 5). Until then Checkout shows the order and says so.
+ * Can a package be paid for on the website? Yes once a Paystack key is saved and staff have switched package
+ * payments on (Registrations, Settings). Until then Checkout shows the order and says so.
  */
 function sxp_checkout_ready() {
-	return false;
+	return function_exists( 'sxp_paystack_ready' ) && sxp_paystack_ready() && '1' === sxp_setting( 'packages_on' );
 }
 
 add_action( 'template_redirect', 'sxp_checkout_handle' );
 
 /**
- * Runs before the Checkout page is drawn: finds the order the code in the address stands for.
+ * Runs before the Checkout page is drawn: finds the order the code in the address stands for, starts the
+ * payment when the button was pressed, and asks Paystack about it when the person comes back.
  */
 function sxp_checkout_handle() {
 	if ( ! is_page( 'package-checkout' ) || ! function_exists( 'sxp_plan' ) ) {
@@ -453,10 +458,23 @@ function sxp_checkout_handle() {
 	if ( ! $order || 'cancelled' === $order['status'] ) {
 		sxp_choose_leave( 'packages' );
 	}
+	if ( sxp_is_post() && 'pay' === sxp_posted( 'sxp_form' ) ) {
+		sxp_bill_checkout_pay( $order );
+	}
+	if ( '' !== sxp_asked( 'back' ) && 'awaiting_payment' === $order['status'] ) {
+		sxp_bill_checkout_back( $order );
+	}
+	// Paid, with the accounts and classes still to be made (it is tried again every hour): nobody pays twice.
+	$first      = 'awaiting_payment' === $order['status'] ? sxp_bill_first_payment( $order, false ) : null;
+	$setting_up = $first && 'paid' === $first['status'];
+	$lines      = sxp_checkout_lines();
+	$word       = $setting_up ? 'setting_up' : sxp_asked( 'pay' );
 	sxp_checkout_state(
 		array(
-			'order' => $order,
-			'step'  => 'paid' === $order['status'] ? 'done' : 'pay',
+			'order'      => $order,
+			'step'       => 'paid' === $order['status'] ? 'done' : 'pay',
+			'note'       => ( 'paid' !== $order['status'] && isset( $lines[ $word ] ) && ( $setting_up || 'setting_up' !== $word ) ) ? $lines[ $word ] : '',
+			'setting_up' => (bool) $setting_up,
 		)
 	);
 }

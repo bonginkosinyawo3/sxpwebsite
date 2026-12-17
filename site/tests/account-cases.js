@@ -63,19 +63,19 @@ v = visit(['user=learner']);
 expect(heads(v.html) === 'Profile Picture, Personal Details, Password, Edit Personal Details, Change Password, Profile Picture', `the headings: ${heads(v.html)}`);
 expect(rows(v.html) === 'Full Name Thabo Nkosi; WhatsApp Number Not added yet; Email thabo@example.com; Password ••••••••••', `the rows with nothing known of the password: ${rows(v.html)}`);
 expect(/<a class="backlink" href="\/dashboard\/"><svg[^>]*><path d="M15 6l-6 6 6 6"\/><\/svg>Back to Dashboard<\/a>/.test(v.html), 'Back to Dashboard');
-// not built yet: the mock's Subscription tab
-expect(!/role="tablist"|data-tab=|Subscription<\/button>|class="seg"/.test(v.html), 'the page speaks of the Subscription tab, which is not built yet');
+// the mock's two tabs: Profile is open; what the Subscription tab holds is in billing-cases.js and compare-sub.js
+expect(/role="tablist"/.test(v.html) && [...v.html.matchAll(/<button type="submit"(?: name="tab" value="subscription")? role="tab" data-tab="(\w+)" aria-selected="(true|false)">([^<]*)<\/button>/g)].map(x => `${x[1]} ${x[2]} ${x[3]}`).join() === 'profile true Profile,subscription false Subscription', `the tabs: ${(v.html.match(/<[^>]*role="tablist"[\s\S]{0,600}/) || [''])[0].replace(/\s+/g, ' ')}`);
 expect(openSheet(v.html) === '', `a sheet is open as the page opens: "${openSheet(v.html)}"`);
 expect([...v.html.matchAll(/<button class="btn btn-ghost" type="submit" form="acct-open" name="edit" value="(\w+)" data-edit="\1">([^<]*)<\/button>/g)].map(x => `${x[1]} ${x[2]}`).join() === 'picture Add Profile Picture,details Edit Personal Details,password Change Password', 'the three buttons that open the forms');
-// the profile circle's menu: Account Settings leads here on every page; Subscription stays switched off
+// the profile circle's menu: Account Settings leads here on every page, and Subscription to the page's second tab
 for (const slug of ['account-settings', 'dashboard', 'help']) {
   const w = visit(['user=learner', `slug=${slug}`]);
   const items = [...w.html.matchAll(/<a role="menuitem"( href="([^"]*)")?( aria-disabled="true")?><svg[^>]*>[\s\S]*?<\/svg>([^<]*)<\/a>/g)].map(x => `${x[4]} ${x[2] || ''}${x[3] ? 'off' : ''}`);
-  expect(items.slice(0, 2).join() === 'Account Settings /account-settings/,Subscription off', `the account menu on ${slug}: ${items}`);
+  expect(items.slice(0, 2).join() === 'Account Settings /account-settings/,Subscription /account-settings/?tab=subscription', `the account menu on ${slug}: ${items}`);
 }
 // the frame: no menu link is marked, the styles and scripts are the page's, and it is not kept as a copy
 const scripts = [...v.html.matchAll(/<script id="([^"]*)-js"/g)].map(x => x[1]).join();
-expect(scripts === 'sxp-dash,sxp-account', `the scripts: ${scripts}`);
+expect(scripts === 'sxp-dash,sxp-account,sxp-sub', `the scripts: ${scripts}`);
 expect(!/<a class="active"/.test(v.html), 'a menu link is marked as the open page');
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by a search engine');
 // the sheets are printed after the phone's tab bar, outside the page

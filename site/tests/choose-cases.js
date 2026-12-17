@@ -314,7 +314,8 @@ const code = orders(v)[0].token, number = orders(v)[0].id;
 v = visit('package-checkout', [`get=o:${code}`]);
 expect(shown(v.html) === 'pay' && summary(v.html) === 'CAPS Grade 11 Mathematics|CAPS Grade 11 Accounting', `checkout shows "${shown(v.html)}" with "${summary(v.html)}"`);
 expect(/<span>Monthly subscription<\/span><strong id="total">R500 per month<\/strong>/.test(v.html), 'the total is not right');
-expect(/<button class="btn btn-paystack" type="button" id="pay" disabled>Pay with <b>Paystack<\/b><\/button>/.test(v.html), 'the payment button should be there and switched off');
+// package payments are switched off until the owner ticks the box under Website Details (what Pay does once they are on is in billing-cases.js)
+expect(/<button class="btn btn-paystack" type="submit" id="pay" disabled>Pay with <b>Paystack<\/b><\/button>/.test(v.html), 'the payment button should be there and switched off');
 expect(/<p class="note center">Online payment for packages is not switched on yet\. Your choice is saved\.<\/p>/.test(v.html), 'the line saying payment is not switched on is missing');
 expect(new RegExp(`<a class="back" id="back" href="/choose-subjects/\\?plan=caps-2&amp;o=${code}">Back</a>`).test(v.html), 'Back does not lead to the choices');
 expect(/not to be saved as a copy/.test(v.log) && /<meta name="robots" content="noindex, noarchive">/.test(v.html), 'the page may be saved as a copy or listed by search engines');

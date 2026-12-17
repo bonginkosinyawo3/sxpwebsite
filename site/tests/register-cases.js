@@ -211,6 +211,9 @@ v = visit('register', register({ paymethod: 'eft', learner_email: 'learner61@exa
 expect(formLine(v.html, 'pay') === 'Too many forms were sent from this connection. Please try again in an hour.' && records(v).length === 0 && kept().length === 0, `the 61st form in an hour: "${formLine(v.html, 'pay')}"`);
 
 // ---------- paying online ----------
+// The later checks of a registration fee that are planned. (The hourly run of the monthly payments is planned on
+// every site as well: it is not one of these.)
+const rechecks = s => s.site.cron.filter(c => c.hook === 'sxp_recheck_fee');
 function startOnline(more = []) {
   const s = visit('register', register({ paymethod: 'online' }, ['key=test', ...more]));
   return { s, rec: records(s)[0] };
@@ -223,7 +226,7 @@ let call = s.site.http[0];
 expect(s.site.http.length === 1 && call.method === 'POST' && call.url === 'https://api.paystack.co/transaction/initialize' && call.key === 'sent', `call to Paystack: ${JSON.stringify(call)}`);
 expect(call && call.body.amount === 12500 && call.body.currency === 'ZAR' && call.body.email === 'nomsa@example.com' && call.body.reference === rec.reference && call.body.callback_url === `/register/?step=return&r=${rec.token}`, `payment asked for: ${JSON.stringify(call && call.body)}`);
 expect(s.site.mail.length === 0, 'an email went out before the payment');
-expect(s.site.cron.length === 1 && s.site.cron[0].hook === 'sxp_recheck_fee' && s.site.cron[0].args[0] === 101, 'no later check was planned');
+expect(rechecks(s).length === 1 && rechecks(s)[0].args[0] === 101, 'no later check was planned');
 v = visit('register', ['get=step:done', `get=r:${rec.token}`, 'key=test']);
 expect(sentTo(v) === `/register/?step=pay&r=${rec.token}`, 'the done step opens before the payment');
 // back from Paystack. The address also carries someone else's reference: it must be ignored.
@@ -289,7 +292,7 @@ expect(rec && sentTo(s) === `/register/?step=pay&r=${rec.token}&pay=unavailable`
 begin('online, paid but the page was closed');
 ({ s, rec } = startOnline());
 v = visit('register', ['cron=sxp_recheck_fee:101', 'key=test', 'paystack=ongoing']);
-expect(records(v)[0].status === 'awaiting_payment' && v.site.cron.length === 2 && v.site.mail.length === 0, 'a payment still under way was settled, or no second check was planned');
+expect(records(v)[0].status === 'awaiting_payment' && rechecks(v).length === 2 && v.site.mail.length === 0, 'a payment still under way was settled, or no second check was planned');
 v = visit('register', ['cron=sxp_recheck_fee:101', 'key=test', 'paystack=success']);
 expect(records(v)[0].status === 'paid' && v.site.mail.length === 2, `the later check did not pick the payment up: ${records(v)[0].status}`);
 v = visit('register', ['cron=sxp_recheck_fee:999', 'key=test']);

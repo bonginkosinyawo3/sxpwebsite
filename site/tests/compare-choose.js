@@ -23,17 +23,18 @@ async function settle(p) {
   await p.waitForTimeout(150);
 }
 // Every visible box in the page, with its place. Left out: what only the working page needs and nobody sees
-// (the form around the steps, the hidden box for programs, the out-of-sight button that stands for Enter).
+// (the form around the steps or around Pay with Paystack, the hidden box for programs, the out-of-sight button that
+// stands for Enter).
 // A link and a button count as the same thing.
 const boxes = p => p.evaluate(() => [...document.querySelectorAll('main, main *')]
-  .filter(e => e.getClientRects().length && (!e.closest('svg') || e.tagName === 'svg') && !e.closest('.hp') && !e.matches('form.plan-form, script'))
+  .filter(e => e.getClientRects().length && (!e.closest('svg') || e.tagName === 'svg') && !e.closest('.hp') && !e.matches('form.plan-form, form#pay-form, script'))
   .map(e => {
     const r = e.getBoundingClientRect();
     const cls = e.className && typeof e.className === 'string' ? e.className.trim().split(/\s+/).join('.') : '';
     const tag = /(^|\.)(back|btn)(\.|$)/.test(cls) ? '*' : e.tagName.toLowerCase();
     return [tag + (cls ? '.' + cls : ''), Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width), Math.round(r.height)];
   }));
-const text = p => p.evaluate(() => [document.querySelector('.plan-chip'), ...document.querySelectorAll('.fstep')].filter(s => s && !s.hidden).map(s => s.innerText).join(' ').replace(/\s+/g, ' ').trim());
+const text = p => p.evaluate(() => [document.querySelector('.plan-chip'), ...document.querySelectorAll('.fstep')].filter(s => s && !s.hidden).map(s => { let t = s.innerText; s.querySelectorAll('.hp').forEach(h => { t = t.replace(h.innerText, ''); }); return t; }).join(' ').replace(/\s+/g, ' ').trim());
 
 // `free` names boxes whose own words differ between mock and theme: they are left out, and the height of the
 // boxes around them is not compared.

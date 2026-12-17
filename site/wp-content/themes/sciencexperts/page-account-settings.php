@@ -2,7 +2,9 @@
 /**
  * Account Settings, at /account-settings/: a person's own profile picture, details and password. Reached from the
  * profile circle.
- * The mock: mock/templates/account.html, its Profile tab. The words are the mock's.
+ * The mock: mock/templates/account.html. The words are the mock's.
+ * Its second tab, Subscription, shows the package, the card and the payments (inc/sub.php). A parent has a page
+ * of their own for that (page-subscription.php), so a parent's Account Settings has no tabs.
  *
  * Each card shows the details and has one button; the button opens the card's form over the page (a "sheet").
  * The forms are on the page from the start, hidden, and assets/js/account.js opens and checks them. With
@@ -11,8 +13,8 @@
  * The boxes and the top of a sheet are printed by inc/account.php.
  *
  * The profile picture is printed into the page itself (a data: address), as it has no address of its own.
- * Not here yet: the mock's Subscription tab, which comes with payments (plan/tech-stack.md, step 5). Until then
- * the page has no tabs.
+ * The tabs are a small form, so that with JavaScript off each one asks for the page again (?tab=subscription);
+ * assets/js/sub.js swaps them in place.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -31,6 +33,10 @@ $sxp_here  = sxp_url( 'account' );
 $sxp_pic   = sxp_dash_picture( 'big' );
 // The one-time code each form carries. Printed by hand, not with wp_nonce_field(), whose id would appear twice.
 $sxp_code  = wp_create_nonce( 'sxp_account_' . $sxp_id );
+// The Subscription tab: for everyone but a parent, whose Subscription page is in the menu.
+$sxp_tabs  = ! sxp_dash_is_parent() && function_exists( 'sxp_sub_view' );
+$sxp_view  = $sxp_tabs ? sxp_sub_current() : null;
+$sxp_tab   = ( $sxp_tabs && 'subscription' === sxp_asked( 'tab' ) && '' === $sxp_state['open'] ) ? 'subscription' : 'profile';
 
 // What each box of Edit Personal Details starts with: what was typed when the form came back with a problem, else what is kept.
 $sxp_fill = $sxp_state['values'] + array(
@@ -45,7 +51,14 @@ get_header( 'dash' );
 <?php sxp_dash_topbar( 'Account Settings' ); ?>
 
   <div class="narrow">
-    <div id="profile">
+<?php if ( $sxp_tabs ) : ?>
+    <form class="seg" id="tabs" role="tablist" data-on="<?php echo esc_attr( $sxp_tab ); ?>" method="get" action="<?php echo esc_url( $sxp_here ); ?>">
+      <button type="submit" role="tab" data-tab="profile" aria-selected="<?php echo 'profile' === $sxp_tab ? 'true' : 'false'; ?>">Profile</button>
+      <button type="submit" name="tab" value="subscription" role="tab" data-tab="subscription" aria-selected="<?php echo 'subscription' === $sxp_tab ? 'true' : 'false'; ?>">Subscription</button>
+    </form>
+
+<?php endif; ?>
+    <div data-panel="profile" id="profile"<?php echo 'profile' === $sxp_tab ? '' : ' hidden'; ?>>
       <section class="sec">
         <div class="sec-head"><h2>Profile Picture</h2></div>
         <div class="card info">
@@ -68,6 +81,20 @@ get_header( 'dash' );
         </div>
       </section>
     </div>
+<?php if ( $sxp_tabs ) : ?>
+
+    <div data-panel="subscription"<?php echo 'subscription' === $sxp_tab ? '' : ' hidden'; ?>>
+      <div id="sub">
+	<?php
+	if ( $sxp_view ) {
+		sxp_sub_section( $sxp_view );
+	} else {
+		sxp_sub_empty();
+	}
+	?>
+      </div>
+    </div>
+<?php endif; ?>
   </div>
 
   <form id="acct-open" method="get" action="<?php echo esc_url( $sxp_here ); ?>" hidden></form>
@@ -141,5 +168,11 @@ sxp_account_sheet_top( 'picture', 'Profile Picture', 'picture' === $sxp_state['o
 <?php if ( '' !== $sxp_state['saved'] ) : ?>
 <div class="toast show" id="toast" role="status"><?php echo esc_html( $sxp_state['saved'] ); ?></div>
 <?php endif; ?>
+<?php
+if ( $sxp_view ) {
+	sxp_sub_forms();
+	sxp_sub_sheets( $sxp_view );
+}
+?>
 <?php
 get_footer( 'dash', array( 'after' => ob_get_clean() ) );

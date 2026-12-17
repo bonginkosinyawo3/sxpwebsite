@@ -38,6 +38,8 @@ function sxp_url( $key, $args = array() ) {
 		'resources'    => '/resources/',
 		'help'         => '/help/',
 		'account'      => '/account-settings/',
+		// A parent's page. A learner sees the same under Account Settings, on the Subscription tab.
+		'subscription' => '/subscription/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

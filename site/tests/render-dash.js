@@ -33,7 +33,7 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { siteFromMock, addParentNews, addCourse, addAnnouncement, addResource, addMockResources, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, RES_SOME, RES_NONE } = require('./dash-data.js');
+const { siteFromMock, addParentNews, addSubscription, LEARNER, addCourse, addAnnouncement, addResource, addMockResources, sast, empty, RECORDING, TEAMS, FIRST_VISIT, PHOTO, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, RES_SOME, RES_NONE } = require('./dash-data.js');
 const [theme, root] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 const work = path.join(root, '..', 'dash-sites');
@@ -230,6 +230,33 @@ draw(`step:${idOf(rich, 'Phyla table to fill in')}`, 'dash-lesson-sheet.html', r
 draw(`step:${idOf(rich, 'A diagram on its own')}`, 'dash-lesson-picture.html', rich);
 draw(`step:${idOf(rich, 'Two worksheets')}`, 'dash-lesson-twofiles.html', rich);
 draw(`step:${idOf(rich, 'A file that has gone')}`, 'dash-lesson-gone.html', rich);
+
+// ----- the subscription: the mock's sample, for compare-sub.js -----
+// The mock's sample has no days of grace: February's payment failed on the 1st and on the 9th, the mock's
+// moment, the classes are still open. The live site closes them after 7 days (Proposed), so these pages are
+// drawn with 14, and the two say the same. What the live site says once the classes are closed is in billing-cases.js.
+const GRACE = 'grace=14';
+const subSite = (opts = {}) => { const P = siteFromMock(); addParentNews(P.site, P.next, P.SXP); addSubscription(P.site, P.next, P.SXP, opts); return P.site; };
+const SUB_TAB = ['get=tab:subscription', GRACE], SUB_PARENT = ['user=parent', GRACE];
+for (const pay of ['failed', 'pending', 'paid']) {
+  draw('subscription', `sub-parent-${pay}.html`, subSite({ pay }), SUB_PARENT);
+  draw('account-settings', `sub-learner-${pay}.html`, subSite({ pay }), SUB_TAB);
+  draw('account-settings', `sub-own-${pay}.html`, subSite({ pay, holder: LEARNER }), SUB_TAB);
+  draw('subscription', `sub-parent-cancelled-${pay}.html`, subSite({ pay, cancelled: '2027-02-09 14:00' }), SUB_PARENT);
+  draw('account-settings', `sub-learner-cancelled-${pay}.html`, subSite({ pay, cancelled: '2027-02-09 14:00' }), SUB_TAB);
+  draw('dashboard', `sub-home-${pay}.html`, subSite({ pay }), SUB_PARENT);
+}
+draw('dashboard', 'sub-home-cancelled.html', subSite({ pay: 'paid', cancelled: '2027-02-09 14:00' }), SUB_PARENT);
+// each sheet asked for in the address, as the buttons do with JavaScript off, and each short line after a form
+for (const sheet of ['change', 'cancel', 'card', 'receipt-1']) draw('subscription', `sub-parent-sheet-${sheet}.html`, subSite({ pay: 'paid' }), SUB_PARENT.concat([`get=sheet:${sheet}`]));
+draw('subscription', 'sub-parent-sheet-cancel-failed.html', subSite({ pay: 'failed' }), SUB_PARENT.concat(['get=sheet:cancel']));
+draw('account-settings', 'sub-learner-sheet-card.html', subSite({ pay: 'paid' }), SUB_TAB.concat(['get=sheet:card']));
+for (const word of ['paid', 'cancelled', 'resumed', 'changed', 'card', 'cardno', 'notpaid', 'busy', 'wait', 'unavailable', 'again']) draw('subscription', `sub-parent-did-${word}.html`, subSite({ pay: 'paid' }), SUB_PARENT.concat([`get=did:${word}`]));
+draw('account-settings', 'sub-learner-did-card.html', subSite({ pay: 'paid' }), SUB_TAB.concat(['get=did:card']));
+// with no package at all, and with packages and names the mock's sample does not have
+draw('subscription', 'sub-parent-none.html', (() => { const P = siteFromMock(); addParentNews(P.site, P.next, P.SXP); return P.site; })(), SUB_PARENT);
+draw('account-settings', 'sub-learner-none.html', siteFromMock().site, SUB_TAB);
+draw('subscription', 'sub-parent-four.html', subSite({ pay: 'paid', subjects: ['Mathematics', 'Physical Sciences', 'Life Sciences', 'Accounting'], price: 850, extra: [{ what: 'Change to CAPS 4 Subjects', amount: 350, at: '2027-02-03' }], card: { brand: 'American Express', last4: '0005' } }), SUB_PARENT);
 
 // ----- a parent's pages: the mock's sample parent, linked to its sample learner -----
 const parentSite = (extra = '', files = false) => { const P = siteFromMock(extra); addParentNews(P.site, P.next, P.SXP); if (files) addMockResources(P); return P.site; };

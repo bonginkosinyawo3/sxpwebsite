@@ -49,7 +49,19 @@
  *   key=test|live       a Paystack key is saved (a made-up one)
  *   paystack=<answer>   how the stand-in for Paystack answers: success (the default), failed, abandoned, ongoing,
  *                       short (less than the fee), usd, wrongref, down (no answer), refused, evil (a payment page elsewhere),
- *                       first (only the first payment started was paid; later tries were left)
+ *                       first (only the first payment started was paid; later tries were left),
+ *                       last (only the newest payment started was paid; the earlier ones were left)
+ *                       A payment for a package (its reference starts sxp-pay-) is answered with the card it was
+ *                       paid with and, when now= is given, with that moment as the time it was paid.
+ *   charge=<answer>     how the stand-in for Paystack answers when a saved card is charged: success (the default),
+ *                       failed (the bank said no), pending (the bank has not answered), paused (the bank wants the
+ *                       cardholder to approve it), lost (no answer came back, though the card was charged),
+ *                       silent (the same, and Paystack cannot be asked about the charge either, for this visit),
+ *                       down (Paystack was not reached and took nothing), refused (Paystack turned the call down)
+ *   card=visa:4521      the card a payment on Paystack's page is paid with (the default). card=mastercard:8890:once
+ *                       is a card that cannot be charged again; card=bank is a payment that was not made by card
+ *   refund=down         Paystack cannot be reached for a refund
+ *   grace=14            the days classes stay open after a monthly payment fails (the plugin's own figure otherwise)
  *   mail=down           emails fail to send
  *   bank                the banking details are filled in under Registrations, Settings
  *   cron=sxp_recheck_fee:101  run a scheduled check in place of drawing a page
@@ -99,6 +111,9 @@ $shim = array(
 	'dbfile'  => '',
 	'db'      => array( 'posts' => array(), 'meta' => array(), 'options' => array(), 'transients' => array(), 'mail' => array(), 'http' => array(), 'cron' => array(), 'paid' => array() ),
 	'paystack' => 'success',
+	'charge'   => 'success',
+	'card'     => 'visa:4521',
+	'refund'   => 'success',
 	'maildown' => in_array( 'mail=down', $argv, true ),
 	'cron'    => '',
 	'adminpost' => '',
@@ -164,6 +179,11 @@ foreach ( $argv as $shim_arg ) {
 	}
 	if ( 0 === strpos( $shim_arg, 'cron=' ) ) {
 		$shim['cron'] = substr( $shim_arg, 5 );
+	}
+	foreach ( array( 'charge', 'card', 'refund' ) as $shim_name ) {
+		if ( 0 === strpos( $shim_arg, $shim_name . '=' ) ) {
+			$shim[ $shim_name ] = substr( $shim_arg, strlen( $shim_name ) + 1 );
+		}
 	}
 	if ( 0 === strpos( $shim_arg, 'file=' ) ) {
 		$shim_file = explode( ':', substr( $shim_arg, 5 ) );
@@ -260,6 +280,15 @@ function apply_filters( $hook, $value, ...$more ) {
 	if ( 'sxp_hour' === $hook && null !== $shim['hour'] ) {
 		return $shim['hour'];
 	}
+	// grace=14: the days classes stay open after a monthly payment fails (for laying a page beside the mock, whose
+	// sample has a payment eight days late with the classes still open).
+	if ( 'sxp_billing_grace_days' === $hook ) {
+		foreach ( $GLOBALS['argv'] as $shim_given ) {
+			if ( 0 === strpos( $shim_given, 'grace=' ) ) {
+				return (int) substr( $shim_given, 6 );
+			}
+		}
+	}
 	if ( null !== $shim['now'] ) {
 		if ( 'sxp_now' === $hook ) {
 			return $shim['now'];
@@ -272,7 +301,7 @@ function apply_filters( $hook, $value, ...$more ) {
 		}
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
-	if ( in_array( $hook, array( 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'lostpassword_url', 'tutor_lostpassword_url', 'wp_mail', 'wp_mail_from_name', 'password_change_email', 'email_change_email' ), true ) ) {
+	if ( in_array( $hook, array( 'the_title', 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'tutor_allow_course_enrollment', 'lostpassword_url', 'tutor_lostpassword_url', 'wp_mail', 'wp_mail_from_name', 'password_change_email', 'email_change_email' ), true ) ) {
 		$by_priority = $shim['filter_order'][ $hook ] ?? array();
 		ksort( $by_priority );
 		foreach ( $by_priority as $fns ) {
@@ -294,9 +323,14 @@ function add_theme_support() {}
 class WP_Error {
 	private $code;
 	private $message;
-	public function __construct( $code = '', $message = '' ) {
+	private $data;
+	public function __construct( $code = '', $message = '', $data = '' ) {
 		$this->code    = $code;
 		$this->message = $message;
+		$this->data    = $data;
+	}
+	public function get_error_data() {
+		return $this->data;
 	}
 	public function get_error_code() {
 		return $this->code;
@@ -344,7 +378,7 @@ function shim_people() {
 	// An account made in the run (Add New User, shim_user_screen_save()) is kept whole in the site.
 	foreach ( (array) ( $shim['db']['users'] ?? array() ) as $id => $made ) {
 		if ( ! isset( $people[ $id ] ) && isset( $made['user_email'] ) ) {
-			$people[ (int) $id ] = (array) $made + array( 'role' => 'made', 'roles' => array( 'subscriber' ), 'user_login' => 'made' . $id, 'display_name' => '', 'first_name' => '', 'last_name' => '' );
+			$people[ (int) $id ] = (array) $made + array( 'role' => 'made' . $id, 'roles' => array( 'subscriber' ), 'user_login' => 'made' . $id, 'display_name' => '', 'first_name' => '', 'last_name' => '' );
 		}
 	}
 	foreach ( $people as $id => $person ) {
@@ -471,6 +505,69 @@ function email_exists( $email ) {
 		}
 	}
 	return false;
+}
+// Is the username taken? And a username cleaned as WordPress cleans it (strictly: letters, digits and _ . - @ only).
+function username_exists( $login ) {
+	$user = get_user_by( 'login', $login );
+	return $user ? (int) $user->ID : false;
+}
+function sanitize_user( $name, $strict = false ) {
+	$name = preg_replace( $strict ? '/[^A-Za-z0-9 _.\-@]/' : '/[<>&%]/', '', (string) $name );
+	return trim( preg_replace( '/\s+/', ' ', $name ) );
+}
+function wp_generate_password( $length = 12 ) {
+	return substr( str_repeat( 'Shim-made-password-', 8 ), 0, $length );
+}
+// A new account, as WordPress makes one: numbered from 61, kept whole in the site's "users". users=down makes it fail.
+// An email or username that is taken is refused, as WordPress refuses it.
+function wp_insert_user( $userdata ) {
+	global $shim;
+	if ( in_array( 'users=down', $GLOBALS['argv'], true ) ) {
+		return new WP_Error( 'db_insert_error' );
+	}
+	if ( '' === (string) ( $userdata['user_login'] ?? '' ) ) {
+		return new WP_Error( 'empty_user_login' );
+	}
+	if ( username_exists( $userdata['user_login'] ) ) {
+		return new WP_Error( 'existing_user_login' );
+	}
+	if ( email_exists( $userdata['user_email'] ) ) {
+		return new WP_Error( 'existing_user_email' );
+	}
+	$id = max( array_merge( array( 60 ), array_map( 'intval', array_keys( shim_people() ) ) ) ) + 1;
+	$shim['db']['users'][ $id ] = array(
+		'user_login'   => $userdata['user_login'],
+		'user_email'   => $userdata['user_email'],
+		'display_name' => (string) ( $userdata['display_name'] ?? '' ),
+		'first_name'   => (string) ( $userdata['first_name'] ?? '' ),
+		'last_name'    => (string) ( $userdata['last_name'] ?? '' ),
+		'user_pass'    => 'shim-hash:' . (string) ( $userdata['user_pass'] ?? '' ),
+		'roles'        => array( (string) ( $userdata['role'] ?? 'subscriber' ) ),
+		'registered'   => gmdate( 'Y-m-d H:i:s' ),
+	);
+	do_action( 'user_register', $id );
+	return $id;
+}
+// WordPress's email to a new account, with its link to set a password: its own text, through the filter the theme
+// rewrites it with, then sent.
+function wp_new_user_notification( $id, $deprecated = null, $notify = '' ) {
+	$user = get_userdata( (int) $id );
+	if ( ! $user || ! in_array( $notify, array( 'user', 'both' ), true ) ) {
+		return;
+	}
+	$login = $user->user_login;
+	$email = apply_filters(
+		'wp_new_user_notification_email',
+		array(
+			'to'      => $user->user_email,
+			'subject' => '[%s] Login Details',
+			'message' => "Username: $login\r\n\r\nTo set your password, visit the following address:\r\n\r\n/wp-login.php?action=rp&key=NewKey789&login=" . rawurlencode( $login ) . "\r\n\r\n/wp-login.php\r\n",
+			'headers' => '',
+		),
+		$user,
+		'ScienceXperts eTutoring'
+	);
+	wp_mail( $email['to'], sprintf( $email['subject'], 'ScienceXperts eTutoring' ), $email['message'], $email['headers'] );
 }
 function wp_check_password( $password, $hash, $user_id = '' ) {
 	return 'shim-hash:' . $password === $hash;
@@ -702,6 +799,31 @@ if ( $shim['tutor'] ) {
 				}
 				return $ids;
 			}
+			// Enrols a person in a course, as Tutor LMS 4 does (models/EnrollmentModel.php): the course must be published
+			// or private, and Tutor LMS's own gate must agree; someone enrolled already is not enrolled twice. The
+			// enrolment is a record by the learner under the course. It answers the enrolment's number, or false.
+			public function do_enroll( $course_id = 0, $order_id = 0, $user_id = 0 ) {
+				global $shim;
+				$course = $shim['db']['posts'][ $course_id ] ?? null;
+				if ( ! $course || 'courses' !== $course['type'] || ! in_array( $course['status'], array( 'publish', 'private' ), true ) ) {
+					return false;
+				}
+				if ( true !== apply_filters( 'tutor_allow_course_enrollment', true, $course_id, $user_id ) ) {
+					return false;
+				}
+				if ( in_array( (string) $course_id, $this->get_enrolled_courses_ids_by_user( $user_id ), true ) ) {
+					return false;
+				}
+				$id                         = max( array_merge( array( 100 ), array_map( 'intval', array_keys( $shim['db']['posts'] ) ) ) ) + 1;
+				$shim['db']['posts'][ $id ] = array( 'type' => 'tutor_enrolled', 'status' => 'completed', 'title' => 'Course Enrolled', 'author' => (int) $user_id, 'parent' => (int) $course_id );
+				return $id;
+			}
+			public function course_enrol_status_change( $enrol_id = false, $new_status = '' ) {
+				global $shim;
+				if ( isset( $shim['db']['posts'][ $enrol_id ] ) && 'tutor_enrolled' === $shim['db']['posts'][ $enrol_id ]['type'] ) {
+					$shim['db']['posts'][ $enrol_id ]['status'] = $new_status;
+				}
+			}
 			// A quiz: Tutor LMS's own check counts any attempt, even one still being answered.
 			public function has_attempted_quiz( $user_id, $quiz_id ) {
 				return (bool) \Tutor\Models\QuizModel::rows( $quiz_id, $user_id );
@@ -921,8 +1043,8 @@ function get_page_by_path( $slug ) {
 function wp_update_post( $post ) {
 	global $shim;
 	if ( isset( $shim['db']['posts'][ $post['ID'] ] ) ) {
-		// a record the plugin keeps: its title or its hidden text is changed, and whatever is left out stays
-		foreach ( array( 'post_title' => 'title', 'post_content' => 'content' ) as $theirs => $ours ) {
+		// a record the plugin keeps: its title, its hidden text or its status is changed, and whatever is left out stays
+		foreach ( array( 'post_title' => 'title', 'post_content' => 'content', 'post_status' => 'status' ) as $theirs => $ours ) {
 			if ( isset( $post[ $theirs ] ) ) {
 				$shim['db']['posts'][ $post['ID'] ][ $ours ] = $post[ $theirs ];
 			}
@@ -987,6 +1109,38 @@ function get_comment_meta( $id, $key, $single = false ) {
 function get_post_meta( $id, $key, $single = false ) {
 	global $shim;
 	return $shim['db']['meta'][ $id ][ $key ] ?? '';
+}
+// WordPress's own door to the database. The plugin uses it for one thing: changing a saved detail only if it still
+// holds a given value (sxp_claim() in inc/billing.php). As MySQL does, it changes nothing and answers 0 when the
+// detail was never saved, holds something else, or already holds the new value.
+class Shim_Wpdb {
+	public $postmeta = 'wp_postmeta';
+	public function update( $table, $data, $where ) {
+		global $shim;
+		if ( $table !== $this->postmeta || array( 'meta_value' ) !== array_keys( $data ) || array( 'post_id', 'meta_key', 'meta_value' ) !== array_keys( $where ) ) {
+			trigger_error( 'the stand-in only knows $wpdb->update() on one saved detail of one record' );
+			return false;
+		}
+		$id  = $where['post_id'];
+		$key = $where['meta_key'];
+		if ( ! isset( $shim['db']['meta'][ $id ][ $key ] ) || (string) $shim['db']['meta'][ $id ][ $key ] !== (string) $where['meta_value'] || (string) $data['meta_value'] === (string) $where['meta_value'] ) {
+			return 0;
+		}
+		$shim['db']['meta'][ $id ][ $key ] = $data['meta_value'];
+		return 1;
+	}
+}
+$GLOBALS['wpdb'] = new Shim_Wpdb();
+function clean_post_cache( $id ) {}
+// The moment a record was posted, written the way asked ("at" in the stand-in's records, else the start of 2027).
+function get_post_time( $format = 'U', $gmt = false, $post = null ) {
+	global $shim;
+	$at = (int) ( $shim['db']['posts'][ is_object( $post ) ? $post->ID : $post ]['at'] ?? 0 );
+	return gmdate( $format, $at ? $at + ( $gmt ? 0 : 7200 ) : strtotime( '2027-01-01 00:00:00 UTC' ) );
+}
+function add_submenu_page() {}
+function get_edit_post_link( $id, $context = 'display' ) {
+	return '/wp-admin/post.php?post=' . (int) $id . '&action=edit';
 }
 // Records as numbers: of one kind or several, with a status, and when asked with one exact saved detail or under one
 // parent. Newest first, or in the order their maker gave them (menu_order). posts_per_page -1 gives them all.
@@ -1140,13 +1294,31 @@ function is_singular( $types = '' ) {
 	$id = get_queried_object_id();
 	return $id && ( '' === $types || in_array( get_post_type( $id ), (array) $types, true ) );
 }
+// The moment the stand-in takes as now, in seconds: the one given with now=, else the real one.
+function shim_time() {
+	global $shim;
+	return null !== $shim['now'] ? ( new DateTimeImmutable( $shim['now'], new DateTimeZone( 'Africa/Johannesburg' ) ) )->getTimestamp() : time();
+}
+// Something kept for a while. It is gone once its time is up, by the stand-in's clock.
 function get_transient( $key ) {
 	global $shim;
+	if ( isset( $shim['db']['transient_until'][ $key ] ) && $shim['db']['transient_until'][ $key ] <= shim_time() ) {
+		unset( $shim['db']['transients'][ $key ], $shim['db']['transient_until'][ $key ] );
+	}
 	return $shim['db']['transients'][ $key ] ?? false;
 }
-function set_transient( $key, $value ) {
+function set_transient( $key, $value, $seconds = 0 ) {
 	global $shim;
 	$shim['db']['transients'][ $key ] = $value;
+	unset( $shim['db']['transient_until'][ $key ] );
+	if ( $seconds > 0 ) {
+		$shim['db']['transient_until'][ $key ] = shim_time() + (int) $seconds;
+	}
+	return true;
+}
+function delete_transient( $key ) {
+	global $shim;
+	unset( $shim['db']['transients'][ $key ], $shim['db']['transient_until'][ $key ] );
 	return true;
 }
 function wp_hash( $data ) {
@@ -1381,7 +1553,31 @@ function wp_schedule_single_event( $when, $hook, $args = array() ) {
 	$shim['db']['cron'][] = array( 'hook' => $hook, 'args' => $args, 'in' => $when - time() );
 	return true;
 }
+// A job that comes round again and again (the hourly run of the monthly payments): noted once, with how often.
+function wp_schedule_event( $when, $how_often, $hook, $args = array() ) {
+	global $shim;
+	$shim['db']['cron'][] = array( 'hook' => $hook, 'args' => $args, 'in' => $when - time(), 'every' => $how_often );
+	return true;
+}
+// The card a payment on Paystack's page was paid with, as Paystack describes it (the card= option), or null for
+// a payment that was not made by card.
+function shim_paystack_card() {
+	global $shim;
+	$parts = explode( ':', $shim['card'] );
+	if ( 'bank' === $parts[0] ) {
+		return array( 'authorization_code' => 'AUTH_shimbank', 'channel' => 'bank', 'reusable' => false );
+	}
+	$last4 = (string) ( $parts[1] ?? '4521' );
+	return array( 'authorization_code' => 'AUTH_shim' . $last4, 'bin' => '408408', 'last4' => $last4, 'exp_month' => '09', 'exp_year' => '2028', 'channel' => 'card', 'card_type' => $parts[0] . ' ', 'bank' => 'TEST BANK', 'country_code' => 'ZA', 'brand' => $parts[0], 'reusable' => 'once' !== ( $parts[2] ?? '' ) );
+}
+// The moment Paystack says a package's payment was paid: the stand-in's now, as Paystack writes it (in GMT).
+function shim_paystack_paid_at() {
+	global $shim;
+	return null !== $shim['now'] ? gmdate( 'Y-m-d\\TH:i:s.000\\Z', shim_time() ) : '2026-12-10T09:15:00.000Z';
+}
 // A stand-in for Paystack. It remembers the amount each payment was started for and answers as the paystack= option says.
+// A saved card that is charged is answered as the charge= option says, and that answer stays the payment's: asked
+// again later, Paystack says the same.
 function wp_remote_request( $url, $args ) {
 	global $shim;
 	$mode = $shim['paystack'];
@@ -1398,8 +1594,50 @@ function wp_remote_request( $url, $args ) {
 	if ( 'refused' === $mode ) {
 		return array( 'code' => 401, 'body' => '{"status":false,"message":"Invalid key"}' );
 	}
+	// A saved card is charged. Paystack takes one payment for a reference: a second call with the same one is turned down.
+	if ( 'https://api.paystack.co/transaction/charge_authorization' === $url ) {
+		$how       = $shim['charge'];
+		$reference = (string) $body['reference'];
+		if ( isset( $shim['db']['paid'][ $reference ] ) ) {
+			return array( 'code' => 400, 'body' => '{"status":false,"message":"Duplicate Transaction Reference"}' );
+		}
+		if ( 'down' === $how ) {
+			return new WP_Error( 'http_request_failed', 'The connection timed out.' );
+		}
+		if ( 'refused' === $how || 0 !== strpos( (string) $body['authorization_code'], 'AUTH_shim' ) || 'ZAR' !== ( $body['currency'] ?? '' ) ) {
+			return array( 'code' => 400, 'body' => '{"status":false,"message":"Invalid authorization code"}' );
+		}
+		$status = array( 'success' => 'success', 'lost' => 'success', 'silent' => 'success', 'failed' => 'failed', 'pending' => 'ongoing', 'paused' => 'send_otp' )[ $how ] ?? 'failed';
+		$data   = array(
+			'status'           => $status,
+			'reference'        => $reference,
+			'amount'           => (int) $body['amount'],
+			'currency'         => 'ZAR',
+			'paid_at'          => 'success' === $status ? shim_paystack_paid_at() : null,
+			'gateway_response' => array( 'success' => 'Approved', 'failed' => 'Insufficient Funds', 'ongoing' => 'Pending', 'send_otp' => 'Charge attempted' )[ $status ],
+			'authorization'    => array( 'authorization_code' => $body['authorization_code'], 'last4' => substr( $body['authorization_code'], 9 ), 'exp_month' => '09', 'exp_year' => '2028', 'channel' => 'card', 'card_type' => 'visa ', 'brand' => 'visa', 'reusable' => true ),
+			'customer'         => array( 'email' => $body['email'] ),
+		);
+		if ( 'paused' === $how ) {
+			$data['paused'] = true;
+		}
+		$shim['db']['paid'][ $reference ]    = (int) $body['amount'];
+		$shim['db']['settled'][ $reference ] = $data;
+		if ( 'lost' === $how || 'silent' === $how ) {
+			return new WP_Error( 'http_request_failed', 'The connection timed out.' );
+		}
+		return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Charge attempted', 'data' => $data ) ) );
+	}
+	if ( 'https://api.paystack.co/refund' === $url ) {
+		if ( 'down' === $shim['refund'] || ! isset( $shim['db']['paid'][ (string) ( $body['transaction'] ?? '' ) ] ) ) {
+			return 'down' === $shim['refund'] ? new WP_Error( 'http_request_failed', 'The connection timed out.' ) : array( 'code' => 404, 'body' => '{"status":false,"message":"Transaction not found"}' );
+		}
+		$shim['db']['refunds'][] = (string) $body['transaction'];
+		return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Refund has been queued for processing', 'data' => array( 'status' => 'pending', 'transaction' => array( 'reference' => $body['transaction'] ) ) ) ) );
+	}
 	if ( false !== strpos( $url, 'https://api.paystack.co/transaction/initialize' ) ) {
-		$shim['db']['paid'][ $body['reference'] ] = $body['amount'];
+		$shim['db']['paid'][ $body['reference'] ]  = $body['amount'];
+		$shim['db']['payer'][ $body['reference'] ] = (string) ( $body['email'] ?? '' );
 		$page = 'evil' === $mode ? 'https://paystack.com.example.org/pay/abc' : 'https://checkout.paystack.com/shim' . count( $shim['db']['paid'] );
 		return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Authorization URL created', 'data' => array( 'authorization_url' => $page, 'access_code' => 'shim', 'reference' => $body['reference'] ) ) ) );
 	}
@@ -1408,7 +1646,29 @@ function wp_remote_request( $url, $args ) {
 		if ( ! isset( $shim['db']['paid'][ $reference ] ) ) {
 			return array( 'code' => 400, 'body' => '{"status":false,"message":"Transaction reference not found"}' );
 		}
+		// A saved card's charge keeps the answer it was given. A payment still being worked on by the bank is settled
+		// by the next question, as the charge= option of that visit says (pending stays pending).
+		if ( isset( $shim['db']['settled'][ $reference ] ) ) {
+			if ( 'silent' === $shim['charge'] ) {
+				return new WP_Error( 'http_request_failed', 'The connection timed out.' );
+			}
+			$data = $shim['db']['settled'][ $reference ];
+			if ( 'ongoing' === $data['status'] && in_array( $shim['charge'], array( 'success', 'failed' ), true ) && in_array( 'settle', $GLOBALS['argv'], true ) ) {
+				$data['status']                      = $shim['charge'];
+				$data['paid_at']                     = 'success' === $shim['charge'] ? shim_paystack_paid_at() : null;
+				$data['gateway_response']            = 'success' === $shim['charge'] ? 'Approved' : 'Declined';
+				$shim['db']['settled'][ $reference ] = $data;
+			}
+			return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Verification successful', 'data' => $data ) ) );
+		}
 		$data = array( 'status' => 'success', 'reference' => $reference, 'amount' => $shim['db']['paid'][ $reference ], 'currency' => 'ZAR', 'paid_at' => '2026-12-10T09:15:00.000Z' );
+		// A package's payment made on Paystack's page: the card it was paid with comes back with it.
+		if ( 0 === strpos( $reference, 'sxp-pay-' ) ) {
+			$data['paid_at']          = shim_paystack_paid_at();
+			$data['gateway_response'] = 'Successful';
+			$data['authorization']    = shim_paystack_card();
+			$data['customer']         = array( 'email' => (string) ( $shim['db']['payer'][ $reference ] ?? '' ) );
+		}
 		if ( in_array( $mode, array( 'failed', 'abandoned', 'ongoing' ), true ) ) {
 			$data['status']  = $mode;
 			$data['paid_at'] = null;
@@ -1418,10 +1678,13 @@ function wp_remote_request( $url, $args ) {
 			$data['currency'] = 'USD';
 		} elseif ( 'wrongref' === $mode ) {
 			$data['reference'] = 'someone-elses-payment';
-		} elseif ( 'first' === $mode && array_key_first( $shim['db']['paid'] ) !== $reference ) {
-			// only the first payment that was started got paid; the later tries were left
+		} elseif ( ( 'first' === $mode && array_key_first( $shim['db']['paid'] ) !== $reference ) || ( 'last' === $mode && array_key_last( $shim['db']['paid'] ) !== $reference ) ) {
+			// only the first payment that was started got paid and the later tries were left, or the other way round
 			$data['status']  = 'abandoned';
 			$data['paid_at'] = null;
+		}
+		if ( 'success' !== $data['status'] ) {
+			unset( $data['authorization'] );
 		}
 		return array( 'code' => 200, 'body' => json_encode( array( 'status' => true, 'message' => 'Verification successful', 'data' => $data ) ) );
 	}
@@ -1618,6 +1881,51 @@ function shim_resource_list() {
 		echo "</tr>\n";
 	}
 	echo "</table>\n";
+}
+// The list of subscriptions or of package payments as WP Admin draws it (admin-page=shim_sub_list,
+// admin-page=shim_payment_list): the headings of the columns, then a row for each record with the columns the
+// plugin fills in. A record's name goes through the_title, as WordPress's own list does.
+function shim_plain_list( $type ) {
+	global $shim;
+	$shim['in_admin'] = true;
+	$columns          = array( 'cb' => '' );
+	foreach ( $shim['filters'][ 'manage_' . $type . '_posts_columns' ] ?? array() as $fn ) {
+		$columns = $fn( $columns );
+	}
+	unset( $columns['cb'], $columns['date'] );
+	echo '<table><tr><th>' . implode( '</th><th>', array_map( 'htmlspecialchars', $columns ) ) . "</th></tr>\n";
+	$rows = get_posts(
+		array(
+			'post_type'      => $type,
+			'post_status'    => 'private',
+			'posts_per_page' => -1,
+			'order'          => 'ASC',
+			'fields'         => 'ids',
+		)
+	);
+	foreach ( $rows as $id ) {
+		echo '<tr data-id="' . (int) $id . '">';
+		foreach ( array_keys( $columns ) as $column ) {
+			echo '<td class="' . $column . '">';
+			if ( 'title' === $column ) {
+				echo apply_filters( 'the_title', htmlspecialchars( $shim['db']['posts'][ $id ]['title'] ?? '' ), (int) $id );
+			} else {
+				do_action( 'manage_' . $type . '_posts_custom_column', $column, $id );
+			}
+			echo '</td>';
+		}
+		echo "</tr>\n";
+	}
+	echo "</table>\n";
+}
+function shim_sub_list() {
+	shim_plain_list( 'sxp_sub' );
+}
+function shim_payment_list() {
+	shim_plain_list( 'sxp_payment' );
+}
+function get_edit_user_link( $id ) {
+	return '/wp-admin/user-edit.php?user_id=' . (int) $id;
 }
 function esc_url( $url ) {
 	return htmlspecialchars( $url, ENT_QUOTES );

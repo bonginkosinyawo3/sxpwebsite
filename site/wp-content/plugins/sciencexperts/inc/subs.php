@@ -1,0 +1,624 @@
+<?php
+/**
+ * Subscriptions: the package a learner is on, and every payment taken for it.
+ *
+ * A subscription is made when a package order is paid at Checkout (inc/billing.php). It holds the learner, the
+ * account holder (whoever paid: the parent, or the learner), the grade and subjects, the monthly price, the
+ * billing date and the saved card. A payment is one amount of money: a month, the once-off for a bigger
+ * package, or the small amount that checks a new card. Both are private kinds of post that only
+ * administrators see, under Registrations in WP Admin.
+ *
+ * The rules are the ones the site's own pages promise (Terms and Conditions, section 4, and the Cancellation
+ * Policy, section 3.2):
+ *   - Billed monthly in advance on the family's billing date. A payment covers a "billing month": from the
+ *     billing date to the day before the next one. The billing date is the day the package was first paid.
+ *   - Cancelling stops further payments; classes stay open to the end of the billing month already paid for.
+ *   - The November payment is the last of the year. Nothing is taken after 30 November.
+ *   - An account that stays unpaid is suspended after written notice, and no further months are charged
+ *     while it is.
+ * What those pages leave open is marked Proposed here and in site/README.md: the days of grace, the automatic
+ * tries, and that a late payment starts a new billing month on the day it is made.
+ *
+ * This file keeps the records and works out dates and what a page shows. It never talks to Paystack.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+// ---------- The figures (Proposed, owner to confirm) ----------
+
+/**
+ * How many days classes stay open after a monthly payment fails, counted from its billing date.
+ */
+function sxp_billing_grace_days() {
+	return max( 1, (int) apply_filters( 'sxp_billing_grace_days', 7 ) );
+}
+
+/**
+ * The days after a failed payment on which the saved card is tried again by itself.
+ */
+function sxp_billing_retry_days() {
+	return array( 3, 6 );
+}
+
+/**
+ * The last day of a year on which a monthly payment may be taken: 30 November (Terms and Conditions, 3.1).
+ */
+function sxp_billing_last_date( $year ) {
+	return (int) $year . '-11-30';
+}
+
+/**
+ * The amount, in cents, that checks a new card when no payment is owed. It is refunded straight away.
+ */
+function sxp_card_check_cents() {
+	return 100;
+}
+
+// ---------- Dates ----------
+
+/**
+ * Today's date in South Africa, written like 2027-02-17.
+ */
+function sxp_bill_today() {
+	return sxp_now()->format( 'Y-m-d' );
+}
+
+/**
+ * Is this a date written like 2027-02-17?
+ */
+function sxp_bill_is_date( $date ) {
+	return is_string( $date ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && checkdate( (int) substr( $date, 5, 2 ), (int) substr( $date, 8, 2 ), (int) substr( $date, 0, 4 ) );
+}
+
+/**
+ * A date some days later (or earlier, with a negative number).
+ */
+function sxp_bill_add_days( $date, $days ) {
+	$at = DateTimeImmutable::createFromFormat( '!Y-m-d', $date, new DateTimeZone( 'UTC' ) );
+	return $at ? $at->modify( ( $days >= 0 ? '+' : '-' ) . abs( (int) $days ) . ' days' )->format( 'Y-m-d' ) : $date;
+}
+
+/**
+ * The billing date in one month for a billing day: the day itself, or the month's last day when the month
+ * is shorter (the 31st is 28 February).
+ */
+function sxp_bill_in_month( $year, $month, $day ) {
+	$last = (int) gmdate( 't', gmmktime( 0, 0, 0, (int) $month, 1, (int) $year ) );
+	return sprintf( '%04d-%02d-%02d', $year, $month, max( 1, min( (int) $day, $last ) ) );
+}
+
+/**
+ * The billing date that follows a billing date.
+ */
+function sxp_bill_after( $date, $day ) {
+	$year  = (int) substr( $date, 0, 4 );
+	$month = (int) substr( $date, 5, 2 ) + 1;
+	if ( $month > 12 ) {
+		$month = 1;
+		++$year;
+	}
+	return sxp_bill_in_month( $year, $month, $day );
+}
+
+/**
+ * A date as the dashboard writes it: "1 February 2027". With false for the year: "1 February".
+ */
+function sxp_bill_long( $date, $with_year = true ) {
+	$at = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $date, new DateTimeZone( 'UTC' ) );
+	return $at ? $at->format( $with_year ? 'j F Y' : 'j F' ) : '';
+}
+
+/**
+ * The month a billing date falls in, as a payment is named: "February 2027".
+ */
+function sxp_bill_month( $date ) {
+	$at = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $date, new DateTimeZone( 'UTC' ) );
+	return $at ? $at->format( 'F Y' ) : '';
+}
+
+/**
+ * "1st", "2nd", "3rd", "17th".
+ */
+function sxp_bill_nth( $day ) {
+	$day = (int) $day;
+	$end = ( $day % 100 >= 11 && $day % 100 <= 13 ) ? 'th' : ( array( 1 => 'st', 2 => 'nd', 3 => 'rd' )[ $day % 10 ] ?? 'th' );
+	return $day . $end;
+}
+
+/**
+ * The line under the saved card: "Paid on the 1st of each month".
+ */
+function sxp_bill_day_words( $day ) {
+	$day = max( 1, min( 31, (int) $day ) );
+	return 'Paid on the ' . sxp_bill_nth( $day ) . ' of each month' . ( $day > 28 ? ', or on the last day of a shorter month' : '' );
+}
+
+/**
+ * An amount in cents as the pages write money: "R500", or "R12.50" when there are cents.
+ */
+function sxp_bill_money( $cents ) {
+	$cents = (int) $cents;
+	return 'R' . ( 0 === $cents % 100 ? (string) intdiv( $cents, 100 ) : number_format( $cents / 100, 2, '.', '' ) );
+}
+
+// ---------- A locked note (the saved card's Paystack code) ----------
+
+/**
+ * Locks a short text with the key the site's files are locked with (inc/files.php). '' when it cannot.
+ */
+function sxp_secret_lock( $text ) {
+	$key = sxp_file_key();
+	if ( '' === $key || '' === (string) $text ) {
+		return '';
+	}
+	$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
+	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- locked bytes kept as text.
+	return base64_encode( $nonce . sodium_crypto_secretbox( (string) $text, $nonce, $key ) );
+}
+
+/**
+ * Opens a text locked by sxp_secret_lock(). '' when it is not one, or was locked with another key.
+ */
+function sxp_secret_open( $kept ) {
+	$key = sxp_file_key();
+	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+	$raw = is_string( $kept ) && '' !== $kept ? base64_decode( $kept, true ) : false;
+	if ( '' === $key || ! is_string( $raw ) || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
+		return '';
+	}
+	$text = sodium_crypto_secretbox_open( substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), $key );
+	return is_string( $text ) ? $text : '';
+}
+
+// ---------- The records ----------
+
+/**
+ * A subscription's details. Each is saved as a hidden field of the post, named _sxp_<name>.
+ *   state: running, or ended (with the date in 'ended').
+ *   learner, holder: account numbers. holder is whoever pays: only they change the package or cancel.
+ *   price: the monthly price in rand. day: the billing day, 1 to 31.
+ *   next: the billing date of the first billing month that is not paid yet. paid_until: the last day paid for.
+ *   paid_level: the monthly price paid for in the billing month under way (a month's payment and any once-off
+ *     for a bigger package), so that going back up to it in the same month costs nothing more.
+ *   cancelled, ended: the moment it was cancelled, the date it ended ('' when not).
+ *   stopped: 1 when staff ended it in WP Admin; it cannot be resumed then.
+ *   auth: the saved card's Paystack code, locked. card_email: the email Paystack knows that card by.
+ *   billed: the billing date the newest month's payment was made for, with the moment, as 2027-02-17@1802345678.
+ *   warned, closed_told: the billing date for which the "payment failed" and "classes closed" emails went out.
+ */
+function sxp_sub_fields() {
+	return array( 'state', 'order', 'registration', 'learner', 'holder', 'year', 'curric', 'grade', 'subjects', 'price', 'day', 'next', 'paid_until', 'paid_level', 'cancelled', 'ended', 'stopped', 'auth', 'card_brand', 'card_last4', 'card_exp', 'card_email', 'billed', 'warned', 'closed_told' );
+}
+
+/**
+ * A payment's details.
+ *   kind: month, change (the once-off for a bigger package) or card (the amount that checks a new card).
+ *   what: its name in the list, "February 2027" or "Change to CAPS 3 Subjects".
+ *   period: for a month, the billing date it is for. cents: the amount.
+ *   status: pending (a try is under way, or its outcome is not known), paid, failed or dropped (no longer owed).
+ *   due: the date it fell due. tried: every Paystack reference tried, with commas. open: the tries whose outcome
+ *   is not final yet. reference: the one that paid. paid_at: when, in South Africa, as 2027-02-17 09:15.
+ *   card: the card it was paid with, "Visa ending 4521". tries: how many times the saved card was tried.
+ *   change: for a change, the new subjects with upright bars. resume: 1 for the month that resumes a
+ *   subscription whose paid days ran out. refunded: for a card check, how the refund went.
+ *   extra: a second Paystack reference that was paid for the same payment, for staff to refund.
+ *   applied: 1 once everything that follows from the payment has been done (dates, classes, emails).
+ *   watch: 1 while the hourly run still has to look at it (a try is open, or it is paid and not followed through).
+ */
+function sxp_payment_fields() {
+	return array( 'sub', 'order', 'kind', 'what', 'period', 'cents', 'status', 'due', 'paid_at', 'tried', 'open', 'reference', 'card', 'tries', 'last_try', 'change', 'resume', 'refunded', 'extra', 'applied', 'watch' );
+}
+
+add_action(
+	'init',
+	function () {
+		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ), 'manage_options' );
+		$kinds       = array(
+			'sxp_sub'     => array( 'Subscriptions', 'Subscription', 'No subscriptions yet.' ),
+			'sxp_payment' => array( 'Package Payments', 'Package Payment', 'No package payments yet.' ),
+		);
+		foreach ( $kinds as $type => $names ) {
+			register_post_type(
+				$type,
+				array(
+					'labels'              => array(
+						'name'          => $names[0],
+						'singular_name' => $names[1],
+						'edit_item'     => $names[1],
+						'search_items'  => 'Search ' . $names[0],
+						'not_found'     => $names[2],
+						'all_items'     => $names[0],
+					),
+					'public'              => false,
+					'show_ui'             => true,
+					'show_in_menu'        => 'edit.php?post_type=sxp_registration',
+					'show_in_rest'        => false,
+					'exclude_from_search' => true,
+					'publicly_queryable'  => false,
+					'has_archive'         => false,
+					'rewrite'             => false,
+					'query_var'           => false,
+					'supports'            => array( 'title' ),
+					// Only administrators see them, and nobody adds one by hand: they come from payments.
+					'capabilities'        => array_merge( $only_admins, array( 'create_posts' => 'do_not_allow' ) ),
+					'map_meta_cap'        => false,
+				)
+			);
+		}
+	}
+);
+
+/**
+ * Saves a new record of one kind and returns its number, or 0.
+ */
+function sxp_bill_record_create( $type, $title, $fields, $data ) {
+	$id = wp_insert_post(
+		array(
+			'post_type'      => $type,
+			'post_status'    => 'private',
+			'post_title'     => $title,
+			'post_content'   => '',
+			'comment_status' => 'closed',
+			'ping_status'    => 'closed',
+		)
+	);
+	if ( ! $id || is_wp_error( $id ) ) {
+		return 0;
+	}
+	sxp_bill_record_set( $id, $fields, $data );
+	return (int) $id;
+}
+
+/**
+ * Changes some of a record's details.
+ */
+function sxp_bill_record_set( $id, $fields, $data ) {
+	foreach ( $fields as $field ) {
+		if ( array_key_exists( $field, $data ) ) {
+			update_post_meta( $id, '_sxp_' . $field, wp_slash( (string) $data[ $field ] ) );
+		}
+	}
+}
+
+/**
+ * A record's details, or null.
+ */
+function sxp_bill_record_get( $type, $id, $fields ) {
+	$id = (int) $id;
+	if ( ! $id || $type !== get_post_type( $id ) ) {
+		return null;
+	}
+	$record = array( 'id' => $id );
+	foreach ( $fields as $field ) {
+		$record[ $field ] = (string) get_post_meta( $id, '_sxp_' . $field, true );
+	}
+	return $record;
+}
+
+/**
+ * The numbers of the records of one kind with one exact detail, oldest first.
+ */
+function sxp_bill_record_find( $type, $field, $value ) {
+	$ids = get_posts(
+		array(
+			'post_type'        => $type,
+			'post_status'      => 'private',
+			'meta_key'         => '_sxp_' . $field, // phpcs:ignore WordPress.DB.SlowDBQuery -- looked up by one exact value.
+			'meta_value'       => (string) $value, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'posts_per_page'   => -1,
+			'orderby'          => 'ID',
+			'order'            => 'ASC',
+			'fields'           => 'ids',
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+		)
+	);
+	return array_map( 'intval', is_array( $ids ) ? $ids : array() );
+}
+
+function sxp_sub_create( $data ) {
+	return sxp_bill_record_create( 'sxp_sub', (string) ( $data['title'] ?? 'Subscription' ), sxp_sub_fields(), $data );
+}
+
+function sxp_sub_set( $id, $data ) {
+	sxp_bill_record_set( $id, sxp_sub_fields(), $data );
+}
+
+/**
+ * A subscription's details, or null. 'subject_list' is the subjects as a list; 'card' is the saved card's name,
+ * "Visa ending 4521", or '' when no card is saved.
+ */
+function sxp_sub_get( $id ) {
+	$record = sxp_bill_record_get( 'sxp_sub', $id, sxp_sub_fields() );
+	if ( ! $record ) {
+		return null;
+	}
+	$record['subject_list'] = '' === $record['subjects'] ? array() : explode( '|', $record['subjects'] );
+	$record['card']         = '' !== $record['auth'] && '' !== $record['card_last4'] ? sxp_card_name( $record['card_brand'], $record['card_last4'] ) : '';
+	return $record;
+}
+
+function sxp_payment_create( $data ) {
+	return sxp_bill_record_create( 'sxp_payment', (string) ( $data['what'] ?? 'Payment' ), sxp_payment_fields(), $data );
+}
+
+function sxp_payment_set( $id, $data ) {
+	sxp_bill_record_set( $id, sxp_payment_fields(), $data );
+}
+
+function sxp_payment_get( $id ) {
+	return sxp_bill_record_get( 'sxp_payment', $id, sxp_payment_fields() );
+}
+
+/**
+ * A subscription's payments, oldest first.
+ */
+function sxp_sub_payments( $sub_id ) {
+	return array_values( array_filter( array_map( 'sxp_payment_get', sxp_bill_record_find( 'sxp_payment', 'sub', (int) $sub_id ) ) ) );
+}
+
+/**
+ * A card as the pages name it: "Visa ending 4521".
+ */
+function sxp_card_name( $brand, $last4 ) {
+	$brand = trim( (string) $brand );
+	return ( '' !== $brand ? ucwords( strtolower( $brand ) ) : 'Card' ) . ' ending ' . preg_replace( '/\D/', '', (string) $last4 );
+}
+
+/**
+ * A payment's reference on its receipt: SXP, the year and month it was paid in, and the payment's own number.
+ */
+function sxp_payment_number( $payment ) {
+	$date = sxp_bill_is_date( substr( $payment['paid_at'], 0, 10 ) ) ? substr( $payment['paid_at'], 0, 10 ) : $payment['due'];
+	return 'SXP-' . substr( $date, 2, 2 ) . substr( $date, 5, 2 ) . '-' . str_pad( (string) (int) $payment['id'], 4, '0', STR_PAD_LEFT );
+}
+
+/**
+ * The subscription of a learner for the year: the one still running, or else the newest. Null when none.
+ */
+function sxp_sub_of_learner( $learner_id ) {
+	$learner_id = (int) $learner_id;
+	if ( ! $learner_id ) {
+		return null;
+	}
+	$found = null;
+	foreach ( sxp_bill_record_find( 'sxp_sub', 'learner', $learner_id ) as $id ) {
+		$sub = sxp_sub_get( $id );
+		if ( $sub && ( ! $found || '' === $sub['ended'] || '' !== $found['ended'] ) ) {
+			$found = $sub;
+		}
+	}
+	return $found;
+}
+
+/**
+ * The subscription a person's dashboard shows: a parent's learner's, or their own.
+ */
+function sxp_sub_of_viewer( $user_id ) {
+	$user_id = (int) $user_id;
+	if ( function_exists( 'sxp_is_parent' ) && sxp_is_parent( $user_id ) ) {
+		return sxp_sub_of_learner( sxp_parent_child( $user_id ) );
+	}
+	return sxp_sub_of_learner( $user_id );
+}
+
+// ---------- Where a subscription stands ----------
+
+/**
+ * The month's payment that is not settled yet: the payment for the billing date in 'next'. Null when that
+ * month's payment has not been made yet (it is not due), which is the case while everything is paid.
+ */
+function sxp_sub_due_payment( $sub, $payments = null ) {
+	$payments = null === $payments ? sxp_sub_payments( $sub['id'] ) : $payments;
+	foreach ( array_reverse( $payments ) as $payment ) {
+		if ( 'month' === $payment['kind'] && $payment['period'] === $sub['next'] && in_array( $payment['status'], array( 'pending', 'failed' ), true ) ) {
+			return $payment;
+		}
+	}
+	return null;
+}
+
+/**
+ * Has the year's last payment been taken? True when the next billing date is after 30 November.
+ */
+function sxp_sub_is_last_month( $sub ) {
+	return $sub['next'] > sxp_billing_last_date( $sub['year'] );
+}
+
+/**
+ * The last day classes stay open while a month is unpaid: the billing date and the days of grace after it.
+ */
+function sxp_sub_grace_end( $sub ) {
+	return sxp_bill_add_days( $sub['next'], sxp_billing_grace_days() - 1 );
+}
+
+/**
+ * Are the learner's classes open today?
+ * Yes while the day is paid for. Yes for the days of grace after a billing date, unless the subscription was
+ * cancelled. No once it has ended.
+ */
+function sxp_sub_is_open( $sub, $today = null ) {
+	$today = null === $today ? sxp_bill_today() : $today;
+	if ( '' !== $sub['ended'] ) {
+		return false;
+	}
+	if ( $sub['paid_until'] >= $today ) {
+		return true;
+	}
+	return '' === $sub['cancelled'] && ! sxp_sub_is_last_month( $sub ) && $today <= sxp_sub_grace_end( $sub );
+}
+
+/**
+ * The package's name for a number of subjects: "CAPS 2 Subjects".
+ */
+function sxp_sub_plan_name( $curric, $count ) {
+	$label = function_exists( 'sxp_curric_label' ) ? sxp_curric_label( $curric ) : strtoupper( $curric );
+	return $label . ' ' . (int) $count . ( 1 === (int) $count ? ' Subject' : ' Subjects' );
+}
+
+/**
+ * The package for a curriculum and a number of subjects, or null: sxp_sub_plan( 'caps', 3 ).
+ */
+function sxp_sub_plan( $curric, $count ) {
+	return function_exists( 'sxp_plan' ) ? sxp_plan( strtolower( (string) $curric ) . '-' . (int) $count ) : null;
+}
+
+/**
+ * The subjects a subscription can choose from (its curriculum and grade), and the most it can hold.
+ *
+ * @return array( string[] subjects, int most )
+ */
+function sxp_sub_options( $sub ) {
+	$catalogue = function_exists( 'sxp_catalogue' ) ? sxp_catalogue() : array();
+	$subjects  = $catalogue[ $sub['curric'] ]['grades'][ (int) $sub['grade'] ] ?? array();
+	$most      = 0;
+	foreach ( ( function_exists( 'sxp_plans' ) ? sxp_plans() : array() )[ $sub['curric'] ] ?? array() as $plan ) {
+		$most = max( $most, (int) $plan['subjects'] );
+	}
+	return array( $subjects, min( $most, count( $subjects ) ) );
+}
+
+/**
+ * Everything a page shows about a subscription, worked out for one person looking at it.
+ *
+ * @param array $sub       From sxp_sub_get().
+ * @param int   $viewer_id The person looking: the account holder may change things, anyone else only reads.
+ * @return array pay is 'paid', 'pending' or 'failed': where the month's payment stands.
+ */
+function sxp_sub_view( $sub, $viewer_id ) {
+	$payments = sxp_sub_payments( $sub['id'] );
+	$due      = sxp_sub_due_payment( $sub, $payments );
+	$today    = sxp_bill_today();
+	$learner  = get_userdata( (int) $sub['learner'] );
+	$holder   = get_userdata( (int) $sub['holder'] );
+	$count    = count( $sub['subject_list'] );
+	$ended    = '' !== $sub['ended'];
+	// A subscription that ran out at the year's end reads as cancelled, with nothing to resume.
+	$cancelled = '' !== $sub['cancelled'] || $ended;
+	$pay       = $due ? $due['status'] : 'paid';
+
+	// The month the notice and the lines speak of: the unpaid one, or else the last month paid.
+	$latest = null;
+	foreach ( $payments as $payment ) {
+		if ( 'month' === $payment['kind'] && 'paid' === $payment['status'] ) {
+			$latest = $payment;
+		}
+	}
+	$month_of = $due ? $due : $latest;
+
+	$rows = array();
+	foreach ( array_reverse( $payments ) as $payment ) {
+		if ( 'card' === $payment['kind'] || 'dropped' === $payment['status'] || ( 'paid' !== $payment['status'] && ( ! $due || $payment['id'] !== $due['id'] ) ) ) {
+			continue;
+		}
+		$rows[] = array(
+			'id'     => $payment['id'],
+			'date'   => 'paid' === $payment['status'] && sxp_bill_is_date( substr( $payment['paid_at'], 0, 10 ) ) ? substr( $payment['paid_at'], 0, 10 ) : $payment['due'],
+			'what'   => $payment['what'],
+			'cents'  => (int) $payment['cents'],
+			'status' => $payment['status'],
+			'kind'   => $payment['kind'],
+			'card'   => $payment['card'],
+			'number' => sxp_payment_number( $payment ),
+		);
+	}
+	// The registration fee, once it is paid online or staff have confirmed it.
+	$registration = function_exists( 'sxp_registration_get' ) ? sxp_registration_get( (int) $sub['registration'] ) : null;
+	if ( $registration && in_array( $registration['status'], array( 'paid', 'confirmed' ), true ) ) {
+		$fee_day = sxp_bill_is_date( substr( $registration['paid_at'], 0, 10 ) ) ? substr( $registration['paid_at'], 0, 10 ) : (string) get_post_time( 'Y-m-d', false, (int) $registration['id'] );
+		$rows[]  = array(
+			'id'     => 0,
+			'date'   => $fee_day,
+			'what'   => 'Registration fee',
+			'cents'  => 100 * sxp_fee_rand(),
+			'status' => 'paid',
+			'kind'   => 'fee',
+			'card'   => 'paid' === $registration['status'] ? '' : 'EFT',
+			'number' => function_exists( 'sxp_code_looks_right' ) && sxp_code_looks_right( $registration['code'] ) ? $registration['code'] : '',
+		);
+	}
+
+	$viewer_is_parent = function_exists( 'sxp_is_parent' ) && sxp_is_parent( (int) $viewer_id );
+	return array(
+		'sub'          => $sub,
+		'can_manage'   => (int) $viewer_id === (int) $sub['holder'],
+		'is_parent'    => $viewer_is_parent,
+		'learner_name' => $learner ? (string) $learner->display_name : '',
+		'learner_first' => $learner ? ( '' !== trim( (string) $learner->first_name ) ? trim( (string) $learner->first_name ) : (string) $learner->display_name ) : '',
+		'holder_name'  => $holder ? (string) $holder->display_name : '',
+		'plan_name'    => sxp_sub_plan_name( $sub['curric'], $count ),
+		'price'        => (int) $sub['price'],
+		'subjects'     => $sub['subject_list'],
+		'cancelled'    => $cancelled,
+		'ended'        => $ended,
+		// A subscription that ended with the year, whose year is over, or that staff ended, cannot be resumed.
+		'can_resume'   => $cancelled && '1' !== $sub['stopped'] && $today <= sxp_billing_last_date( $sub['year'] ),
+		// Resuming after the paid days ran out takes a month's payment at once.
+		'resume_pays'  => $cancelled && ! $due && $sub['paid_until'] < $today,
+		'pay'          => $pay,
+		'due'          => $month_of ? array(
+			'id'    => (int) $month_of['id'],
+			'date'  => $month_of['due'],
+			'what'  => $month_of['what'],
+			'month' => (string) strtok( $month_of['what'], ' ' ),
+			'cents' => (int) $month_of['cents'],
+		) : null,
+		'next'         => $sub['next'],
+		'period_end'   => $sub['paid_until'],
+		'last_month'   => sxp_sub_is_last_month( $sub ),
+		'grace_end'    => sxp_sub_grace_end( $sub ),
+		'open'         => sxp_sub_is_open( $sub, $today ),
+		'card'         => $sub['card'],
+		'card_last4'   => '' !== $sub['card'] ? $sub['card_last4'] : '',
+		'day'          => (int) $sub['day'],
+		'rows'         => $rows,
+	);
+}
+
+/**
+ * What a change of subjects would cost, and when. Nothing is changed here.
+ *
+ * The owner's rule (8 Dec): a bigger package is paid for at once, the difference between the two monthly
+ * prices, as a once-off; the billing date does not move and the next monthly payment is at the new price.
+ * A smaller package or a swap happens the same day and costs nothing; a lower price starts with the next
+ * payment. While the month is unpaid there is no once-off: the month's payment becomes the new price.
+ *
+ * @param array    $view     From sxp_sub_view().
+ * @param string[] $subjects The subjects wanted.
+ * @return array ok, error (a line for the person), subjects (in the grade's order), count, plan_name, price,
+ *               once (rand to pay now), due_becomes (rand, or null when the month's payment is left alone), same.
+ */
+function sxp_sub_change_quote( $view, $subjects ) {
+	$sub                  = $view['sub'];
+	list( $offer, $most ) = sxp_sub_options( $sub );
+	$wanted               = array_values( array_intersect( $offer, array_map( 'strval', (array) $subjects ) ) );
+	$count                = count( $wanted );
+	$quote                = array(
+		'ok'          => false,
+		'error'       => '',
+		'subjects'    => $wanted,
+		'count'       => $count,
+		'plan_name'   => sxp_sub_plan_name( $sub['curric'], $count ),
+		'price'       => 0,
+		'once'        => 0,
+		'due_becomes' => null,
+		'same'        => $wanted === array_values( array_intersect( $offer, $sub['subject_list'] ) ),
+	);
+	$plan                 = $count ? sxp_sub_plan( $sub['curric'], $count ) : null;
+	if ( ! $count || count( array_unique( (array) $subjects ) ) !== $count ) {
+		$quote['error'] = 'Choose at least 1 subject.';
+		return $quote;
+	}
+	if ( $count > $most || ! $plan ) {
+		$quote['error'] = 'Choose up to ' . sxp_subject_words( $most ) . '.';
+		return $quote;
+	}
+	$quote['price'] = (int) $plan['price'];
+	if ( 'paid' === $view['pay'] ) {
+		$quote['once'] = max( $quote['price'] - max( (int) $sub['paid_level'], 0 ), 0 );
+	} elseif ( 'failed' === $view['pay'] ) {
+		$quote['due_becomes'] = $quote['price'];
+	}
+	$quote['ok'] = ! $quote['same'];
+	return $quote;
+}

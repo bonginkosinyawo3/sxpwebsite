@@ -24,6 +24,12 @@ $sxp_questions = array(
 	array( array( 'account', 'picture' ), 'How do I change my details or my password?', 'Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.' ),
 	array( array( 'account', 'parent' ), 'Who can change my package or my subjects?', 'Only your parent or guardian can, from their own dashboard. You can see the package under Account Settings, on the Subscription tab.' ),
 );
+// The answer about the package holds only for a learner whose parent or guardian pays: one who pays for
+// themself changes it on the Subscription tab, and one with no package on the website has nothing there to see.
+$sxp_view = sxp_sub_current();
+if ( ! $sxp_view || $sxp_view['can_manage'] ) {
+	array_pop( $sxp_questions );
+}
 if ( sxp_dash_is_parent() ) {
 	$sxp_who       = '' !== sxp_dash_child_first() ? sxp_dash_child_first() : 'your child';
 	$sxp_questions = array(
@@ -33,6 +39,10 @@ if ( sxp_dash_is_parent() ) {
 		array( array( 'subscription' ), 'Where do I find my receipts?', 'Open Subscription. Each payment in the Payments list has a receipt that you can download as a PDF.' ),
 		$sxp_questions[4],
 	);
+	// With no package on the website, the answers about the Subscription page would lead nowhere.
+	if ( ! $sxp_view ) {
+		array_splice( $sxp_questions, 1, 3 );
+	}
 }
 $sxp_shown     = array();
 foreach ( $sxp_questions as $sxp_question ) {

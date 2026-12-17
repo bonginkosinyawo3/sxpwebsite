@@ -16,6 +16,7 @@ require get_theme_file_path( 'inc/dash.php' );
 require get_theme_file_path( 'inc/live.php' );
 require get_theme_file_path( 'inc/news.php' );
 require get_theme_file_path( 'inc/account.php' );
+require get_theme_file_path( 'inc/sub.php' );
 require get_theme_file_path( 'inc/assess.php' );
 require get_theme_file_path( 'inc/closed.php' );
 
@@ -83,7 +84,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -117,6 +118,21 @@ add_action(
 				get_theme_file_uri( 'assets/js/account.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/account.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// The subscription: its sheets, the Change Package summary and the receipt's PDF. On the Subscription page,
+		// on Account Settings (its Subscription tab, after account.js) and on a parent's Home, which shows the notice.
+		if ( is_page( array( 'subscription', 'account-settings' ) ) || ( 'home' === sxp_dash_page() && sxp_dash_is_parent() ) ) {
+			wp_enqueue_script(
+				'sxp-sub',
+				get_theme_file_uri( 'assets/js/sub.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/sub.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

@@ -69,6 +69,14 @@
 #      (written by several programs, and by hand in the dialects those do not write), tells a scan, a photo and a
 #      locked file apart from one it can read, and finds or misses the fee, our account number and the payment
 #      reference however a bank writes them (proof-cases.php)
+#  23. package payments: a package's first payment at Checkout and what it sets up (the accounts, the subscription,
+#      the classes, the emails); each month's payment from the saved card on its billing date, to the year's end; a
+#      payment that fails, the tries after it, the days of grace and the classes closing; cancelling and resuming;
+#      changing the package; a new card; every answer Paystack can give, and none; who may do what; what staff see in
+#      WP Admin and ending a subscription there; and that no card code or key reaches an email, a record or a page
+#      (billing-cases.js, with a stand-in for Paystack); the parent's Subscription page, the Subscription tab of
+#      Account Settings and the parent's Home match the mock in each state, with the sheets, each button's form, the
+#      receipt as a PDF, and JavaScript off, at five screen sizes (compare-sub.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -124,6 +132,7 @@ node "$HERE/account-cases.js" "$THEME" "$OUT/account-cases" || true
 node "$HERE/assessment-cases.js" "$THEME" "$OUT/assessment-cases" || true
 node "$HERE/resource-cases.js" "$THEME" "$OUT/resource-cases" || true
 node "$HERE/parent-cases.js" "$THEME" "$OUT/parent-cases" || true
+node "$HERE/billing-cases.js" "$THEME" "$OUT/billing-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -150,6 +159,7 @@ node "$HERE/compare-assessments.js" "$OUT/shots" || true
 node "$HERE/compare-resources.js" "$OUT/shots" || true
 node "$HERE/compare-viewer.js" "$OUT/shots" || true
 node "$HERE/compare-parent.js" "$OUT/shots" || true
+node "$HERE/compare-sub.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

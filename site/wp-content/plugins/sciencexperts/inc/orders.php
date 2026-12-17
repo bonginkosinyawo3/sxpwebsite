@@ -6,8 +6,9 @@
  * Like registrations, records are a private kind of post: staff see them under Registrations, Package Orders
  * in WP Admin, and nothing about them can be reached from the public site.
  *
- * Taking the monthly payment is not built yet (plan/tech-stack.md, step 5), so for now every order stays
- * at "Awaiting Payment" unless staff change it by hand.
+ * An order stays at "Awaiting Payment" until its first payment is made at Checkout (inc/billing-do.php). With
+ * that payment the family's accounts, the subscription and the learner's classes are made (inc/billing.php,
+ * inc/family.php), and the order becomes "Paid".
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -272,7 +273,7 @@ function sxp_order_box( $post ) {
 	foreach ( sxp_order_statuses() as $key => $label ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $record['status'], $key, false ) . '>' . esc_html( $label ) . '</option>';
 	}
-	echo '</select><p class="description">The website does not take the monthly payment yet, and choosing "Paid" here does not enrol the learner in any class. It only changes what the person sees on their Checkout page.</p></td></tr>';
+	echo '</select><p class="description">This follows the payment by itself. Choosing "Paid" here by hand does not make an account, a subscription or any enrolment: it only changes what the person sees on their Checkout page.</p></td></tr>';
 	echo '</table>';
 }
 

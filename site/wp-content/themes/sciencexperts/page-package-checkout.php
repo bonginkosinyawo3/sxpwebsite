@@ -5,8 +5,11 @@
  * It shows the package order saved by the Choose Subjects page; the code in the address (?o=...) stands for
  * the order. The working parts are in the ScienceXperts plugin: plugins/sciencexperts/inc/choose.php.
  *
- * Taking the monthly payment is not built yet (plan/tech-stack.md, step 5): the button is there and switched
- * off, with one line that says so. "Payment successful" shows only for an order staff have marked as paid.
+ * The button sends the person to Paystack's own page to pay the first month by card (the plugin's
+ * inc/billing-do.php). It is switched off, with one line that says so, until staff have saved a Paystack key and
+ * switched package payments on (Registrations, Settings). "Payment successful" shows once Paystack has confirmed
+ * the payment and the accounts and classes are made.
+ * Not in the mock: the line about the dates of the payments, and the lines after a payment that did not go through.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -21,6 +24,8 @@ if ( ! $sxp_state || ! $sxp_state['order'] ) {
 
 $sxp_order = $sxp_state['order'];
 $sxp_ready = sxp_checkout_ready();
+$sxp_can   = $sxp_ready && ! $sxp_state['setting_up'];
+$sxp_dates = ( $sxp_can && function_exists( 'sxp_checkout_dates_line' ) ) ? sxp_checkout_dates_line( $sxp_order ) : '';
 
 get_header();
 ?>
@@ -40,8 +45,18 @@ get_header();
       </ul>
       <div class="total"><span>Monthly subscription</span><strong id="total"><?php echo esc_html( sxp_price_words( $sxp_order['price'] ) ); ?></strong></div>
       <p class="sub">You'll be taken to Paystack to pay securely by card. Your subscription renews monthly and you can cancel anytime from your dashboard.</p>
-      <div class="actions"><span></span><button class="btn btn-paystack" type="button" id="pay"<?php echo $sxp_ready ? '' : ' disabled'; ?>>Pay with <b>Paystack</b></button></div>
-<?php if ( ! $sxp_ready ) : ?>
+<?php if ( '' !== $sxp_dates ) : ?>
+      <p class="sub"><?php echo esc_html( $sxp_dates ); ?></p>
+<?php endif; ?>
+      <form method="post" action="<?php sxp_link( 'checkout', array( 'o' => $sxp_order['token'] ) ); ?>" id="pay-form">
+        <input type="hidden" name="sxp_form" value="pay">
+        <?php sxp_form_guard_fields(); ?>
+
+        <div class="actions"><span></span><button class="btn btn-paystack" type="submit" id="pay"<?php echo $sxp_can ? '' : ' disabled'; ?>>Pay with <b>Paystack</b></button></div>
+      </form>
+<?php if ( '' !== $sxp_state['note'] ) : ?>
+      <p class="note center" role="status"><?php echo esc_html( $sxp_state['note'] ); ?></p>
+<?php elseif ( ! $sxp_ready ) : ?>
       <p class="note center">Online payment for packages is not switched on yet. Your choice is saved.</p>
 <?php endif; ?>
     </div>

@@ -2,7 +2,8 @@
 /**
  * The settings staff fill in, under Registrations, Settings in WP Admin:
  * the banking details shown for an EFT, the address that hears about new registrations and messages,
- * and the Paystack Secret key.
+ * the Paystack Secret key, and two things about package payments: whether Checkout takes them, and the
+ * first day of lessons.
  *
  * The key is typed here by the owner and kept in the site's own settings. It is never shown again
  * once saved, never written to a file in this plugin, and never sent anywhere but Paystack.
@@ -11,7 +12,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * One setting by name: bank, account_name, account_number, branch_code or notify_email.
+ * One setting by name: bank, account_name, account_number, branch_code, notify_email, packages_on ('1' when
+ * Checkout takes package payments) or first_day (the first day of lessons, as 2027-01-18, or '').
  */
 function sxp_setting( $key ) {
 	$saved    = get_option( 'sxp_settings', array() );
@@ -22,6 +24,8 @@ function sxp_setting( $key ) {
 			'account_number' => '',
 			'branch_code'    => '',
 			'notify_email'   => '',
+			'packages_on'    => '',
+			'first_day'      => '',
 		),
 		is_array( $saved ) ? $saved : array()
 	);
@@ -114,6 +118,25 @@ function sxp_settings_page() {
 					</td>
 				</tr>
 			</table>
+
+			<h2>Package Payments</h2>
+			<p>A family pays the first month on Paystack's page from Checkout. After that the saved card is charged by itself on the same day of each month, until November. See site/README.md, "How package payments go".</p>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row">Checkout</th>
+					<td>
+						<label><input type="checkbox" name="packages_on" value="1"<?php checked( '1', sxp_setting( 'packages_on' ) ); ?>> Take package payments on the website</label>
+						<p class="description">Leave this off until a test payment has gone through with a Test key. While it is off, or while no key is saved, Checkout shows the family's choice and says online payment is not switched on yet. Monthly payments of packages already bought carry on either way.</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="sxp-first-day">First Day of Lessons</label></th>
+					<td>
+						<input id="sxp-first-day" name="first_day" type="date" value="<?php echo esc_attr( sxp_setting( 'first_day' ) ); ?>">
+						<p class="description">Optional. A family that pays before this day pays for the month that starts on it, and their next payment is a month after it. Left empty, the month starts on the day they pay.</p>
+					</td>
+				</tr>
+			</table>
 			<?php submit_button( 'Save Settings' ); ?>
 		</form>
 	</div>
@@ -136,6 +159,8 @@ add_action(
 				'account_number' => sxp_posted( 'account_number' ),
 				'branch_code'    => sxp_posted( 'branch_code' ),
 				'notify_email'   => sxp_posted( 'notify_email', 'email' ),
+				'packages_on'    => '' !== sxp_posted( 'packages_on' ) ? '1' : '',
+				'first_day'      => 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', sxp_posted( 'first_day' ) ) ? sxp_posted( 'first_day' ) : '',
 			),
 			false
 		);

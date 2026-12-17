@@ -4,8 +4,8 @@
 // Nkosi, linked to the mock's sample learner (render-dash.js), at the mock's moment (Tuesday 9 February 2027, 14:10).
 // Taken off the mock, as a parent never gets them on the live site: the Join buttons and the line about when joining
 // opens, on Upcoming Live Lessons and in a course page's live box (the mock's own parent Home has neither).
-// Hidden on the mock, as not built yet: the Subscription part of Home and the payment notice above it. The menu's
-// Subscription link is in the same place on both and switched off on the live site.
+// Hidden on the mock, as this sample family has no package on the stand-in's site: the Subscription part of Home and
+// the payment notice above it. Home with a package, and the Subscription page itself, are compared in compare-sub.js.
 // What the live site does differently on purpose (Proposed, in site/README.md, To settle):
 //   - a parent never gets a Join button or the Teams link, on Home, in Class Details or on a course page;
 //   - an Assessments row's button for a parent is switched off (the mock opens the quiz or assignment to look at).
@@ -20,7 +20,7 @@ const MOCK = 'http://localhost:8765/';
 const THEME = 'http://localhost:8771/';
 const sizes = [[1440, 900], [1024, 768], [440, 870], [390, 844], [360, 740]];
 const ROOTS = '.app,.tabbar';
-// the mock's own tools, and what is not built yet: the payment notice, Home's Subscription part and class plans
+// the mock's own tools; the payment notice and Home's Subscription part (see above); and class plans, not built yet
 const HIDE = '.mock-tools,#pay-notice,.sec:has(#sub-sum),.sheet .posted{display:none!important}';
 // what a parent never gets (see above), taken off the mock's page
 const NO_JOIN = () => document.querySelectorAll('.live > div > span, .live > .btn, .lesson .btn').forEach(e => e.remove());
@@ -93,7 +93,8 @@ const PAGES = [
   // last: opening the mock's Announcements marks its announcements read, which takes the number off the menu
   ['news', 'announcements.html', 'parent-news.html', ['.card.post', '.post h3']],
 ];
-// The questions on the mock's Help page for a parent, in its order; the live site shows the ones whose pages are built
+// The questions on the mock's Help page for a parent, in its order. The live site leaves out the three about the
+// Subscription page while the family has no package on the website, as here (with one: billing-cases.js).
 const asked = p => p.evaluate(() => [...document.querySelectorAll('#faq .fold summary span')].filter(e => e.getClientRects().length).map(e => e.textContent));
 const HELP_BUILT = ["How do I see how Thabo is doing?", 'How do I change my details or my password?'];
 
@@ -129,7 +130,7 @@ const HELP_BUILT = ["How do I see how Thabo is doing?", 'How do I change my deta
     await same(errors, `${w} account menu`, m, t, '.acct-menu');
     await t.keyboard.press('Escape'); await m.keyboard.press('Escape');
     const side = await menu(t, phone ? '.tabbar a' : '.side nav a, .side-foot a');
-    const SIDE = phone ? 'Home, Courses, Timetable, Subscription off, More' : 'Home, Courses, Timetable, Announcements2, Assessments, Resources, Subscription off, Help, Log Out';
+    const SIDE = phone ? 'Home, Courses, Timetable, Subscription, More' : 'Home, Courses, Timetable, Announcements2, Assessments, Resources, Subscription, Help, Log Out';
     if (side !== SIDE) errors.push(`${w} the menu: ${side}`);
     if (phone) {
       await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');

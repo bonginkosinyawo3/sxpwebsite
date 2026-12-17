@@ -170,6 +170,29 @@ function addParentNews(site, next, SXP) {
   const read = SXP.announcements.filter(a => a.to.includes('parent') && a.read).map(a => sast(a.at));
   site.usermeta[PARENT] = Object.assign(site.usermeta[PARENT] || {}, { sxp_parent_of: LEARNER, sxp_announcements_seen: read.length ? Math.max(...read) + 60 : 0 });
 }
+// The mock's sample subscription (mock/data.js, SXP.billing and SXP.account) as the live site keeps it: the
+// registration with its fee confirmed, the subscription for the mock's learner, held by the mock's parent (or by
+// the learner, with `holder`), the card, January's payment, and February's as `pay` says: 'failed' (the mock as it
+// opens), 'pending' or 'paid'. `cancelled`: the moment it was cancelled. `extra`: once-off payments for a bigger
+// package, [{ what, amount, at }]. Returns the subscription's number.
+function addSubscription(site, next, SXP, { pay = 'failed', cancelled = '', holder = PARENT, subjects, price, extra = [], card = SXP.billing.card } = {}) {
+  const L = SXP.learner, B = SXP.billing, two = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  // `as`: the record's own number. January's payment is number 147, the number the mock's receipts carry.
+  const record = (type, title, fields, as) => { const id = as || next.id++; site.posts[id] = { type, status: 'private', title }; site.meta[id] = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['_sxp_' + k, String(v)])); return id; };
+  const list = subjects || L.subjects, amount = price || B.due.amount, fee = B.history.find(h => h.what === 'Registration fee');
+  const registration = record('sxp_registration', L.name, { learner_first: L.first, learner_last: L.name.split(' ').slice(1).join(' '), learner_email: 'thabo@example.com', parent_name: SXP.parent.name, parent_email: SXP.parent.email, year: '2027', status: 'confirmed', method: 'eft', paid_at: `${ymd(fee.date)} 10:00`, amount: fee.amount, code: 'SXP-1042' });
+  const due = ymd(B.due.date), next_day = ymd(B.next), unpaid = pay !== 'paid';
+  const sub = record('sxp_sub', L.name, { state: 'running', order: '', registration, learner: LEARNER, holder, year: '2027', curric: L.curric.toLowerCase(), grade: L.grade, subjects: list.join('|'), price: amount,
+    day: B.day, next: unpaid ? due : next_day, paid_until: unpaid ? ymd(new Date(B.due.date.getTime() - 864e5)) : ymd(B.periodEnd), paid_level: B.due.amount, cancelled, ended: '',
+    auth: 'locked-card-code', card_brand: card.brand.toLowerCase(), card_last4: card.last4, card_exp: '2028-09', card_email: SXP.parent.email, billed: due, warned: unpaid ? due : '', closed_told: '' });
+  const name = `${card.brand} ending ${card.last4}`;
+  const payment = (fields, as) => record('sxp_payment', fields.what, { sub, order: '', kind: 'month', period: '', status: 'paid', tried: '', open: '', reference: '', tries: '1', last_try: '', change: '', resume: '', refunded: '', extra: '', applied: '1', watch: '0', card: name, ...fields }, as);
+  B.history.filter(h => h !== fee).slice().reverse().forEach(h => payment({ what: h.what, period: ymd(h.date), due: ymd(h.date), paid_at: `${ymd(h.date)} 06:00`, cents: 100 * h.amount }, 147));
+  extra.forEach(x => payment({ kind: 'change', what: x.what, due: x.at, paid_at: `${x.at} 12:00`, cents: 100 * x.amount, change: list.join('|') }));
+  payment({ what: B.due.what, period: due, due, cents: 100 * amount, status: pay, paid_at: pay === 'paid' ? `${due} 06:00` : '', card: pay === 'paid' ? name : '', applied: pay === 'paid' ? '1' : '0', open: pay === 'pending' ? 'sxp-pay-0-a1' : '' });
+  return sub;
+}
 // One resource as staff add it under Registrations, Resources: its course's key, its group ('papers', 'worksheets',
 // 'notes'), the name learners see, and its file as a file in the media library (`file` is the file's name; `media`
 // an existing file's number instead). `at` is seconds. Returns the resource's number.
@@ -238,4 +261,4 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { PARENT, addParentNews, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+module.exports = { PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

@@ -4,7 +4,8 @@
  * The mock: mock/parent.html. The parent's learner is the one their account is linked to (the plugin's
  * inc/parents.php). Their learner's next live lesson has Class Details and no Join; the latest two announcements
  * sent to parents show in full (left out when there are none, as in the mock); the learner's courses follow.
- * Not here yet: the mock's payment notice and Subscription card, which come with the Subscription page (step 5).
+ * A notice about the month's payment shows under the greeting when there is something to say, and the page ends
+ * with the Subscription card (inc/sub.php). Both are left out while the learner has no package on the website.
  * No tour: the mock has it on the learner's Home only.
  */
 
@@ -21,11 +22,18 @@ $sxp_sub     = $sxp_child ? 'Parent of ' . trim( (string) $sxp_child->display_na
 $sxp_ahead   = sxp_live_lessons( 7 );
 $sxp_next    = $sxp_ahead ? $sxp_ahead[0] : null;
 $sxp_news    = array_slice( sxp_news_list(), 0, 2 );
+$sxp_view    = sxp_sub_current();
+$sxp_notice  = $sxp_view ? sxp_sub_notice( $sxp_view ) : '';
 
 get_header( 'dash' );
 sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), $sxp_sub );
 ?>
 
+<?php if ( '' !== $sxp_notice ) : ?>
+  <div id="pay-notice"><?php echo $sxp_notice; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built in inc/sub.php from escaped parts. ?></div>
+	<?php sxp_sub_forms(); ?>
+
+<?php endif; ?>
   <div class="sec-head"><h2>Upcoming Live Lessons</h2></div>
 <?php
 if ( $sxp_next ) :
@@ -57,5 +65,12 @@ if ( $sxp_next ) :
 <?php sxp_dash_course_cards( $sxp_courses, 'View Course', true ); ?>
     </div>
   </section>
+<?php if ( $sxp_view ) : ?>
+
+  <section class="sec">
+    <div class="sec-head"><h2>Subscription</h2></div>
+	<?php sxp_sub_summary( $sxp_view ); ?>
+  </section>
+<?php endif; ?>
 <?php
 get_footer( 'dash' );
