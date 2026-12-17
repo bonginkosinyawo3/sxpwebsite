@@ -157,10 +157,13 @@ function sxp_mail_registered( $record ) {
 	$fee     = 'R' . sxp_fee_rand();
 	$phone   = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
 
+	// The registration's own payment reference, such as SXP-1042. (One from before references has none.)
+	$code = function_exists( 'sxp_code_looks_right' ) && sxp_code_looks_right( $record['code'] ?? '' ) ? $record['code'] : '';
+	$ours = '' !== $code ? "\nYour payment reference: $code" : '';
 	if ( 'paid' === $record['status'] ) {
-		$payment = "Registration fee: $fee, paid online.\nPayment reference: " . $record['reference'];
+		$payment = "Registration fee: $fee, paid online.$ours\nPaystack reference: " . $record['reference'];
 	} else {
-		$payment = "Registration fee: $fee, paid by EFT.\nWe have your Proof of Payment and will check it against our account.";
+		$payment = "Registration fee: $fee, paid by EFT.$ours\nWe have your Proof of Payment and will check it against our account.";
 	}
 	$next = 'Next, choose your package: ' . sxp_page_url( 'packages' );
 	if ( function_exists( 'sxp_on_sale' ) && ! sxp_on_sale() ) {
@@ -186,22 +189,33 @@ function sxp_mail_registered( $record ) {
 	}
 
 	$methods = array(
-		'paid'           => 'Paid online through Paystack. Reference: ' . $record['reference'],
+		'paid'           => 'Paid online through Paystack. Paystack reference: ' . $record['reference'],
 		'proof_uploaded' => 'Paid by EFT. The Proof of Payment is waiting to be checked.',
 	);
-	$staff   = array(
-		"New $year registration.",
-		'',
-		'Learner: ' . $learner,
-		'Learner email: ' . $record['learner_email'],
-		'Learner WhatsApp number: ' . $record['learner_phone'],
-		'Parent or guardian: ' . $record['parent_name'],
-		'Parent email: ' . $record['parent_email'],
-		'Parent WhatsApp number: ' . $record['parent_phone'],
-		'',
-		$methods[ $record['status'] ] ?? '',
-		'',
-		'Open it: ' . admin_url( 'post.php?post=' . (int) $record['id'] . '&action=edit' ),
+	$staff   = array_merge(
+		array(
+			"New $year registration.",
+			'',
+			'Learner: ' . $learner,
+			'Learner email: ' . $record['learner_email'],
+			'Learner WhatsApp number: ' . $record['learner_phone'],
+			'Parent or guardian: ' . $record['parent_name'],
+			'Parent email: ' . $record['parent_email'],
+			'Parent WhatsApp number: ' . $record['parent_phone'],
+			'',
+			$methods[ $record['status'] ] ?? '',
+		),
+		// The payment reference, and what the site found in a PDF proof: each only when there is something to say.
+		array_filter(
+			array(
+				'' !== $code ? 'Payment reference: ' . $code : '',
+				function_exists( 'sxp_proof_check_line' ) ? sxp_proof_check_line( $record ) : '',
+			)
+		),
+		array(
+			'',
+			'Open it: ' . admin_url( 'post.php?post=' . (int) $record['id'] . '&action=edit' ),
+		)
 	);
 	wp_mail( sxp_setting( 'notify_email' ), "New $year registration: $learner", implode( "\n", $staff ) );
 }

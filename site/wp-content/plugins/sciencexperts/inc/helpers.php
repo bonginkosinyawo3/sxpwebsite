@@ -71,6 +71,26 @@ function sxp_posted_box( $field, $if_empty, &$errors ) {
 }
 
 /**
+ * A learner and a parent may not use the same email (owner, 17 Dec): each of them gets an account of their own.
+ * The wording is Proposed until the owner confirms it. The page scripts hold the same line.
+ */
+function sxp_same_email_line() {
+	return "The parent's email must be different from the learner's.";
+}
+
+/**
+ * Adds that line under the parent's box when the two emails are the same. Capitals do not count.
+ * Nothing is added while either box still has a problem of its own.
+ */
+function sxp_check_two_emails( $values, &$errors ) {
+	$learner = strtolower( trim( (string) ( $values['learner_email'] ?? '' ) ) );
+	$parent  = strtolower( trim( (string) ( $values['parent_email'] ?? '' ) ) );
+	if ( '' !== $learner && $learner === $parent && ! isset( $errors['learner_email'] ) && ! isset( $errors['parent_email'] ) ) {
+		$errors['parent_email'] = sxp_same_email_line();
+	}
+}
+
+/**
  * A value in the page's address, as plain text.
  */
 function sxp_asked( $name ) {

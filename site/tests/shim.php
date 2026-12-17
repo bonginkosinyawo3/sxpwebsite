@@ -871,8 +871,12 @@ function get_page_by_path( $slug ) {
 function wp_update_post( $post ) {
 	global $shim;
 	if ( isset( $shim['db']['posts'][ $post['ID'] ] ) ) {
-		// a record the plugin keeps: only its title is ever changed
-		$shim['db']['posts'][ $post['ID'] ]['title'] = $post['post_title'];
+		// a record the plugin keeps: its title or its hidden text is changed, and whatever is left out stays
+		foreach ( array( 'post_title' => 'title', 'post_content' => 'content' ) as $theirs => $ours ) {
+			if ( isset( $post[ $theirs ] ) ) {
+				$shim['db']['posts'][ $post['ID'] ][ $ours ] = $post[ $theirs ];
+			}
+		}
 		return $post['ID'];
 	}
 	$shim['made'][] = 'page ' . $post['ID'] . ' set to ' . $post['post_status'];
@@ -885,6 +889,9 @@ function wp_insert_post( $post ) {
 		// A record the plugin keeps (a registration or a package order). Numbered from 101, never reusing a number.
 		$id                         = max( array_merge( array( 100 ), array_map( 'intval', array_keys( $shim['db']['posts'] ) ) ) ) + 1;
 		$shim['db']['posts'][ $id ] = array( 'type' => $post['post_type'], 'status' => $post['post_status'], 'title' => $post['post_title'] );
+		if ( '' !== (string) ( $post['post_content'] ?? '' ) ) {
+			$shim['db']['posts'][ $id ]['content'] = $post['post_content'];
+		}
 		return $id;
 	}
 	$shim['made'][] = $post['post_name'] . ' "' . $post['post_title'] . '" ' . $post['post_status'];
@@ -951,8 +958,9 @@ function get_posts( $args ) {
 				}
 				continue;
 			}
-			if ( 'IN' !== ( $shim_need['compare'] ?? '' ) ) {
-				trigger_error( 'the stand-in only knows meta_query with compare IN or EXISTS' );
+			// with no compare, the detail must be exactly the value
+			if ( ! in_array( $shim_need['compare'] ?? '=', array( 'IN', '=' ), true ) ) {
+				trigger_error( 'the stand-in only knows meta_query with compare IN, EXISTS or none' );
 			}
 			if ( ! in_array( $shim['db']['meta'][ $id ][ $shim_need['key'] ] ?? null, (array) $shim_need['value'], true ) ) {
 				continue 2;
@@ -1411,7 +1419,69 @@ function add_query_arg( $args, $url ) {
 	return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . implode( '&', $pairs );
 }
 function is_admin() {
-	return false;
+	global $shim;
+	return ! empty( $shim['in_admin'] );
+}
+// The list of registrations as WP Admin draws it (admin-page=shim_registration_list): the links above the list,
+// then a row for each registration with the columns the plugin fills in. get=sxp_mark:first narrows the list the
+// way the plugin asks WordPress to, through pre_get_posts.
+class Shim_List_Query {
+	public $asked = array( 'post_type' => 'sxp_registration' );
+	public function is_main_query() {
+		return true;
+	}
+	public function get( $name ) {
+		return $this->asked[ $name ] ?? '';
+	}
+	public function set( $name, $value ) {
+		$this->asked[ $name ] = $value;
+	}
+}
+function shim_registration_list() {
+	global $shim;
+	$shim['in_admin'] = true;
+	$views            = array();
+	foreach ( $shim['filters']['views_edit-sxp_registration'] ?? array() as $fn ) {
+		$views = $fn( $views );
+	}
+	echo '<ul class="subsubsub">';
+	foreach ( $views as $key => $link ) {
+		echo '<li class="' . $key . '">' . $link . '</li>';
+	}
+	echo "</ul>\n";
+	$query = new Shim_List_Query();
+	do_action( 'pre_get_posts', $query );
+	$columns = array( 'cb' => '' );
+	foreach ( $shim['filters']['manage_sxp_registration_posts_columns'] ?? array() as $fn ) {
+		$columns = $fn( $columns );
+	}
+	$rows = get_posts(
+		array(
+			'post_type'      => 'sxp_registration',
+			'post_status'    => 'private',
+			'meta_query'     => $query->asked['meta_query'] ?? array(),
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+		)
+	);
+	echo "<table>\n";
+	foreach ( $rows as $id ) {
+		echo '<tr data-id="' . (int) $id . '">';
+		foreach ( array_keys( $columns ) as $column ) {
+			if ( 'cb' === $column || 'date' === $column ) {
+				continue;
+			}
+			echo '<td class="' . $column . '">';
+			if ( 'title' === $column ) {
+				echo htmlspecialchars( $shim['db']['posts'][ $id ]['title'] ?? '' );
+			} else {
+				do_action( 'manage_sxp_registration_posts_custom_column', $column, $id );
+			}
+			echo '</td>';
+		}
+		echo "</tr>\n";
+	}
+	echo "</table>\n";
 }
 function esc_url( $url ) {
 	return htmlspecialchars( $url, ENT_QUOTES );

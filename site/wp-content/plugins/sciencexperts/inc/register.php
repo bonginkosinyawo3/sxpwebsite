@@ -28,6 +28,7 @@ function sxp_register_state( $set = null ) {
 			'notice' => '',         // failed, checking or unavailable: a line about an online payment.
 			'method' => '',         // online or eft, as chosen so far.
 			'token'  => '',         // set when the payment is for a registration that is already saved.
+			'code'   => '',         // the payment reference the fee step shows, once it is known.
 		);
 	}
 	if ( is_array( $set ) ) {
@@ -49,6 +50,26 @@ function sxp_register_fields() {
 		'parent_phone'  => "Enter the parent's WhatsApp number.",
 		'parent_email'  => "Enter the parent's email address.",
 	);
+}
+
+/**
+ * The payment reference the fee step shows, such as SXP-1042 (owner, 17 Dec).
+ *
+ * For a registration that is already saved it is that registration's own. For a form still being filled in,
+ * one is drawn when the page is drawn and travels with the form (the hidden box sxp_code), so the family
+ * sees one reference from the moment they open the fee step to the email that says they are registered.
+ * Nothing is saved until the fee step is sent: a reference that was shown and never used is simply free again.
+ */
+function sxp_register_code() {
+	$state = sxp_register_state();
+	if ( '' !== $state['token'] ) {
+		$record = sxp_registration_by_token( $state['token'] );
+		return $record ? sxp_registration_code( $record ) : '';
+	}
+	if ( ! sxp_code_looks_right( $state['code'] ) ) {
+		$state = sxp_register_state( array( 'code' => sxp_code_for_new( sxp_posted( 'sxp_code' ) ) ) );
+	}
+	return $state['code'];
 }
 
 /**
@@ -179,6 +200,7 @@ function sxp_register_submit() {
 	foreach ( sxp_register_fields() as $field => $if_empty ) {
 		$values[ $field ] = sxp_posted_box( $field, $if_empty, $errors );
 	}
+	sxp_check_two_emails( $values, $errors );
 	$values['terms'] = '' !== sxp_posted( 'terms' ) ? '1' : '';
 	if ( '' === $values['terms'] ) {
 		$errors['terms'] = 'Tick the box to accept the Terms & Conditions and Privacy Policy.';
@@ -251,6 +273,7 @@ function sxp_register_submit() {
 				'method'   => $method,
 				'status'   => 'awaiting_payment',
 				'terms_at' => gmdate( 'Y-m-d H:i' ) . ' UTC',
+				'code'     => sxp_register_code(),
 			)
 		)
 	);

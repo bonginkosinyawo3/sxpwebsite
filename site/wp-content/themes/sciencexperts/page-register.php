@@ -27,6 +27,7 @@ $sxp_here   = sxp_url( 'register' );
 $sxp_online = sxp_paystack_ready();
 $sxp_eft    = 'eft' === $sxp_state['method'] || ! $sxp_online;
 $sxp_later  = '' !== $sxp_state['token'];   // paying for a registration that is already saved.
+$sxp_code   = sxp_register_code();          // the payment reference for an EFT: this registration's own.
 $sxp_arrow  = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
 $sxp_blank  = ' target="_blank" rel="noopener"';
 
@@ -109,6 +110,7 @@ get_header();
     <input type="hidden" name="r" value="<?php echo esc_attr( $sxp_state['token'] ); ?>">
 <?php else : ?>
     <?php sxp_form_guard_fields(); ?>
+    <input type="hidden" name="sxp_code" value="<?php echo esc_attr( $sxp_code ); ?>">
 
   <!-- Step C: registration form -->
   <section class="fstep" data-step="form"<?php $sxp_hidden( 'form' ); ?>>
@@ -178,7 +180,7 @@ $sxp_line = 'pay' === $sxp_step ? ( $sxp_errors['form'] ?? ( $sxp_errors['paymet
 <?php if ( '' !== sxp_setting( 'branch_code' ) ) : ?>
           <div><dt>Branch code</dt><dd><?php echo esc_html( sxp_setting( 'branch_code' ) ); ?></dd></div>
 <?php endif; ?>
-          <div><dt>Reference</dt><dd>Learner's name and surname</dd></div>
+          <div><dt>Reference</dt><dd id="pay-code"><?php echo esc_html( $sxp_code ); ?></dd></div>
         </dl>
 <?php $sxp_upload( 'r-proof', 'pay' === $sxp_step ? ( $sxp_errors['proof'] ?? '' ) : '' ); ?>
       </div>

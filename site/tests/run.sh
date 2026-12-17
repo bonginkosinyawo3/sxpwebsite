@@ -64,6 +64,10 @@
 #      parents (parent-cases.js); a parent's Home, Courses, course page, Upcoming Live Lessons, Timetable,
 #      Assessments, Resources, Help and Announcements match the mock set to its parent, with Class Details, the
 #      account menu and More, at five screen sizes (compare-parent.js)
+#  22. the first look at a Proof of Payment, for staff: the site's own PDF reader reads the sample proofs in proofs/
+#      (written by several programs, and by hand in the dialects those do not write), tells a scan, a photo and a
+#      locked file apart from one it can read, and finds or misses the fee, our account number and the payment
+#      reference however a bank writes them (proof-cases.php)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -103,6 +107,7 @@ done
 # a new WordPress site comes with a draft "Privacy Policy" page: the theme publishes it and does not add a second one
 php "$HERE/shim.php" "$THEME" named "$ROOT/privacy-draft.html" slug=privacy-policy draft=privacy-policy 2>&1 | grep -q 'terms-and-conditions "Terms & Conditions" publish; page 3 set to publish; cancellation-policy' || echo "errors: a draft Privacy Policy page was not published"
 node "$HERE/login-cases.js" "$THEME" "$OUT/login-cases" || true
+php "$HERE/proof-cases.php" || true
 node "$HERE/register-cases.js" "$THEME" "$OUT/register-cases" || true
 node "$HERE/render-register.js" "$THEME" "$ROOT" || true
 node "$HERE/choose-cases.js" "$THEME" "$OUT/choose-cases" || true

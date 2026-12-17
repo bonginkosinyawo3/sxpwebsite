@@ -9,6 +9,10 @@
  * A Proof of Payment that came with a registration is locked away (see files.php): it has no address of
  * its own and opens only for staff, from the registration's screen. Deleting a registration for good
  * deletes its files.
+ *
+ * Each registration made with the form has a payment reference of its own, such as SXP-1042 (owner, 17 Dec):
+ * the family types it as the reference of their EFT, so staff can match the payment on the bank statement.
+ * The format is Proposed until the owner confirms it.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -29,7 +33,7 @@ function sxp_registration_statuses() {
  * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
  */
 function sxp_registration_fields() {
-	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at' );
+	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag' );
 }
 
 add_action(
@@ -80,7 +84,8 @@ function sxp_registration_create( $data ) {
 			'post_type'      => 'sxp_registration',
 			'post_status'    => 'private',
 			'post_title'     => '' !== $name ? $name : ( $data['learner_email'] ?? 'Registration' ),
-			'post_content'   => '',
+			// Nobody is shown this. It is here so that the Search box above the list finds a payment reference.
+			'post_content'   => sxp_code_looks_right( $data['code'] ?? '' ) ? $data['code'] : '',
 			'comment_status' => 'closed',
 			'ping_status'    => 'closed',
 		)
@@ -165,6 +170,58 @@ function sxp_registration_settled( $record ) {
 	return in_array( $record['status'], array( 'paid', 'confirmed', 'proof_uploaded' ), true );
 }
 
+// ---------- The payment reference ----------
+
+/**
+ * Is this a payment reference as we write them: SXP- and four or five digits?
+ */
+function sxp_code_looks_right( $code ) {
+	return is_string( $code ) && 1 === preg_match( '/^SXP-[1-9][0-9]{3,4}$/', $code );
+}
+
+/**
+ * A payment reference that no registration has yet.
+ * Four digits, drawn by chance so that a reference says nothing about how many families have registered.
+ * Should most of the four-digit ones be taken one day, the next ones have five digits.
+ */
+function sxp_code_new() {
+	$code = '';
+	for ( $try = 0; $try < 40; $try++ ) {
+		$code = 'SXP-' . ( $try < 20 ? random_int( 1000, 9999 ) : random_int( 10000, 99999 ) );
+		if ( ! sxp_registration_find( 'code', $code ) ) {
+			break;
+		}
+	}
+	return $code;
+}
+
+/**
+ * The reference a new registration is saved with: the one its fee step showed, when that is still free.
+ * (Two people are never given the same one on purpose. Should it happen by chance, the second gets a new one.)
+ */
+function sxp_code_for_new( $shown ) {
+	return ( sxp_code_looks_right( $shown ) && ! sxp_registration_find( 'code', $shown ) ) ? $shown : sxp_code_new();
+}
+
+/**
+ * A saved registration's payment reference. One from before references were given gets its own now,
+ * as its fee step is about to show it.
+ */
+function sxp_registration_code( $record ) {
+	if ( sxp_code_looks_right( $record['code'] ) ) {
+		return $record['code'];
+	}
+	$code = sxp_code_new();
+	sxp_registration_set( $record['id'], array( 'code' => $code ) );
+	wp_update_post(
+		array(
+			'ID'           => (int) $record['id'],
+			'post_content' => $code, // for the Search box above the list, as in sxp_registration_create().
+		)
+	);
+	return $code;
+}
+
 // ---------- Proof of Payment files ----------
 
 /**
@@ -204,11 +261,22 @@ function sxp_registration_keep_proof( $id, $checked ) {
 	if ( ! $record || sxp_registration_proofs_full( $record ) ) {
 		return false;
 	}
+	// A first look for staff, taken while the file can still be read (see proof-check.php). It never refuses a file.
+	$look = sxp_proof_look( $checked, $record );
 	$kept = sxp_file_lock( $checked, 'sxp-proofs' );
 	if ( ! $kept ) {
 		return false;
 	}
-	sxp_registration_set( $id, array( 'proof_file' => wp_json_encode( array_merge( sxp_registration_proofs( $record ), array( $kept ) ) ) ) );
+	$proofs    = array_merge( sxp_registration_proofs( $record ), array( $kept ) );
+	$look['n'] = count( $proofs ); // which of the registration's files the look is about: always the newest.
+	sxp_registration_set(
+		$id,
+		array(
+			'proof_file'  => wp_json_encode( $proofs ),
+			'proof_check' => wp_json_encode( $look ),
+			'proof_flag'  => $look['flag'],
+		)
+	);
 	return true;
 }
 
@@ -295,6 +363,10 @@ add_action(
 			foreach ( sxp_registration_proof_links( $record ) as $at => $link ) {
 				echo '<br><a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">View Proof of Payment' . ( $at ? ' ' . ( (int) $at + 1 ) : '' ) . '</a>';
 			}
+			echo sxp_proof_mark_html( $record ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- made of escaped parts.
+			if ( sxp_code_looks_right( $record['code'] ) ) {
+				echo '<br>' . esc_html( $record['code'] );
+			}
 			if ( $record['reference'] ) {
 				echo '<br>' . esc_html( $record['reference'] );
 			}
@@ -333,6 +405,7 @@ function sxp_registration_box( $post ) {
 		'Parent WhatsApp Number'  => $record['parent_phone'],
 		'Registering For'         => $record['year'],
 		'Paid By'                 => $methods[ $record['method'] ] ?? '',
+		'Payment Reference'       => sxp_code_looks_right( $record['code'] ) ? $record['code'] : '',
 		'Paystack Reference'      => $record['reference'],
 		'Amount Paid Online'      => $record['amount'] ? 'R' . ( (int) $record['amount'] / 100 ) : '',
 		'Paid At'                 => $record['paid_at'],
@@ -348,11 +421,17 @@ function sxp_registration_box( $post ) {
 	foreach ( sxp_registration_proof_links( $record ) as $at => $link ) {
 		echo '<tr><th scope="row">Proof of Payment' . ( $at ? ' ' . ( (int) $at + 1 ) : '' ) . '</th><td><a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">Open the file</a></td></tr>';
 	}
+	$looked = sxp_proof_look_words( $record );
+	if ( '' !== $looked ) {
+		$look  = sxp_proof_looked( $record );
+		$about = ( (int) ( $look['n'] ?? 1 ) > 1 ) ? ' This is about Proof of Payment ' . (int) $look['n'] . ', the newest file.' : '';
+		echo '<tr><th scope="row">First Look at the Proof</th><td>' . esc_html( $looked . $about ) . '<p class="description">The site looks inside a PDF for the fee, our account number and the payment reference. It only helps you choose which proof to check first: anyone can type those into a file.</p></td></tr>';
+	}
 	echo '<tr><th scope="row"><label for="sxp-status">Registration Fee</label></th><td><select id="sxp-status" name="sxp_status">';
 	foreach ( sxp_registration_statuses() as $key => $label ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $record['status'], $key, false ) . '>' . esc_html( $label ) . '</option>';
 	}
-	echo '</select><p class="description">After checking a Proof of Payment against the bank account, choose "Confirmed by Staff" and press Update.</p></td></tr>';
+	echo '</select><p class="description">After checking a Proof of Payment against the bank account, choose "Confirmed by Staff" and press Update.' . ( sxp_code_looks_right( $record['code'] ) ? ' On the bank statement, the payment carries the Payment Reference above.' : '' ) . '</p></td></tr>';
 	echo '</table>';
 }
 

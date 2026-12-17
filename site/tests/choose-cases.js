@@ -176,6 +176,25 @@ expect(o.length === 1 && o[0].who === 'learner' && o[0].parent_name === '' && o[
 v = visit('choose-subjects', whole({ who: 'learner', grade: '12', subjects: ['Accounting'] }, 'ieb-1'));
 expect(shown(v.html) === 'subjects' && orders(v).length === 1, `IEB Grade 12 Accounting was taken: shows ${shown(v.html)}, ${orders(v).length} orders`);
 
+// a learner and a parent may not use the same email (owner, 17 Dec)
+begin('the same email for the parent and the learner');
+register();
+const SAME = "The parent's email must be different from the learner's.";
+const twice = { ...base(), sxp_at: 'details', who: 'parent', sxp_go: 'grade', ...PARENT, ...LEARNER, parent_email: 'Thabo@Example.com' };
+v = visit('choose-subjects', [...post({ ...twice, sxp_go: '', sxp_check: '1' })]);
+expect(answer(v) && answer(v).ok === false && JSON.stringify(answer(v).errors) === JSON.stringify({ parent_email: SAME }), `the script is told ${v.html.trim()}`);
+v = visit('choose-subjects', [...post(twice)]);
+expect(shown(v.html) === 'details' && unescape(lineUnder(v.html, 'parent_email')) === SAME && lineUnder(v.html, 'learner_email') === '' && /name="parent_email"[^>]*value="Thabo@Example.com"/.test(v.html), `Continue shows "${shown(v.html)}", line "${unescape(lineUnder(v.html, 'parent_email'))}"`);
+expect(!/data-for="registration">/.test(v.html), 'the line about not being registered shows as well');
+v = visit('choose-subjects', whole({ parent_email: 'thabo@example.com' }));
+expect(shown(v.html) === 'details' && unescape(lineUnder(v.html, 'parent_email')) === SAME && orders(v).length === 0, `sent from the summary: shows "${shown(v.html)}", ${orders(v).length} orders`);
+// the learner fills in the form: the parent's boxes are not asked for, whatever they still hold
+v = visit('choose-subjects', whole({ who: 'learner', parent_email: 'thabo@example.com' }));
+expect(orders(v).length === 1 && orders(v)[0].parent_email === '', `the learner's own form was held up: shows "${shown(v.html)}"`);
+// two different emails go through
+v = visit('choose-subjects', whole());
+expect(orders(v).length === 2, 'two different emails were held up');
+
 begin('nobody chooses a package before registering');
 const atDetails = { ...base(), sxp_at: 'details', who: 'parent', sxp_go: 'grade', ...PARENT, ...LEARNER };
 v = visit('choose-subjects', [...post(atDetails)]);

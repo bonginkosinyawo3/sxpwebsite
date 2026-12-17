@@ -46,11 +46,21 @@
   }
   var BAD_EMAIL = 'This email address does not look right.';
   var BAD_PHONE = 'Enter the full number, with at least 10 digits.';
+  // a learner and a parent may not use the same email: the line goes under the parent's box
+  var SAME_EMAIL = "The parent's email must be different from the learner's.";
+  var learnerEmail = document.getElementById('l-email'), parentEmail = document.getElementById('g-email');
+  var sameShown = false;
+  function sameEmails() {
+    var one = learnerEmail ? learnerEmail.value.trim().toLowerCase() : '';
+    return !!one && !!parentEmail && one === parentEmail.value.trim().toLowerCase();
+  }
   function checkBox(input) {
     var value = input.value.trim();
+    if (input === parentEmail) sameShown = false;
     if (!value) return mark(input, input.dataset.empty || '');
     if (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return mark(input, BAD_EMAIL);
     if (input.type === 'tel' && value.replace(/\D/g, '').length < 10) return mark(input, BAD_PHONE);
+    if (input === parentEmail && sameEmails()) { sameShown = true; return mark(input, SAME_EMAIL); }
     return mark(input, '');
   }
   function checkAll(inputs) {
@@ -66,6 +76,8 @@
   flow.querySelectorAll('.field input[data-empty], #terms').forEach(function (input) {
     input.addEventListener(input.type === 'checkbox' ? 'change' : 'input', function () {
       if (input.getAttribute('aria-invalid')) mark(input, '');
+      // changing the learner's email also answers the line about the two emails being the same
+      if (input === learnerEmail && sameShown) { sameShown = false; mark(parentEmail, ''); }
     });
   });
 

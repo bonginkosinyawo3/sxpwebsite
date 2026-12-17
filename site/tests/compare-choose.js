@@ -121,6 +121,19 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     await t.click('.fstep[data-step="details"] [data-go="grade"]');
     said = await lines(t);
     if (said.join('|') !== 'This email address does not look right.') errors.push(`${w} bad email: ${said.join(' | ')}`);
+    // the same email for the parent and the learner (capitals do not count): a line under the parent's box,
+    // and the server is not asked about a registration
+    await t.fill('#lf-email', 'NOMSA@example.com');
+    const askedBefore = asked.length;
+    await t.click('.fstep[data-step="details"] [data-go="grade"]');
+    said = await lines(t);
+    const SAME = "The parent's email must be different from the learner's.";
+    const under = await t.evaluate(() => [document.querySelector('#pf-email').closest('.field').querySelector('.err').textContent, document.querySelector('#pf-email').getAttribute('aria-invalid'), document.activeElement.id]);
+    if (await step(t) !== 'details' || said.join('|') !== SAME || under.join('|') !== SAME + '|true|pf-email' || asked.length !== askedBefore) errors.push(`${w} the same email twice: step ${await step(t)}, ${said.join(' | ')}, ${under}, asked ${asked.length - askedBefore}`);
+    if (w === 390 || w === 1440) await t.screenshot({ path: `${out}/choose-same-email-${w}.png`, fullPage: true });
+    // changing the learner's email answers the line as well
+    await t.fill('#lf-email', 'thabo.n@example.com');
+    if ((await lines(t)).length) errors.push(`${w} the line stays once the learner's email is changed: ${(await lines(t)).join(' | ')}`);
     await t.fill('#lf-email', DETAILS['lf-email']);
     if ((await lines(t)).length) errors.push(`${w} the line stays after the box is fixed`);
     if (asked.length) errors.push(`${w} the server was asked ${asked.length} times before the details were right`);

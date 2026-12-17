@@ -51,10 +51,20 @@
     if (message) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
     return !message;
   }
+  // a learner and a parent may not use the same email: the line goes under the parent's box
+  var SAME_EMAIL = "The parent's email must be different from the learner's.";
+  var learnerEmail = document.getElementById('lf-email'), parentEmail = document.getElementById('pf-email');
+  var sameShown = false;
+  function sameEmails() {
+    var one = learnerEmail ? learnerEmail.value.trim().toLowerCase() : '';
+    return !!one && !!parentEmail && one === parentEmail.value.trim().toLowerCase();
+  }
   function checkBox(input) {
     var value = input.value.trim();
+    if (input === parentEmail) sameShown = false;
     if (!value) return mark(input, input.dataset.empty || '');
     if (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return mark(input, 'This email address does not look right.');
+    if (input === parentEmail && sameEmails()) { sameShown = true; return mark(input, SAME_EMAIL); }
     return mark(input, '');
   }
   // the boxes of the details step that are asked for: the parent's only when the parent fills in the form
@@ -68,7 +78,7 @@
     var first = null;
     boxes().forEach(function (input) {
       var value = input.value.trim();
-      var ok = quiet ? !!value && (input.type !== 'email' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) : checkBox(input);
+      var ok = quiet ? !!value && (input.type !== 'email' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) && !(input === parentEmail && sameEmails()) : checkBox(input);
       if (!ok && !first) first = input;
     });
     if (first && !quiet) first.focus();
@@ -87,6 +97,8 @@
     // the line under a box goes away as soon as the box is being corrected; it is checked again on the way on
     input.addEventListener('input', function () {
       if (input.getAttribute('aria-invalid')) mark(input, '');
+      // changing the learner's email also answers the line about the two emails being the same
+      if (input === learnerEmail && sameShown) { sameShown = false; mark(parentEmail, ''); }
       clearLine('registration');
       clearLine('details');
     });

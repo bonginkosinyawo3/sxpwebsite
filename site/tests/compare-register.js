@@ -30,7 +30,8 @@ const boxes = p => p.evaluate(() => [...document.querySelectorAll('main, main *'
     const tag = /(^|\.)(fstep|back|btn)(\.|$)/.test(cls) ? '*' : e.tagName.toLowerCase();
     return [tag + (cls ? '.' + cls : ''), Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width), Math.round(r.height)];
   }));
-const text = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.innerText).join(' ').replace(/Leave this box empty/g, '').replace(/\s+/g, ' ').trim());
+// (The payment reference is drawn anew for every visit, so both sides are read as SXP-0000.)
+const text = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.innerText).join(' ').replace(/Leave this box empty/g, '').replace(/SXP-\d{4,5}/g, 'SXP-0000').replace(/\s+/g, ' ').trim());
 
 function diff(errors, label, A, B) {
   if (A.length !== B.length) errors.push(`${label} box count ${A.length} against ${B.length}`);
@@ -126,7 +127,21 @@ const lines = p => p.evaluate(() => [...document.querySelectorAll('.fstep:not([h
     await t.click('#next-btn');
     said = await lines(t);
     if (said.join('|') !== 'Enter the full number, with at least 10 digits.|This email address does not look right.') errors.push(`${w} short number and bad email: ${said.join(' | ')}`);
-    await t.fill('#l-cell', DETAILS['l-cell']); await t.fill('#g-email', DETAILS['g-email']);
+    // the same email for the learner and the parent (capitals do not count): a line under the parent's box
+    await t.fill('#l-cell', DETAILS['l-cell']); await t.fill('#g-email', 'THABO@example.com');
+    await t.click('#next-btn');
+    said = await lines(t);
+    const SAME = "The parent's email must be different from the learner's.";
+    const under = await t.evaluate(() => [document.querySelector('#g-email').closest('.field').querySelector('.err').textContent, document.querySelector('#g-email').getAttribute('aria-invalid'), document.activeElement.id]);
+    if (await step(t) !== 'form' || said.join('|') !== SAME || under.join('|') !== SAME + '|true|g-email') errors.push(`${w} the same email twice: step ${await step(t)}, ${said.join(' | ')}, ${under}`);
+    if (w === 390 || w === 1440) await t.screenshot({ path: `${out}/register-same-email-${w}.png`, fullPage: true });
+    // changing the learner's email answers the line as well; typing the same one again brings it back on Continue
+    await t.fill('#l-email', 'thabo.n@example.com');
+    if ((await lines(t)).length) errors.push(`${w} the line stays once the learner's email is changed: ${(await lines(t)).join(' | ')}`);
+    await t.fill('#l-email', 'thabo@EXAMPLE.com');
+    await t.click('#next-btn');
+    if (await step(t) !== 'form' || (await lines(t)).join('|') !== SAME) errors.push(`${w} the same email typed again: step ${await step(t)}, ${(await lines(t)).join(' | ')}`);
+    await t.fill('#l-email', DETAILS['l-email']); await t.fill('#g-email', DETAILS['g-email']);
     await t.press('#g-email', 'Enter'); // Enter in a box counts as Continue
     if (await step(t) !== 'pay' || posted.length) errors.push(`${w} Enter in the last box: step ${await step(t)}, sent ${posted.length}`);
     await m.click('.fstep[data-step="form"] [data-go="pay"]');
@@ -159,10 +174,13 @@ const lines = p => p.evaluate(() => [...document.querySelectorAll('.fstep:not([h
       return [...new FormData(f).entries()].map(([k, v]) => k + '=' + (v instanceof File ? 'file ' + v.name : v));
     });
     let sent = await sending(t);
+    const shownCode = await t.evaluate(() => document.getElementById('pay-code').textContent);
     await t.click('#pay-btn'); await t.waitForLoadState();
     for (const part of ['sxp_form=register', 'learner_first=Thabo', 'parent_email=nomsa@example.com', 'terms=1', 'paymethod=eft', 'proof=file pop.jpg', 'sxp_extra='])
       if (!sent.includes(part)) errors.push(`${w} the form that is sent is missing ${part}`);
     if (!sent.some(x => /^sxp_t=\d+\.[a-f0-9]{32}$/.test(x)) || sent.some(x => /^paymethod=online|^sxp_next/.test(x))) errors.push(`${w} the form that is sent: ${sent.join(' & ')}`);
+    // the payment reference the fee step shows is the one the form carries
+    if (!/^SXP-[1-9]\d{3}$/.test(shownCode) || !sent.includes('sxp_code=' + shownCode)) errors.push(`${w} the fee step shows "${shownCode}" and the form carries ${sent.filter(x => x.startsWith('sxp_code'))}`);
     if (posted.join() !== 'POST') errors.push(`${w} the registration was not sent once: ${posted}`);
     posted.length = 0;
 

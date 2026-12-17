@@ -262,6 +262,9 @@ function sxp_choose_submit( $plan, $order ) {
 		}
 		$values[ $field ] = sxp_posted_box( $field, $if_empty, $errors );
 	}
+	if ( 'parent' === $values['who'] ) {
+		sxp_check_two_emails( $values, $errors );
+	}
 	$grade_before       = sxp_posted( 'grade' );
 	$values['grade']    = '' !== sxp_posted( 'sxp_grade' ) ? sxp_posted( 'sxp_grade' ) : $grade_before;
 	// The ticked subjects belong to the grade they were ticked for.
