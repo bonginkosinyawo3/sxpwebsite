@@ -106,7 +106,8 @@ expect(shown(v.html) === 'form' && unescape(lineUnder(v.html, 'learner_last')) =
 
 // ---------- paying by EFT ----------
 begin('EFT with a Proof of Payment');
-v = visit('register', register({ paymethod: 'eft' }, ['file=proof:My Proof.PDF', 'bank']));
+// the day before packages go on sale, so the sale date line is in the email and on the done step (it goes on 15 Dec)
+v = visit('register', register({ paymethod: 'eft' }, ['file=proof:My Proof.PDF', 'bank', 'today=2026-12-14']));
 let r = records(v);
 expect(r.length === 1, `${r.length} registrations saved`);
 expect(sentTo(v) === `/register/?step=done&r=${r[0] && r[0].token}`, `goes to "${sentTo(v)}"`);
@@ -128,7 +129,7 @@ expect(family && /Thabo Nkosi is registered for 2027 enrolment/.test(family.mess
 expect(staff && staff.to.join() === 'office@example.com' && /New 2027 registration: Thabo Nkosi/.test(staff.subject) && /post\.php\?post=101&action=edit/.test(staff.message), `staff email: ${JSON.stringify(staff && [staff.to, staff.subject])}`);
 expect(v.site.http.length === 0, 'Paystack was called for an EFT');
 const eftToken = r[0].token;
-v = visit('register', ['get=step:done', `get=r:${eftToken}`]);
+v = visit('register', ['get=step:done', `get=r:${eftToken}`, 'today=2026-12-14']);
 expect(shown(v.html) === 'done' && /Registration Successful, Proceed to Choose Plan/.test(v.html) && /Packages go on sale on 15 Dec 2026\./.test(v.html), 'the done step does not show');
 expect(!/thabo@example\.com|Nkosi/.test(v.html), 'the done step prints personal details');
 v = visit('register', ['get=step:done', `get=r:${eftToken}`, 'today=2026-12-15']);

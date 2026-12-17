@@ -712,8 +712,17 @@ if ( $shim['tutor'] ) {
 			}
 		};
 	}
+	// As Tutor LMS 3.7 and later give it (classes/Config.php): the settings are private and read through __get(),
+	// with no __isset(), so empty() and isset() on them say "not set" whatever they hold.
+	class Shim_Tutor_Config {
+		private $settings = array( 'course_post_type' => 'courses', 'lesson_post_type' => 'lesson', 'quiz_post_type' => 'tutor_quiz', 'assignment_post_type' => 'tutor_assignments' );
+		public function __get( $key ) {
+			return array_key_exists( $key, $this->settings ) ? $this->settings[ $key ] : null;
+		}
+	}
 	function tutor() {
-		return (object) array( 'course_post_type' => 'courses' );
+		static $config = null;
+		return $config ? $config : ( $config = new Shim_Tutor_Config() );
 	}
 	function get_tutor_option( $key = null, $default = false ) {
 		return tutor_utils()->get_option( $key, $default );

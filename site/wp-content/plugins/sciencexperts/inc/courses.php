@@ -19,13 +19,16 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Tutor LMS's name for a course record, or '' when Tutor LMS is not switched on.
+ * Since Tutor LMS 3.7, tutor() hands back its settings through a magic __get() with no __isset(), so empty() and
+ * isset() on them are always "not set": the value is read straight, never through empty() or isset() (17 Dec).
  */
 function sxp_tutor_course_type() {
 	if ( ! function_exists( 'tutor' ) ) {
 		return '';
 	}
 	$tutor = tutor();
-	return ( is_object( $tutor ) && ! empty( $tutor->course_post_type ) ) ? (string) $tutor->course_post_type : '';
+	$type  = is_object( $tutor ) ? $tutor->course_post_type : null;
+	return ( is_string( $type ) && '' !== $type ) ? $type : '';
 }
 
 /**
