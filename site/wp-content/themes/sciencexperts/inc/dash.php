@@ -52,6 +52,15 @@ function sxp_dash_is_parent() {
 }
 
 /**
+ * Is the person logged in a tutor applicant (an account with the role Tutor Applicant, the plugin's
+ * inc/applicants.php)? Their Home is their application's page (dash-applicant.php), and it is their only page:
+ * the menu has Home alone, and every other dashboard page sends them back to it.
+ */
+function sxp_dash_is_applicant() {
+	return is_user_logged_in() && ! sxp_dash_is_staff() && function_exists( 'sxp_is_applicant' ) && sxp_is_applicant( get_current_user_id() );
+}
+
+/**
  * Whose courses, lessons, announcements and marks the dashboard shows: the learner's own, or, for a parent, their
  * learner's (0 while the parent's account has no learner). What the person does on the page (their name, picture,
  * Account Settings, the announcements they have seen) stays their own.
@@ -117,6 +126,11 @@ function sxp_dash_page() {
  * its address ('' until the page is built) and its icon.
  */
 function sxp_dash_menu() {
+	if ( sxp_dash_is_applicant() ) {
+		return array(
+			'home' => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
+		);
+	}
 	if ( sxp_dash_is_parent() ) {
 		// A parent's menu, as the mock's: no Live Lessons, and Subscription last.
 		return array(
@@ -144,6 +158,11 @@ function sxp_dash_menu() {
  * The two links at the foot of the menu.
  */
 function sxp_dash_foot_menu() {
+	if ( sxp_dash_is_applicant() ) {
+		return array(
+			'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
+		);
+	}
 	return array(
 		'help'   => array( 'Help', '', sxp_url( 'help' ), '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>' ),
 		'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
@@ -365,8 +384,10 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
     <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><?php if ( '' !== $pic ) : ?><button class="avatar has-pic" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false" style="background-image:url(&quot;<?php echo esc_attr( $pic ); ?>&quot;)"></button><?php else : ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( sxp_dash_initial() ); ?></button><?php endif; ?>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
+<?php if ( ! sxp_dash_is_applicant() ) : // Account Settings and Subscription belong to learners and parents. ?>
         <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
         <a role="menuitem" href="<?php echo esc_url( sxp_dash_is_parent() ? sxp_url( 'subscription' ) : sxp_url( 'account', array( 'tab' => 'subscription' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
+<?php endif; ?>
         <a role="menuitem" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['out']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Log Out</a>
       </div>
     </div>
@@ -478,6 +499,9 @@ add_filter(
 	function ( $template ) {
 		$page = sxp_dash_page();
 		if ( 'home' === $page ) {
+			if ( sxp_dash_is_applicant() ) {
+				return get_theme_file_path( 'dash-applicant.php' );
+			}
 			return get_theme_file_path( sxp_dash_is_parent() ? 'dash-parent.php' : 'dash-home.php' );
 		}
 		return 'course' === $page ? get_theme_file_path( 'dash-course.php' ) : $template;
@@ -519,6 +543,11 @@ add_action(
 		// Someone who is not logged in is sent to the Log In page, and comes back here afterwards.
 		if ( ! is_user_logged_in() ) {
 			wp_safe_redirect( sxp_url( 'login', array( 'redirect_to' => rawurlencode( $back ) ) ) );
+			exit;
+		}
+		// A tutor applicant has one page, their Home.
+		if ( sxp_dash_is_applicant() && in_array( $own, sxp_dash_own_pages(), true ) ) {
+			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}
 		// The Subscription page is a parent's. Anyone else sees their subscription under Account Settings.

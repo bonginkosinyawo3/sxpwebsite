@@ -140,8 +140,22 @@ add_action(
 			);
 		}
 
+		// A tutor applicant's Home: its sheets, and the demo video sent in pieces.
+		if ( 'home' === sxp_dash_page() && sxp_dash_is_applicant() ) {
+			wp_enqueue_script(
+				'sxp-applicant',
+				get_theme_file_uri( 'assets/js/applicant.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/applicant.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// Home has the dashboard tour (Show Me Around). tour.js is copied from the mock by site/build.py.
-		if ( 'home' === sxp_dash_page() ) {
+		if ( 'home' === sxp_dash_page() && ! sxp_dash_is_applicant() ) {
 			wp_enqueue_script(
 				'sxp-tour',
 				get_theme_file_uri( 'assets/js/tour.js' ),

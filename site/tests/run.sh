@@ -84,6 +84,13 @@
 #      LMS's marking); the page and the step match the mock in each state for the learner and the parent, with
 #      what the browser sends, the files a learner cannot choose, a photo made smaller, the line while files are
 #      sent, and JavaScript off, at five screen sizes (compare-assess-do.js)
+#  25. a tutor applicant's journey: the account and the emails when staff shortlist an application, the applicant's
+#      one page at each stage, the demo video sent in pieces and kept locked, who may play it (whole and in parts),
+#      the Subject Advisor's review and who sets an advisor's subjects, the outcome a director records, a new video
+#      asked for, the agreement signed, the tutor's dashboard opened, and every refusal (applicant-cases.js); the
+#      page and its two sheets match the mock's tutor.html in each state, a real video goes up from the browser, the
+#      agreement is signed with and without JavaScript, at five screen sizes (compare-applicant.js, which serves the
+#      page itself on a spare port)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -141,6 +148,7 @@ node "$HERE/resource-cases.js" "$THEME" "$OUT/resource-cases" || true
 node "$HERE/parent-cases.js" "$THEME" "$OUT/parent-cases" || true
 node "$HERE/billing-cases.js" "$THEME" "$OUT/billing-cases" || true
 node "$HERE/assess-do-cases.js" "$THEME" "$OUT/assess-do-cases" || true
+node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -169,6 +177,7 @@ node "$HERE/compare-viewer.js" "$OUT/shots" || true
 node "$HERE/compare-parent.js" "$OUT/shots" || true
 node "$HERE/compare-sub.js" "$OUT/shots" || true
 node "$HERE/compare-assess-do.js" "$OUT/shots" || true
+node "$HERE/compare-applicant.js" "$THEME" "$ROOT" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

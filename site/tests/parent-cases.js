@@ -132,7 +132,7 @@ expect(/^Parent Of is only for an account with the role Parent/.test(said) && !(
 // the role is added once, with nothing but reading
 begin('the role Parent');
 visit(['user=learner', 'slug=help']);
-expect(JSON.stringify(site().roles.sxp_parent) === '{"label":"Parent","caps":{"read":true}}' && Object.keys(site().roles).sort().join() === 'sxp_parent,sxp_subject_advisor', `the role kept: ${JSON.stringify(site().roles)}`);
+expect(JSON.stringify(site().roles.sxp_parent) === '{"label":"Parent","caps":{"read":true}}' && Object.keys(site().roles).sort().join() === 'sxp_applicant,sxp_parent,sxp_subject_advisor', `the role kept: ${JSON.stringify(site().roles)}`);
 
 // ===================== the parent's dashboard =====================
 // The mock's learner and parent: Nomsa linked to Thabo, the mock's courses, timetable and announcements (the ones for

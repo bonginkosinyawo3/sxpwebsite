@@ -139,6 +139,7 @@ define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );
 define( 'COOKIEHASH', 'shimhash' );
 define( 'MB_IN_BYTES', 1048576 );
+define( 'KB_IN_BYTES', 1024 );
 // The plugin folder that is sent to the site next to the theme.
 define( 'WP_PLUGIN_DIR', dirname( dirname( $shim['theme'] ) ) . '/plugins' );
 foreach ( $argv as $shim_arg ) {
@@ -224,6 +225,10 @@ foreach ( $argv as $shim_arg ) {
 		copy( $shim_path, $shim_tmp );
 		$_FILES[ $shim_box ]       = array( 'name' => $shim_name, 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => filesize( $shim_tmp ) );
 		$_SERVER['REQUEST_METHOD'] = 'POST';
+	}
+	// range=bytes=0-99: the part of a file a video player asks for.
+	if ( 0 === strpos( $shim_arg, 'range=' ) ) {
+		$_SERVER['HTTP_RANGE'] = substr( $shim_arg, 6 );
 	}
 	// too-big: a form was sent whose files together were more than the server takes, so PHP hands over nothing.
 	if ( 'too-big' === $shim_arg ) {
@@ -314,6 +319,15 @@ function apply_filters( $hook, $value, ...$more ) {
 		foreach ( $GLOBALS['argv'] as $shim_given ) {
 			if ( 0 === strpos( $shim_given, 'grace=' ) ) {
 				return (int) substr( $shim_given, 6 );
+			}
+		}
+	}
+	// piece=1024 and videomax=5000: how big a piece of a demo video is, and the biggest video, in bytes (so a test's
+	// video can be a few thousand bytes long).
+	if ( 'sxp_demo_piece_bytes' === $hook || 'sxp_demo_video_limit' === $hook ) {
+		foreach ( $GLOBALS['argv'] as $shim_given ) {
+			if ( 0 === strpos( $shim_given, 'sxp_demo_piece_bytes' === $hook ? 'piece=' : 'videomax=' ) ) {
+				return (int) substr( $shim_given, strpos( $shim_given, '=' ) + 1 );
 			}
 		}
 	}
@@ -501,7 +515,8 @@ function get_users( $args ) {
 		if ( isset( $args['meta_key'] ) && (string) get_user_meta( $id, $args['meta_key'], true ) !== (string) ( $args['meta_value'] ?? '' ) ) {
 			continue;
 		}
-		$found[] = (object) $person;
+		// as WordPress does: 'fields' => 'ID' gives the account numbers alone
+		$found[] = 'ID' === ( $args['fields'] ?? '' ) ? (int) $id : (object) $person;
 	}
 	return $found;
 }
@@ -625,6 +640,10 @@ function wp_update_user( $userdata ) {
 		if ( isset( $userdata[ $field ] ) ) {
 			$shim['db']['users'][ $id ][ $field ] = $userdata[ $field ];
 		}
+	}
+	// a new role takes the place of the old one
+	if ( isset( $userdata['role'] ) ) {
+		$shim['db']['users'][ $id ]['roles'] = array( (string) $userdata['role'] );
 	}
 	if ( ! empty( $userdata['user_pass'] ) ) {
 		$shim['db']['users'][ $id ]['user_pass'] = 'shim-hash:' . $userdata['user_pass'];
@@ -946,7 +965,7 @@ if ( $shim['tutor'] ) {
 	// As Tutor LMS 3.7 and later give it (classes/Config.php): the settings are private and read through __get(),
 	// with no __isset(), so empty() and isset() on them say "not set" whatever they hold.
 	class Shim_Tutor_Config {
-		private $settings = array( 'course_post_type' => 'courses', 'lesson_post_type' => 'lesson', 'quiz_post_type' => 'tutor_quiz', 'assignment_post_type' => 'tutor_assignments' );
+		private $settings = array( 'course_post_type' => 'courses', 'lesson_post_type' => 'lesson', 'quiz_post_type' => 'tutor_quiz', 'assignment_post_type' => 'tutor_assignments', 'instructor_role' => 'tutor_instructor' );
 		public function __get( $key ) {
 			global $shim;
 			// Tutor LMS Pro is on when the site says so (db options: tutor_pro).
@@ -1294,6 +1313,26 @@ function get_post_time( $format = 'U', $gmt = false, $post = null ) {
 	return gmdate( $format, $at ? $at + ( $gmt ? 0 : 7200 ) : strtotime( '2027-01-01 00:00:00 UTC' ) );
 }
 function add_submenu_page() {}
+function add_menu_page() {}
+// The status of an answer that is not a page (206 for a part of a file): noted, so a test can read it.
+function status_header( $code ) {
+	$GLOBALS['shim_status'] = (int) $code;
+}
+function wp_convert_hr_to_bytes( $value ) {
+	$value = strtolower( trim( (string) $value ) );
+	$bytes = (int) $value;
+	if ( false !== strpos( $value, 'g' ) ) {
+		$bytes *= 1073741824;
+	} elseif ( false !== strpos( $value, 'm' ) ) {
+		$bytes *= 1048576;
+	} elseif ( false !== strpos( $value, 'k' ) ) {
+		$bytes *= 1024;
+	}
+	return $bytes;
+}
+function sanitize_file_name( $name ) {
+	return trim( preg_replace( '/[^A-Za-z0-9._-]+/', '-', (string) $name ), '-' );
+}
 function get_edit_post_link( $id, $context = 'display' ) {
 	return '/wp-admin/post.php?post=' . (int) $id . '&action=edit';
 }
@@ -1890,8 +1929,12 @@ function wp_unslash( $value ) {
 function home_url( $path = '' ) {
 	return '/' . ltrim( $path, '/' );
 }
-// As WordPress does: the values are added as they are given, so the caller encodes any that need it.
-function add_query_arg( $args, $url ) {
+// As WordPress does: the values are added as they are given, so the caller encodes any that need it. One name and
+// its value can be given in place of a list.
+function add_query_arg( $args, $url, $to = null ) {
+	if ( ! is_array( $args ) ) {
+		list( $args, $url ) = array( array( $args => $url ), $to );
+	}
 	$pairs = array();
 	foreach ( $args as $name => $value ) {
 		$pairs[] = $name . '=' . $value;

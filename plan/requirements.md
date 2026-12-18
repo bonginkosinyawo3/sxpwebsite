@@ -280,17 +280,29 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - A Subject Advisor sees the applicant's name with the application number (the owner's "its okay", 8 Dec), and only their own subject's applications.
 - The review is due five calendar days after the video came in (owner, 18 Dec).
 
+**On the live site since 18 Dec** (owner: "Do the applicants page and finish it."; how it works is in `site/README.md`, "How an applicant's journey goes")
+- The applicant's page as in the mock, with its two sheets. Where the live site differs from the mock, **Proposed**:
+  - the upload sheet says what it takes ("An MP4, MOV or WebM file, up to 500 MB.", in the mock too since 18 Dec) and shows a percentage while the video goes up;
+  - signing does not open the dashboard at once: the page says "We are setting up your tutor dashboard and will email you when it is open." until staff press Open The Tutor Dashboard;
+  - approved while no agreement is saved: the task shows with its button switched off and "We are getting your agreement ready and will email you when it is here to sign.";
+  - an applicant has Home only, and Log Out.
+- Shortlisting in WP Admin makes the applicant's log in and emails it (question 4, built as asked there).
+- The Subject Advisor's review and the director's outcome are done in WP Admin, under Demo Reviews, with the mock's lists and the owner's form. The mock's own pages for them (`team.html`, `reviews.html`, `review.html`) are not on the live site yet. An administrator can also fill in a review, for a subject with no Subject Advisor.
+- The emails at each step: to the applicant (shortlisted, the outcome, the dashboard open), to the Subject Advisor (a video to review) and to us (a review done, the agreement signed).
+- After Open The Tutor Dashboard the tutor gets Tutor LMS's own instructor pages: the tutor's Home and Class Plans of the mock are not built yet.
+
 **Not in the mock yet** (sections 4 to 7 list them)
 - Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps, the ATP, hours with the monthly task log and invoice, posting announcements.
 - Subject Advisor: creating ATPs, the task log, reminders before a review is due.
 - Administrator and director: shortlisting applications in the dashboard (today in WP Admin, Tutor Applications), editing the timetable, the global overview, document banks, the finance overview, analytics, reassigning a late review.
-- Notices: the emails and dashboard notices at each step (to the Subject Advisor when a video arrives, to admin and the directors when a review is done, to the applicant at the outcome).
+- Notices: the emails at each step are on the live site (18 Dec). Notices inside the dashboards are not.
 
 **Questions for the owner** (besides the three in 4b)
 1. Are the seven stages and their names right?
-2. Signing the agreement: is typing the full name enough, or must a signed copy be uploaded? And may Claude have the agreement's text?
+2. Signing the agreement: is typing the full name enough, or must a signed copy be uploaded? (Built as typing the name, 18 Dec.) **The agreement itself is still needed, as a PDF.**
 3. Answered on 18 Dec: one director records the final outcome. Still to confirm: an administrator sees the result and cannot record one.
-4. Who shortlists, and should shortlisting make the applicant's log in and send it by email?
+4. Who shortlists, and should shortlisting make the applicant's log in and send it by email? (Built so on 18 Dec: an administrator shortlists in WP Admin.)
+7. Is 500 MB enough for a demo video, and how long should a video be kept after the outcome?
 5. Class plans: are the five parts right, and how long before the lesson should a plan be posted?
 6. What should the tutor's menu hold first after Home and Class Plans?
 

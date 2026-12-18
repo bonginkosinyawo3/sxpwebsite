@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * One setting by name: bank, account_name, account_number, branch_code, notify_email, packages_on ('1' when
- * Checkout takes package payments) or first_day (the first day of lessons, as 2027-01-18, or '').
+ * Checkout takes package payments), first_day (the first day of lessons, as 2027-01-18, or '') or agreement (the
+ * number of the tutor agreement's PDF in the Media Library, or '').
  */
 function sxp_setting( $key ) {
 	$saved    = get_option( 'sxp_settings', array() );
@@ -26,6 +27,7 @@ function sxp_setting( $key ) {
 			'notify_email'   => '',
 			'packages_on'    => '',
 			'first_day'      => '',
+			'agreement'      => '',
 		),
 		is_array( $saved ) ? $saved : array()
 	);
@@ -33,6 +35,23 @@ function sxp_setting( $key ) {
 		return (string) get_option( 'admin_email' );
 	}
 	return isset( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
+}
+
+/**
+ * The PDFs in the Media Library, newest first, as their numbers, for choosing the tutor agreement.
+ */
+function sxp_settings_pdfs() {
+	return (array) get_posts(
+		array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'post_mime_type' => 'application/pdf',
+			'posts_per_page' => 50,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			'fields'         => 'ids',
+		)
+	);
 }
 
 /**
@@ -136,6 +155,18 @@ function sxp_settings_page() {
 						<p class="description">Optional. A family that pays before this day pays for the month that starts on it, and their next payment is a month after it. Left empty, the month starts on the day they pay.</p>
 					</td>
 				</tr>
+				<tr>
+					<th scope="row"><label for="sxp-agreement">Tutor Agreement</label></th>
+					<td>
+						<select id="sxp-agreement" name="agreement">
+							<option value="">None yet</option>
+							<?php foreach ( sxp_settings_pdfs() as $sxp_pdf ) : ?>
+							<option value="<?php echo (int) $sxp_pdf; ?>"<?php selected( (int) sxp_setting( 'agreement' ), (int) $sxp_pdf ); ?>><?php echo esc_html( '' !== trim( (string) get_the_title( $sxp_pdf ) ) ? get_the_title( $sxp_pdf ) : basename( (string) wp_get_attachment_url( $sxp_pdf ) ) ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">The agreement an approved tutor applicant reads and signs. Add the PDF under Media first, then choose it here. While none is chosen, an approved applicant is told the agreement is on its way and cannot sign yet.</p>
+					</td>
+				</tr>
 			</table>
 			<?php submit_button( 'Save Settings' ); ?>
 		</form>
@@ -161,6 +192,7 @@ add_action(
 				'notify_email'   => sxp_posted( 'notify_email', 'email' ),
 				'packages_on'    => '' !== sxp_posted( 'packages_on' ) ? '1' : '',
 				'first_day'      => 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', sxp_posted( 'first_day' ) ) ? sxp_posted( 'first_day' ) : '',
+				'agreement'      => (int) sxp_posted( 'agreement' ) > 0 ? (string) (int) sxp_posted( 'agreement' ) : '',
 			),
 			false
 		);
