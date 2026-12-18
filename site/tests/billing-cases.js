@@ -92,10 +92,10 @@ const did = (p, word) => p.home + (word ? `${p.mark}did=${word}` : '');
 const PARENT = { parent_name: 'Mpho Dlamini', parent_email: 'mpho@example.com' };
 const LEARNER = { learner_first: 'Lerato', learner_last: 'Dlamini', learner_email: 'lerato@example.com' };
 // Registers the learner (the fee by EFT, with a Proof of Payment), then saves the package order. Gives back the order.
-function order(subjects = ['Mathematics', 'Accounting'], who = 'parent', people = {}) {
+function order(subjects = ['Mathematics', 'Accounting'], who = 'parent', people = {}, charge = 'own') {
   const P = { ...PARENT, ...people }, L = { ...LEARNER, ...people };
   visit('register', [...post({ sxp_form: 'register', learner_first: L.learner_first, learner_last: L.learner_last, learner_email: L.learner_email, learner_phone: '082 555 0101', parent_name: P.parent_name, parent_phone: '083 555 0102', parent_email: P.parent_email, terms: '1', paymethod: 'eft' }), drawn(), 'file=proof:pop.pdf']);
-  const v = visit('choose-subjects', [...post({ sxp_form: 'choose', plan: `caps-${subjects.length}`, sxp_at: 'summary', sxp_go: 'checkout', who, ...(who === 'parent' ? { parent_name: P.parent_name, parent_email: P.parent_email } : {}), learner_first: L.learner_first, learner_last: L.learner_last, learner_email: L.learner_email, grade: '11', subjects }), drawn()]);
+  const v = visit('choose-subjects', [...post({ sxp_form: 'choose', plan: `caps-${subjects.length}`, sxp_at: 'summary', sxp_go: 'checkout', who, ...(who === 'parent' ? { parent_name: P.parent_name, parent_email: P.parent_email } : {}), learner_first: L.learner_first, learner_last: L.learner_last, learner_email: L.learner_email, grade: '11', subjects, charge }), drawn()]);
   const o = orders(v.site).pop();
   expect(o && sentTo(v) === `/package-checkout/?o=${o.token}`, `the order was not saved (went to "${sentTo(v)}")`);
   return o;
@@ -338,7 +338,7 @@ p = pay(v.site, 'February 2027'); s = sub(v.site);
 same([p.status, p.tries, p.open, p.watch, s.next, s.paid_until, s.warned, enrolled(v.site, 61)], ['failed', '1', '', '0', '2027-02-20', '2027-02-19', '2027-02-20', 'Accounting|Mathematics'], 'February fails');
 m = mails(v.site, 'February\'s payment did not go through');
 same([m.length, m[0] && [m[0].to].flat().join()], [1, 'mpho@example.com'], 'the notice of a failed payment');
-for (const line of ['Hello Mpho,', 'We could not take R500 from your card ending 4521 on 20 February 2027 for Lerato\'s package.', 'To pay, log in and choose Retry Payment under Subscription. You can also change the card there.', '/subscription/', 'Lerato\'s classes stay open until 26 February 2027. If the payment has not been made by then, the classes close until it is.'])
+for (const line of ['Hello Mpho,', 'We could not take R500 from your card ending 4521 on 20 February 2027 for Lerato\'s package.', 'To pay, log in and choose Retry Payment under Subscription. You can also change the card there.', '/subscription/', 'We also try the card again on 22 February and 25 February.', 'If the payment has not been made by the end of 20 February 2027, a once-off late payment fee of R60 is added to it.', 'Lerato\'s classes stay open until 26 February 2027. If the payment has not been made by then, the classes close until it is.'])
   has(m[0].message, line, 'the notice of a failed payment');
 t = text(page(MOM).html);
 for (const line of ['February\'s Payment Did Not Go Through We could not take R500 from your card ending 4521 on 20 February. Retry the payment to keep Lerato\'s classes open. Retry Payment', 'R500 per month Payment Failed', 'R500 for February is still to be paid', 'February 2027 Could not be paid on 20 February 2027 R500 Failed Retry Payment', 'Cancel Subscription? No more payments will be taken. Because February has not been paid, Lerato\'s classes close today.', 'You type the new card on Paystack\'s page, and it pays February\'s R500.'])
@@ -349,18 +349,28 @@ for (const line of ['February\'s Payment Did Not Go Through We could not take R5
 t = text(page(KID).html);
 has(t, 'February\'s Payment Did Not Go Through We could not take R500 from the card ending 4521 on 20 February. Mpho Dlamini can retry the payment from the parent dashboard to keep your classes open.', 'the learner\'s tab with a month unpaid');
 hasNot(t, 'Retry Payment', 'the learner\'s tab with a month unpaid');
-for (const hour of ['2027-02-20T07:00', '2027-02-21T06:00', '2027-02-22T23:00']) { at(hour); v = hourly(['charge=failed']); }
-same([charges(v.site).length, mails(v.site, 'did not go through').length], [1, 1], 'the first two days after a failure');
-at('2027-02-23T00:30'); v = hourly(['charge=failed']);
-at('2027-02-24T00:30'); v = hourly(['charge=failed']);
-same([charges(v.site).length, charges(v.site)[1].body.reference, pay(v.site, 'February 2027').tries], [2, `sxp-pay-${p.id}-a2`, '2'], 'the automatic try on day 3');
-at('2027-02-26T00:30'); v = hourly(['charge=failed']);
+// The rest of the billing date: nothing more is tried, and the amount stays the month's.
+at('2027-02-20T23:30'); v = hourly(['charge=failed']);
+same([charges(v.site).length, pay(v.site, 'February 2027').cents, pay(v.site, 'February 2027').fee || '0', mails(v.site, 'did not go through').length], [1, '50000', '0', 1], 'the rest of the billing date');
+// The day after: the once-off late payment fee joins the month's payment, once (the owner, 18 Dec).
+at('2027-02-21T00:30'); v = hourly(['charge=failed']);
+at('2027-02-21T13:30'); v = hourly(['charge=failed']);
+same([charges(v.site).length, pay(v.site, 'February 2027').cents, pay(v.site, 'February 2027').fee, pays(v.site).length], [1, '56000', '6000', 2], 'the late payment fee, the day after the billing date');
+t = text(page(MOM).html);
+for (const line of ['February\'s Payment Did Not Go Through We could not take R500 from your card ending 4521 on 20 February. A once-off late payment fee of R60 has been added, so R560 is now due. Retry the payment to keep Lerato\'s classes open. Retry Payment', 'R560 for February is still to be paid', 'February 2027 Could not be paid on 20 February 2027, R60 late payment fee added R560 Failed Retry Payment'])
+  has(t, line, 'the Subscription page once the fee is added');
+has(text(page(KID).html), 'We could not take R500 from the card ending 4521 on 20 February. A once-off late payment fee of R60 has been added, so R560 is now due. Mpho Dlamini can retry the payment from the parent dashboard to keep your classes open.', 'the learner\'s tab once the fee is added');
+// The saved card is tried again by itself on day 2 and day 5, for the month and the fee together.
+at('2027-02-22T00:30'); v = hourly(['charge=failed']);
+at('2027-02-24T23:30'); v = hourly(['charge=failed']);
+same([charges(v.site).length, charges(v.site)[1].body.reference, charges(v.site)[1].body.amount, pay(v.site, 'February 2027').tries], [2, `sxp-pay-${p.id}-a2`, 56000, '2'], 'the automatic try on day 2');
+at('2027-02-25T00:30'); v = hourly(['charge=failed']);
 at('2027-02-26T23:30'); v = hourly(['charge=failed']);
-same([charges(v.site).length, charges(v.site)[2].body.reference, enrolled(v.site, 61), mails(v.site, 'classes are closed').length, mails(v.site, 'did not go through').length], [3, `sxp-pay-${p.id}-a3`, 'Accounting|Mathematics', 0, 1], 'the automatic try on day 6, the last day of grace');
+same([charges(v.site).length, charges(v.site)[2].body.reference, charges(v.site)[2].body.amount, pay(v.site, 'February 2027').cents, enrolled(v.site, 61), mails(v.site, 'classes are closed').length, mails(v.site, 'did not go through').length], [3, `sxp-pay-${p.id}-a3`, 56000, '56000', 'Accounting|Mathematics', 0, 1], 'the automatic try on day 5, and the last day of grace');
 at('2027-02-27T00:30'); v = hourly(['charge=failed']);
 m = mails(v.site, 'Lerato\'s classes are closed until February\'s payment is made');
 same([charges(v.site).length, enrolled(v.site, 61), m.length, m[0] && [m[0].to].flat().join(), sub(v.site).state], [3, '', 1, 'mpho@example.com', 'running'], 'the day after the days of grace');
-for (const line of ['February\'s payment of R500 for Lerato\'s package has not been made, so Lerato\'s classes are closed from today.', 'They open again as soon as the payment is made. Log in and choose Retry Payment under Subscription.', 'No further payments are taken while the classes are closed.'])
+for (const line of ['February\'s payment of R560, which includes the once-off late payment fee of R60, for Lerato\'s package has not been made, so Lerato\'s classes are closed from today.', 'They open again as soon as the payment is made. Log in and choose Retry Payment under Subscription.', 'No further payments are taken while the classes are closed.'])
   has(m[0].message, line, 'the notice that classes are closed');
 for (const day of ['2027-02-28T00:30', '2027-03-04T00:30', '2027-03-20T00:30', '2027-03-21T00:30']) { at(day); v = hourly(); }
 same([charges(v.site).length, mails(v.site, 'classes are closed').length, mails(v.site, 'did not go through').length, pays(v.site).length, enrolled(v.site, 61)], [3, 1, 1, 2, ''], 'while the classes are closed');
@@ -370,9 +380,19 @@ has(text(page(KID).html), 'Mpho Dlamini can retry the payment from the parent da
 at('2027-03-25T17:20'); v = act(MOM, 'sub-retry');
 p = pays(v.site)[1]; s = sub(v.site);
 same([sentTo(v), charges(v.site).length, charges(v.site)[3].body.reference, p.status, p.what, p.period, p.due, p.paid_at, s.day, s.next, s.paid_until, enrolled(v.site, 61)], [did(MOM, 'paid'), 4, `sxp-pay-${p.id}-a4`, 'paid', 'March 2027', '2027-03-25', '2027-02-20', '2027-03-25 17:20', '25', '2027-04-25', '2027-04-24', 'Accounting|Mathematics'], 'a late Retry Payment');
+// The month and the late payment fee were paid in one payment; the package's level is the month's price.
+same([charges(v.site)[3].body.amount, p.cents, p.fee, s.paid_level, s.price], [56000, '56000', '6000', '500', '500'], 'the late payment fee is paid with the month');
 has(mail1(v.site, 'Receipt: March 2027').message, 'The next payment of R500 is on 25 April 2027.', 'the receipt of a late payment');
+for (const line of ['We received R560 for Lerato\'s package on 25 March 2027', 'For: March 2027, CAPS 2 Subjects, and the once-off late payment fee of R60'])
+  has(mail1(v.site, 'Receipt: March 2027').message, line, 'the receipt of a late payment');
 v = page(MOM, ['get=did:paid']);
 t = text(v.html);
+for (const line of ['March 2027 Paid on 25 March 2027, with the R60 late payment fee R560 Paid Receipt', 'Next payment R500 on 25 April 2027'])
+  has(t, line, 'the page after a late payment');
+v = page(MOM, ['get=sheet:receipt-0']);
+has(text(v.html), 'R560 was paid on 25 March 2027 for March 2027 and the late payment fee, with the Visa ending 4521.', 'the receipt of a month paid with the late payment fee');
+// the lines of the PDF receipt
+has(v.html, '["Paid For","March 2027"],["Late Payment Fee","R60"],["Paid With","Visa ending 4521"],["Amount Paid","R560"]', 'the PDF receipt of a month paid with the late payment fee');
 has(t, 'Payment received. Thank you.', 'the page after a late payment');
 has(t, 'Payment Method Visa ending 4521 Paid on the 25th of each month', 'the page after a late payment');
 at('2027-04-24T12:00'); v = hourly();
@@ -413,10 +433,15 @@ has(text(page(MOM, ['get=did:busy']).html), 'The bank is still busy with this pa
 // A day on, the try is put aside and the classes close.
 at('2027-02-27T00:30'); v = hourly(['paystack=abandoned']);
 same([pay(v.site, 'February 2027').open, pay(v.site, 'February 2027').watch, enrolled(v.site, 61), mails(v.site, 'classes are closed').length], ['', '0', '', 1], 'a day after the try was left');
+// With no try under way any more, the late payment fee has joined the payment.
+same([pay(v.site, 'February 2027').cents, pay(v.site, 'February 2027').fee], ['56000', '6000'], 'the fee once the try was put aside');
 // The page was still open all along, and is paid at last: the payment is found when the person comes back.
 at('2027-02-28T09:00'); v = back(MOM, p.id);
 p = pay(v.site, 'February 2027'); s = sub(v.site);
 same([sentTo(v), p.status, p.period, s.day, s.next, s.paid_until, enrolled(v.site, 61), mails(v.site, 'Refund needed').length], [did(MOM, 'paid'), 'paid', '2027-02-28', '28', '2027-03-28', '2027-03-27', 'Accounting|Mathematics', 0], 'a page paid days later');
+// That page was for the month alone, started before the fee: what was paid is what the record says, and the fee is let go.
+same([p.cents, p.fee, s.paid_level], ['50000', '0', '500'], 'a try from before the fee, paid after it');
+has(text(page(MOM).html), 'February 2027 Paid on 28 February 2027 R500 Paid Receipt', 'the list after a try from before the fee was paid');
 
 family('billing on the 31st');
 same([sub(read()).day, sub(read()).next], ['20', '2027-02-20'], 'the usual family');
@@ -629,6 +654,16 @@ same([sentTo(v), s.subjects, s.price, s.paid_level, p.cents, p.status, charges(v
 has(text(page(MOM).html), 'We could not take R700 from your card ending 4521 on 20 February.', 'the notice after the change');
 v = act(MOM, 'sub-retry');
 same([sentTo(v), charges(v.site).pop().body.amount, sub(v.site).paid_level, sub(v.site).next], [did(MOM, 'paid'), 70000, '700', '2027-03-20'], 'the unpaid month at the new price');
+
+family('changing the package while a month and its late payment fee are unpaid');
+at('2027-02-20T06:00'); hourly(['charge=failed']);
+at('2027-02-21T06:00'); hourly(['charge=failed']);
+at('2027-02-21T10:00'); v = act(MOM, 'sub-change', { sxp_subjects: ['Mathematics', 'Accounting', 'Geography'] });
+s = sub(v.site); p = pay(v.site, 'February 2027');
+same([sentTo(v), s.price, p.cents, p.fee, charges(v.site).length], [did(MOM, 'changed'), '700', '76000', '6000', 1], 'a bigger package with a month and its fee unpaid');
+has(text(page(MOM).html), 'We could not take R700 from your card ending 4521 on 20 February. A once-off late payment fee of R60 has been added, so R760 is now due.', 'the notice after the change, with the fee');
+v = act(MOM, 'sub-retry');
+same([sentTo(v), charges(v.site).pop().body.amount, sub(v.site).paid_level, sub(v.site).next], [did(MOM, 'paid'), 76000, '700', '2027-03-20'], 'the unpaid month at the new price, with the fee');
 
 family('changing the package while a try at the old price is open');
 at('2027-02-20T06:00'); hourly(['charge=failed']);
@@ -984,6 +1019,122 @@ hasNot(v.html, 'data-act="retry"', "the learner's Home offers Retry Payment");
 family('Help for a learner who pays for themself', '2027-01-20T10:00', ['Mathematics', 'Accounting'], 'learner');
 v = visit('help', ['user=made61']);
 same(asked(v.html), 'How do I join a live lesson?|Where do I find the recording of a lesson?|How do I hand in an assignment?|Where are the past papers and worksheets?|How do I change my details or my password?', 'the questions for a learner who pays for themself');
+
+// ---------- a chosen charge day (the owner, 18 Dec) ----------
+// "When would you like to be charged?": the first payment covers only the days up to the chosen day, at the
+// monthly price divided by 30 for each day, and the full price is taken on that day from then on.
+begin('a chosen charge day: the first payment covers the days up to it');
+at('2027-01-20T10:00');
+o = order(['Mathematics', 'Accounting'], 'parent', {}, '26');
+same(o.charge, '26', 'the answer saved with the order');
+v = visit('package-checkout', [`get=o:${o.token}`]);
+t = text(v.html);
+for (const line of ['Monthly subscription R500 per month To pay today R100', "Today's payment covers 20 to 25 January 2027. From 26 January 2027, R500 is taken from the same card on the 26th of each month."])
+  has(t, line, 'Checkout with a chosen charge day');
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' }), drawn()]);
+call = started(v.site).pop();
+same([call.body.amount, pays(v.site).length, pays(v.site)[0].period, pays(v.site)[0].until], [10000, 1, '2027-01-20', '2027-01-26'], 'what Paystack was asked for with a chosen charge day');
+v = visit('package-checkout', [`get=o:${o.token}`, 'get=back:1']);
+p = pays(v.site)[0]; s = sub(v.site);
+same([p.status, p.cents, p.what, p.period, p.due, s.day, s.pick, s.next, s.paid_until, s.price, s.paid_level, enrolled(v.site, 61)], ['paid', '10000', '20 to 25 January 2027', '2027-01-20', '2027-01-20', '26', '26', '2027-01-26', '2027-01-25', '500', '500', 'Accounting|Mathematics'], 'the subscription after a first payment for part of a month');
+m = mail1(v.site, 'You are enrolled');
+for (const line of ["Thank you. We received R100 for Lerato's package, and Lerato is enrolled.", 'Package: CAPS 2 Subjects, R500 per month', 'This payment covers 20 January 2027 to 25 January 2027. The next payment of R500 is taken from the same card on 26 January 2027, and then on the 26th of each month.'])
+  has(m.message, line, 'the email after a first payment for part of a month');
+t = text(page(MOM).html);
+for (const line of ['Next payment R500 on 26 January 2027', 'Payment Method Visa ending 4521 Paid on the 26th of each month', '20 to 25 January 2027 Paid on 20 January 2027 R100 Paid Receipt'])
+  has(t, line, 'the Subscription page after a first payment for part of a month');
+has(text(page(MOM, ['get=sheet:receipt-0']).html), 'R100 was paid on 20 January 2027 for 20 to 25 January 2027, with the Visa ending 4521.', 'the receipt of a first payment for part of a month');
+has(text(visit('x', ['user=staff', `admin-page=sxp_sub_admin_box:${s.id}`]).html), 'Paid on the 26th of each month. Chosen on the plan form', "the subscription's screen in WP Admin");
+has(text(visit('x', ['user=staff', `admin-page=sxp_order_box:${o.id}`]).html), 'Charge Date On the 25th to the 28th', "the order's screen in WP Admin");
+// The chosen day: the full price, and the same day of each month from then on.
+at('2027-01-25T23:30'); v = hourly();
+same(charges(v.site).length, 0, 'the day before the chosen day');
+at('2027-01-26T00:30'); v = hourly();
+p = pay(v.site, 'January 2027'); s = sub(v.site);
+same([charges(v.site).length, charges(v.site)[0].body.amount, p.status, p.period, s.next, s.paid_until, s.day, s.pick], [1, 50000, 'paid', '2027-01-26', '2027-02-26', '2027-02-25', '26', '26'], 'the first full month, on the chosen day');
+has(text(page(MOM).html), 'January 2027 Paid on 26 January 2027 R500 Paid Receipt 20 to 25 January 2027 Paid on 20 January 2027 R100 Paid Receipt', 'the two payments in the list');
+// A month that fails on a chosen day and is paid after the days of grace: the billing day moves to the day it is paid.
+at('2027-02-26T00:30'); v = hourly(['charge=failed']);
+for (const day of ['2027-02-27T00:30', '2027-02-28T00:30', '2027-03-03T00:30', '2027-03-05T00:30']) { at(day); v = hourly(['charge=failed']); }
+same([charges(v.site).length, enrolled(v.site, 61), pay(v.site, 'February 2027').cents], [4, '', '56000'], 'a failed month on a chosen day');
+at('2027-03-09T12:00'); v = act(MOM, 'sub-retry');
+s = sub(v.site);
+same([s.day, s.pick, s.next, s.paid_until, enrolled(v.site, 61)], ['9', '', '2027-04-09', '2027-04-08', 'Accounting|Mathematics'], 'paid after the days of grace on a chosen day');
+
+begin('a chosen charge day with lessons still to start', { first_day: '2027-01-18' });
+at('2027-01-05T09:00');
+o = order(['Mathematics'], 'learner', {}, '1');
+t = text(visit('package-checkout', [`get=o:${o.token}`]).html);
+for (const line of ['Monthly subscription R300 per month To pay today R140', "Lessons start on 18 January 2027. Today's payment covers 18 to 31 January 2027. From 1 February 2027, R300 is taken from the same card on the 1st of each month."])
+  has(t, line, 'Checkout before lessons start, with a chosen charge day');
+v = payFirst(o);
+p = pays(v.site)[0]; s = sub(v.site);
+same([p.status, p.cents, p.what, p.period, p.due, s.day, s.pick, s.next, s.paid_until], ['paid', '14000', '18 to 31 January 2027', '2027-01-18', '2027-01-05', '1', '1', '2027-02-01', '2027-01-31'], 'paid before lessons start, with a chosen charge day');
+at('2027-01-18T00:30'); v = hourly();
+same(charges(v.site).length, 0, 'the first day of lessons');
+at('2027-02-01T00:30'); v = hourly();
+same([charges(v.site).length, charges(v.site)[0].body.amount, sub(v.site).next], [1, 30000, '2027-03-01'], 'the first full month, on the 1st');
+
+begin('a chosen charge day that is the day the package is bought, or a month away');
+at('2027-01-16T10:00');
+o = order(['Mathematics', 'Accounting'], 'parent', {}, '16');
+t = text(visit('package-checkout', [`get=o:${o.token}`]).html);
+has(t, 'The next payment is taken from the same card on 16 February 2027, and then on the 16th of each month.', 'Checkout on the chosen day itself');
+hasNot(t, 'To pay today', 'Checkout on the chosen day itself');
+v = payFirst(o);
+p = pays(v.site)[0]; s = sub(v.site);
+same([p.cents, p.what, p.period, s.day, s.pick, s.next, s.paid_until], ['50000', 'January 2027', '2027-01-16', '16', '16', '2027-02-16', '2027-02-15'], 'bought on the chosen day');
+begin('a chosen charge day one day before the day the package is bought');
+at('2027-01-17T10:00');
+o = order(['Mathematics', 'Accounting'], 'parent', {}, '16');
+t = text(visit('package-checkout', [`get=o:${o.token}`]).html);
+has(t, 'The next payment is taken from the same card on 16 February 2027, and then on the 16th of each month.', 'Checkout the day after the chosen day');
+hasNot(t, 'To pay today', 'Checkout the day after the chosen day');
+v = payFirst(o);
+same([pays(v.site)[0].cents, sub(v.site).day, sub(v.site).next, sub(v.site).paid_until], ['50000', '16', '2027-02-16', '2027-02-15'], 'bought the day after the chosen day');
+begin('a chosen charge day at the end of a month');
+at('2027-01-31T10:00');
+o = order(['Mathematics', 'Accounting'], 'parent', {}, '1');
+t = text(visit('package-checkout', [`get=o:${o.token}`]).html);
+for (const line of ["To pay today R17 You'll be taken to Paystack", "Today's payment covers 31 January 2027. From 1 February 2027, R500 is taken from the same card on the 1st of each month."])
+  has(t, line, 'Checkout the day before the chosen day');
+v = payFirst(o);
+same([pays(v.site)[0].cents, pays(v.site)[0].what, sub(v.site).next, sub(v.site).paid_until], ['1700', '31 January 2027', '2027-02-01', '2027-01-31'], 'bought the day before the chosen day');
+
+// The amount is for the day it is paid on: a record started on an earlier day is not paid at its old amount.
+begin('a chosen charge day: the first payment is started on one day and paid on another');
+at('2027-01-20T23:50');
+o = order(['Mathematics', 'Accounting'], 'parent', {}, '26');
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' }), drawn()]);
+v = visit('package-checkout', [`get=o:${o.token}`, 'get=back:1', 'paystack=abandoned']);
+same([pays(v.site).length, pays(v.site)[0].cents, pays(v.site)[0].status, subs(v.site).length], [1, '10000', 'failed', 0], 'left without paying');
+at('2027-01-21T08:00');
+has(text(visit('package-checkout', [`get=o:${o.token}`, 'paystack=abandoned']).html), "To pay today R83 You'll be taken to Paystack", 'Checkout the next day');
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' }), drawn(), 'paystack=abandoned']);
+call = started(v.site).pop();
+same([pays(v.site).length, pays(v.site)[0].status, pays(v.site)[1].cents, pays(v.site)[1].period, pays(v.site)[1].until, call.body.amount], [2, 'dropped', '8300', '2027-01-21', '2027-01-26', 8300], 'Pay with Paystack the next day');
+v = visit('package-checkout', [`get=o:${o.token}`, 'get=back:1']);
+p = pays(v.site)[1]; s = sub(v.site);
+same([p.status, p.what, s.next, s.paid_until, s.day, mails(v.site, 'Refund needed').length], ['paid', '21 to 25 January 2027', '2027-01-26', '2027-01-25', '26', 0], 'paid the next day');
+// Paid after midnight on a page opened before it: the payment counts, for the days it was priced for.
+begin('a chosen charge day: a page opened before midnight and paid after it');
+at('2027-01-20T23:50');
+o = order(['Mathematics', 'Accounting'], 'parent', {}, '26');
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' }), drawn()]);
+at('2027-01-21T00:10');
+v = visit('package-checkout', [`get=o:${o.token}`, 'get=back:1']);
+p = pays(v.site)[0]; s = sub(v.site);
+same([pays(v.site).length, p.status, p.cents, p.what, p.period, s.next, s.paid_until, s.day, mails(v.site, 'Refund needed').length], [1, 'paid', '10000', '20 to 25 January 2027', '2027-01-20', '2027-01-26', '2027-01-25', '26', 0], 'paid after midnight');
+has(text(visit('package-checkout', [`get=o:${o.token}`]).html), 'Payment successful', 'Checkout after it is paid');
+// An order saved before the question was asked is charged as before: on the day the package is bought.
+begin('an order with no answer about the charge date');
+at('2027-01-20T10:00');
+o = order();
+{ const site = read(); delete site.meta[o.id]._sxp_charge; write(site); }
+has(text(visit('package-checkout', [`get=o:${o.token}`]).html), 'The next payment is taken from the same card on 20 February 2027, and then on the 20th of each month.', 'Checkout of an order with no answer');
+v = payFirst(o);
+same([pays(v.site)[0].cents, sub(v.site).day, sub(v.site).pick || '', sub(v.site).next], ['50000', '20', '', '2027-02-20'], 'an order with no answer about the charge date');
+
 
 // Every story ran without a card code, a key or a card number being written to an email or a page.
 for (let i = 1; i <= stories; i++) {

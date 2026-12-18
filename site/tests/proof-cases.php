@@ -22,7 +22,7 @@ function sxp_setting( $name ) {
 	return 'account_number' === $name ? '1234567890' : '';
 }
 function sxp_code_looks_right( $code ) {
-	return is_string( $code ) && 1 === preg_match( '/^SXP-[1-9][0-9]{3,4}$/', $code );
+	return is_string( $code ) && 1 === preg_match( '/^(?:REG|SXP)-[1-9][0-9]{3,4}$/', $code );
 }
 function add_filter() {}
 function add_action() {}
@@ -75,6 +75,7 @@ $samples = array(
 	'photo.jpg'          => array( 'eye', array() ),
 	'screenshot.png'     => array( 'eye', array() ),
 );
+// The sample PDFs were made on 17 Dec, with a reference in the first format (SXP-). One of those stays good.
 $record  = array( 'code' => 'SXP-1042', 'status' => 'proof_uploaded' );
 $seen    = array();
 foreach ( $samples as $file => $want ) {
@@ -121,7 +122,7 @@ $amounts = array(
 	'Amount: 125,00 ZAR'               => true,
 	'Paid R125.00 on 2026-12-17'       => true,
 	'2026-12-17 125.00'                => true,
-	'Amount:R125.00Reference:SXP-1042' => true,
+	'Amount:R125.00Reference:REG-1042' => true,
 	'-R125.00'                         => true,
 	'R125.50'                          => false,
 	'R125.5'                           => false,
@@ -134,7 +135,7 @@ $amounts = array(
 	'R100.00'                          => false,
 	'Account 125'                      => false,
 	'125 Main Road'                    => false,
-	'SXP-1250'                         => false,
+	'REG-1250'                         => false,
 	'Ref 9125.00'                      => false,
 	'0125.001'                         => false,
 	'Branch 250655'                    => false,
@@ -163,32 +164,32 @@ foreach ( $accounts as $text => $want ) {
 	$expect( sxp_text_has( (string) $text, 0, '1234567890', '' ) === array( 'account' => $want ), 'account in "' . $text . '"' );
 }
 $references = array(
-	'Reference: SXP-1042'       => true,
-	'Ref sxp-1042'              => true,
-	'Ref SXP1042'               => true,
-	'Ref SXP 1042 Thabo'        => true,
-	"Ref\x1fS\x1fX\x1fP\x1f-\x1f1\x1f0\x1f4\x1f2" => true,
-	'Ref SXP-1043'              => false,
-	'Ref SXP-104'               => false,
+	'Reference: REG-1042'       => true,
+	'Ref reg-1042'              => true,
+	'Ref REG1042'               => true,
+	'Ref REG 1042 Thabo'        => true,
+	"Ref\x1fR\x1fE\x1fG\x1f-\x1f1\x1f0\x1f4\x1f2" => true,
+	'Ref REG-1043'              => false,
+	'Ref REG-104'               => false,
 	'Ref Thabo Mokoena'         => false,
 );
 foreach ( $references as $text => $want ) {
-	$expect( sxp_text_has( (string) $text, 0, '', 'SXP-1042' ) === array( 'reference' => $want ), 'reference in "' . $text . '"' );
+	$expect( sxp_text_has( (string) $text, 0, '', 'REG-1042' ) === array( 'reference' => $want ), 'reference in "' . $text . '"' );
 }
 // nothing to look for: nothing is looked for (the fee is not known, our account number is not filled in yet)
-$expect( array() === sxp_text_has( 'R125.00 1234567890 SXP-1042', 0, '', '' ), 'nothing to look for' );
+$expect( array() === sxp_text_has( 'R125.00 1234567890 REG-1042', 0, '', '' ), 'nothing to look for' );
 $expect( array( 'amount' => true ) === sxp_text_has( 'R125.00 1234567890', 125, '12345', '' ), 'an account number too short to look for is left out' );
 
 // ----- the words staff read -----
 $stored = function ( $look ) {
 	return array( 'status' => 'proof_uploaded', 'proof_check' => json_encode( $look ) );
 };
-$base   = array( 'kind' => 'pdf', 'fee' => 'R125', 'code' => 'SXP-1042' );
+$base   = array( 'kind' => 'pdf', 'fee' => 'R125', 'code' => 'REG-1042' );
 $words  = array(
-	'The PDF shows R125, our account number and the reference SXP-1042.' => array( 'flag' => 'fine', 'found' => array( 'amount', 'account', 'reference' ), 'missing' => array() ),
+	'The PDF shows R125, our account number and the reference REG-1042.' => array( 'flag' => 'fine', 'found' => array( 'amount', 'account', 'reference' ), 'missing' => array() ),
 	'The PDF shows R125 and our account number.' => array( 'flag' => 'fine', 'found' => array( 'amount', 'account' ), 'missing' => array() ),
-	'Check this one first. The PDF does not show the reference SXP-1042. It does show R125 and our account number.' => array( 'flag' => 'first', 'found' => array( 'amount', 'account' ), 'missing' => array( 'reference' ) ),
-	'Check this one first. The PDF does not show R125, our account number and the reference SXP-1042.' => array( 'flag' => 'first', 'found' => array(), 'missing' => array( 'amount', 'account', 'reference' ) ),
+	'Check this one first. The PDF does not show the reference REG-1042. It does show R125 and our account number.' => array( 'flag' => 'first', 'found' => array( 'amount', 'account' ), 'missing' => array( 'reference' ) ),
+	'Check this one first. The PDF does not show R125, our account number and the reference REG-1042.' => array( 'flag' => 'first', 'found' => array(), 'missing' => array( 'amount', 'account', 'reference' ) ),
 	'Check by eye. The site could not read the text in this PDF.' => array( 'flag' => 'eye', 'found' => array(), 'missing' => array() ),
 	'Check by eye. The site cannot read a photo or a screenshot.' => array( 'flag' => 'eye', 'kind' => 'picture', 'found' => array(), 'missing' => array() ),
 );
@@ -201,7 +202,7 @@ $expect( '' === sxp_proof_look_words( array( 'status' => 'proof_uploaded', 'proo
 $first = $stored( array( 'flag' => 'first', 'found' => array( 'amount' ), 'missing' => array( 'reference' ) ) + $base );
 $expect( 'first' === sxp_proof_mark( $first ) && '' === sxp_proof_mark( array( 'status' => 'confirmed' ) + $first ), 'the mark goes once staff have confirmed' );
 $expect( '' === sxp_proof_mark( $stored( array( 'flag' => 'fine', 'found' => array( 'amount' ), 'missing' => array() ) + $base ) ), 'nothing missing, no mark' );
-$expect( 'First look at the proof: check this one first. The PDF does not show the reference SXP-1042. It does show R125.' === sxp_proof_check_line( $first ), 'the line in the email to staff: ' . sxp_proof_check_line( $first ) );
+$expect( 'First look at the proof: check this one first. The PDF does not show the reference REG-1042. It does show R125.' === sxp_proof_check_line( $first ), 'the line in the email to staff: ' . sxp_proof_check_line( $first ) );
 
 echo json_encode(
 	array(

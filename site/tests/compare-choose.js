@@ -183,29 +183,41 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
 
     // 4. the subjects: none, one, and as many as the package holds
     await same(errors, `${w} subjects none`, m, t);
-    if (!await t.isDisabled('#to-summary')) errors.push(`${w} Continue is on with no subject chosen`);
+    if (!await t.isDisabled('#to-charge')) errors.push(`${w} Continue is on with no subject chosen`);
     await tick(m, 'Mathematics'); await tick(t, 'Mathematics');
     await same(errors, `${w} subjects one`, m, t);
     await tick(m, 'Accounting'); await tick(t, 'Accounting');
     await same(errors, `${w} subjects full`, m, t);
     await shot(t, 'subjects');
     // one more than the package holds is not taken, however it is ticked
-    const more = await t.evaluate(() => { const i = document.querySelector('.subject-list:not([hidden]) input[value="Geography"]'); i.click(); return [i.checked, document.querySelectorAll('.subject-list:not([hidden]) input:checked').length, document.getElementById('subj-sub').textContent, document.getElementById('to-summary').disabled]; });
+    const more = await t.evaluate(() => { const i = document.querySelector('.subject-list:not([hidden]) input[value="Geography"]'); i.click(); return [i.checked, document.querySelectorAll('.subject-list:not([hidden]) input:checked').length, document.getElementById('subj-sub').textContent, document.getElementById('to-charge').disabled]; });
     if (more.join('|') !== 'false|2|CAPS Grade 11. 2 of 2 chosen.|false') errors.push(`${w} a third subject: ${more.join(' | ')}`);
+    await m.click('#to-charge'); await t.click('#to-charge');
+
+    // 4b. when to be charged: no answer yet, then one
+    await same(errors, `${w} charge none`, m, t);
+    if (!await t.isDisabled('#to-summary')) errors.push(`${w} Continue is on with no answer about the charge date`);
+    await m.check('input[name="charge"][value="26"]'); await t.check('input[name="charge"][value="26"]');
+    await same(errors, `${w} charge chosen`, m, t);
+    await shot(t, 'charge');
+    const picked = await t.evaluate(() => [...document.querySelectorAll('#charge-opts .opt')].map(o => o.classList.contains('sel')).join());
+    if (picked !== 'false,true,false,false') errors.push(`${w} the chosen answer about the charge date is not marked: ${picked}`);
     await m.click('#to-summary'); await t.click('#to-summary');
 
     // 5. the summary
     await same(errors, `${w} summary`, m, t);
     await shot(t, 'summary');
-    // the browser's Back button: back to the subjects with the ticks kept, and on again
+    const billed = await t.evaluate(() => document.getElementById('billed').textContent);
+    if (billed !== 'Billed monthly through Paystack, on the 26th of each month. Cancel anytime.') errors.push(`${w} the summary's line about the charge day: ${billed}`);
+    // the browser's Back button: back to the charge step with the answer and the ticks kept, and on again
     await t.goBack();
     const back = await t.evaluate(() => [[...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.dataset.step).join(), [...document.querySelectorAll('.subject-list:not([hidden]) input:checked')].map(i => i.value).join('+'), document.getElementById('lf-first').value]);
-    if (back.join('|') !== 'subjects|Mathematics+Accounting|Thabo') errors.push(`${w} the browser's Back button from the summary: ${back.join(' | ')}`);
+    if (back.join('|') !== 'charge|Mathematics+Accounting|Thabo' || !await t.isChecked('input[name="charge"][value="26"]')) errors.push(`${w} the browser's Back button from the summary: ${back.join(' | ')}`);
     await t.goForward();
     if (await step(t) !== 'summary') errors.push(`${w} the browser's Forward button shows "${await step(t)}"`);
     // what the form sends, read from the form itself just before the button is pressed
     const sent = await t.evaluate(() => [...new FormData(document.getElementById('choose')).entries()].map(([k, v]) => k + '=' + v));
-    for (const part of ['sxp_form=choose', 'plan=caps-2', 'sxp_at=summary', 'who=parent', 'grade=11', 'parent_name=Nomsa Nkosi', 'parent_email=nomsa@example.com', 'learner_first=Thabo', 'learner_last=Nkosi', 'learner_email=thabo@example.com', 'subjects[]=Mathematics', 'subjects[]=Accounting', 'sxp_extra='])
+    for (const part of ['sxp_form=choose', 'plan=caps-2', 'sxp_at=summary', 'who=parent', 'grade=11', 'parent_name=Nomsa Nkosi', 'parent_email=nomsa@example.com', 'learner_first=Thabo', 'learner_last=Nkosi', 'learner_email=thabo@example.com', 'subjects[]=Mathematics', 'subjects[]=Accounting', 'charge=26', 'sxp_extra='])
       if (!sent.includes(part)) errors.push(`${w} the form that is sent is missing ${part}`);
     if (sent.filter(x => x.startsWith('subjects[]=')).length !== 2 || !sent.some(x => /^sxp_t=\d+\.[a-f0-9]{32}$/.test(x))) errors.push(`${w} the form that is sent: ${sent.join(' & ')}`);
     const button = await t.evaluate(() => { const c = document.getElementById('checkout'); return [c.name, c.value, c.type].join(); });
@@ -219,10 +231,14 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     await t.click('[data-who="parent"]');
     for (const [id, value] of Object.entries(DETAILS)) await t.fill('#' + id, value);
     await t.click('.fstep[data-step="details"] [data-go="grade"]'); await t.click('[data-grade="11"]');
-    await tick(t, 'Mathematics'); await tick(t, 'Accounting'); await t.click('#to-summary');
+    await tick(t, 'Mathematics'); await tick(t, 'Accounting'); await t.click('#to-charge');
+    // Enter on the charge step with no answer goes nowhere; with one it counts as Continue
+    await t.focus('input[name="charge"][value="own"]'); await t.keyboard.press('Enter');
+    if (await step(t) !== 'charge' || posted.length) errors.push(`${w} Enter on the charge step with no answer: ${await step(t)}, sent ${posted.length}`);
+    await t.check('input[name="charge"][value="own"]'); await t.click('#to-summary');
     const way = [];
-    for (const from of ['summary', 'subjects', 'grade', 'details']) { await t.click(`.fstep[data-step="${from}"] .btn-ghost`); way.push(await step(t)); }
-    if (way.join() !== 'subjects,grade,details,who' || posted.length) errors.push(`${w} Back, a step at a time: ${way}, sent ${posted.length}`);
+    for (const from of ['summary', 'charge', 'subjects', 'grade', 'details']) { await t.click(`.fstep[data-step="${from}"] .btn-ghost`); way.push(await step(t)); }
+    if (way.join() !== 'charge,subjects,grade,details,who' || posted.length) errors.push(`${w} Back, a step at a time: ${way}, sent ${posted.length}`);
     // the same details again: the server is not asked a second time
     const asks = asked.length;
     await t.click('[data-who="parent"]'); await t.click('.fstep[data-step="details"] [data-go="grade"]'); await t.click('[data-grade="12"]');
@@ -278,7 +294,7 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     if (await step(t) !== 'grade') errors.push(`${w} a grade that is off was taken`);
     await m.click('[data-grade="12"]'); await t.click('[data-grade="12"]');
     for (const s of ['Mathematics', 'Physical Sciences', 'Life Sciences']) { await tick(m, s); await tick(t, s); }
-    await m.click('#to-summary'); await t.click('#to-summary');
+    for (const p of [m, t]) { await p.click('#to-charge'); await p.check('input[name="charge"][value="16"]'); await p.click('#to-summary'); }
     await same(errors, `${w} summary ieb-3`, m, t);
 
     // 9. the pages the server answers with
@@ -287,6 +303,7 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
       ['choose-details-errors.html', 'server-details-lines', 'details', "Enter the parent's full name."],
       ['choose-not-registered.html', 'server-not-registered', 'details', NOT_REGISTERED],
       ['choose-subjects-errors.html', 'server-subjects', 'subjects', 'Choose 2 subjects.'],
+      ['choose-charge-errors.html', 'server-charge', 'charge', 'Choose when you would like to be charged.'],
       ['choose-refused.html', 'server-refused', 'summary', 'Something went wrong while sending the form. Please try again.'],
       ['choose-summary.html', 'server-summary', 'summary', '']]) {
       const e = await ctx.newPage(); watch(e, name); await e.goto(THEME + file); await settle(e);
@@ -296,10 +313,17 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
       if (wide[0] > 0 || wide[1]) errors.push(`${w} ${file} scrolls sideways by ${wide[0]}px, ${wide[1]} things stick out`);
       if (file === 'choose-subjects-errors.html') {
         // the script takes over from where the server left off: one more tick, and Continue opens
-        const before = await e.evaluate(() => [document.getElementById('to-summary').disabled, document.getElementById('subj-sub').textContent].join('|'));
+        const before = await e.evaluate(() => [document.getElementById('to-charge').disabled, document.getElementById('subj-sub').textContent].join('|'));
         await tick(e, 'Accounting');
-        const after = await e.evaluate(() => [document.getElementById('to-summary').disabled, document.querySelector('[data-for="subjects"]').hidden].join('|'));
+        const after = await e.evaluate(() => [document.getElementById('to-charge').disabled, document.querySelector('[data-for="subjects"]').hidden].join('|'));
         if (before !== 'true|CAPS Grade 11. 1 of 2 chosen.' || after !== 'false|true') errors.push(`${w} ${file} after one more tick: ${before} then ${after}`);
+      }
+      if (file === 'choose-charge-errors.html') {
+        // the script takes over: an answer clears the line and opens Continue
+        const before = await e.evaluate(() => document.getElementById('to-summary').disabled);
+        await e.check('input[name="charge"][value="1"]');
+        const after = await e.evaluate(() => [document.getElementById('to-summary').disabled, document.querySelector('[data-for="charge"]').hidden].join('|'));
+        if (before !== true || after !== 'false|true') errors.push(`${w} ${file} after an answer: ${before} then ${after}`);
       }
       if (file === 'choose-summary.html') {
         // the summary of a saved order, as the mock shows it to someone coming back from Checkout
@@ -320,9 +344,28 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
 
     // 10. Checkout: the mock with the same choice in its address, the theme with the saved order
     const cm = await ctx.newPage(), ct = await ctx.newPage(); watch(ct, 'checkout');
-    await cm.goto(MOCK + 'checkout.html?plan=caps-2&grade=11&subjects=' + encodeURIComponent('Mathematics|Accounting')); await ct.goto(THEME + 'checkout.html');
-    // the one line that differs: the mock says it is a mock, the theme that payment is not switched on yet
-    await same(errors, `${w} checkout`, cm, ct, /^p\.note/, ['This is a mock. No payment is taken.', 'Online payment for packages is not switched on yet. Your choice is saved.']);
+    // The mock shows Checkout as it is once payments are on, on its own day (9 February 2027): the theme is drawn
+    // for that day with payments on. The one line that differs: the mock says it is a mock.
+    const CHOSEN = 'checkout.html?plan=caps-2&grade=11&subjects=' + encodeURIComponent('Mathematics|Accounting');
+    await cm.goto(MOCK + CHOSEN + '&charge=own'); await ct.goto(THEME + 'checkout-on.html');
+    await same(errors, `${w} checkout`, cm, ct, /^p\.note/, [/\s*This is a mock\. No payment is taken\./, '']);
+    let dates = await ct.evaluate(() => [document.querySelector('.sub.dates').textContent, !!document.getElementById('today'), document.getElementById('pay').disabled].join('|'));
+    if (dates !== 'The next payment is taken from the same card on 9 March 2027, and then on the 9th of each month.|false|false') errors.push(`${w} Checkout with payments on: ${dates}`);
+    // a chosen charge day: "To pay today", and what today's payment covers
+    await cm.goto(MOCK + CHOSEN + '&charge=26'); await ct.goto(THEME + 'checkout-on-26.html');
+    await same(errors, `${w} checkout with a chosen charge day`, cm, ct, /^p\.note/, [/\s*This is a mock\. No payment is taken\./, '']);
+    dates = await ct.evaluate(() => [document.querySelector('.sub.dates').textContent, document.querySelector('.total.today').innerText.replace(/\s+/g, ' ')].join('|'));
+    if (dates !== "Today's payment covers 9 to 25 February 2027. From 26 February 2027, R500 is taken from the same card on the 26th of each month.|To pay today R283") errors.push(`${w} Checkout with a chosen charge day: ${dates}`);
+    if (big) await ct.screenshot({ path: `${out}/checkout-chosen-day-${w}.png`, fullPage: true });
+    for (const day of ['16', '1']) {
+      await cm.goto(MOCK + CHOSEN + '&charge=' + day);
+      const said = await cm.evaluate(() => [document.getElementById('today').textContent, document.getElementById('dates').textContent].join('|'));
+      const want = { 16: "R117|Today's payment covers 9 to 15 February 2027. From 16 February 2027, R500 is taken from the same card on the 16th of each month.", 1: "R333|Today's payment covers 9 to 28 February 2027. From 1 March 2027, R500 is taken from the same card on the 1st of each month." }[day];
+      if (said !== want) errors.push(`${w} the mock's Checkout for the ${day}: ${said}`);
+    }
+    // before payments are switched on: the button is off and a line says so, with no dates
+    await cm.goto(MOCK + CHOSEN + '&charge=own'); await ct.goto(THEME + 'checkout.html'); await settle(ct);
+    if (await ct.evaluate(() => !!document.querySelector('.sub.dates') || !!document.querySelector('.total.today'))) errors.push(`${w} Checkout names dates before payments are switched on`);
     const pay = await ct.evaluate(() => { const p = document.getElementById('pay'), n = document.querySelector('.panel .note'); return [p.disabled, getComputedStyle(p).opacity, n.textContent, getComputedStyle(n).textAlign, document.getElementById('back').getAttribute('href').replace(/[a-f0-9]{32}/, 'CODE')].join('|'); });
     if (pay !== 'true|0.45|Online payment for packages is not switched on yet. Your choice is saved.|center|/choose-subjects/?plan=caps-2&o=CODE') errors.push(`${w} Checkout: ${pay}`);
     const wide = await sticksOut(ct);
@@ -342,7 +385,7 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
       const buttons = await n.evaluate(() => [...document.querySelectorAll('.fstep:not([hidden]) button')].map(x => [x.type, x.name, x.value].join(':')).join());
       if (buttons !== 'submit:sxp_who:parent,submit:sxp_who:learner') errors.push(`${w} without JavaScript, the first step's buttons: ${buttons}`);
       await n.goto(THEME + 'choose-subjects-errors.html');
-      const drawnStep = await n.evaluate(() => [[...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.dataset.step).join(), document.getElementById('to-summary').disabled, [...document.querySelectorAll('.subject-list:not([hidden]) input')].filter(i => !i.disabled).length, document.querySelectorAll('.subject-list[hidden] input:not(:disabled)').length, document.documentElement.scrollWidth > innerWidth].join('|'));
+      const drawnStep = await n.evaluate(() => [[...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.dataset.step).join(), document.getElementById('to-charge').disabled, [...document.querySelectorAll('.subject-list:not([hidden]) input')].filter(i => !i.disabled).length, document.querySelectorAll('.subject-list[hidden] input:not(:disabled)').length, document.documentElement.scrollWidth > innerWidth].join('|'));
       if (drawnStep !== 'subjects|false|5|0|false') errors.push(`${w} without JavaScript, the subjects as the server drew them: ${drawnStep}`);
       await n.screenshot({ path: `${out}/choose-nojs-subjects-${w}.png` });
       await n.goto(THEME + 'choose-not-registered.html');

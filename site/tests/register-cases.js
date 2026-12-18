@@ -381,7 +381,7 @@ const SAMPLE = name => path.join(__dirname, 'proofs', name);
 begin('the payment reference');
 v = visit('register', ['bank']);
 let [boxed, printed] = codeOn(v.html);
-expect(/^SXP-[1-9]\d{3}$/.test(boxed) && printed === boxed, `the fee step shows "${printed}", the form carries "${boxed}"`);
+expect(/^REG-[1-9]\d{3}$/.test(boxed) && printed === boxed, `the fee step shows "${printed}", the form carries "${boxed}"`);
 expect(!/Learner&#039;s name and surname|Learner's name and surname/.test(v.html), 'the old reference is still on the page');
 expect(records(v).length === 0, 'opening the page saved something');
 // the next visitor is not shown the same one (drawn by chance: twenty visits never all agree)
@@ -389,11 +389,12 @@ const drawnCodes = new Set([boxed]);
 for (let i = 0; i < 4; i++) drawnCodes.add(codeOn(visit('register').html)[0]);
 expect(drawnCodes.size > 1, 'every visit is shown the same reference');
 // a problem on the fee step: the page comes back with the same reference
-v = visit('register', register({ paymethod: 'eft', sxp_code: 'SXP-1042' }, ['bank']));
-expect(shown(v.html) === 'pay' && codeOn(v.html).join() === 'SXP-1042,SXP-1042', `after a problem the fee step shows ${codeOn(v.html)}`);
-v = visit('register', register({ sxp_next: 'pay', sxp_code: 'SXP-1042' }, ['bank']));
-expect(shown(v.html) === 'pay' && codeOn(v.html).join() === 'SXP-1042,SXP-1042', `Continue without JavaScript shows ${codeOn(v.html)}`);
+v = visit('register', register({ paymethod: 'eft', sxp_code: 'REG-1042' }, ['bank']));
+expect(shown(v.html) === 'pay' && codeOn(v.html).join() === 'REG-1042,REG-1042', `after a problem the fee step shows ${codeOn(v.html)}`);
+v = visit('register', register({ sxp_next: 'pay', sxp_code: 'REG-1042' }, ['bank']));
+expect(shown(v.html) === 'pay' && codeOn(v.html).join() === 'REG-1042,REG-1042', `Continue without JavaScript shows ${codeOn(v.html)}`);
 // paid by EFT with that reference: saved with it, and it is in both emails
+// The sample PDFs in tests/proofs were made with a reference in the older style (SXP-), which stays good.
 v = visit('register', register({ paymethod: 'eft', sxp_code: 'SXP-1042' }, [`photo=proof:pop.pdf:${SAMPLE('plain.pdf')}`, 'bank']));
 r = records(v);
 expect(r.length === 1 && r[0].code === 'SXP-1042' && r[0].status === 'proof_uploaded', `saved as ${JSON.stringify(r.map(x => [x.code, x.status]))}`);
@@ -414,25 +415,25 @@ expect(/<ul class="subsubsub"><\/ul>/.test(v.html), 'the list offers a mark nobo
 v = visit('register', register({ paymethod: 'eft', sxp_code: 'SXP-1042', learner_email: 'lerato@example.com', learner_first: 'Lerato' }, ['file=proof:pop.jpg', 'bank']));
 r = records(v);
 const second = r.find(x => x.learner_email === 'lerato@example.com');
-expect(r.length === 2 && second && /^SXP-[1-9]\d{3}$/.test(second.code) && second.code !== 'SXP-1042', `the second registration's reference: ${second && second.code}`);
+expect(r.length === 2 && second && /^REG-[1-9]\d{3}$/.test(second.code) && second.code !== 'SXP-1042', `the second registration's reference: ${second && second.code}`);
 expect(v.site.mail[2].message.includes(`Your payment reference: ${second.code}`), 'the second family was emailed another reference than the one saved');
 // a reference that is not one of ours is never saved
-for (const [n, made] of ['SXP-0001', 'REG-1042', 'SXP-123456', '<b>SXP-1042</b>', ''].entries()) {
+for (const [n, made] of ['REG-0001', 'SXP-1042', 'REG-123456', '<b>SXP-1042</b>', ''].entries()) {
   v = visit('register', register({ paymethod: 'eft', sxp_code: made, learner_email: `made${n}@example.com` }, ['file=proof:pop.png']));
   const saved = records(v).find(x => x.learner_email === `made${n}@example.com`);
-  expect(saved && /^SXP-[1-9]\d{3}$/.test(saved.code) && saved.code !== made, `"${made}" was saved as "${saved && saved.code}"`);
+  expect(saved && /^REG-[1-9]\d{3}$/.test(saved.code) && saved.code !== made, `"${made}" was saved as "${saved && saved.code}"`);
 }
 expect(new Set(records(v).map(x => x.code)).size === records(v).length, `two registrations share a reference: ${records(v).map(x => x.code)}`);
 
 begin('the payment reference, paying online and paying later');
-({ s, rec } = startOnline(['bank', 'post=sxp_code:SXP-2077']));
-expect(rec.code === 'SXP-2077' && rec.reference !== rec.code, `saved with "${rec.code}"`);
+({ s, rec } = startOnline(['bank', 'post=sxp_code:REG-2077']));
+expect(rec.code === 'REG-2077' && rec.reference !== rec.code, `saved with "${rec.code}"`);
 // the fee step for a saved registration shows its own reference, and the form no longer carries one
 v = visit('register', ['get=step:pay', `get=r:${rec.token}`, 'get=pay:failed', 'key=test', 'bank']);
-expect(codeOn(v.html).join() === ',SXP-2077', `paying later shows ${codeOn(v.html)}`);
+expect(codeOn(v.html).join() === ',REG-2077', `paying later shows ${codeOn(v.html)}`);
 v = visit('register', ['get=step:return', `get=r:${rec.token}`, 'key=test', 'paystack=success', 'bank']);
-expect(new RegExp(`R125, paid online\\.\\nYour payment reference: SXP-2077\\nPaystack reference: ${rec.reference}\\n`).test(v.site.mail[0].message), `the family email: ${v.site.mail[0].message}`);
-expect(new RegExp(`Paid online through Paystack\\. Paystack reference: ${rec.reference}\\nPayment reference: SXP-2077\\n\\nOpen it:`).test(v.site.mail[1].message), `the staff email: ${v.site.mail[1].message}`);
+expect(new RegExp(`R125, paid online\\.\\nYour payment reference: REG-2077\\nPaystack reference: ${rec.reference}\\n`).test(v.site.mail[0].message), `the family email: ${v.site.mail[0].message}`);
+expect(new RegExp(`Paid online through Paystack\\. Paystack reference: ${rec.reference}\\nPayment reference: REG-2077\\n\\nOpen it:`).test(v.site.mail[1].message), `the staff email: ${v.site.mail[1].message}`);
 // a registration from before references were given gets its own when its fee step is next shown
 begin('the payment reference, a registration from before');
 ({ s, rec } = startOnline(['bank']));
@@ -442,7 +443,7 @@ delete before.posts[rec.id].content;
 fs.writeFileSync(db, JSON.stringify(before));
 v = visit('register', ['get=step:pay', `get=r:${rec.token}`, 'key=test', 'bank']);
 r = records(v)[0];
-expect(/^SXP-[1-9]\d{3}$/.test(r.code) && codeOn(v.html)[1] === r.code && v.site.posts[r.id].content === r.code && v.site.posts[r.id].title === 'Thabo Nkosi', `given "${r.code}", shown "${codeOn(v.html)[1]}", ${JSON.stringify(v.site.posts[r.id])}`);
+expect(/^REG-[1-9]\d{3}$/.test(r.code) && codeOn(v.html)[1] === r.code && v.site.posts[r.id].content === r.code && v.site.posts[r.id].title === 'Thabo Nkosi', `given "${r.code}", shown "${codeOn(v.html)[1]}", ${JSON.stringify(v.site.posts[r.id])}`);
 v = visit('register', ['get=step:pay', `get=r:${rec.token}`, 'key=test', 'bank']);
 expect(records(v)[0].code === r.code, 'a second visit gave it another reference');
 
@@ -452,7 +453,7 @@ const listRow = (html, id) => (html.match(new RegExp(`<tr data-id="${id}">(.*?)<
 const views = html => [...html.matchAll(/<li class="(\w+)"><a href="([^"]*)"( class="current" aria-current="page")?>([^<]*) <span class="count">\((\d+)\)<\/span><\/a><\/li>/g)].map(m => [m[1], unescape(m[2]), !!m[3], m[4], +m[5]]);
 begin('the first look at a proof');
 // four families: a proof with everything, one with another reference, a screenshot, and a PDF that cannot be read
-const families = [['a', 'plain.pdf', 'SXP-1042'], ['b', 'no-reference.pdf', 'SXP-3051'], ['c', 'screenshot.png', 'SXP-4400'], ['d', 'picture-only.pdf', 'SXP-5123'], ['e', 'wrong-amount.pdf', 'SXP-1042']];
+const families = [['a', 'plain.pdf', 'SXP-1042'], ['b', 'no-reference.pdf', 'REG-3051'], ['c', 'screenshot.png', 'REG-4400'], ['d', 'picture-only.pdf', 'REG-5123'], ['e', 'wrong-amount.pdf', 'SXP-1042']];
 for (const [who, sample, code] of families) {
   v = visit('register', register({ paymethod: 'eft', sxp_code: code, learner_email: `${who}@example.com`, learner_first: who.toUpperCase() }, [`photo=proof:${sample}:${SAMPLE(sample)}`, 'bank']));
   // the family sees the same thing whatever the proof holds
@@ -468,7 +469,7 @@ expect(by('d').proof_flag === 'eye' && look(by('d')).kind === 'pdf', `picture-on
 // family e typed the reference family a already has: they were given another, so the proof does not show theirs
 expect(by('e').code !== 'SXP-1042' && by('e').proof_flag === 'first' && look(by('e')).missing.join() === 'amount,reference', `wrong-amount.pdf: ${by('e').code} ${by('e').proof_check}`);
 const staffMail = who => v.site.mail.find(mail => /^New 2027 registration/.test(mail.subject) && mail.message.includes(`${who}@example.com`)).message;
-expect(staffMail('b').includes('\nFirst look at the proof: check this one first. The PDF does not show the reference SXP-3051. It does show R125 and our account number.\n'), `staff email for b: ${staffMail('b')}`);
+expect(staffMail('b').includes('\nFirst look at the proof: check this one first. The PDF does not show the reference REG-3051. It does show R125 and our account number.\n'), `staff email for b: ${staffMail('b')}`);
 expect(staffMail('c').includes('\nFirst look at the proof: check by eye. The site cannot read a photo or a screenshot.\n'), `staff email for c: ${staffMail('c')}`);
 expect(staffMail('d').includes('\nFirst look at the proof: check by eye. The site could not read the text in this PDF.\n'), `staff email for d: ${staffMail('d')}`);
 // the list in WP Admin: the marks, and the links that show only the marked ones
@@ -476,9 +477,9 @@ v = visit('register', ['admin-page=shim_registration_list', 'user=staff']);
 expect(JSON.stringify(views(v.html)) === JSON.stringify([['sxp_first', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=first', false, 'Check This One First', 2], ['sxp_eye', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=eye', false, 'Check by Eye', 2]]), `the links above the list: ${JSON.stringify(views(v.html))}`);
 expect((v.html.match(/<tr data-id/g) || []).length === 5, 'the list does not show every registration');
 expect(!/Check This|Check by/.test(listRow(v.html, by('a').id)), `a proof with everything is marked: ${listRow(v.html, by('a').id)}`);
-expect(listRow(v.html, by('b').id).includes('<br><strong style="color:#b32d2e">Check This One First</strong><br>The PDF does not show the reference SXP-3051. It does show R125 and our account number.<br>SXP-3051</td>'), `row b: ${listRow(v.html, by('b').id)}`);
-expect(listRow(v.html, by('c').id).includes('<br><strong>Check by Eye</strong><br>The site cannot read a photo or a screenshot.<br>SXP-4400</td>'), `row c: ${listRow(v.html, by('c').id)}`);
-expect(listRow(v.html, by('d').id).includes('<br><strong>Check by Eye</strong><br>The site could not read the text in this PDF.<br>SXP-5123</td>'), `row d: ${listRow(v.html, by('d').id)}`);
+expect(listRow(v.html, by('b').id).includes('<br><strong style="color:#b32d2e">Check This One First</strong><br>The PDF does not show the reference REG-3051. It does show R125 and our account number.<br>REG-3051</td>'), `row b: ${listRow(v.html, by('b').id)}`);
+expect(listRow(v.html, by('c').id).includes('<br><strong>Check by Eye</strong><br>The site cannot read a photo or a screenshot.<br>REG-4400</td>'), `row c: ${listRow(v.html, by('c').id)}`);
+expect(listRow(v.html, by('d').id).includes('<br><strong>Check by Eye</strong><br>The site could not read the text in this PDF.<br>REG-5123</td>'), `row d: ${listRow(v.html, by('d').id)}`);
 v = visit('register', ['admin-page=shim_registration_list', 'user=staff', 'get=sxp_mark:first']);
 expect([...v.html.matchAll(/<tr data-id="(\d+)"/g)].map(m => m[1]).sort().join() === [by('b').id, by('e').id].sort().join() && views(v.html)[0][2] === true && views(v.html)[1][2] === false, `"Check This One First" lists ${[...v.html.matchAll(/<tr data-id="(\d+)"/g)].map(m => m[1])}`);
 v = visit('register', ['admin-page=shim_registration_list', 'user=staff', 'get=sxp_mark:eye']);
@@ -487,13 +488,13 @@ v = visit('register', ['admin-page=shim_registration_list', 'user=staff', 'get=s
 expect((v.html.match(/<tr data-id/g) || []).length === 5, 'a mark that does not exist narrows the list');
 // the record's own screen says what was and was not found
 v = visit('register', [`admin-page=sxp_registration_box:${by('b').id}`, 'user=staff']);
-expect(/<th scope="row">First Look at the Proof<\/th><td>Check this one first\. The PDF does not show the reference SXP-3051\. It does show R125 and our account number\.<p class="description">The site looks inside a PDF for the fee, our account number and the payment reference\. It only helps you choose which proof to check first: anyone can type those into a file\.<\/p><\/td>/.test(v.html), `screen b: ${(v.html.match(/First Look at the Proof.*?<\/td>/) || [''])[0]}`);
+expect(/<th scope="row">First Look at the Proof<\/th><td>Check this one first\. The PDF does not show the reference REG-3051\. It does show R125 and our account number\.<p class="description">The site looks inside a PDF for the fee, our account number and the payment reference\. It only helps you choose which proof to check first: anyone can type those into a file\.<\/p><\/td>/.test(v.html), `screen b: ${(v.html.match(/First Look at the Proof.*?<\/td>/) || [''])[0]}`);
 // once staff have confirmed a payment its mark is gone, from the row and from the count
 let confirmed = JSON.parse(fs.readFileSync(db, 'utf8'));
 confirmed.meta[by('b').id]._sxp_status = 'confirmed';
 fs.writeFileSync(db, JSON.stringify(confirmed));
 v = visit('register', ['admin-page=shim_registration_list', 'user=staff']);
-expect(views(v.html)[0][4] === 1 && !/Check This|Check by/.test(listRow(v.html, Object.keys(confirmed.posts).find(id => confirmed.meta[id]._sxp_code === 'SXP-3051'))), `after confirming: ${JSON.stringify(views(v.html))}`);
+expect(views(v.html)[0][4] === 1 && !/Check This|Check by/.test(listRow(v.html, Object.keys(confirmed.posts).find(id => confirmed.meta[id]._sxp_code === 'REG-3051'))), `after confirming: ${JSON.stringify(views(v.html))}`);
 
 begin('the first look, with nothing of ours to look for');
 // "Yes, I have registered": no reference was shown on that step, so none is looked for and the claim has none

@@ -4,7 +4,8 @@
  * (page-package-checkout.php).
  *
  * Choose Subjects opens for one package (?plan=caps-2) and asks, a step at a time: who is filling in the form,
- * their details, the grade, and the subjects, as many as the package holds. Then a summary.
+ * their details, the grade, the subjects, as many as the package holds, and when in the month the card is to be
+ * charged (the owner, 18 Dec 2026; the answers are in sxp_charge_options(), inc/subs.php). Then a summary.
  * The whole page is one form. With JavaScript the steps change in the page and the form is sent once, from
  * the summary. Without it every button sends the form and the server draws the next step.
  * From the summary the choice is saved as a package order (inc/orders.php) and the person goes to Checkout,
@@ -25,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  * The steps of the Choose Subjects page, in order.
  */
 function sxp_choose_steps() {
-	return array( 'who', 'details', 'grade', 'subjects', 'summary' );
+	return array( 'who', 'details', 'grade', 'subjects', 'charge', 'summary' );
 }
 
 /**
@@ -46,6 +47,7 @@ function sxp_choose_state( $set = null ) {
 				'learner_email' => '',
 				'grade'         => '',
 				'subjects'      => array(),
+				'charge'        => '',
 			),
 			'errors' => array(),    // a message for each box or step that needs fixing.
 			'token'  => '',         // set when the choices of a saved order are being changed.
@@ -94,7 +96,7 @@ function sxp_choose_grades( $plan ) {
  * The step a box belongs to.
  */
 function sxp_choose_step_of( $field ) {
-	return in_array( $field, array( 'who', 'grade', 'subjects' ), true ) ? $field : 'details';
+	return in_array( $field, array( 'who', 'grade', 'subjects', 'charge' ), true ) ? $field : 'details';
 }
 
 /**
@@ -233,11 +235,14 @@ function sxp_choose_handle() {
 		if ( isset( $errors['grade'] ) ) {
 			$values['grade'] = '';
 		}
+		// An order saved before the question about the charge date was asked has no answer to it yet.
+		$charge_done      = isset( sxp_charge_options()[ $values['charge'] ] );
+		$values['charge'] = $charge_done ? $values['charge'] : '';
 		sxp_choose_state(
 			array(
 				'values' => $values,
 				// Should the subjects on offer have changed since, the person chooses again.
-				'step'   => isset( $errors['grade'] ) ? 'grade' : ( $errors ? 'subjects' : 'summary' ),
+				'step'   => isset( $errors['grade'] ) ? 'grade' : ( $errors ? 'subjects' : ( $charge_done ? 'summary' : 'charge' ) ),
 			)
 		);
 	}
@@ -273,6 +278,11 @@ function sxp_choose_submit( $plan, $order ) {
 	$values['subjects'] = sxp_choose_check_classes( $plan, $values['grade'], $ticked, $errors );
 	if ( isset( $errors['grade'] ) ) {
 		$values['grade'] = '';
+	}
+	$values['charge'] = sxp_posted( 'charge' );
+	if ( ! isset( sxp_charge_options()[ $values['charge'] ] ) ) {
+		$values['charge'] = '';
+		$errors['charge'] = 'Choose when you would like to be charged.';
 	}
 
 	// The page's script asks, before it leaves the details step, whether the details are right and registered.
@@ -390,7 +400,7 @@ function sxp_choose_save( $plan, $values, $order, $registration ) {
 		'year'     => $year,
 		'status'   => 'awaiting_payment',
 	);
-	foreach ( array( 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email' ) as $field ) {
+	foreach ( array( 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'charge' ) as $field ) {
 		$data[ $field ] = $values[ $field ];
 	}
 	if ( 'parent' !== $values['who'] ) {

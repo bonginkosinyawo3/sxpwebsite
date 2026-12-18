@@ -4,8 +4,9 @@
  * there first, then here. The working parts (checking the steps, saving the choice as a package order) are in
  * the ScienceXperts plugin: plugins/sciencexperts/inc/choose.php.
  *
- * The page opens for one package (?plan=caps-2) and holds five steps, of which it shows one: who is filling in
- * the form, their details, the grade, the subjects, and a summary. All five sit in one form.
+ * The page opens for one package (?plan=caps-2) and holds six steps, of which it shows one: who is filling in
+ * the form, their details, the grade, the subjects, when in the month the card is to be charged (the owner,
+ * 18 Dec 2026), and a summary. All six sit in one form.
  * assets/js/choose-subjects.js moves between them without loading the page again; the form is then sent once,
  * from the summary. Without JavaScript every button sends the form and the server draws the next step.
  *
@@ -36,6 +37,12 @@ $sxp_grades = sxp_choose_grades( $sxp_plan );
 $sxp_grade  = $sxp_values['grade'];
 $sxp_empty  = sxp_choose_fields();
 $sxp_arrow  = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+$sxp_charge = $sxp_values['charge'];
+// The summary's line: with a chosen charge day it names the day.
+$sxp_billed = function ( $answer ) {
+	$day = sxp_charge_day( $answer );
+	return 'Billed monthly through Paystack' . ( $day ? ', on the ' . sxp_bill_nth( $day ) . ' of each month' : '' ) . '. Cancel anytime.';
+};
 // Back to the packages of the same curriculum. The first curriculum is the one the Packages page opens with.
 $sxp_back = array_key_first( sxp_plans() ) === $sxp_plan['curric'] ? array() : array( 'curric' => $sxp_plan['curric'] );
 
@@ -108,7 +115,7 @@ get_header();
   <!-- 1: who -->
   <section class="fstep" data-step="who"<?php $sxp_hidden( 'who' ); ?>>
     <div class="panel">
-      <div class="stepbar">Step 1 of 4</div>
+      <div class="stepbar">Step 1 of 5</div>
       <h2>Who is filling in this form?</h2>
       <p class="sub">Both the parent and the learner get access. Whoever pays is the account holder.</p>
 <?php $sxp_line( 'who' ); ?>
@@ -122,7 +129,7 @@ get_header();
   <!-- 2: details -->
   <section class="fstep" data-step="details"<?php $sxp_hidden( 'details' ); ?>>
     <div class="panel compact">
-      <div class="stepbar">Step 2 of 4</div>
+      <div class="stepbar">Step 2 of 5</div>
       <h2>Your details</h2>
       <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
       <p class="msg bad" role="alert" data-for="registration"<?php echo isset( $sxp_errors['registration'] ) ? '' : ' hidden'; ?>>We could not find a registration under this email. Use the same email you registered with, or <a href="<?php sxp_link( 'register' ); ?>">register first</a>.</p>
@@ -151,7 +158,7 @@ $sxp_field( 'lf-email', 'learner_email', 'Learner Email', 'email', '', 'field fu
   <!-- 3: grade -->
   <section class="fstep" data-step="grade"<?php $sxp_hidden( 'grade' ); ?>>
     <div class="panel">
-      <div class="stepbar">Step 3 of 4</div>
+      <div class="stepbar">Step 3 of 5</div>
       <h2>Which grade in <?php echo esc_html( sxp_fact( 'year' ) ); ?>?</h2>
       <p class="sub" id="grade-sub">Your package is for the <?php echo esc_html( $sxp_curric ); ?> curriculum.<?php echo esc_html( $sxp_reason ); ?></p>
 <?php $sxp_line( 'grade' ); ?>
@@ -167,7 +174,7 @@ $sxp_field( 'lf-email', 'learner_email', 'Learner Email', 'email', '', 'field fu
   <!-- 4: subjects -->
   <section class="fstep" data-step="subjects"<?php $sxp_hidden( 'subjects' ); ?>>
     <div class="panel">
-      <div class="stepbar">Step 4 of 4</div>
+      <div class="stepbar">Step 4 of 5</div>
       <h2 id="subj-title">Choose <?php echo esc_html( $sxp_size ); ?></h2>
       <p class="sub" id="subj-sub"><?php echo '' === $sxp_grade ? '' : esc_html( $sxp_curric . ' Grade ' . $sxp_grade . '. ' . count( $sxp_values['subjects'] ) . ' of ' . $sxp_plan['subjects'] . ' chosen.' ); ?></p>
 <?php $sxp_line( 'subjects' ); ?>
@@ -188,11 +195,27 @@ foreach ( $sxp_offer as $sxp_g => $sxp_subjects ) :
 	<?php endforeach; ?>
       </div>
 <?php endforeach; ?>
-      <div class="actions"><button class="btn btn-ghost" type="submit" name="sxp_go" value="grade" data-go="grade">Back</button><button class="btn btn-blue" type="submit" name="sxp_go" value="summary" id="to-summary">Continue<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
+      <div class="actions"><button class="btn btn-ghost" type="submit" name="sxp_go" value="grade" data-go="grade">Back</button><button class="btn btn-blue" type="submit" name="sxp_go" value="charge" id="to-charge">Continue<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
     </div>
   </section>
 
-  <!-- 5: summary -->
+  <!-- 5: when to be charged -->
+  <section class="fstep" data-step="charge"<?php $sxp_hidden( 'charge' ); ?>>
+    <div class="panel">
+      <div class="stepbar">Step 5 of 5</div>
+      <h2>When would you like to be charged?</h2>
+      <p class="sub">Choose the days that line up with when you get paid.</p>
+<?php $sxp_line( 'charge' ); ?>
+      <div class="opts" id="charge-opts">
+<?php foreach ( sxp_charge_options() as $sxp_answer => $sxp_option ) : ?>
+        <label class="opt<?php echo (string) $sxp_answer === $sxp_charge ? ' sel' : ''; ?>"><input type="radio" name="charge" value="<?php echo esc_attr( $sxp_answer ); ?>" data-day="<?php echo esc_attr( $sxp_option['day'] ); ?>"<?php echo (string) $sxp_answer === $sxp_charge ? ' checked' : ''; ?>><span><span class="t"><?php echo esc_html( $sxp_option['label'] ); ?></span><br><span class="d"><?php echo esc_html( $sxp_option['about'] ); ?></span></span></label>
+<?php endforeach; ?>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="submit" name="sxp_go" value="subjects" data-go="subjects">Back</button><button class="btn btn-blue" type="submit" name="sxp_go" value="summary" id="to-summary">Continue<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
+    </div>
+  </section>
+
+  <!-- 6: summary -->
   <section class="fstep" data-step="summary"<?php $sxp_hidden( 'summary' ); ?>>
     <div class="panel">
       <div class="stepbar">Summary</div>
@@ -202,10 +225,10 @@ foreach ( $sxp_offer as $sxp_g => $sxp_subjects ) :
         <li><?php echo esc_html( $sxp_item ); ?></li>
 <?php endforeach; ?>
       </ul>
-      <p class="sub">Billed monthly through Paystack. Cancel anytime.</p>
+      <p class="sub" id="billed"><?php echo esc_html( $sxp_billed( $sxp_charge ) ); ?></p>
       <div class="total"><span>Monthly total</span><strong id="total"><?php echo esc_html( $sxp_price ); ?></strong></div>
 <?php $sxp_line( 'form', 'msg bad' ); ?>
-      <div class="actions"><button class="btn btn-ghost" type="submit" name="sxp_go" value="subjects" data-go="subjects">Back</button><button class="btn btn-blue" type="submit" name="sxp_go" value="checkout" id="checkout">Pay with Paystack<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
+      <div class="actions"><button class="btn btn-ghost" type="submit" name="sxp_go" value="charge" data-go="charge">Back</button><button class="btn btn-blue" type="submit" name="sxp_go" value="checkout" id="checkout">Pay with Paystack<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
     </div>
   </section>
   </form>

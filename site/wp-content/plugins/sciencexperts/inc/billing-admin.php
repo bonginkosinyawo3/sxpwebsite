@@ -234,7 +234,7 @@ function sxp_sub_admin_box( $post ) {
 			'Account Holder' => sxp_bill_admin_person_cell( (int) $sub['holder'], (int) $sub['holder'] === (int) $sub['learner'] ? 'the learner' : 'the parent' ),
 			'Package'        => esc_html( sxp_sub_plan_name( $sub['curric'], count( $sub['subject_list'] ) ) . ', ' . sxp_price_words( $sub['price'] ) . ', for ' . $sub['year'] ),
 			'Subjects'       => esc_html( 'Grade ' . $sub['grade'] . ': ' . implode( ', ', $sub['subject_list'] ) ),
-			'Billing Date'   => esc_html( sxp_bill_day_words( $sub['day'] ) ),
+			'Billing Date'   => esc_html( sxp_bill_day_words( $sub['day'] ) . ( '' !== $sub['pick'] ? '. Chosen on the plan form' : '' ) ),
 			'Paid Until'     => esc_html( sxp_bill_long( $sub['paid_until'] ) ),
 			'Card'           => esc_html( '' !== $sub['card'] ? $sub['card'] : 'No card saved' ),
 			'Cancelled'      => '' !== $sub['cancelled'] ? esc_html( 'By the account holder on ' . sxp_bill_long( substr( $sub['cancelled'], 0, 10 ) ) ) : '',
@@ -251,7 +251,7 @@ function sxp_sub_admin_box( $post ) {
 		foreach ( $payments as $payment ) {
 			$link = get_edit_post_link( (int) $payment['id'] );
 			echo '<tr><td>' . ( $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $payment['what'] ) . '</a>' : esc_html( $payment['what'] ) ) . '</td>';
-			echo '<td>' . esc_html( sxp_bill_money( $payment['cents'] ) ) . '</td>';
+			echo '<td>' . esc_html( sxp_bill_money( $payment['cents'] ) . ( (int) $payment['fee'] > 0 ? ', with the late payment fee' : '' ) ) . '</td>';
 			echo '<td>' . esc_html( sxp_payment_admin_state( $payment ) . ( '' !== $payment['extra'] ? '. Refund needed' : '' ) ) . '</td>';
 			echo '<td>' . esc_html( 'paid' === $payment['status'] ? sxp_bill_long( substr( $payment['paid_at'], 0, 10 ) ) : '' ) . '</td>';
 			echo '<td>' . esc_html( $payment['reference'] ) . '</td></tr>';
@@ -329,7 +329,7 @@ function sxp_payment_admin_box( $post ) {
 			'For'                   => esc_html( $payment['what'] ),
 			'Kind'                  => esc_html( $kinds[ $payment['kind'] ] ?? '' ),
 			'Learner'               => esc_html( sxp_payment_admin_learner( $payment ) ),
-			'Amount'                => esc_html( sxp_bill_money( $payment['cents'] ) ),
+			'Amount'                => esc_html( sxp_bill_money( $payment['cents'] ) . ( (int) $payment['fee'] > 0 ? ', of which ' . sxp_bill_money( $payment['fee'] ) . ' is the once-off late payment fee' : '' ) ),
 			'Status'                => '<strong>' . esc_html( sxp_payment_admin_state( $payment ) ) . '</strong>',
 			'Fell Due'              => esc_html( sxp_bill_long( $payment['due'] ) ),
 			'Paid'                  => $paid ? esc_html( sxp_bill_long( substr( $payment['paid_at'], 0, 10 ) ) . ', ' . substr( $payment['paid_at'], 11, 5 ) ) : '',

@@ -72,7 +72,9 @@
       <h2>Confirm and pay</h2>
       <ul class="summary" id="summary"></ul>
       <div class="total"><span>Monthly subscription</span><strong id="total"></strong></div>
+      <div class="total today" id="today-row" hidden><span>To pay today</span><strong id="today"></strong></div>
       <p class="sub" style="margin-top:14px">You'll be taken to Paystack to pay securely by card. Your subscription renews monthly and you can cancel anytime from your dashboard.</p>
+      <p class="sub dates" id="dates" hidden></p>
       <div class="actions"><span></span><button class="btn btn-paystack" type="button" id="pay">Pay with <b>Paystack</b></button></div>
       <p class="note center" style="margin-top:18px">This is a mock. No payment is taken.</p>
     </div>
@@ -96,7 +98,7 @@
         <p>Online tutoring for Grades 10 to 12, by Provincial Top Achievers studying medicine at UCT.</p>
         <a class="btn btn-blue" href="register.html">Register for 2027<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
         <div class="social">
-          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3.3a4.7 4.7 0 110 9.4 4.7 4.7 0 010-9.4zm0 2a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4zm5.1-3.5a1.1 1.1 0 110 2.2 1.1 1.1 0 010-2.2z"/></svg></a>
+          <a href="https://www.instagram.com/sciencexperts/" aria-label="Instagram"><svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3.3a4.7 4.7 0 110 9.4 4.7 4.7 0 010-9.4zm0 2a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4zm5.1-3.5a1.1 1.1 0 110 2.2 1.1 1.1 0 010-2.2z"/></svg></a>
           <a href="https://www.youtube.com/@ScienceXperts" aria-label="YouTube"><svg class="yt" viewBox="0 0 24 24"><path d="M22 8.2c-.2-1.4-.9-2.3-2.3-2.5C17.6 5.4 12 5.4 12 5.4s-5.6 0-7.7.3C2.9 5.9 2.2 6.8 2 8.2 1.8 9.6 1.8 12 1.8 12s0 2.4.2 3.8c.2 1.4.9 2.3 2.3 2.5 2.1.3 7.7.3 7.7.3s5.6 0 7.7-.3c1.4-.2 2.1-1.1 2.3-2.5.2-1.4.2-3.8.2-3.8s0-2.4-.2-3.8zM10 15V9l5.2 3L10 15z"/></svg></a>
           <a href="https://www.tiktok.com/@sciencexperts" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.5 3c.3 2.3 1.7 3.8 4 4v3.2c-1.5 0-2.9-.5-4-1.3v6.3a5.6 5.6 0 11-5.6-5.6c.3 0 .7 0 1 .1v3.3a2.4 2.4 0 102.4 2.4V3h2.2z"/></svg></a>
           <a href="https://wa.me/27638818244" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 110 16 8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 0112 4zm-3 4.5c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.9-.9c-.3-.1-.4-.2-.6.1l-.9 1.1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5v-.5l-.9-2.1c-.2-.5-.4-.4-.6-.4z"/></svg></a>
@@ -183,6 +185,25 @@
   document.getElementById('summary').innerHTML=subs.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
   document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
   document.getElementById('back').href='plan-form.html?'+new URLSearchParams(location.search).toString();
+  // The dates, worked out as on the live site: with a chosen charge day, today's payment covers only the days up
+  // to that day (the monthly price divided by 30 for each day), and the full price is taken on that day from then on.
+  if(plan.price!==null){
+    const day={16:16,26:26,1:1}[q.get('charge')]||0, now=SXP.now, start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const long=d=>d.getDate()+' '+d.toLocaleDateString('en-GB',{month:'long'})+' '+d.getFullYear();
+    const nth=d=>d+((d%100>=11&&d%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th'));
+    const own=start.getDate(), d=day||own;
+    // the same day next month (the month's last day when it is shorter), or the chosen day's next date
+    const inMonth=(y,m)=>new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));
+    let next=inMonth(start.getFullYear(),start.getMonth());
+    if(!day||next<=start)next=inMonth(start.getFullYear(),start.getMonth()+1);
+    const days=Math.round((next-start)/864e5), part=day&&day!==own&&days<30;
+    const last=new Date(next.getFullYear(),next.getMonth(),next.getDate()-1);
+    const span=start.getMonth()===last.getMonth()?start.getDate()+' to '+long(last):start.getDate()+' '+start.toLocaleDateString('en-GB',{month:'long'})+' to '+long(last);
+    if(part){document.getElementById('today-row').hidden=false;document.getElementById('today').textContent='R'+Math.round(plan.price*days/30);}
+    const line=document.getElementById('dates');line.hidden=false;
+    line.textContent=part?`Today's payment covers ${span}. From ${long(next)}, R${plan.price} is taken from the same card on the ${nth(d)} of each month.`
+      :`The next payment is taken from the same card on ${long(next)}, and then on the ${nth(d)} of each month.`;
+  }
   document.getElementById('pay').addEventListener('click',()=>{document.querySelector('[data-step=pay]').hidden=true;document.querySelector('[data-step=done]').hidden=false;window.scrollTo({top:0});});
 })();
 </script>

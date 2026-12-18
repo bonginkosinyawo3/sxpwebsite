@@ -28,9 +28,10 @@ function sxp_order_statuses() {
  * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
  * 'subjects' is the chosen subjects with an upright bar between them; 'registration' is the number of the
  * learner's registration. Every order has one: nobody chooses a package before registering (inc/choose.php).
+ * 'charge' is the answer to "When would you like to be charged?": 16, 26, 1 or own (sxp_charge_options()).
  */
 function sxp_order_fields() {
-	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token' );
+	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token', 'charge' );
 }
 
 /**
@@ -248,6 +249,7 @@ function sxp_order_box( $post ) {
 		'For'                  => $record['year'],
 		'Grade'                => 'Grade ' . $record['grade'],
 		'Subjects'             => implode( ', ', $record['subject_list'] ),
+		'Charge Date'          => ( function_exists( 'sxp_charge_day' ) && sxp_charge_day( $record['charge'] ) ) ? sxp_charge_options()[ $record['charge'] ]['label'] : 'On the day the package is bought',
 		'Form Filled In By'    => 'parent' === $record['who'] ? 'The parent' : 'The learner',
 		'Account Holder'       => $name,
 		'Account Holder Email' => $email,

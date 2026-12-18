@@ -111,15 +111,38 @@ function sxp_bill_try_note( $payment_id, $reference ) {
 	if ( ! $payment ) {
 		return;
 	}
+	// The amount goes with the try: a payment's amount can change later (the late payment fee joins it, or the
+	// package changes), and a try is paid, and checked with Paystack, at the amount it was made for.
+	$amounts = array_filter(
+		sxp_bill_list( $payment['amounts'] ),
+		function ( $one ) use ( $reference ) {
+			return 0 !== strpos( $one, $reference . ':' );
+		}
+	);
+	$amounts[] = $reference . ':' . (int) $payment['cents'];
 	sxp_payment_set(
 		$payment_id,
 		array(
 			'tried'    => implode( ',', array_unique( array_merge( sxp_bill_list( $payment['tried'] ), array( $reference ) ) ) ),
 			'open'     => implode( ',', array_unique( array_merge( sxp_bill_list( $payment['open'] ), array( $reference ) ) ) ),
+			'amounts'  => implode( ',', $amounts ),
 			'last_try' => (string) sxp_now()->getTimestamp(),
 			'watch'    => '1',
 		)
 	);
+}
+
+/**
+ * The amount a try was made for, in cents: the amount noted with it, or the payment's own (a try made before
+ * amounts were noted, on 18 Dec 2026).
+ */
+function sxp_bill_try_cents( $payment, $reference ) {
+	foreach ( sxp_bill_list( $payment['amounts'] ) as $one ) {
+		if ( 0 === strpos( $one, $reference . ':' ) ) {
+			return (int) substr( $one, strlen( $reference ) + 1 );
+		}
+	}
+	return (int) $payment['cents'];
 }
 
 /**
@@ -160,7 +183,7 @@ function sxp_bill_settle_tries( $payment_id ) {
 	$fresh = sxp_now()->getTimestamp() - (int) $payment['last_try'] < DAY_IN_SECONDS;
 	$seen  = array();
 	foreach ( array_slice( array_reverse( sxp_bill_list( $payment['open'] ) ), 0, 6 ) as $reference ) {
-		$check = sxp_paystack_check( $reference, (int) $payment['cents'] );
+		$check = sxp_paystack_check( $reference, sxp_bill_try_cents( $payment, $reference ) );
 		if ( is_wp_error( $check ) ) {
 			if ( sxp_paystack_said_no( $check ) ) {
 				// Paystack knows no such payment: the try never started.
@@ -248,16 +271,21 @@ function sxp_bill_paid( $payment_id, $reference, $check ) {
 		return; // another visit is settling it at this moment
 	}
 	$card = isset( $check['card'] ) && is_array( $check['card'] ) ? $check['card'] : null;
-	sxp_payment_set(
-		$payment_id,
-		array(
-			'reference' => $reference,
-			'paid_at'   => sxp_bill_when( $check['paid_at'] ?? '' ),
-			'card'      => $card ? sxp_card_name( $card['brand'], $card['last4'] ) : '',
-			'applied'   => '0',
-			'watch'     => '1',
-		)
+	$set  = array(
+		'reference' => $reference,
+		'paid_at'   => sxp_bill_when( $check['paid_at'] ?? '' ),
+		'card'      => $card ? sxp_card_name( $card['brand'], $card['last4'] ) : '',
+		'applied'   => '0',
+		'watch'     => '1',
 	);
+	$tried = sxp_bill_try_cents( $payment, $reference );
+	if ( $tried !== (int) $payment['cents'] ) {
+		// Paid on a try made before the amount changed: what was paid is what the record says. A late
+		// payment fee that joined the payment after that try was not paid, and is let go.
+		$set['cents'] = $tried;
+		$set['fee']   = '0';
+	}
+	sxp_payment_set( $payment_id, $set );
 	sxp_bill_try_close( $payment_id, $reference );
 	sxp_bill_effects( $payment_id, $card );
 	sxp_bill_watch( $payment_id );
@@ -360,7 +388,17 @@ function sxp_bill_first_effect( $payment, $card ) {
 		$start    = sxp_bill_first_start( $paid_day, $order['year'] );
 		$day      = (int) substr( $start, 8, 2 );
 		$next     = sxp_bill_after( $start, $day );
-		$sub_id   = sxp_sub_create(
+		$pick     = '';
+		if ( sxp_bill_is_date( $payment['period'] ) && sxp_bill_is_date( $payment['until'] ) && $payment['until'] > $payment['period'] ) {
+			// Priced for a chosen charge day: it covers the days it was priced for, and that day is the billing day.
+			$start = $payment['period'];
+			$next  = $payment['until'];
+			$day   = (int) substr( $next, 8, 2 );
+			$pick  = (string) $day;
+		}
+		// A first payment of less than a month is named by its days: "18 to 25 January 2027".
+		$part   = (int) $payment['cents'] < 100 * (int) $order['price'];
+		$sub_id = sxp_sub_create(
 			array(
 				'title'        => sxp_order_title( $order ),
 				'state'        => 'running',
@@ -383,6 +421,7 @@ function sxp_bill_first_effect( $payment, $card ) {
 				'billed'       => '',
 				'warned'       => '',
 				'closed_told'  => '',
+				'pick'         => $pick,
 			)
 		);
 		if ( ! $sub_id ) {
@@ -393,7 +432,7 @@ function sxp_bill_first_effect( $payment, $card ) {
 			array(
 				'sub'    => $sub_id,
 				'period' => $start,
-				'what'   => sxp_bill_month( $start ),
+				'what'   => $part ? sxp_bill_span( $start, sxp_bill_add_days( $next, -1 ) ) : sxp_bill_month( $start ),
 				'due'    => $paid_day,
 			)
 		);
@@ -443,8 +482,13 @@ function sxp_bill_month_effect( $sub, $payment ) {
 		'day'        => $day,
 		'next'       => $next,
 		'paid_until' => sxp_bill_add_days( $next, -1 ),
-		'paid_level' => intdiv( (int) $payment['cents'], 100 ),
+		// What the month itself cost: a late payment fee is not part of the package's level.
+		'paid_level' => intdiv( (int) $payment['cents'] - (int) $payment['fee'], 100 ),
 	);
+	if ( $late ) {
+		// The billing day is now the day it was paid, not the charge day chosen on the plan form.
+		$set['pick'] = '';
+	}
 	if ( $resumes ) {
 		$set += array(
 			'state'     => 'running',
@@ -567,7 +611,7 @@ function sxp_bill_tend( $payment_id ) {
 	}
 	if ( 'paid' === $payment['status'] && '1' !== $payment['applied'] ) {
 		// Cut short after it was marked as paid. Paystack is asked again for the card it was paid with.
-		$check = sxp_paystack_check( $payment['reference'], (int) $payment['cents'] );
+		$check = sxp_paystack_check( $payment['reference'], sxp_bill_try_cents( $payment, $payment['reference'] ) );
 		sxp_bill_effects( $payment['id'], ( ! is_wp_error( $check ) && 'paid' === $check['result'] ) ? $check['card'] : null );
 	}
 	if ( '' !== $payment['open'] ) {
@@ -598,6 +642,27 @@ function sxp_billing_run() {
 		}
 	}
 	delete_transient( 'sxp_billing_running' );
+}
+
+/**
+ * Adds the once-off late payment fee to a month's payment that is still unpaid, once. The month and the fee
+ * are then one amount, paid in one payment (the owner, 18 Dec 2026).
+ *
+ * @param array $payment From sxp_payment_get(): a month's payment that failed and has no try under way.
+ * @return bool True when the fee was added now.
+ */
+function sxp_bill_add_late_fee( $payment ) {
+	$fee = 100 * sxp_late_fee_rand();
+	if ( $fee <= 0 || (int) $payment['fee'] > 0 || 'month' !== $payment['kind'] || '1' === $payment['resume'] ) {
+		return false;
+	}
+	// The detail must be there to be claimed: of several runs at the same moment, one adds the fee.
+	add_post_meta( (int) $payment['id'], '_sxp_fee', '0', true );
+	if ( ! sxp_claim( $payment['id'], 'fee', array( '0', '' ), (string) $fee ) ) {
+		return false;
+	}
+	sxp_payment_set( $payment['id'], array( 'cents' => (int) $payment['cents'] + $fee ) );
+	return true;
 }
 
 /**
@@ -651,7 +716,12 @@ function sxp_billing_run_one( $sub_id ) {
 					sxp_bill_charge_saved( $payment_id );
 				}
 			}
-		} elseif ( $due && 'failed' === $due['status'] && '' === $due['open'] && $today <= sxp_sub_grace_end( $sub ) ) {
+		} elseif ( $due && 'failed' === $due['status'] && '' === $due['open'] && $today > $sub['next'] && sxp_bill_add_late_fee( $due ) ) {
+			// The billing date is over and the month is unpaid: the late payment fee has joined it. The
+			// saved card is tried for both on the next set day, or the person pays both with Retry Payment.
+			$due = sxp_payment_get( $due['id'] );
+		}
+		if ( $due && 'failed' === $due['status'] && '' === $due['open'] && $today <= sxp_sub_grace_end( $sub ) ) {
 			// The saved card is tried again by itself on set days after the billing date; at once when the
 			// first try never reached Paystack.
 			$tries = (int) $due['tries'];

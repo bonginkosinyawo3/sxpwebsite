@@ -17,7 +17,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `index.html` | Home |
 | `register.html` | Registration flow |
 | `plans.html` | Packages with the CAPS / IEB switch |
-| `plan-form.html`, `checkout.html` | Plan form and payment mock |
+| `plan-form.html`, `checkout.html` | Plan form and payment mock. The form's fifth step asks when the family would like to be charged (owner, 18 Dec) and passes the answer to Checkout as `charge` (`16`, `26`, `1` or `own`). Checkout works out "To pay today" and the dates from `SXP.now`, with the same sums and words as the live site (`site/README.md`, "How package payments go", "The billing date") |
 | `login.html` | Log in with the role switch and forgot-password steps. Stands alone: `body.auth`, no header, footer or `{{scripts}}` partial (that script needs the header) |
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page (`?subject=Life Sciences&l=7` opens a step) |
@@ -57,6 +57,7 @@ All **Proposed** (17 Dec): the first mock of these pages, not yet seen by the ow
 - `TEAM` in `partials/team-scripts.html` is the shared script. `TEAM.app(id)` gives one application with what was done in this browser laid over the sample, plus `due`, `late` and `state` (`waiting`, `review`, `reviewed`, `decided`). `TEAM.set(id, {…})` saves a change. `TEAM.mine()` is the list for the current role: a Subject Advisor gets their own subject only. `TEAM.sheet.open(html)` opens the one form over the page.
 - Everything done here is kept in `localStorage` `sxp-team-v1`: `apps` (per application: `video`, `file`, `review`, `draft`, `outcome`, `signed`, `unlocked`, `asked`) and `plans`. So one application can be followed from the applicant to the Subject Advisor to admin and back in one browser.
 - **Class plans.** A plan is `{topic, about, outline, prep, materials}`, the shape Class Details already reads. A saved one is kept per weekly slot (`Subject|day|HH:MM`), and `DASH.lessonOn()` lays it over the sample, so the learner's and parent's Class Details show it. What the tutor typed is always written as text, never as markup. The real site keeps a plan per lesson date.
+- **Only a director records the Final Outcome** (owner, 18 Dec). An administrator sees the same reviews under "Waiting For A Director" with quiet buttons, and on the review page the line "A director records the final outcome." in place of the buttons.
 - With `DASH.team` set, the account menu has Log Out only: Account Settings and Subscription belong to learners and parents.
 - The tutor's My Courses opens the course in the tutor's view (`course.html?…&as=tutor`, see Course steps).
 

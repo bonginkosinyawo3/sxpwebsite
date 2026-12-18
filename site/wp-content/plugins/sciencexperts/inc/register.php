@@ -53,7 +53,7 @@ function sxp_register_fields() {
 }
 
 /**
- * The payment reference the fee step shows, such as SXP-1042 (owner, 17 Dec).
+ * The payment reference the fee step shows, such as REG-1042 (owner, 17 and 18 Dec).
  *
  * For a registration that is already saved it is that registration's own. For a form still being filled in,
  * one is drawn when the page is drawn and travels with the form (the hidden box sxp_code), so the family

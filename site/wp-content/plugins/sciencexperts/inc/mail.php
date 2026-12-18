@@ -157,7 +157,7 @@ function sxp_mail_registered( $record ) {
 	$fee     = 'R' . sxp_fee_rand();
 	$phone   = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
 
-	// The registration's own payment reference, such as SXP-1042. (One from before references has none.)
+	// The registration's own payment reference, such as REG-1042. (One from before references has none.)
 	$code = function_exists( 'sxp_code_looks_right' ) && sxp_code_looks_right( $record['code'] ?? '' ) ? $record['code'] : '';
 	$ours = '' !== $code ? "\nYour payment reference: $code" : '';
 	if ( 'paid' === $record['status'] ) {

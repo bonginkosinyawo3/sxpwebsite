@@ -24,6 +24,7 @@ function sxp_fact( $key ) {
 			'whatsapp_link' => 'https://wa.me/27638818244',
 			'email'         => 'sciencexpertstutoring@gmail.com',
 			'location'      => 'Observatory, Cape Town',
+			'instagram'     => 'https://www.instagram.com/sciencexperts/',
 			'youtube'       => 'https://www.youtube.com/@ScienceXperts',
 			'tiktok'        => 'https://www.tiktok.com/@sciencexperts',
 		);

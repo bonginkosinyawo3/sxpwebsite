@@ -306,6 +306,7 @@ DASH.face();
 <script>
 // Every demo video. A Subject Advisor: the ones of their subject still to review (the soonest due first), then the ones sent.
 // Admin and the directors: the reviews that wait for the final outcome, the videos still with a Subject Advisor, then the decided ones.
+// A director decides; an administrator sees the same list, as waiting for a director.
 (function(){
   const sa=TEAM.role==='sa', box=document.getElementById('list'), esc=TEAM.esc, all=TEAM.mine(), F=TEAM.F;
   const row=(a,line,btn,ghost)=>{ const c=SXP.courses[a.subject];
@@ -318,7 +319,7 @@ DASH.face();
   box.innerHTML=(sa
     ? sec('To Review',todo.map(a=>row(a,(a.draft?'Draft saved. ':'')+TEAM.due(a),a.draft?'Continue Review':'Start Review')),'You are all caught up.')
       +sec('Submitted',seen.concat(done).sort((a,b)=>b.review.at-a.review.at).map(a=>row(a,sent(a),'View',true)),'No reviews submitted yet.',true)
-    : sec('To Decide',seen.map(a=>row(a,sent(a),'View Review')),'You are all caught up.')
+    : sec(TEAM.role==='director'?'To Decide':'Waiting For A Director',seen.map(a=>row(a,sent(a),'View Review',TEAM.role!=='director')),TEAM.role==='director'?'You are all caught up.':'No reviews are waiting for an outcome.',TEAM.role!=='director')
       +sec('With The Subject Advisor',todo.map(a=>row(a,a.late?`The review was due ${TEAM.day(a.due)}.`:`The review is due ${TEAM.day(a.due)}, in ${DASH.until(a.due)}.`,'View',true)),'No videos are waiting for a review.',true)
       +sec('Decided',done.map(a=>row(a,TEAM.outcome(a.outcome),'View',true)),'No outcomes yet.',true))
     +TEAM.tools();

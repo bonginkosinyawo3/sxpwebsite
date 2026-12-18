@@ -308,16 +308,16 @@ DASH.face();
 
 <script>
 // Home for a Subject Advisor, an administrator and a director: what waits for them. A Subject Advisor has the demo videos of
-// their subject to review, each due five days after it came in. Admin and the directors have the finished reviews to decide on,
-// and see which reviews are running late.
+// their subject to review, each due five calendar days after it came in. A director has the finished reviews to decide on, alone
+// (the owner, 18 Dec). An administrator sees the same reviews, as waiting for a director. Both see which reviews are running late.
 (function(){
   const me=TEAM.me, sa=TEAM.role==='sa', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
   document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
   document.getElementById('who').textContent=me.title;
   const all=TEAM.mine();
-  const row=(a,line,btn)=>{ const c=SXP.courses[a.subject];
+  const row=(a,line,btn,ghost)=>{ const c=SXP.courses[a.subject];
     return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${esc(a.name)}, application ${a.id}</h3><p>${line}</p></div>
-      <div class="act">${btn?`<a class="btn" href="review.html?id=${a.id}">${btn}</a>`:''}</div></li>`; };
+      <div class="act">${btn?`<a class="btn${ghost?' btn-ghost':''}" href="review.html?id=${a.id}">${btn}</a>`:''}</div></li>`; };
   const list=rows=>rows.length?`<ul class="card as-rows">${rows.join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>';
   let html;
   if(sa){
@@ -326,8 +326,9 @@ DASH.face();
       ${list(todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review')))}</section>`;
   } else {
     const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
-    html=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
-      ${list(todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. Decide the final outcome.`,'View Review')))}</section>`
+    const dir=TEAM.role==='director';
+    html=`<section class="sec"><div class="sec-head"><h2>${dir?'Awaiting Your Action':'Waiting For A Director'}</h2><a href="reviews.html">View All</a></div>
+      ${todo.length||dir?list(todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. ${dir?'Decide the final outcome.':'A director decides the final outcome.'}`,'View Review',!dir))):'<div class="card ann-none">No reviews are waiting for an outcome.</div>'}</section>`
       +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');
   }

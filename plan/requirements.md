@@ -208,7 +208,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 - The submission creates a **task (assignment) for that SA with a 5 day deadline** to review.
 - The video must be taken from the applicant's submission and passed along so it is **already there when the SA opens the review**. Nobody sends files by hand.
 - The review page must let the SA **watch the video and, on the same page, write comments and give ratings** on a set of criteria (the owner's words: "a subset of interests").
-- When a review is complete, **admin and the directors are notified** so they can check the results and **make the final outcome** on the application.
+- When a review is complete, **admin and the directors are notified** so they can check the results and **make the final outcome** on the application. **One director records it** (owner, 18 Dec: "One director can make the outcome").
 - The existing Google Form holds the current review questions. It was read on 8 Dec and is copied word for word in `assets/reference-docs/demo-video-assessment-form.md`. Its link is not written in this repo because the repo is public.
 
 **Flow (Claude's reading of the above, owner to confirm)**
@@ -216,7 +216,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 2. The system stores the video privately and matches the applicant's subject to the SA for that subject.
 3. The SA gets a notification (dashboard and email) and a task: "Review demo video", with the applicant's name, subject, grade range, and the due date 5 days after submission.
 4. The SA opens the review page, watches, rates, comments, and submits. A draft can be saved and finished later.
-5. Admin and the directors are notified that the review is complete. They see the ratings and comments beside the video and record the final outcome.
+5. Admin and the directors are notified that the review is complete. They see the ratings and comments beside the video, and a director records the final outcome.
 6. The applicant's timeline updates and the applicant is told the outcome.
 
 **Review page (to design)**
@@ -252,7 +252,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 - Name or applicant ID: the owner answered "its okay". Claude's reading: the SA may see the applicant's name, with the applicant ID beside it as the reference. To confirm when the SA dashboard is built.
 
 **Questions for the owner**
-- 5 calendar days or 5 working days? (The Google Form says 3 working days; on 8 Dec the owner said 5 days.)
+- Answered on 18 Dec: **5 calendar days** ("Demo reviews should be 5 calendar days").
 - A subject with more than one SA: does one SA get the task, or do all of them review?
 - If the SA misses the deadline, should admin be able to reassign the review?
 - Video: is there a length or size limit, and should applicants be able to paste a link (YouTube, Google Drive) instead of uploading?
@@ -273,12 +273,12 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - **Class plans.** The tutor's live lessons of the next seven days, day by day. Each has a plan with five parts: Topic (the only one that must be filled in), About This Class, In This Class (one point on each line), Before Class (what learners should do or bring) and Materials (files). The learner and the parent read it in Class Details, where the same five parts already show. A lesson with no plan says "No class plan yet" to the tutor and "Topic to be posted by your tutor" to the learner.
 
 **The Subject Advisor, the administrator and the director** (`mock/team.html`, `mock/reviews.html`, `mock/review.html`)
-- Home: "Awaiting Your Action". A Subject Advisor: one row per demo video to review in their own subject, with the due date. An administrator or a director: one row per finished review that has no outcome yet, and under it "Reviews Running Late".
-- Demo Reviews, one page for all three. A Subject Advisor: To Review, then Submitted. An administrator or a director: To Decide, With The Subject Advisor, Decided.
+- Home: "Awaiting Your Action". A Subject Advisor: one row per demo video to review in their own subject, with the due date. A director: one row per finished review that has no outcome yet, and under it "Reviews Running Late". An administrator sees the same rows under "Waiting For A Director", with quiet buttons.
+- Demo Reviews, one page for all three. A Subject Advisor: To Review, then Submitted. A director: To Decide, With The Subject Advisor, Decided. An administrator: Waiting For A Director in place of To Decide.
 - The review page: the video stays in view beside the form on a laptop and above it on a phone. The form is the owner's (section 4b): five ratings from 1 to 5, each level in the form's own words, each with Observations; then the Final Recommendation and a final comment. Everything must be filled in before Submit Review. Save Draft keeps a half-done review.
-- A submitted review shows "20 Out Of 25", each rating with its level and the observations, and the recommendation. An administrator or a director sees the same beside the video, with one more card: Final Outcome (Approved, Not Approved, Resubmit Video), Record Outcome. The page then says who recorded it and when.
+- A submitted review shows "20 Out Of 25", each rating with its level and the observations, and the recommendation. An administrator and a director see the same beside the video. A director has one more card: Final Outcome (Approved, Not Approved, Resubmit Video), Record Outcome (owner, 18 Dec: one director records the outcome). An administrator reads "A director records the final outcome." in its place; that an administrator may not record one is Claude's reading, **Proposed**. The page then says who recorded it and when.
 - A Subject Advisor sees the applicant's name with the application number (the owner's "its okay", 8 Dec), and only their own subject's applications.
-- The review is due five days after the video came in, counted as calendar days until the owner answers the question in 4b.
+- The review is due five calendar days after the video came in (owner, 18 Dec).
 
 **Not in the mock yet** (sections 4 to 7 list them)
 - Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps, the ATP, hours with the monthly task log and invoice, posting announcements.
@@ -286,10 +286,10 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - Administrator and director: shortlisting applications in the dashboard (today in WP Admin, Tutor Applications), editing the timetable, the global overview, document banks, the finance overview, analytics, reassigning a late review.
 - Notices: the emails and dashboard notices at each step (to the Subject Advisor when a video arrives, to admin and the directors when a review is done, to the applicant at the outcome).
 
-**Questions for the owner** (besides the four in 4b)
+**Questions for the owner** (besides the three in 4b)
 1. Are the seven stages and their names right?
 2. Signing the agreement: is typing the full name enough, or must a signed copy be uploaded? And may Claude have the agreement's text?
-3. May one administrator or one director record the final outcome alone, or must two people agree?
+3. Answered on 18 Dec: one director records the final outcome. Still to confirm: an administrator sees the result and cannot record one.
 4. Who shortlists, and should shortlisting make the applicant's log in and send it by email?
 5. Class plans: are the five parts right, and how long before the lesson should a plan be posted?
 6. What should the tutor's menu hold first after Home and Class Plans?
@@ -302,7 +302,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 ## 6. Admin dashboard
 - Access to everything except adding/removing courses and finance summaries/records. Limited high-end control. No analytics.
 - Edits the timetable.
-- Notified when a Subject Advisor completes a demo video review; sees the results and records the final outcome on the tutor application together with the directors (see 4b).
+- Notified when a Subject Advisor completes a demo video review; sees the results; a director records the final outcome on the tutor application (owner, 18 Dec; see 4b).
 
 ## 7. Director dashboard
 - Global overview, document banks, finance overview, analytics.

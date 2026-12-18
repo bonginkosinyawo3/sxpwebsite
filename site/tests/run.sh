@@ -12,7 +12,7 @@
 #      go out, what Paystack is asked and what counts as paid (register-cases.js, with a stand-in for Paystack);
 #      and Register matches the mock step by step and checks its boxes in the browser (compare-register.js)
 #   8. Choose Subjects and Checkout do the right thing with each visit: the steps with JavaScript off, what is
-#      saved as a package order, what is refused, coming back to change a saved choice (choose-cases.js);
+#      saved as a package order, what is refused, the charge date step, coming back to change a saved choice (choose-cases.js);
 #      and both match the mock step by step in the browser (compare-choose.js)
 #   9. Join Our Team and the tutor application form (no mock): the positions and each position's page, what is
 #      saved from an application, the three files locked away and opened by staff only, what is refused

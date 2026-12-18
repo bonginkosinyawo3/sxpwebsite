@@ -18,7 +18,7 @@
   <!-- 1: who -->
   <section class="fstep" data-step="who">
     <div class="panel">
-      <div class="stepbar">Step 1 of 4</div>
+      <div class="stepbar">Step 1 of 5</div>
       <h2>Who is filling in this form?</h2>
       <p class="sub">Both the parent and the learner get access. Whoever pays is the account holder.</p>
       <div class="who">
@@ -31,7 +31,7 @@
   <!-- 2: details -->
   <section class="fstep" data-step="details" hidden>
     <div class="panel compact">
-      <div class="stepbar">Step 2 of 4</div>
+      <div class="stepbar">Step 2 of 5</div>
       <h2>Your details</h2>
       <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
       <div id="parent-fields">
@@ -54,7 +54,7 @@
   <!-- 3: grade -->
   <section class="fstep" data-step="grade" hidden>
     <div class="panel">
-      <div class="stepbar">Step 3 of 4</div>
+      <div class="stepbar">Step 3 of 5</div>
       <h2>Which grade in 2027?</h2>
       <p class="sub" id="grade-sub">Your package is for the CAPS curriculum.</p>
       <div class="grades-pick">
@@ -69,23 +69,39 @@
   <!-- 4: subjects -->
   <section class="fstep" data-step="subjects" hidden>
     <div class="panel">
-      <div class="stepbar">Step 4 of 4</div>
+      <div class="stepbar">Step 4 of 5</div>
       <h2 id="subj-title">Choose your subjects</h2>
       <p class="sub" id="subj-sub"></p>
       <div class="subject-list" id="subjects"></div>
-      <div class="actions"><button class="btn btn-ghost" type="button" data-go="grade">Back</button><button class="btn btn-blue" type="button" id="to-summary" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="grade">Back</button><button class="btn btn-blue" type="button" id="to-charge" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     </div>
   </section>
 
-  <!-- 5: summary -->
+  <!-- 5: when to be charged -->
+  <section class="fstep" data-step="charge" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 5 of 5</div>
+      <h2>When would you like to be charged?</h2>
+      <p class="sub">Choose the days that line up with when you get paid.</p>
+      <div class="opts" id="charge-opts">
+        <label class="opt"><input type="radio" name="charge" value="16" data-day="16"><span><span class="t">On the 15th to the 18th</span><br><span class="d">Charged on the 16th of each month.</span></span></label>
+        <label class="opt"><input type="radio" name="charge" value="26" data-day="26"><span><span class="t">On the 25th to the 28th</span><br><span class="d">Charged on the 26th of each month.</span></span></label>
+        <label class="opt"><input type="radio" name="charge" value="1" data-day="1"><span><span class="t">On the 31st to the 2nd</span><br><span class="d">Charged on the 1st of each month.</span></span></label>
+        <label class="opt"><input type="radio" name="charge" value="own" data-day="0"><span><span class="t">On the day I buy my package</span><br><span class="d">Charged on that day of each month.</span></span></label>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="subjects">Back</button><button class="btn btn-blue" type="button" id="to-summary" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- 6: summary -->
   <section class="fstep" data-step="summary" hidden>
     <div class="panel">
       <div class="stepbar">Summary</div>
       <h2>You'll be enrolled in</h2>
       <ul class="summary" id="summary"></ul>
-      <p class="sub" style="margin-top:18px">Billed monthly through Paystack. Cancel anytime.</p>
+      <p class="sub" id="billed" style="margin-top:18px">Billed monthly through Paystack. Cancel anytime.</p>
       <div class="total"><span>Monthly total</span><strong id="total"></strong></div>
-      <div class="actions"><button class="btn btn-ghost" type="button" data-go="subjects">Back</button><a class="btn btn-blue" id="checkout" href="checkout.html">Pay with Paystack<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="charge">Back</button><a class="btn btn-blue" id="checkout" href="checkout.html">Pay with Paystack<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
     </div>
   </section>
 </div>
@@ -123,11 +139,21 @@
     const box=document.getElementById('subjects');const full=chosen.length>=plan.subjects;
     box.querySelectorAll('.opt').forEach(o=>{const i=o.querySelector('input');o.classList.toggle('sel',i.checked);o.classList.toggle('dis',full&&!i.checked);});
     document.getElementById('subj-sub').textContent=`${plan.curric} Grade ${grade}. ${chosen.length} of ${plan.subjects} chosen.`;
-    const btn=document.getElementById('to-summary');btn.disabled=chosen.length!==plan.subjects;
-    btn.onclick=()=>{const ul=document.getElementById('summary');ul.innerHTML=chosen.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
-      document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
-      document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}`;go('summary');};
+    const btn=document.getElementById('to-charge');btn.disabled=chosen.length!==plan.subjects;
+    btn.onclick=()=>go('charge');
   }
+  // When to be charged: one answer. The summary's line names the day.
+  const charges=[...document.querySelectorAll('input[name=charge]')];
+  const charge=()=>charges.find(i=>i.checked)||null;
+  const nth=d=>d+((d%100>=11&&d%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th'));
+  const toSummary=document.getElementById('to-summary');
+  function updateCharge(){charges.forEach(i=>i.closest('.opt').classList.toggle('sel',i.checked));toSummary.disabled=!charge();}
+  charges.forEach(i=>i.addEventListener('change',updateCharge));
+  toSummary.onclick=()=>{const ul=document.getElementById('summary');ul.innerHTML=chosen.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
+    const day=+charge().dataset.day;
+    document.getElementById('billed').textContent='Billed monthly through Paystack'+(day?', on the '+nth(day)+' of each month':'')+'. Cancel anytime.';
+    document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
+    document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}&charge=${charge().value}`;go('summary');};
   // Coming back from checkout: restore the choices and reopen the summary
   const q=new URLSearchParams(location.search);
   if(q.get('grade')&&q.get('subjects')&&SXP.catalogue[plan.curric][q.get('grade')]){
@@ -135,7 +161,10 @@
     const want=q.get('subjects').split('|');
     document.querySelectorAll('#subjects input').forEach(i=>{i.checked=want.includes(i.value);});
     chosen=[...document.querySelectorAll('#subjects input:checked')].map(x=>x.value);update();
-    if(chosen.length===plan.subjects)document.getElementById('to-summary').onclick();
+    const was=charges.find(i=>i.value===(q.get('charge')||'own'));
+    if(was)was.checked=true;
+    updateCharge();
+    if(chosen.length===plan.subjects&&charge())toSummary.onclick();
   }
 })();
 </script>

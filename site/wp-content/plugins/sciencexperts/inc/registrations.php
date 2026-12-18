@@ -10,9 +10,9 @@
  * its own and opens only for staff, from the registration's screen. Deleting a registration for good
  * deletes its files.
  *
- * Each registration made with the form has a payment reference of its own, such as SXP-1042 (owner, 17 Dec):
- * the family types it as the reference of their EFT, so staff can match the payment on the bank statement.
- * The format is Proposed until the owner confirms it.
+ * Each registration made with the form has a payment reference of its own, such as REG-1042 (owner, 17 Dec;
+ * the owner chose REG- over SXP- on 18 Dec): the family types it as the reference of their EFT, so staff can
+ * match the payment on the bank statement.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -173,10 +173,11 @@ function sxp_registration_settled( $record ) {
 // ---------- The payment reference ----------
 
 /**
- * Is this a payment reference as we write them: SXP- and four or five digits?
+ * Is this a payment reference as we write them: REG- and four or five digits?
+ * (One that begins SXP- was given out on 17 Dec, before the owner chose REG-. It stays good.)
  */
 function sxp_code_looks_right( $code ) {
-	return is_string( $code ) && 1 === preg_match( '/^SXP-[1-9][0-9]{3,4}$/', $code );
+	return is_string( $code ) && 1 === preg_match( '/^(?:REG|SXP)-[1-9][0-9]{3,4}$/', $code );
 }
 
 /**
@@ -187,7 +188,7 @@ function sxp_code_looks_right( $code ) {
 function sxp_code_new() {
 	$code = '';
 	for ( $try = 0; $try < 40; $try++ ) {
-		$code = 'SXP-' . ( $try < 20 ? random_int( 1000, 9999 ) : random_int( 10000, 99999 ) );
+		$code = 'REG-' . ( $try < 20 ? random_int( 1000, 9999 ) : random_int( 10000, 99999 ) );
 		if ( ! sxp_registration_find( 'code', $code ) ) {
 			break;
 		}

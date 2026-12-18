@@ -423,7 +423,7 @@ SXP.applications = [
       notes:['Laptop only. He typed the working, which made the steps hard to follow.','Clear and confident.','Accurate, and suited to Grade 12.',
              'Some effort to explain why each step is taken.','Suitable once he has a writing pad or a tablet.'],
       comment:'Good subject knowledge. He needs a writing pad before he can teach Mathematics online.' },
-    outcome:{ what:'Resubmit Video', at:new Date(2027,1,3,9,40), by:'Zanele Dube' } },
+    outcome:{ what:'Resubmit Video', at:new Date(2027,1,3,9,40), by:'Sizwe Ndlovu' } },
   { id:92, name:'Nandi Mthembu', position:'Gr. 11 IEB Life Sciences Tutor', subject:'Life Sciences', applied:new Date(2027,0,12,12,0), shortlisted:new Date(2027,0,18,10,0), video:new Date(2027,0,20,18,30),
     review:{ at:new Date(2027,0,23,16,45), by:'Palesa Mokoena', ratings:[5,5,4,5,5], rec:0,
       notes:['iPad with a digital pen. Smooth, natural writing.','Very clear and engaging.','Accurate and well aligned with the curriculum.',

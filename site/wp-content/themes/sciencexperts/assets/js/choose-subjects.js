@@ -1,5 +1,6 @@
 /* Choose Subjects: moving between the steps without loading the page again, checking the details before
-   going on, showing the chosen grade's subjects and counting the ticks, and writing the summary.
+   going on, showing the chosen grade's subjects and counting the ticks, the answer to when the card is to be
+   charged, and writing the summary.
    Written for the theme (the mock has its own short script). Without it the page still works: every button
    sends the form and the server draws the next step, and the server checks everything again in any case.
    Nobody chooses a package before registering: leaving the details step, the script asks the server whether
@@ -8,7 +9,7 @@
   var form = document.getElementById('choose');
   if (!form) return;
   var steps = form.querySelectorAll('.fstep');
-  var order = ['who', 'details', 'grade', 'subjects', 'summary'];
+  var order = ['who', 'details', 'grade', 'subjects', 'charge', 'summary'];
   var at = form.querySelector('input[name="sxp_at"]');
   var whoBox = form.querySelector('input[name="who"]');
   var gradeBox = form.querySelector('input[name="grade"]');
@@ -16,7 +17,9 @@
   var curric = form.dataset.curric;             // "CAPS" or "IEB", as the pages write it
   var parentFields = document.getElementById('parent-fields');
   var lists = form.querySelectorAll('.subject-list');
+  var toCharge = document.getElementById('to-charge');
   var toSummary = document.getElementById('to-summary');
+  var chargeBoxes = form.querySelectorAll('input[name="charge"]');
   var payButton = document.getElementById('checkout');
   var detailsStep = form.querySelector('.fstep[data-step="details"]');
   var detailsButton = detailsStep.querySelector('[data-go="grade"]');
@@ -168,7 +171,23 @@
       });
     });
     document.getElementById('subj-sub').textContent = gradeBox.value ? curric + ' Grade ' + gradeBox.value + '. ' + picked.length + ' of ' + size + ' chosen.' : '';
-    toSummary.disabled = picked.length !== size;
+    toCharge.disabled = picked.length !== size;
+  }
+  // when to be charged: one answer, and the summary's line names the day
+  function charge() {
+    for (var i = 0; i < chargeBoxes.length; i++) if (chargeBoxes[i].checked) return chargeBoxes[i];
+    return null;
+  }
+  function updateCharge() {
+    chargeBoxes.forEach(function (input) { input.closest('.opt').classList.toggle('sel', input.checked); });
+    toSummary.disabled = !charge();
+  }
+  chargeBoxes.forEach(function (input) {
+    input.addEventListener('change', function () { clearLine('charge'); updateCharge(); });
+  });
+  function nth(day) {
+    var end = (day % 100 >= 11 && day % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
+    return day + end;
   }
   form.querySelectorAll('.subject-list input').forEach(function (input) {
     input.addEventListener('change', function () {
@@ -191,6 +210,8 @@
       item.textContent = curric + ' Grade ' + gradeBox.value + ' ' + subject;
       summary.appendChild(item);
     });
+    var day = charge() ? parseInt(charge().dataset.day, 10) : 0;
+    document.getElementById('billed').textContent = 'Billed monthly through Paystack' + (day ? ', on the ' + nth(day) + ' of each month' : '') + '. Cancel anytime.';
   }
 
   // The furthest step that may be shown when one is asked for: every step before it must be done.
@@ -200,6 +221,7 @@
     if (want > 1 && (!detailsRight(true) || registered !== details())) return 'details';
     if (want > 2 && !list()) return 'grade';
     if (want > 3 && chosen().length !== size) return 'subjects';
+    if (want > 4 && !charge()) return 'charge';
     return want < 0 ? 'who' : name;
   }
   function forward(name) {
@@ -236,6 +258,10 @@
       go('subjects');
     });
   });
+  toCharge.addEventListener('click', function (event) {
+    event.preventDefault();
+    forward('charge');
+  });
   toSummary.addEventListener('click', function (event) {
     event.preventDefault();
     forward('summary');
@@ -246,7 +272,7 @@
     var now = current();
     if (now !== 'summary') {
       event.preventDefault();
-      if (now === 'details' || now === 'subjects') forward(order[order.indexOf(now) + 1]);
+      if (now === 'details' || now === 'subjects' || now === 'charge') forward(order[order.indexOf(now) + 1]);
       return;
     }
     if (reachable('summary') !== 'summary') { event.preventDefault(); forward('summary'); return; }
@@ -259,6 +285,7 @@
   // A step after the details means the server has found the registration already.
   if (order.indexOf(current()) > 1) registered = details();
   update();
+  updateCharge();
   try { window.history.replaceState({ step: current() }, '', address(current())); } catch (e) { /* as above */ }
   window.addEventListener('popstate', function (event) {
     var to = reachable(event.state && event.state.step ? event.state.step : 'who');

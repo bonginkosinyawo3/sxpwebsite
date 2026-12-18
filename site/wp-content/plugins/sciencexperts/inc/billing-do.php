@@ -31,26 +31,82 @@ function sxp_checkout_lines() {
 }
 
 /**
- * The record of an order's first payment: the one already made for it, or a new one.
- * A record made for another amount, before the package's price changed, is no longer owed.
+ * What an order's first payment is, if it is paid on a day: when the first billing month starts (the day it is
+ * paid, or the First Day of Lessons when that is still to come), the billing day, the next billing date, and
+ * the amount.
  *
- * @param bool $make False to only look.
+ * With "On the day I buy my package" the billing day is the day the month starts, and the first payment is a
+ * full month. With a chosen charge day (the owner, 18 Dec 2026) the first payment covers only the days up to
+ * that day's next date, at the monthly price divided by 30 for each day (the Cancellation Policy's own sum,
+ * 3.3), and the full price is taken on the chosen day from then on. No day is paid for twice. (How the sum is
+ * split between the first two payments is Proposed.)
+ *
+ * @return array start, next, day, pick ('' or the answer chosen), period and until (what the payment's record
+ *               holds: both empty unless a charge day was chosen), days (how many the payment covers), cents,
+ *               part (true when it is less than a month's price).
+ */
+function sxp_bill_first_terms( $order, $paid_day ) {
+	$price = (int) $order['price'];
+	$start = sxp_bill_first_start( $paid_day, $order['year'] );
+	$pick  = sxp_charge_day( $order['charge'] ?? '' );
+	$own   = (int) substr( $start, 8, 2 );
+	$day   = $pick ? $pick : $own;
+	$next  = $pick ? sxp_bill_next_on( $start, $day ) : sxp_bill_after( $start, $day );
+	$days  = sxp_bill_days_between( $start, $next );
+	$part  = $pick && $pick !== $own && $days < 30;
+	return array(
+		'start'  => $start,
+		'next'   => $next,
+		'day'    => $day,
+		'pick'   => $pick ? (string) $pick : '',
+		'period' => $pick ? $start : '',
+		'until'  => $pick ? $next : '',
+		'days'   => $days,
+		'cents'  => $part ? 100 * (int) round( $price * $days / 30 ) : 100 * $price,
+		'part'   => $part,
+	);
+}
+
+/**
+ * The record of an order's first payment: the one already made for it, or a new one.
+ *
+ * A record is made for an amount and, with a chosen charge day, for set days. One made for another amount or
+ * other days (the package's price changed, or it was started on an earlier day) is no longer owed, unless a
+ * try at it was paid meanwhile or its outcome is not known yet: then that record is the answer.
+ *
+ * @param bool $make False to only look: the paid one, or else the newest one that is still owed.
  * @return array|null
  */
 function sxp_bill_first_payment( $order, $make = true ) {
-	$cents = 100 * (int) $order['price'];
+	$terms  = sxp_bill_first_terms( $order, sxp_bill_today() );
+	$unpaid = array();
 	foreach ( array_reverse( sxp_bill_record_find( 'sxp_payment', 'order', (int) $order['id'] ) ) as $id ) {
 		$payment = sxp_payment_get( $id );
 		if ( ! $payment || 'dropped' === $payment['status'] ) {
 			continue;
 		}
-		if ( 'paid' === $payment['status'] || (int) $payment['cents'] === $cents ) {
+		if ( 'paid' === $payment['status'] ) {
 			return $payment;
 		}
-		sxp_claim( $id, 'status', array( 'pending', 'failed' ), 'dropped' );
+		$unpaid[] = $payment;
 	}
-	if ( ! $make || $cents <= 0 ) {
-		return null;
+	if ( ! $make ) {
+		return $unpaid ? $unpaid[0] : null;
+	}
+	$keep = null;
+	foreach ( $unpaid as $payment ) {
+		if ( ! $keep && (int) $payment['cents'] === $terms['cents'] && $payment['period'] === $terms['period'] && $payment['until'] === $terms['until'] ) {
+			$keep = $payment;
+			continue;
+		}
+		$before = '' !== $payment['open'] ? sxp_bill_settle_tries( $payment['id'] ) : 'failed';
+		if ( 'failed' !== $before ) {
+			return sxp_payment_get( $payment['id'] );
+		}
+		sxp_claim( $payment['id'], 'status', array( 'pending', 'failed' ), 'dropped' );
+	}
+	if ( $keep || $terms['cents'] <= 0 ) {
+		return $keep;
 	}
 	$id = sxp_payment_create(
 		array(
@@ -58,8 +114,9 @@ function sxp_bill_first_payment( $order, $make = true ) {
 			'order'   => (int) $order['id'],
 			'kind'    => 'month',
 			'what'    => $order['year'] . ' package: ' . sxp_sub_plan_name( $order['curric'], count( $order['subject_list'] ) ),
-			'period'  => '',
-			'cents'   => $cents,
+			'period'  => $terms['period'],
+			'until'   => $terms['until'],
+			'cents'   => $terms['cents'],
 			'status'  => 'failed',
 			'due'     => sxp_bill_today(),
 			'tries'   => '0',
@@ -71,19 +128,33 @@ function sxp_bill_first_payment( $order, $make = true ) {
 }
 
 /**
- * What Checkout tells the person about the dates before they pay: when the billing month starts and when the
- * next payment is. Worked out as it will be if they pay today.
+ * What Checkout tells the person about the dates before they pay: when the billing month starts, what today's
+ * payment covers when it is less than a month, and when the next payment is. Worked out as it will be if they
+ * pay today.
  */
 function sxp_checkout_dates_line( $order ) {
 	$today = sxp_bill_today();
-	$start = sxp_bill_first_start( $today, $order['year'] );
-	$day   = (int) substr( $start, 8, 2 );
-	$next  = sxp_bill_after( $start, $day );
+	$terms = sxp_bill_first_terms( $order, $today );
+	$start = $terms['start'];
+	$next  = $terms['next'];
+	$last  = sxp_bill_add_days( $next, -1 );
 	if ( $next > sxp_billing_last_date( $order['year'] ) ) {
-		return 'This payment covers ' . sxp_bill_long( $start ) . ' to ' . sxp_bill_long( sxp_bill_add_days( $next, -1 ) ) . '. It is the last payment of the year.';
+		return 'This payment covers ' . sxp_bill_long( $start ) . ' to ' . sxp_bill_long( $last ) . '. It is the last payment of the year.';
+	}
+	if ( $terms['part'] ) {
+		$first = $start > $today ? 'Lessons start on ' . sxp_bill_long( $start ) . '. ' : '';
+		return $first . "Today's payment covers " . sxp_bill_span( $start, $last ) . '. From ' . sxp_bill_long( $next ) . ', ' . sxp_bill_money( 100 * (int) $order['price'] ) . ' is taken from the same card on the ' . sxp_bill_nth( $terms['day'] ) . ' of each month.';
 	}
 	$first = $start > $today ? 'Lessons start on ' . sxp_bill_long( $start ) . ', and this payment covers the first month from that day. ' : '';
-	return $first . 'The next payment is taken from the same card on ' . sxp_bill_long( $next ) . ', and then on the ' . sxp_bill_nth( $day ) . ' of each month.';
+	return $first . 'The next payment is taken from the same card on ' . sxp_bill_long( $next ) . ', and then on the ' . sxp_bill_nth( $terms['day'] ) . ' of each month.';
+}
+
+/**
+ * The amount Checkout names as "To pay today" when it is not the monthly price: "R133". Empty otherwise.
+ */
+function sxp_checkout_today_amount( $order ) {
+	$terms = sxp_bill_first_terms( $order, sxp_bill_today() );
+	return $terms['part'] ? sxp_bill_money( $terms['cents'] ) : '';
 }
 
 /**
@@ -504,7 +575,7 @@ function sxp_sub_do_change( $view, $me ) {
 		if ( '' !== $due['open'] ) {
 			return 'wait';
 		}
-		sxp_payment_set( $due['id'], array( 'cents' => 100 * (int) $quote['due_becomes'] ) );
+		sxp_payment_set( $due['id'], array( 'cents' => 100 * (int) $quote['due_becomes'] + (int) $due['fee'] ) );
 	}
 	sxp_sub_set(
 		$sub['id'],

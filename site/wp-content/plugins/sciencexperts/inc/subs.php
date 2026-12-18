@@ -34,10 +34,60 @@ function sxp_billing_grace_days() {
 }
 
 /**
- * The days after a failed payment on which the saved card is tried again by itself.
+ * The days after a failed payment's billing date on which the saved card is tried again by itself
+ * (the owner, 18 Dec: day 2 and day 5).
  */
 function sxp_billing_retry_days() {
-	return array( 3, 6 );
+	return array( 2, 5 );
+}
+
+/**
+ * The once-off late payment fee, in rand (Terms and Conditions, 4: once for each missed billing date). It is
+ * added to a month's payment that is still unpaid when its billing date is over, and is paid with that month
+ * in one payment.
+ */
+function sxp_late_fee_rand() {
+	return 60;
+}
+
+/**
+ * The answers to "When would you like to be charged?" on the plan form: a span of days, and the day of the
+ * month the card is charged on, the middle of the span (the owner, 18 Dec). 'own' is the day the package is
+ * bought. The order follows the Cancellation Policy, 3.3: the 15th, the 25th, month-end.
+ *
+ * @return array[] By answer: label, about (the line under it), day (0 for 'own').
+ */
+function sxp_charge_options() {
+	return array(
+		'16'  => array(
+			'label' => 'On the 15th to the 18th',
+			'about' => 'Charged on the 16th of each month.',
+			'day'   => 16,
+		),
+		'26'  => array(
+			'label' => 'On the 25th to the 28th',
+			'about' => 'Charged on the 26th of each month.',
+			'day'   => 26,
+		),
+		'1'   => array(
+			'label' => 'On the 31st to the 2nd',
+			'about' => 'Charged on the 1st of each month.',
+			'day'   => 1,
+		),
+		'own' => array(
+			'label' => 'On the day I buy my package',
+			'about' => 'Charged on that day of each month.',
+			'day'   => 0,
+		),
+	);
+}
+
+/**
+ * The day of the month an order's answer stands for, or 0 for the day the package is bought.
+ */
+function sxp_charge_day( $answer ) {
+	$options = sxp_charge_options();
+	return isset( $options[ (string) $answer ] ) ? (int) $options[ (string) $answer ]['day'] : 0;
 }
 
 /**
@@ -101,6 +151,40 @@ function sxp_bill_after( $date, $day ) {
 }
 
 /**
+ * The first date that falls on a day of the month and is later than a date: for the 16th, 18 January gives
+ * 16 February and 3 January gives 16 January.
+ */
+function sxp_bill_next_on( $date, $day ) {
+	$year  = (int) substr( $date, 0, 4 );
+	$month = (int) substr( $date, 5, 2 );
+	$here  = sxp_bill_in_month( $year, $month, $day );
+	return $here > $date ? $here : sxp_bill_after( $date, $day );
+}
+
+/**
+ * How many days lie between two dates: 18 to 26 January is 8.
+ */
+function sxp_bill_days_between( $from, $to ) {
+	$zone = new DateTimeZone( 'UTC' );
+	$a    = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $from, $zone );
+	$b    = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $to, $zone );
+	return ( $a && $b ) ? (int) round( ( $b->getTimestamp() - $a->getTimestamp() ) / DAY_IN_SECONDS ) : 0;
+}
+
+/**
+ * Two dates as a span: "18 to 25 January 2027", "18 January to 15 February 2027"; one day is "31 January 2027".
+ */
+function sxp_bill_span( $from, $to ) {
+	if ( $from === $to ) {
+		return sxp_bill_long( $to );
+	}
+	if ( substr( $from, 0, 7 ) === substr( $to, 0, 7 ) ) {
+		return (int) substr( $from, 8, 2 ) . ' to ' . sxp_bill_long( $to );
+	}
+	return sxp_bill_long( $from, substr( $from, 0, 4 ) !== substr( $to, 0, 4 ) ) . ' to ' . sxp_bill_long( $to );
+}
+
+/**
  * A date as the dashboard writes it: "1 February 2027". With false for the year: "1 February".
  */
 function sxp_bill_long( $date, $with_year = true ) {
@@ -114,6 +198,19 @@ function sxp_bill_long( $date, $with_year = true ) {
 function sxp_bill_month( $date ) {
 	$at = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $date, new DateTimeZone( 'UTC' ) );
 	return $at ? $at->format( 'F Y' ) : '';
+}
+
+/**
+ * The month a month's payment is spoken of by: "February" for "February 2027". A first payment of less than a
+ * month is named by its days ("18 to 25 January 2027"): its month is the one those days start in.
+ */
+function sxp_bill_month_name( $payment ) {
+	$first = (string) strtok( (string) $payment['what'], ' ' );
+	if ( ctype_alpha( $first ) ) {
+		return $first;
+	}
+	$at = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $payment['period'], new DateTimeZone( 'UTC' ) );
+	return $at ? $at->format( 'F' ) : $first;
 }
 
 /**
@@ -185,9 +282,11 @@ function sxp_secret_open( $kept ) {
  *   auth: the saved card's Paystack code, locked. card_email: the email Paystack knows that card by.
  *   billed: the billing date the newest month's payment was made for, with the moment, as 2027-02-17@1802345678.
  *   warned, closed_told: the billing date for which the "payment failed" and "classes closed" emails went out.
+ *   pick: the answer to "When would you like to be charged?" that set the billing day (16, 26 or 1), or
+ *   nothing when the billing day is the day the package was bought or was moved by a late payment.
  */
 function sxp_sub_fields() {
-	return array( 'state', 'order', 'registration', 'learner', 'holder', 'year', 'curric', 'grade', 'subjects', 'price', 'day', 'next', 'paid_until', 'paid_level', 'cancelled', 'ended', 'stopped', 'auth', 'card_brand', 'card_last4', 'card_exp', 'card_email', 'billed', 'warned', 'closed_told' );
+	return array( 'state', 'order', 'registration', 'learner', 'holder', 'year', 'curric', 'grade', 'subjects', 'price', 'day', 'next', 'paid_until', 'paid_level', 'cancelled', 'ended', 'stopped', 'auth', 'card_brand', 'card_last4', 'card_exp', 'card_email', 'billed', 'warned', 'closed_told', 'pick' );
 }
 
 /**
@@ -202,11 +301,14 @@ function sxp_sub_fields() {
  *   change: for a change, the new subjects with upright bars. resume: 1 for the month that resumes a
  *   subscription whose paid days ran out. refunded: for a card check, how the refund went.
  *   extra: a second Paystack reference that was paid for the same payment, for staff to refund.
+ *   until: for a first payment priced for a chosen charge day, the first billing date after it (the payment
+ *   covers 'period' to the day before). fee: the late payment fee that is part of 'cents', in cents.
+ *   amounts: the amount each try was made for, as reference:cents with commas.
  *   applied: 1 once everything that follows from the payment has been done (dates, classes, emails).
  *   watch: 1 while the hourly run still has to look at it (a try is open, or it is paid and not followed through).
  */
 function sxp_payment_fields() {
-	return array( 'sub', 'order', 'kind', 'what', 'period', 'cents', 'status', 'due', 'paid_at', 'tried', 'open', 'reference', 'card', 'tries', 'last_try', 'change', 'resume', 'refunded', 'extra', 'applied', 'watch' );
+	return array( 'sub', 'order', 'kind', 'what', 'period', 'cents', 'status', 'due', 'paid_at', 'tried', 'open', 'reference', 'card', 'tries', 'last_try', 'change', 'resume', 'refunded', 'extra', 'applied', 'watch', 'until', 'fee', 'amounts' );
 }
 
 add_action(
@@ -516,6 +618,7 @@ function sxp_sub_view( $sub, $viewer_id ) {
 			'date'   => 'paid' === $payment['status'] && sxp_bill_is_date( substr( $payment['paid_at'], 0, 10 ) ) ? substr( $payment['paid_at'], 0, 10 ) : $payment['due'],
 			'what'   => $payment['what'],
 			'cents'  => (int) $payment['cents'],
+			'fee'    => (int) $payment['fee'],
 			'status' => $payment['status'],
 			'kind'   => $payment['kind'],
 			'card'   => $payment['card'],
@@ -531,6 +634,7 @@ function sxp_sub_view( $sub, $viewer_id ) {
 			'date'   => $fee_day,
 			'what'   => 'Registration fee',
 			'cents'  => 100 * sxp_fee_rand(),
+			'fee'    => 0,
 			'status' => 'paid',
 			'kind'   => 'fee',
 			'card'   => 'paid' === $registration['status'] ? '' : 'EFT',
@@ -560,8 +664,10 @@ function sxp_sub_view( $sub, $viewer_id ) {
 			'id'    => (int) $month_of['id'],
 			'date'  => $month_of['due'],
 			'what'  => $month_of['what'],
-			'month' => (string) strtok( $month_of['what'], ' ' ),
+			'month' => sxp_bill_month_name( $month_of ),
 			'cents' => (int) $month_of['cents'],
+			// The late payment fee that is part of the amount, in cents.
+			'fee'   => (int) $month_of['fee'],
 		) : null,
 		'next'         => $sub['next'],
 		'period_end'   => $sub['paid_until'],

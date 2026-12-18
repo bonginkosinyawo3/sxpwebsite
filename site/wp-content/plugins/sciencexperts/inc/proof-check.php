@@ -46,7 +46,7 @@ function sxp_text_has_amount( $text, $rand ) {
  * @param string $text    From sxp_pdf_text().
  * @param int    $rand    The fee in rand. 0 leaves it out.
  * @param string $account Our account number. Fewer than six digits leaves it out.
- * @param string $code    The payment reference, such as SXP-1042. Empty leaves it out.
+ * @param string $code    The payment reference, such as REG-1042. Empty leaves it out.
  * @return array What was looked for => whether it is there: 'amount', 'account', 'reference'.
  */
 function sxp_text_has( $text, $rand, $account, $code ) {
@@ -131,7 +131,7 @@ function sxp_proof_marks() {
 }
 
 /**
- * A list in words: "R125, our account number and the reference SXP-1042".
+ * A list in words: "R125, our account number and the reference REG-1042".
  */
 function sxp_words_list( $items ) {
 	$items = array_values( $items );

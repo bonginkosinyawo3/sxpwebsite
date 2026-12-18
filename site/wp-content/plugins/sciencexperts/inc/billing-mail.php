@@ -155,7 +155,7 @@ function sxp_mail_receipt( $sub, $payment ) {
 			'',
 			'We received ' . $amount . ' for ' . $p['whose'] . ' package on ' . sxp_bill_long( substr( $payment['paid_at'], 0, 10 ) ) . ( '' !== $payment['card'] ? ', from your ' . $payment['card'] : '' ) . '.',
 			'',
-			'For: ' . $payment['what'] . ( 'month' === $payment['kind'] ? ', ' . $plan : '' ),
+			'For: ' . $payment['what'] . ( 'month' === $payment['kind'] ? ', ' . $plan : '' ) . ( (int) $payment['fee'] > 0 ? ', and the once-off late payment fee of ' . sxp_bill_money( $payment['fee'] ) : '' ),
 			'Receipt reference: ' . sxp_payment_number( $payment ),
 			'',
 			$next,
@@ -174,16 +174,27 @@ function sxp_mail_payment_failed( $sub, $payment ) {
 		return;
 	}
 	$month  = (string) strtok( $payment['what'], ' ' );
-	$amount = sxp_bill_money( $payment['cents'] );
+	$fee    = (int) $payment['fee'];
+	$amount = sxp_bill_money( (int) $payment['cents'] - $fee );
 	$from   = '' !== $sub['card'] ? ' from your card ending ' . $sub['card_last4'] : '';
+	$days   = sxp_billing_retry_days();
+	// The late payment fee (Terms and Conditions, 4): said before it is added, or named once it has been.
+	$late   = $fee > 0
+		? 'A once-off late payment fee of ' . sxp_bill_money( $fee ) . ' has been added, so ' . sxp_bill_money( $payment['cents'] ) . ' is now due.'
+		: 'If the payment has not been made by the end of ' . sxp_bill_long( $sub['next'] ) . ', a once-off late payment fee of ' . sxp_bill_money( 100 * sxp_late_fee_rand() ) . ' is added to it.';
+	$again  = ( '' !== $sub['card'] && 2 === count( $days ) )
+		? ' We also try the card again on ' . sxp_bill_long( sxp_bill_add_days( $sub['next'], $days[0] ), false ) . ' and ' . sxp_bill_long( sxp_bill_add_days( $sub['next'], $days[1] ), false ) . '.'
+		: '';
 	$lines  = array_merge(
 		array(
 			$p['hello'],
 			'',
 			'We could not take ' . $amount . $from . ' on ' . sxp_bill_long( $payment['due'] ) . ' for ' . $p['whose'] . ' package.',
 			'',
-			'To pay, log in and choose Retry Payment under Subscription. You can also change the card there.',
+			'To pay, log in and choose Retry Payment under Subscription. You can also change the card there.' . $again,
 			$p['page'],
+			'',
+			$late,
 			'',
 			ucfirst( $p['whose'] ) . ' classes stay open until ' . sxp_bill_long( sxp_sub_grace_end( $sub ) ) . '. If the payment has not been made by then, the classes close until it is.',
 		),
@@ -205,7 +216,7 @@ function sxp_mail_classes_closed( $sub, $payment ) {
 		array(
 			$p['hello'],
 			'',
-			$month . "'s payment of " . sxp_bill_money( $payment['cents'] ) . ' for ' . $p['whose'] . ' package has not been made, so ' . $p['whose'] . ' classes are closed from today.',
+			$month . "'s payment of " . sxp_bill_money( $payment['cents'] ) . ( (int) $payment['fee'] > 0 ? ', which includes the once-off late payment fee of ' . sxp_bill_money( $payment['fee'] ) . ',' : '' ) . ' for ' . $p['whose'] . ' package has not been made, so ' . $p['whose'] . ' classes are closed from today.',
 			'',
 			'They open again as soon as the payment is made. Log in and choose Retry Payment under Subscription.',
 			$p['page'],

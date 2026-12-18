@@ -71,7 +71,7 @@
   <!-- 1: who -->
   <section class="fstep" data-step="who">
     <div class="panel">
-      <div class="stepbar">Step 1 of 4</div>
+      <div class="stepbar">Step 1 of 5</div>
       <h2>Who is filling in this form?</h2>
       <p class="sub">Both the parent and the learner get access. Whoever pays is the account holder.</p>
       <div class="who">
@@ -84,7 +84,7 @@
   <!-- 2: details -->
   <section class="fstep" data-step="details" hidden>
     <div class="panel compact">
-      <div class="stepbar">Step 2 of 4</div>
+      <div class="stepbar">Step 2 of 5</div>
       <h2>Your details</h2>
       <p class="sub">Use the same email you registered with, so we can link this package to your registration.</p>
       <div id="parent-fields">
@@ -107,7 +107,7 @@
   <!-- 3: grade -->
   <section class="fstep" data-step="grade" hidden>
     <div class="panel">
-      <div class="stepbar">Step 3 of 4</div>
+      <div class="stepbar">Step 3 of 5</div>
       <h2>Which grade in 2027?</h2>
       <p class="sub" id="grade-sub">Your package is for the CAPS curriculum.</p>
       <div class="grades-pick">
@@ -122,23 +122,39 @@
   <!-- 4: subjects -->
   <section class="fstep" data-step="subjects" hidden>
     <div class="panel">
-      <div class="stepbar">Step 4 of 4</div>
+      <div class="stepbar">Step 4 of 5</div>
       <h2 id="subj-title">Choose your subjects</h2>
       <p class="sub" id="subj-sub"></p>
       <div class="subject-list" id="subjects"></div>
-      <div class="actions"><button class="btn btn-ghost" type="button" data-go="grade">Back</button><button class="btn btn-blue" type="button" id="to-summary" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="grade">Back</button><button class="btn btn-blue" type="button" id="to-charge" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     </div>
   </section>
 
-  <!-- 5: summary -->
+  <!-- 5: when to be charged -->
+  <section class="fstep" data-step="charge" hidden>
+    <div class="panel">
+      <div class="stepbar">Step 5 of 5</div>
+      <h2>When would you like to be charged?</h2>
+      <p class="sub">Choose the days that line up with when you get paid.</p>
+      <div class="opts" id="charge-opts">
+        <label class="opt"><input type="radio" name="charge" value="16" data-day="16"><span><span class="t">On the 15th to the 18th</span><br><span class="d">Charged on the 16th of each month.</span></span></label>
+        <label class="opt"><input type="radio" name="charge" value="26" data-day="26"><span><span class="t">On the 25th to the 28th</span><br><span class="d">Charged on the 26th of each month.</span></span></label>
+        <label class="opt"><input type="radio" name="charge" value="1" data-day="1"><span><span class="t">On the 31st to the 2nd</span><br><span class="d">Charged on the 1st of each month.</span></span></label>
+        <label class="opt"><input type="radio" name="charge" value="own" data-day="0"><span><span class="t">On the day I buy my package</span><br><span class="d">Charged on that day of each month.</span></span></label>
+      </div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="subjects">Back</button><button class="btn btn-blue" type="button" id="to-summary" disabled>Continue<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <!-- 6: summary -->
   <section class="fstep" data-step="summary" hidden>
     <div class="panel">
       <div class="stepbar">Summary</div>
       <h2>You'll be enrolled in</h2>
       <ul class="summary" id="summary"></ul>
-      <p class="sub" style="margin-top:18px">Billed monthly through Paystack. Cancel anytime.</p>
+      <p class="sub" id="billed" style="margin-top:18px">Billed monthly through Paystack. Cancel anytime.</p>
       <div class="total"><span>Monthly total</span><strong id="total"></strong></div>
-      <div class="actions"><button class="btn btn-ghost" type="button" data-go="subjects">Back</button><a class="btn btn-blue" id="checkout" href="checkout.html">Pay with Paystack<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
+      <div class="actions"><button class="btn btn-ghost" type="button" data-go="charge">Back</button><a class="btn btn-blue" id="checkout" href="checkout.html">Pay with Paystack<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div>
     </div>
   </section>
 </div>
@@ -152,7 +168,7 @@
         <p>Online tutoring for Grades 10 to 12, by Provincial Top Achievers studying medicine at UCT.</p>
         <a class="btn btn-blue" href="register.html">Register for 2027<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
         <div class="social">
-          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3.3a4.7 4.7 0 110 9.4 4.7 4.7 0 010-9.4zm0 2a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4zm5.1-3.5a1.1 1.1 0 110 2.2 1.1 1.1 0 010-2.2z"/></svg></a>
+          <a href="https://www.instagram.com/sciencexperts/" aria-label="Instagram"><svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3.3a4.7 4.7 0 110 9.4 4.7 4.7 0 010-9.4zm0 2a2.7 2.7 0 100 5.4 2.7 2.7 0 000-5.4zm5.1-3.5a1.1 1.1 0 110 2.2 1.1 1.1 0 010-2.2z"/></svg></a>
           <a href="https://www.youtube.com/@ScienceXperts" aria-label="YouTube"><svg class="yt" viewBox="0 0 24 24"><path d="M22 8.2c-.2-1.4-.9-2.3-2.3-2.5C17.6 5.4 12 5.4 12 5.4s-5.6 0-7.7.3C2.9 5.9 2.2 6.8 2 8.2 1.8 9.6 1.8 12 1.8 12s0 2.4.2 3.8c.2 1.4.9 2.3 2.3 2.5 2.1.3 7.7.3 7.7.3s5.6 0 7.7-.3c1.4-.2 2.1-1.1 2.3-2.5.2-1.4.2-3.8.2-3.8s0-2.4-.2-3.8zM10 15V9l5.2 3L10 15z"/></svg></a>
           <a href="https://www.tiktok.com/@sciencexperts" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.5 3c.3 2.3 1.7 3.8 4 4v3.2c-1.5 0-2.9-.5-4-1.3v6.3a5.6 5.6 0 11-5.6-5.6c.3 0 .7 0 1 .1v3.3a2.4 2.4 0 102.4 2.4V3h2.2z"/></svg></a>
           <a href="https://wa.me/27638818244" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 110 16 8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 0112 4zm-3 4.5c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.9-.9c-.3-.1-.4-.2-.6.1l-.9 1.1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5v-.5l-.9-2.1c-.2-.5-.4-.4-.6-.4z"/></svg></a>
@@ -261,11 +277,21 @@
     const box=document.getElementById('subjects');const full=chosen.length>=plan.subjects;
     box.querySelectorAll('.opt').forEach(o=>{const i=o.querySelector('input');o.classList.toggle('sel',i.checked);o.classList.toggle('dis',full&&!i.checked);});
     document.getElementById('subj-sub').textContent=`${plan.curric} Grade ${grade}. ${chosen.length} of ${plan.subjects} chosen.`;
-    const btn=document.getElementById('to-summary');btn.disabled=chosen.length!==plan.subjects;
-    btn.onclick=()=>{const ul=document.getElementById('summary');ul.innerHTML=chosen.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
-      document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
-      document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}`;go('summary');};
+    const btn=document.getElementById('to-charge');btn.disabled=chosen.length!==plan.subjects;
+    btn.onclick=()=>go('charge');
   }
+  // When to be charged: one answer. The summary's line names the day.
+  const charges=[...document.querySelectorAll('input[name=charge]')];
+  const charge=()=>charges.find(i=>i.checked)||null;
+  const nth=d=>d+((d%100>=11&&d%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th'));
+  const toSummary=document.getElementById('to-summary');
+  function updateCharge(){charges.forEach(i=>i.closest('.opt').classList.toggle('sel',i.checked));toSummary.disabled=!charge();}
+  charges.forEach(i=>i.addEventListener('change',updateCharge));
+  toSummary.onclick=()=>{const ul=document.getElementById('summary');ul.innerHTML=chosen.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
+    const day=+charge().dataset.day;
+    document.getElementById('billed').textContent='Billed monthly through Paystack'+(day?', on the '+nth(day)+' of each month':'')+'. Cancel anytime.';
+    document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
+    document.getElementById('checkout').href=`checkout.html?plan=${key}&grade=${grade}&subjects=${encodeURIComponent(chosen.join('|'))}&charge=${charge().value}`;go('summary');};
   // Coming back from checkout: restore the choices and reopen the summary
   const q=new URLSearchParams(location.search);
   if(q.get('grade')&&q.get('subjects')&&SXP.catalogue[plan.curric][q.get('grade')]){
@@ -273,7 +299,10 @@
     const want=q.get('subjects').split('|');
     document.querySelectorAll('#subjects input').forEach(i=>{i.checked=want.includes(i.value);});
     chosen=[...document.querySelectorAll('#subjects input:checked')].map(x=>x.value);update();
-    if(chosen.length===plan.subjects)document.getElementById('to-summary').onclick();
+    const was=charges.find(i=>i.value===(q.get('charge')||'own'));
+    if(was)was.checked=true;
+    updateCharge();
+    if(chosen.length===plan.subjects&&charge())toSummary.onclick();
   }
 })();
 </script>

@@ -163,9 +163,13 @@ function sxp_sub_notice( $view, $flash = '' ) {
 	if ( 'failed' === $view['pay'] ) {
 		// "to open ... again", once the days of grace are over, is not in the mock.
 		$goal = $view['open'] ? 'to keep %s classes open' : 'to open %s classes again';
+		// The late payment fee, once it has joined the month's payment (18 Dec; not in the mock's first notice).
+		$fee   = $due ? (int) $due['fee'] : 0;
+		$month_amount = $due ? sxp_bill_money( $due['cents'] - $fee ) : '';
+		$late  = $fee > 0 ? ' A once-off late payment fee of ' . sxp_bill_money( $fee ) . ' has been added, so ' . $amount . ' is now due.' : '';
 		$text = $can
-			? 'We could not take ' . $amount . ( '' !== $card ? ' from your ' . $card : '' ) . ' on ' . $on . '. Retry the payment ' . sprintf( $goal, $who['whose'] ) . '.'
-			: 'We could not take ' . $amount . ( '' !== $card ? ' from the ' . $card : '' ) . ' on ' . $on . '.' . ( '' !== $holder ? ' ' . $holder . ' can retry the payment from the parent dashboard ' . sprintf( $goal, 'your' ) . '.' : '' );
+			? 'We could not take ' . $month_amount . ( '' !== $card ? ' from your ' . $card : '' ) . ' on ' . $on . '.' . $late . ' Retry the payment ' . sprintf( $goal, $who['whose'] ) . '.'
+			: 'We could not take ' . $month_amount . ( '' !== $card ? ' from the ' . $card : '' ) . ' on ' . $on . '.' . $late . ( '' !== $holder ? ' ' . $holder . ' can retry the payment from the parent dashboard ' . sprintf( $goal, 'your' ) . '.' : '' );
 		return $box( 'bad', 'alert', $month . "'s Payment Did Not Go Through", $text, 'retry', 'Retry Payment' );
 	}
 	if ( 'pending' === $view['pay'] ) {
@@ -299,7 +303,11 @@ function sxp_sub_section( $view ) {
 		} elseif ( $can && ! $view['cancelled'] ) {
 			$act = '<button class="btn small" type="submit" form="sub-retry" data-act="retry">Retry Payment</button>';
 		}
-		echo '<div class="pay-row"><div class="pay-what"><h3>' . esc_html( $row['what'] ) . '</h3><p>' . esc_html( $lead . sxp_bill_long( $row['date'] ) ) . '</p></div><div class="pay-amt">' . esc_html( sxp_bill_money( $row['cents'] ) ) . '</div>' . sxp_sub_chip( $kind, $label ) . '<div class="pay-act">' . $act . '</div></div>';
+		$fee_words = '';
+		if ( ! empty( $row['fee'] ) ) {
+			$fee_words = 'paid' === $row['status'] ? ', with the ' . sxp_bill_money( $row['fee'] ) . ' late payment fee' : ', ' . sxp_bill_money( $row['fee'] ) . ' late payment fee added';
+		}
+		echo '<div class="pay-row"><div class="pay-what"><h3>' . esc_html( $row['what'] ) . '</h3><p>' . esc_html( $lead . sxp_bill_long( $row['date'] ) . $fee_words ) . '</p></div><div class="pay-amt">' . esc_html( sxp_bill_money( $row['cents'] ) ) . '</div>' . sxp_sub_chip( $kind, $label ) . '<div class="pay-act">' . $act . '</div></div>';
 	}
 	?>
 </div>
@@ -369,9 +377,9 @@ function sxp_sub_change_words( $view, $quote ) {
 		$once  = 0;
 		$stuck = true;
 	} elseif ( 'failed' === $view['pay'] && $due && null !== $quote['due_becomes'] ) {
-		$money = 100 * (int) $quote['due_becomes'] === (int) $due['cents']
+		$money = 100 * (int) $quote['due_becomes'] === (int) $due['cents'] - (int) $due['fee']
 			? 'The price stays the same. The change happens today.'
-			: $due['month'] . ' has not been paid yet, so ' . $due['month'] . "'s payment becomes " . sxp_bill_money( 100 * (int) $quote['due_becomes'] ) . '.';
+			: $due['month'] . ' has not been paid yet, so ' . $due['month'] . "'s payment becomes " . sxp_bill_money( 100 * (int) $quote['due_becomes'] ) . ( (int) $due['fee'] > 0 ? ', plus the ' . sxp_bill_money( $due['fee'] ) . ' late payment fee' : '' ) . '.';
 	} elseif ( $once > 0 ) {
 		$money = 'Pay ' . sxp_bill_money( 100 * $once ) . ' now, once, for the bigger package.' . ( $last ? '' : ' ' . $next . ', the same date as before.' );
 	} elseif ( (int) $quote['price'] > $now ) {
@@ -416,6 +424,10 @@ function sxp_sub_receipt( $view, $row ) {
 	}
 	$lines[] = array( 'Learner', $view['learner_name'] . ', ' . $curric . ' Grade ' . (int) $sub['grade'] );
 	$lines[] = array( 'Paid For', 'fee' === $row['kind'] ? 'Registration fee' : $row['what'] );
+	if ( ! empty( $row['fee'] ) ) {
+		$lines[] = array( 'Late Payment Fee', sxp_bill_money( $row['fee'] ) );
+		$for    .= ' and the late payment fee';
+	}
 	$lines[] = array( 'Paid With', '' !== $row['card'] ? $row['card'] : 'Card' );
 	$lines[] = array( 'Amount Paid', sxp_bill_money( $row['cents'] ) );
 	return array(

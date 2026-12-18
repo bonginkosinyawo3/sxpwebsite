@@ -55,7 +55,7 @@ function register(more = {}, payment = ['file=proof:pop.pdf']) {
 const answer = v => { try { return JSON.parse((v.html.match(/^JSON (.*)$/m) || [])[1]); } catch (e) { return null; } };
 const NOT_REGISTERED = 'We could not find a registration under this email. Use the same email you registered with, or ';
 // everything the form holds when it is sent from the summary
-const whole = (more = {}, plan = 'caps-2') => [...post({ ...base(plan), sxp_at: 'summary', sxp_go: 'checkout', who: 'parent', ...PARENT, ...LEARNER, grade: '11', subjects: ['Mathematics', 'Accounting'], ...more }), drawn()];
+const whole = (more = {}, plan = 'caps-2') => [...post({ ...base(plan), sxp_at: 'summary', sxp_go: 'checkout', who: 'parent', ...PARENT, ...LEARNER, grade: '11', subjects: ['Mathematics', 'Accounting'], charge: 'own', ...more }), drawn()];
 
 // ---------- addresses that belong to Tutor LMS ----------
 begin('addresses Tutor LMS uses');
@@ -123,11 +123,32 @@ v = visit('choose-subjects', [...post({ ...atSubjects, sxp_go: 'summary', subjec
 expect(shown(v.html) === 'subjects' && stepLine(v.html, 'subjects') === 'Choose 2 subjects.', 'three subjects of two were taken');
 v = visit('choose-subjects', [...post({ ...atSubjects, sxp_go: 'summary', subjects: ['Mathematics', 'Economics'] })]);
 expect(shown(v.html) === 'subjects' && stepLine(v.html, 'subjects') === 'Choose 2 subjects.', 'a subject Grade 11 does not have was taken');
-v = visit('choose-subjects', [...post({ ...atSubjects, sxp_go: 'summary', subjects: ['Accounting', 'Mathematics'] })]);
+// when to be charged (the owner, 18 Dec): the step after the subjects, with four answers and none chosen
+const chargeBoxes = html => [...html.matchAll(/<input type="radio" name="charge" value="([^"]*)" data-day="(\d+)"( checked)?>/g)].map(m => m[1] + ':' + m[2] + (m[3] ? '*' : '')).join(' ');
+const chargeWords = html => [...html.matchAll(/<span class="t">([^<]*)<\/span><br><span class="d">([^<]*)<\/span>/g)].map(m => m[1] + ' / ' + m[2]).join(' | ');
+const billed = html => (html.match(/<p class="sub" id="billed">([^<]*)<\/p>/) || [])[1] || '';
+v = visit('choose-subjects', [...post({ ...atSubjects, sxp_go: 'charge', subjects: ['Accounting', 'Mathematics'] })]);
+expect(shown(v.html) === 'charge' && chargeBoxes(v.html) === '16:16 26:26 1:1 own:0' && stepLine(v.html, 'charge') === '', `Continue from the subjects shows "${shown(v.html)}" with "${chargeBoxes(v.html)}"`);
+expect(chargeWords(v.html) === 'On the 15th to the 18th / Charged on the 16th of each month. | On the 25th to the 28th / Charged on the 26th of each month. | On the 31st to the 2nd / Charged on the 1st of each month. | On the day I buy my package / Charged on that day of each month.', `the answers read "${chargeWords(v.html)}"`);
+expect(/<div class="stepbar">Step 5 of 5<\/div>\s*<h2>When would you like to be charged\?<\/h2>/.test(v.html) && (v.html.match(/Step \d of 5/g) || []).length === 5 && !/Step \d of 4/.test(v.html), 'the steps are not numbered 1 to 5 of 5');
+const atCharge = { ...atSubjects, sxp_at: 'charge', subjects: ['Accounting', 'Mathematics'] };
+v = visit('choose-subjects', [...post({ ...atCharge, sxp_go: 'summary' })]);
+expect(shown(v.html) === 'charge' && stepLine(v.html, 'charge') === 'Choose when you would like to be charged.', `no answer about the charge date: shows "${shown(v.html)}", "${stepLine(v.html, 'charge')}"`);
+v = visit('choose-subjects', [...post({ ...atCharge, sxp_go: 'summary', charge: '15' })]);
+expect(shown(v.html) === 'charge' && chargeBoxes(v.html) === '16:16 26:26 1:1 own:0', 'a made-up answer about the charge date was taken');
+v = visit('choose-subjects', [...post({ ...atCharge, sxp_go: 'enter', charge: '1' })]);
+expect(shown(v.html) === 'summary' && billed(v.html) === 'Billed monthly through Paystack, on the 1st of each month. Cancel anytime.', `Enter on the charge step shows "${shown(v.html)}", "${billed(v.html)}"`);
+v = visit('choose-subjects', [...post({ ...atCharge, sxp_go: 'summary', charge: 'own' })]);
+expect(shown(v.html) === 'summary' && billed(v.html) === 'Billed monthly through Paystack. Cancel anytime.' && chargeBoxes(v.html) === '16:16 26:26 1:1 own:0*', `the day the package is bought: "${billed(v.html)}"`);
+v = visit('choose-subjects', [...post({ ...atCharge, sxp_go: 'summary', charge: '26' })]);
 expect(shown(v.html) === 'summary' && summary(v.html) === 'CAPS Grade 11 Mathematics|CAPS Grade 11 Accounting', `the summary reads "${summary(v.html)}"`);
+expect(billed(v.html) === 'Billed monthly through Paystack, on the 26th of each month. Cancel anytime.' && chargeBoxes(v.html) === '16:16 26:26* 1:1 own:0' && /<label class="opt sel"><input type="radio" name="charge" value="26"/.test(v.html), `the summary's line about the charge day: "${billed(v.html)}", ${chargeBoxes(v.html)}`);
 expect(/<strong id="total">R500 per month<\/strong>/.test(v.html) && ticked(v.html) === 'Mathematics|Accounting', 'the total or the ticks are not right');
-v = visit('choose-subjects', [...post({ ...atSubjects, sxp_at: 'summary', sxp_go: 'subjects', subjects: ['Mathematics', 'Accounting'] })]);
-expect(shown(v.html) === 'subjects' && ticked(v.html) === 'Mathematics|Accounting' && /2 of 2 chosen\./.test(v.html), 'Back from the summary loses the ticks');
+expect(/<button class="btn btn-ghost" type="submit" name="sxp_go" value="charge" data-go="charge">Back<\/button><button class="btn btn-blue" type="submit" name="sxp_go" value="checkout" id="checkout">/.test(v.html), "the summary's Back does not lead to the charge step");
+v = visit('choose-subjects', [...post({ ...atCharge, sxp_at: 'summary', sxp_go: 'charge', charge: '26' })]);
+expect(shown(v.html) === 'charge' && chargeBoxes(v.html) === '16:16 26:26* 1:1 own:0', 'Back from the summary loses the answer about the charge date');
+v = visit('choose-subjects', [...post({ ...atSubjects, sxp_at: 'charge', sxp_go: 'subjects', subjects: ['Mathematics', 'Accounting'], charge: '26' })]);
+expect(shown(v.html) === 'subjects' && ticked(v.html) === 'Mathematics|Accounting' && /2 of 2 chosen\./.test(v.html), 'Back from the charge step loses the ticks');
 v = visit('choose-subjects', [...post({ ...atSubjects, sxp_at: 'grade', sxp_grade: '12', subjects: ['Mathematics', 'Accounting'] })]);
 expect(shown(v.html) === 'subjects' && hiddenBox(v.html, 'grade') === '12' && ticked(v.html) === '' && /CAPS Grade 12\. 0 of 2 chosen\./.test(v.html), 'another grade should start with nothing ticked');
 v = visit('choose-subjects', [...post({ ...atSubjects, sxp_at: 'grade', sxp_grade: '11', subjects: ['Mathematics', 'Accounting'] })]);
@@ -142,6 +163,8 @@ v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'who', sxp_who: 'admi
 expect(shown(v.html) === 'who' && hiddenBox(v.html, 'who') === '', 'a made-up answer to "who" was taken');
 v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'summary', sxp_go: 'checkout', who: 'parent', ...PARENT, ...LEARNER }), drawn()]);
 expect(shown(v.html) === 'grade' && stepLine(v.html, 'grade') === 'Choose a grade.', `sent with no grade: shows "${shown(v.html)}"`);
+v = visit('choose-subjects', whole({ charge: '' }));
+expect(shown(v.html) === 'charge' && stepLine(v.html, 'charge') === 'Choose when you would like to be charged.', `sent with no answer about the charge date: shows "${shown(v.html)}"`);
 v = visit('choose-subjects', whole({ grade: '9' }));
 expect(shown(v.html) === 'grade' && hiddenBox(v.html, 'grade') === '', 'a grade we do not offer was taken');
 v = visit('choose-subjects', whole({ grade: '10', subjects: ['Mathematics', 'Physical Sciences'] }, 'ieb-3'));
@@ -154,9 +177,10 @@ expect(orders(v).length === 0, 'something was saved');
 begin('sent from the summary');
 let registration = register();
 const mailBefore = registration ? JSON.parse(fs.readFileSync(db, 'utf8')).mail.length : 0;
-v = visit('choose-subjects', whole({ subjects: ['Accounting', 'Mathematics'], price: '1', status: 'paid', registration: '999' }));
+v = visit('choose-subjects', whole({ subjects: ['Accounting', 'Mathematics'], price: '1', status: 'paid', registration: '999', charge: '16' }));
 let o = orders(v);
 expect(o.length === 1, `${o.length} orders saved`);
+expect(o[0] && o[0].charge === '16', `the answer about the charge date is saved as "${o[0] && o[0].charge}"`);
 expect(sentTo(v) === `/package-checkout/?o=${o[0] && o[0].token}` && /^[a-f0-9]{32}$/.test(o[0] ? o[0].token : ''), `goes to "${sentTo(v)}"`);
 expect(o[0] && o[0].plan === 'caps-2' && o[0].curric === 'caps' && o[0].size === '2' && o[0].price === '500' && o[0].grade === '11' && o[0].subjects === 'Mathematics|Accounting' && o[0].year === '2027' && o[0].status === 'awaiting_payment', `saved as ${JSON.stringify(o[0])}`);
 expect(o[0] && o[0].who === 'parent' && o[0].parent_name === 'Nomsa Nkosi' && o[0].parent_email === 'nomsa@example.com' && o[0].learner_email === 'thabo@example.com' && o[0].title === 'Thabo Nkosi' && o[0].registration === String(registration.id), 'the details are not all saved, or the order is not linked to the registration');
@@ -333,6 +357,18 @@ v = visit('choose-subjects', whole({ o: code, grade: '12', subjects: ['Economics
 o = orders(v);
 expect(o.length === 1 && sentTo(v) === `/package-checkout/?o=${code}`, `changing the choice made ${o.length} orders and went to "${sentTo(v)}"`);
 expect(o[0].grade === '12' && o[0].subjects === 'Geography|Economics' && o[0].title === 'Thabiso Nkosi' && o[0].token === code, `the order after the change: ${JSON.stringify(o[0])}`);
+// an order saved before the question about the charge date was asked: the person is asked on the way back
+{
+  const site = JSON.parse(fs.readFileSync(db, 'utf8'));
+  delete site.meta[o[0].id]._sxp_charge;
+  fs.writeFileSync(db, JSON.stringify(site));
+  v = visit('choose-subjects', ['get=plan:caps-2', `get=o:${code}`]);
+  expect(shown(v.html) === 'charge' && ticked(v.html) === 'Geography|Economics' && !/name="charge"[^>]* checked/.test(v.html), `an order with no answer about the charge date opens at "${shown(v.html)}"`);
+  v = visit('package-checkout', [`get=o:${code}`]);
+  expect(shown(v.html) === 'pay', 'Checkout of an order with no answer about the charge date does not open');
+  v = visit('choose-subjects', whole({ o: code, grade: '12', subjects: ['Economics', 'Geography'], learner_first: 'Thabiso', charge: '26' }));
+  expect(orders(v).length === 1 && orders(v)[0].charge === '26', 'the answer about the charge date is not saved with a changed order');
+}
 v = visit('choose-subjects', whole({ o: 'b'.repeat(32) }));
 expect(orders(v).length === 2, 'a form with an unknown code should be saved as a new order');
 

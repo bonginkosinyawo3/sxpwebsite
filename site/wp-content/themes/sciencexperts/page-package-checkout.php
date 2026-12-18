@@ -26,6 +26,8 @@ $sxp_order = $sxp_state['order'];
 $sxp_ready = sxp_checkout_ready();
 $sxp_can   = $sxp_ready && ! $sxp_state['setting_up'];
 $sxp_dates = ( $sxp_can && function_exists( 'sxp_checkout_dates_line' ) ) ? sxp_checkout_dates_line( $sxp_order ) : '';
+// With a chosen charge day the first payment covers only the days up to that day, so it is less than a month.
+$sxp_today = ( $sxp_can && function_exists( 'sxp_checkout_today_amount' ) ) ? sxp_checkout_today_amount( $sxp_order ) : '';
 
 get_header();
 ?>
@@ -44,9 +46,12 @@ get_header();
 <?php endforeach; ?>
       </ul>
       <div class="total"><span>Monthly subscription</span><strong id="total"><?php echo esc_html( sxp_price_words( $sxp_order['price'] ) ); ?></strong></div>
+<?php if ( '' !== $sxp_today ) : ?>
+      <div class="total today"><span>To pay today</span><strong id="today"><?php echo esc_html( $sxp_today ); ?></strong></div>
+<?php endif; ?>
       <p class="sub">You'll be taken to Paystack to pay securely by card. Your subscription renews monthly and you can cancel anytime from your dashboard.</p>
 <?php if ( '' !== $sxp_dates ) : ?>
-      <p class="sub"><?php echo esc_html( $sxp_dates ); ?></p>
+      <p class="sub dates"><?php echo esc_html( $sxp_dates ); ?></p>
 <?php endif; ?>
       <form method="post" action="<?php sxp_link( 'checkout', array( 'o' => $sxp_order['token'] ) ); ?>" id="pay-form">
         <input type="hidden" name="sxp_form" value="pay">

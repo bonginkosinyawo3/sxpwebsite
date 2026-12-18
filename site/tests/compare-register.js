@@ -30,8 +30,8 @@ const boxes = p => p.evaluate(() => [...document.querySelectorAll('main, main *'
     const tag = /(^|\.)(fstep|back|btn)(\.|$)/.test(cls) ? '*' : e.tagName.toLowerCase();
     return [tag + (cls ? '.' + cls : ''), Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width), Math.round(r.height)];
   }));
-// (The payment reference is drawn anew for every visit, so both sides are read as SXP-0000.)
-const text = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.innerText).join(' ').replace(/Leave this box empty/g, '').replace(/SXP-\d{4,5}/g, 'SXP-0000').replace(/\s+/g, ' ').trim());
+// (The payment reference is drawn anew for every visit, so both sides are read as REG-0000.)
+const text = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filter(s => !s.hidden).map(s => s.innerText).join(' ').replace(/Leave this box empty/g, '').replace(/(?:SXP|REG)-\d{4,5}/g, 'REG-0000').replace(/\s+/g, ' ').trim());
 
 function diff(errors, label, A, B) {
   if (A.length !== B.length) errors.push(`${label} box count ${A.length} against ${B.length}`);
@@ -180,7 +180,7 @@ const lines = p => p.evaluate(() => [...document.querySelectorAll('.fstep:not([h
       if (!sent.includes(part)) errors.push(`${w} the form that is sent is missing ${part}`);
     if (!sent.some(x => /^sxp_t=\d+\.[a-f0-9]{32}$/.test(x)) || sent.some(x => /^paymethod=online|^sxp_next/.test(x))) errors.push(`${w} the form that is sent: ${sent.join(' & ')}`);
     // the payment reference the fee step shows is the one the form carries
-    if (!/^SXP-[1-9]\d{3}$/.test(shownCode) || !sent.includes('sxp_code=' + shownCode)) errors.push(`${w} the fee step shows "${shownCode}" and the form carries ${sent.filter(x => x.startsWith('sxp_code'))}`);
+    if (!/^REG-[1-9]\d{3}$/.test(shownCode) || !sent.includes('sxp_code=' + shownCode)) errors.push(`${w} the fee step shows "${shownCode}" and the form carries ${sent.filter(x => x.startsWith('sxp_code'))}`);
     if (posted.join() !== 'POST') errors.push(`${w} the registration was not sent once: ${posted}`);
     posted.length = 0;
 
