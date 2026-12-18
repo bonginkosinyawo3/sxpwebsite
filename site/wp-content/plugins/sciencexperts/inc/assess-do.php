@@ -59,7 +59,8 @@ function sxp_assess_is_open( $step_id, $user_id ) {
 	if ( function_exists( 'sxp_is_team' ) && sxp_is_team( $user_id ) ) {
 		return false;
 	}
-	return sxp_assess_ours( $step_id ) && in_array( sxp_step_course_id( $step_id ), sxp_learner_course_ids( $user_id ), true );
+	// One its tutor has hidden from learners (the eye, inc/learning.php) is closed until it is shown again.
+	return sxp_assess_ours( $step_id ) && ! sxp_step_hidden( $step_id ) && in_array( sxp_step_course_id( $step_id ), sxp_learner_course_ids( $user_id ), true );
 }
 
 /**

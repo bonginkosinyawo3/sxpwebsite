@@ -350,23 +350,23 @@ const sticksOut = p => p.evaluate(() => [document.documentElement.scrollWidth - 
     const CHOSEN = 'checkout.html?plan=caps-2&grade=11&subjects=' + encodeURIComponent('Mathematics|Accounting');
     await cm.goto(MOCK + CHOSEN + '&charge=own'); await ct.goto(THEME + 'checkout-on.html');
     await same(errors, `${w} checkout`, cm, ct, /^p\.note/, [/\s*This is a mock\. No payment is taken\./, '']);
-    let dates = await ct.evaluate(() => [document.querySelector('.sub.dates').textContent, !!document.getElementById('today'), document.getElementById('pay').disabled].join('|'));
+    let dates = await ct.evaluate(() => [document.querySelector('.sub.dates').textContent, document.querySelectorAll('.total').length !== 1, document.getElementById('pay').disabled].join('|'));
     if (dates !== 'The next payment is taken from the same card on 9 March 2027, and then on the 9th of each month.|false|false') errors.push(`${w} Checkout with payments on: ${dates}`);
-    // a chosen charge day: "To pay today", and what today's payment covers
+    // a chosen charge day: today's payment is the full price, and the second payment covers the days up to the chosen day
     await cm.goto(MOCK + CHOSEN + '&charge=26'); await ct.goto(THEME + 'checkout-on-26.html');
     await same(errors, `${w} checkout with a chosen charge day`, cm, ct, /^p\.note/, [/\s*This is a mock\. No payment is taken\./, '']);
-    dates = await ct.evaluate(() => [document.querySelector('.sub.dates').textContent, document.querySelector('.total.today').innerText.replace(/\s+/g, ' ')].join('|'));
-    if (dates !== "Today's payment covers 9 to 25 February 2027. From 26 February 2027, R500 is taken from the same card on the 26th of each month.|To pay today R283") errors.push(`${w} Checkout with a chosen charge day: ${dates}`);
+    dates = await ct.evaluate(() => [document.querySelector('.sub.dates').textContent, document.querySelectorAll('.total').length, document.getElementById('total').textContent].join('|'));
+    if (dates !== "Today's payment covers 30 days, to 10 March 2027. The second payment is R250 on 26 February 2027, for 11 to 25 March 2027. From 26 March 2027, R500 is taken from the same card on the 26th of each month.|1|R500 per month") errors.push(`${w} Checkout with a chosen charge day: ${dates}`);
     if (big) await ct.screenshot({ path: `${out}/checkout-chosen-day-${w}.png`, fullPage: true });
     for (const day of ['16', '1']) {
       await cm.goto(MOCK + CHOSEN + '&charge=' + day);
-      const said = await cm.evaluate(() => [document.getElementById('today').textContent, document.getElementById('dates').textContent].join('|'));
-      const want = { 16: "R117|Today's payment covers 9 to 15 February 2027. From 16 February 2027, R500 is taken from the same card on the 16th of each month.", 1: "R333|Today's payment covers 9 to 28 February 2027. From 1 March 2027, R500 is taken from the same card on the 1st of each month." }[day];
+      const said = await cm.evaluate(() => [document.querySelectorAll('.total').length, document.getElementById('dates').textContent].join('|'));
+      const want = { 16: "1|Today's payment covers 30 days, to 10 March 2027. The second payment is R83 on 16 February 2027, for 11 to 15 March 2027. From 16 March 2027, R500 is taken from the same card on the 16th of each month.", 1: "1|Today's payment covers 30 days, to 10 March 2027. The second payment is R350 on 1 March 2027, for 11 to 31 March 2027. From 1 April 2027, R500 is taken from the same card on the 1st of each month." }[day];
       if (said !== want) errors.push(`${w} the mock's Checkout for the ${day}: ${said}`);
     }
     // before payments are switched on: the button is off and a line says so, with no dates
     await cm.goto(MOCK + CHOSEN + '&charge=own'); await ct.goto(THEME + 'checkout.html'); await settle(ct);
-    if (await ct.evaluate(() => !!document.querySelector('.sub.dates') || !!document.querySelector('.total.today'))) errors.push(`${w} Checkout names dates before payments are switched on`);
+    if (await ct.evaluate(() => !!document.querySelector('.sub.dates') || document.querySelectorAll('.total').length !== 1)) errors.push(`${w} Checkout names dates before payments are switched on`);
     const pay = await ct.evaluate(() => { const p = document.getElementById('pay'), n = document.querySelector('.panel .note'); return [p.disabled, getComputedStyle(p).opacity, n.textContent, getComputedStyle(n).textAlign, document.getElementById('back').getAttribute('href').replace(/[a-f0-9]{32}/, 'CODE')].join('|'); });
     if (pay !== 'true|0.45|Online payment for packages is not switched on yet. Your choice is saved.|center|/choose-subjects/?plan=caps-2&o=CODE') errors.push(`${w} Checkout: ${pay}`);
     const wide = await sticksOut(ct);

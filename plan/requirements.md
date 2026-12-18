@@ -36,7 +36,7 @@ Built in the mock on 8 Dec (`mock/parent.html`, `mock/subscription.html`, `mock/
 
 On the live site (12 Dec, **Proposed**, `site/README.md`, "How a parent's dashboard goes"): staff link a parent's account to one learner under WP Admin, Users, for a family whose package was not bought on the website. The parent sees the mock's parent pages; no Join button, no Teams link and no Mark As Complete anywhere.
 
-On the live site (17 Dec, built after the owner's "all of this is ready, create these pages"; `site/README.md`, "How package payments go"): the accounts are made when a package's first payment is confirmed, the learner's and, when a parent filled in the form, the parent's, each with an emailed link to choose a password. The parent's Subscription page and the learner's Subscription tab are the mock's, with real payments behind them: Retry Payment, Cancel, Resume, Change Package by the owner's rule below, a new card, and a receipt for each payment. Only the account holder changes anything; the other of the two only reads. A package change is followed by the learner's courses within the same visit. **Proposed, for the owner to confirm:** the billing date, the days of grace, what a late payment does to the billing date, and the points the published policies mention that are not built (the late fee, the cooling-off question, choosing a billing date); they are listed in `site/README.md`, "To settle".
+On the live site (17 Dec, built after the owner's "all of this is ready, create these pages"; `site/README.md`, "How package payments go"): the accounts are made when a package's first payment is confirmed, the learner's and, when a parent filled in the form, the parent's, each with an emailed link to choose a password. The parent's Subscription page and the learner's Subscription tab are the mock's, with real payments behind them: Retry Payment, Cancel, Resume, Change Package by the owner's rule below, a new card, and a receipt for each payment. Only the account holder changes anything; the other of the two only reads. A package change is followed by the learner's courses within the same visit. **The charge date (owner, 18 Dec):** the plan form asks when in the month to be charged; "1st payment is always the full amount, second payment can differ". The first payment is the full monthly price for 30 days; the second is taken on the chosen date, for the days from the end of those 30 days to that date a month on; after that the full price on that date each month (`site/README.md`, "The billing date"). **Proposed, for the owner to confirm:** how the second payment's sum is worked out, what happens when it fails, and the points the published policies mention that are not built (the cooling-off question, changing a billing date afterwards); they are listed in `site/README.md`, "To settle".
 
 **Owner's answers (8 Dec, later the same day)**
 - **Adding a subject mid-month:** "if a subject is added for example, then the additional amount can be paid as a once off at that time then the subscription with the new package continues to bill on the next date it was already set to bill". So: the extra amount is paid once, straight away; the monthly date does not move; the next monthly payment is at the new package price.
@@ -150,6 +150,7 @@ Still open:
   - A hidden step disappears for the learner and the parent: it is not in the topic list, Previous and Next skip it, and it is not counted ("6 of 25 lessons done"). A topic with every step hidden is not shown either. The tutor still sees and opens hidden steps; they are greyed and marked "Hidden From Learners".
   - The tutor's view has no Mark As Complete and no progress bar, and a quiz or assignment preview has no Start button.
   - A hidden quiz or assignment is also left out of the Assessments page (built, section 3d).
+  - **On the live site since 18 Dec** (`site/README.md`, "How the team's portal goes", "The eye"): the course's tutor and an administrator have the eye on the course page, as in the mock. **Proposed:** a Subject Advisor sees which steps are hidden and has no eye; a step a learner had finished is not counted while hidden; Tutor LMS's own screens still show a hidden step.
   - **Proposed:** Subject Advisors and admin also see hidden steps. A step can be set to show itself on a date.
   - **Questions:** if a learner already completed a step and it is then hidden, does it still count for them; and should a tutor be able to hide a whole topic with one tap?
 - **Not built yet: the rest of the tutor's side.** Adding and editing steps belongs to the tutor dashboard (section 4, "Edit own module"), a later phase. **Proposed** for it:
@@ -289,7 +290,12 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - Shortlisting in WP Admin makes the applicant's log in and emails it (question 4, built as asked there).
 - The Subject Advisor's review and the director's outcome are done in WP Admin, under Demo Reviews, with the mock's lists and the owner's form. The mock's own pages for them (`team.html`, `reviews.html`, `review.html`) are not on the live site yet. An administrator can also fill in a review, for a subject with no Subject Advisor.
 - The emails at each step: to the applicant (shortlisted, the outcome, the dashboard open), to the Subject Advisor (a video to review) and to us (a review done, the agreement signed).
-- After Open The Tutor Dashboard the tutor gets the team's Home (below). Class Plans is not built on the live site yet.
+- After Open The Tutor Dashboard the tutor gets the team's Home (below).
+
+**Class plans, on the live site since 18 Dec** (owner, 18 Dec: "add things from the mock you haven't yet. add class plans to the site"; how it works is in `site/README.md`, "How class plans go")
+- The page, the form and where a plan is read are the mock's. A tutor has Class Plans in the menu, and the week's plans and the next live lesson on Home.
+- **Proposed:** an administrator may post or change any course's plan, and a Subject Advisor none; up to 6 files of 20 MB each; a plan's files are public by their address, like a lesson's file.
+- **Join On Teams for a tutor** (owner, 18 Dec: "Tutors should get join on teams"): a tutor gets the link for the live lessons of their own courses, from when joining opens until the lesson ends. An administrator and a Subject Advisor do not (**Proposed**).
 
 **The team's portal, on the live site since 18 Dec** (owner, 18 Dec: "make it easy to use the site as the main portal for all teaching and learning and planning … The intent is to limit friction for efficiency"; how it works is in `site/README.md`, "How the team's portal goes"). **Proposed**, for the owner to try:
 - An administrator, a tutor and a Subject Advisor who log in on the website land on their own Home: their title, what waits for them, their courses with Open Course and Edit In Tutor LMS, and Shortcuts.
@@ -314,7 +320,9 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 7. Is 500 MB enough for a demo video, and how long should a video be kept after the outcome?
 5. Class plans: are the five parts right, and how long before the lesson should a plan be posted?
 6. What should the tutor's menu hold first after Home and Class Plans?
-8. Should a tutor get Join On Teams for their own live lessons, as the mock's tutor Home shows, and an administrator for every lesson? On the live site nobody on the team gets the link yet (18 Dec).
+8. Answered on 18 Dec for tutors: "Tutors should get join on teams". Still to confirm: should an administrator get it for every lesson, and a Subject Advisor for their subject's? Today neither does.
+9. Class plans: may an administrator post a plan for any course, and should a Subject Advisor be able to?
+10. The eye: is it right that only the course's tutor and an administrator can hide a step?
 
 ## 5. Subject Advisor dashboard
 - Same as tutor, plus creating ATPs.

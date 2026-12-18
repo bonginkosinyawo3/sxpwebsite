@@ -284,9 +284,11 @@ function sxp_secret_open( $kept ) {
  *   warned, closed_told: the billing date for which the "payment failed" and "classes closed" emails went out.
  *   pick: the answer to "When would you like to be charged?" that set the billing day (16, 26 or 1), or
  *   nothing when the billing day is the day the package was bought or was moved by a late payment.
+ *   part: how many days the payment for the billing date in 'next' covers when that is not a whole month: the
+ *   second payment after a charge day was chosen (sxp_bill_first_terms(), inc/billing-do.php). Nothing otherwise.
  */
 function sxp_sub_fields() {
-	return array( 'state', 'order', 'registration', 'learner', 'holder', 'year', 'curric', 'grade', 'subjects', 'price', 'day', 'next', 'paid_until', 'paid_level', 'cancelled', 'ended', 'stopped', 'auth', 'card_brand', 'card_last4', 'card_exp', 'card_email', 'billed', 'warned', 'closed_told', 'pick' );
+	return array( 'state', 'order', 'registration', 'learner', 'holder', 'year', 'curric', 'grade', 'subjects', 'price', 'day', 'next', 'paid_until', 'paid_level', 'cancelled', 'ended', 'stopped', 'auth', 'card_brand', 'card_last4', 'card_exp', 'card_email', 'billed', 'warned', 'closed_told', 'pick', 'part' );
 }
 
 /**
@@ -521,6 +523,48 @@ function sxp_sub_due_payment( $sub, $payments = null ) {
 }
 
 /**
+ * A monthly price for a number of days, in rand: the price divided by 30 for each day (the Cancellation
+ * Policy's own sum, 3.3), to the nearest rand and never less than R1.
+ */
+function sxp_bill_part_rand( $price, $days ) {
+	return max( 1, (int) round( (int) $price * (int) $days / 30 ) );
+}
+
+/**
+ * How many days the payment for the billing date in 'next' covers when it is not a whole month: 1 to 29 for
+ * the second payment after a charge day was chosen on the plan form, and 0 for a whole month.
+ */
+function sxp_sub_part_days( $sub ) {
+	$days = (int) ( $sub['part'] ?? 0 );
+	return ( $days >= 1 && $days <= 29 ) ? $days : 0;
+}
+
+/**
+ * The first and the last day the payment for 'next' covers when it is less than a month: from the day after
+ * the paid days end, to the day before the billing date a month on. Null for a whole month.
+ *
+ * @return string[]|null
+ */
+function sxp_sub_part_span( $sub ) {
+	if ( ! sxp_sub_part_days( $sub ) ) {
+		return null;
+	}
+	return array( sxp_bill_add_days( $sub['paid_until'], 1 ), sxp_bill_add_days( sxp_bill_after( $sub['next'], (int) $sub['day'] ), -1 ) );
+}
+
+/**
+ * The amount of the payment for the billing date in 'next', in cents: the monthly price, or the price of the
+ * days it covers when it is the second payment after a charge day was chosen.
+ *
+ * @param int|null $price A monthly price in rand to work it out at: the subscription's own when none is given.
+ */
+function sxp_sub_next_cents( $sub, $price = null ) {
+	$price = null === $price ? (int) $sub['price'] : (int) $price;
+	$days  = sxp_sub_part_days( $sub );
+	return 100 * ( $days ? sxp_bill_part_rand( $price, $days ) : $price );
+}
+
+/**
  * Has the year's last payment been taken? True when the next billing date is after 30 November.
  */
 function sxp_sub_is_last_month( $sub ) {
@@ -532,6 +576,15 @@ function sxp_sub_is_last_month( $sub ) {
  */
 function sxp_sub_grace_end( $sub ) {
 	return sxp_bill_add_days( $sub['next'], sxp_billing_grace_days() - 1 );
+}
+
+/**
+ * The last day classes are open while the payment for 'next' is unpaid: the last day of grace, or the last
+ * day that is paid for when that is later (the second payment after a charge day was chosen falls due while
+ * the first payment's 30 days are still running).
+ */
+function sxp_sub_open_until( $sub ) {
+	return max( sxp_sub_grace_end( $sub ), (string) $sub['paid_until'] );
 }
 
 /**
@@ -670,9 +723,13 @@ function sxp_sub_view( $sub, $viewer_id ) {
 			'fee'   => (int) $month_of['fee'],
 		) : null,
 		'next'         => $sub['next'],
+		// What the payment on that date is: the monthly price, or less for the second payment after a charge day was chosen.
+		'next_cents'   => sxp_sub_next_cents( $sub ),
+		'part'         => sxp_sub_part_days( $sub ),
 		'period_end'   => $sub['paid_until'],
 		'last_month'   => sxp_sub_is_last_month( $sub ),
 		'grace_end'    => sxp_sub_grace_end( $sub ),
+		'open_until'   => sxp_sub_open_until( $sub ),
 		'open'         => sxp_sub_is_open( $sub, $today ),
 		'card'         => $sub['card'],
 		'card_last4'   => '' !== $sub['card'] ? $sub['card_last4'] : '',
@@ -692,7 +749,8 @@ function sxp_sub_view( $sub, $viewer_id ) {
  * @param array    $view     From sxp_sub_view().
  * @param string[] $subjects The subjects wanted.
  * @return array ok, error (a line for the person), subjects (in the grade's order), count, plan_name, price,
- *               once (rand to pay now), due_becomes (rand, or null when the month's payment is left alone), same.
+ *               once (rand to pay now), next_rand (the payment for the next billing date at the new price),
+ *               due_becomes (rand, or null when the month's payment is left alone), same.
  */
 function sxp_sub_change_quote( $view, $subjects ) {
 	$sub                  = $view['sub'];
@@ -707,6 +765,7 @@ function sxp_sub_change_quote( $view, $subjects ) {
 		'plan_name'   => sxp_sub_plan_name( $sub['curric'], $count ),
 		'price'       => 0,
 		'once'        => 0,
+		'next_rand'   => 0,
 		'due_becomes' => null,
 		'same'        => $wanted === array_values( array_intersect( $offer, $sub['subject_list'] ) ),
 	);
@@ -720,10 +779,12 @@ function sxp_sub_change_quote( $view, $subjects ) {
 		return $quote;
 	}
 	$quote['price'] = (int) $plan['price'];
+	// The payment for the next billing date at the new price: less than the price when it covers only some days.
+	$quote['next_rand'] = intdiv( sxp_sub_next_cents( $sub, $quote['price'] ), 100 );
 	if ( 'paid' === $view['pay'] ) {
 		$quote['once'] = max( $quote['price'] - max( (int) $sub['paid_level'], 0 ), 0 );
 	} elseif ( 'failed' === $view['pay'] ) {
-		$quote['due_becomes'] = $quote['price'];
+		$quote['due_becomes'] = $quote['next_rand'];
 	}
 	$quote['ok'] = ! $quote['same'];
 	return $quote;

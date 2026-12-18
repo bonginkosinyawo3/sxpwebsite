@@ -85,14 +85,26 @@ function sxp_learner_course_ids( $user_id ) {
 }
 
 /**
+ * Has the course's tutor hidden this step from learners and parents (owner, 9 Dec: the eye)? Kept on the step as
+ * a note of our own, which Tutor LMS does not read: the step stays as it is in the course builder.
+ */
+function sxp_step_hidden( $step_id ) {
+	return '1' === (string) get_post_meta( (int) $step_id, '_sxp_hidden', true );
+}
+
+/**
  * A course's steps, in order: each with its number, name, kind and the topic it belongs to.
- * Only what is published: a topic or a step still being written does not show.
+ * Only what is published: a topic or a step still being written does not show. A step its tutor has hidden is
+ * left out too, unless every step is asked for: learners and parents never get those, the team does.
  *
+ * @param int  $course_id The course.
+ * @param bool $all       True for the team's view: the hidden steps too, each marked.
  * @return array[] Each: id, title, kind (the kind of post), topic (the topic's name), topic_id,
  *                 n (a lesson's place among its topic's lessons, from 1; 0 for a quiz or an assignment),
- *                 icon (the sign beside it in the topic list: video, text, file, quiz or assignment).
+ *                 icon (the sign beside it in the topic list: video, text, file, quiz or assignment),
+ *                 hidden (true when its tutor has hidden it from learners).
  */
-function sxp_course_steps( $course_id ) {
+function sxp_course_steps( $course_id, $all = false ) {
 	$common = array(
 		'post_status'            => 'publish',
 		'posts_per_page'         => -1,
@@ -136,6 +148,10 @@ function sxp_course_steps( $course_id ) {
 	foreach ( $topics as $topic ) {
 		$n = 0;
 		foreach ( $in_topic[ (int) $topic->ID ] as $step ) {
+			$hidden = sxp_step_hidden( $step->ID );
+			if ( $hidden && ! $all ) {
+				continue;
+			}
 			$test = in_array( $step->post_type, array( 'tutor_quiz', 'tutor_assignments' ), true );
 			if ( 'tutor_quiz' === $step->post_type ) {
 				$icon = 'quiz';
@@ -155,6 +171,7 @@ function sxp_course_steps( $course_id ) {
 				'topic_id' => (int) $topic->ID,
 				'n'        => $test ? 0 : ++$n,
 				'icon'     => $icon,
+				'hidden'   => $hidden,
 			);
 		}
 	}
@@ -175,11 +192,14 @@ function sxp_step_course_id( $step_id ) {
 
 /**
  * May this person open this lesson on our course page? Only a published lesson in a published topic of one of
- * the year's courses that the person is enrolled in.
+ * the year's courses that the person is enrolled in. A lesson its tutor has hidden opens for the team only.
  */
 function sxp_lesson_is_open( $lesson_id, $user_id ) {
 	$lesson_id = (int) $lesson_id;
 	if ( ! $lesson_id || 'lesson' !== get_post_type( $lesson_id ) || 'publish' !== get_post_status( $lesson_id ) ) {
+		return false;
+	}
+	if ( sxp_step_hidden( $lesson_id ) && ! ( function_exists( 'sxp_is_team' ) && sxp_is_team( $user_id ) ) ) {
 		return false;
 	}
 	if ( 'publish' !== get_post_status( (int) wp_get_post_parent_id( $lesson_id ) ) ) {
@@ -342,13 +362,14 @@ function sxp_step_done( $step, $user_id ) {
 }
 
 /**
- * One course as one person sees it: its steps in order, each marked done or not.
+ * One course as one person sees it: its steps in order, each marked done or not. A step its tutor has hidden is
+ * not there for a learner, so it is not counted and Previous and Next pass over it; the team gets every step.
  *
  * @return array id, title, steps (as sxp_course_steps(), each with done), done (how many),
  *               next (the place in steps of the first one not done, or of the last when all are; null with no steps).
  */
 function sxp_course_view( $course_id, $user_id ) {
-	$steps = sxp_course_steps( $course_id );
+	$steps = sxp_course_steps( $course_id, function_exists( 'sxp_is_team' ) && sxp_is_team( $user_id ) );
 	$done  = 0;
 	$next  = null;
 	foreach ( $steps as $at => $step ) {
@@ -376,6 +397,7 @@ function sxp_course_view( $course_id, $user_id ) {
  *
  * @return array[] Each: id, key (the course's key, such as caps-11-mathematics), title, curric (as people read it: CAPS),
  *                 grade, subject, total (steps), done (steps finished),
+ *                 hidden (how many of the steps are hidden from learners: only the team is given those),
  *                 topic (the topic of the first step not yet finished, or of the last step when all are),
  *                 link (that step's address, or the course's own when it has no steps yet).
  */
@@ -396,6 +418,7 @@ function sxp_learner_courses( $user_id ) {
 			'grade'   => (string) $course['grade'],
 			'subject' => $course['subject'],
 			'total'   => count( $view['steps'] ),
+			'hidden'  => count( array_filter( array_column( $view['steps'], 'hidden' ) ) ),
 			'done'    => $view['done'],
 			'topic'   => $next ? $next['topic'] : '',
 			'link'    => (string) get_permalink( $next ? $next['id'] : $id ),

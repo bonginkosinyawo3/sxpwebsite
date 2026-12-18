@@ -42,19 +42,19 @@ function sxp_sub_admin_state( $sub ) {
 		return array( 'Cancelled', $sub['paid_until'] >= $today ? 'Classes stay open until ' . sxp_bill_long( $sub['paid_until'] ) : 'Classes are closed' );
 	}
 	if ( $due && 'failed' === $due['status'] ) {
-		$month = (string) strtok( $due['what'], ' ' );
+		$month = sxp_bill_month_name( $due );
 		if ( sxp_sub_is_open( $sub, $today ) ) {
-			return array( 'Payment Failed', $month . "'s payment is not paid. Classes close after " . sxp_bill_long( sxp_sub_grace_end( $sub ) ) );
+			return array( 'Payment Failed', $month . "'s payment is not paid. Classes close after " . sxp_bill_long( sxp_sub_open_until( $sub ) ) );
 		}
 		return array( 'Classes Closed', $month . "'s payment is not paid" );
 	}
 	if ( $due ) {
-		return array( 'Active', strtok( $due['what'], ' ' ) . "'s payment is being confirmed" );
+		return array( 'Active', sxp_bill_month_name( $due ) . "'s payment is being confirmed" );
 	}
 	if ( sxp_sub_is_last_month( $sub ) ) {
 		return array( 'Active', 'No more payments this year. Paid until ' . sxp_bill_long( $sub['paid_until'] ) );
 	}
-	return array( 'Active', 'Next payment: R' . (int) $sub['price'] . ' on ' . sxp_bill_long( $sub['next'] ) );
+	return array( 'Active', 'Next payment: ' . sxp_bill_money( sxp_sub_next_cents( $sub ) ) . ' on ' . sxp_bill_long( $sub['next'] ) );
 }
 
 /**

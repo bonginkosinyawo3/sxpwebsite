@@ -201,7 +201,7 @@ foreach ( $argv as $shim_arg ) {
 		$shim_file = explode( ':', substr( $shim_arg, 5 ) );
 		// A small file that starts the way a file of its kind does, or, with "fake", a web page under another name.
 		$shim_kind = strtolower( pathinfo( $shim_file[1], PATHINFO_EXTENSION ) );
-		$shim_body = array( 'pdf' => "%PDF-1.4\n", 'jpg' => "\xFF\xD8\xFF\xE0JFIF", 'jpeg' => "\xFF\xD8\xFF\xE0JFIF", 'png' => "\x89PNG\r\n\x1a\n", 'docx' => "PK\x03\x04\x14\x00\x06\x00", 'zip' => "PK\x03\x04\x14\x00\x06\x00" )[ $shim_kind ] ?? '';
+		$shim_body = array( 'pdf' => "%PDF-1.4\n", 'jpg' => "\xFF\xD8\xFF\xE0JFIF", 'jpeg' => "\xFF\xD8\xFF\xE0JFIF", 'png' => "\x89PNG\r\n\x1a\n", 'docx' => "PK\x03\x04\x14\x00\x06\x00", 'pptx' => "PK\x03\x04\x14\x00\x06\x00", 'xlsx' => "PK\x03\x04\x14\x00\x06\x00", 'zip' => "PK\x03\x04\x14\x00\x06\x00" )[ $shim_kind ] ?? '';
 		$shim_body = 'fake' === ( $shim_file[3] ?? '' ) ? '<html><script>alert(1)</script></html>' : ( 'zip' === ( $shim_file[3] ?? '' ) ? "PK\x03\x04\x14\x00\x00\x00a zip under another name" : $shim_body . 'stand-in for ' . $shim_file[1] );
 		// A box whose name ends in [] takes several files, as PHP hands them over: each part a list.
 		$shim_many = '[]' === substr( $shim_file[0], -2 );
@@ -221,9 +221,19 @@ foreach ( $argv as $shim_arg ) {
 	// photo=<box>:<name>:<path>: a real file sent with a form, for example a photo for the profile picture.
 	if ( 0 === strpos( $shim_arg, 'photo=' ) ) {
 		list( $shim_box, $shim_name, $shim_path ) = explode( ':', substr( $shim_arg, 6 ), 3 );
-		$shim_tmp = dirname( $shim['out'] ) . '/sent-' . $shim_box . '-' . getmypid();
+		// A box whose name ends in [] takes several files (photo=materials[]:slides.pdf:<path>, once for each).
+		$shim_many = '[]' === substr( $shim_box, -2 );
+		$shim_box  = $shim_many ? substr( $shim_box, 0, -2 ) : $shim_box;
+		$shim_tmp  = dirname( $shim['out'] ) . '/sent-' . $shim_box . '-' . getmypid() . ( $shim_many ? '-' . count( $_FILES[ $shim_box ]['name'] ?? array() ) : '' );
 		copy( $shim_path, $shim_tmp );
-		$_FILES[ $shim_box ]       = array( 'name' => $shim_name, 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => filesize( $shim_tmp ) );
+		$shim_one = array( 'name' => $shim_name, 'type' => '', 'tmp_name' => $shim_tmp, 'error' => 0, 'size' => filesize( $shim_tmp ) );
+		if ( $shim_many ) {
+			foreach ( $shim_one as $shim_part => $shim_piece ) {
+				$_FILES[ $shim_box ][ $shim_part ][] = $shim_piece;
+			}
+		} else {
+			$_FILES[ $shim_box ] = $shim_one;
+		}
 		$_SERVER['REQUEST_METHOD'] = 'POST';
 	}
 	// range=bytes=0-99: the part of a file a video player asks for.
@@ -1158,6 +1168,10 @@ function wp_insert_post( $post ) {
 		// A record the plugin keeps (a registration or a package order). Numbered from 101, never reusing a number.
 		$id                         = max( array_merge( array( 100 ), array_map( 'intval', array_keys( $shim['db']['posts'] ) ) ) ) + 1;
 		$shim['db']['posts'][ $id ] = array( 'type' => $post['post_type'], 'status' => $post['post_status'], 'title' => $post['post_title'] );
+		// who made it, when one is named (a class plan's tutor)
+		if ( ! empty( $post['post_author'] ) ) {
+			$shim['db']['posts'][ $id ]['author'] = (int) $post['post_author'];
+		}
 		if ( '' !== (string) ( $post['post_content'] ?? '' ) ) {
 			$shim['db']['posts'][ $id ]['content'] = $post['post_content'];
 		}
@@ -1183,6 +1197,11 @@ function get_post_type( $id ) {
 function update_post_meta( $id, $key, $value ) {
 	global $shim;
 	$shim['db']['meta'][ $id ][ $key ] = $value;
+	return true;
+}
+function delete_post_meta( $id, $key ) {
+	global $shim;
+	unset( $shim['db']['meta'][ $id ][ $key ] );
 	return true;
 }
 function add_post_meta( $id, $key, $value, $unique = false ) {
@@ -1437,6 +1456,42 @@ function get_post_timestamp( $post ) {
 function wp_get_post_parent_id( $id ) {
 	global $shim;
 	return isset( $shim['db']['posts'][ $id ] ) ? (int) ( $shim['db']['posts'][ $id ]['parent'] ?? 0 ) : false;
+}
+// A file sent with a form is put in the media library (a class plan's materials): WordPress checks its kind against
+// the kinds allowed, keeps it under its own name and hands back its number. A file named "unlucky" fails, as a
+// full disk would make it.
+function media_handle_upload( $box, $parent, $data = array(), $overrides = array() ) {
+	global $shim;
+	$file  = $_FILES[ $box ] ?? null;
+	$found = is_array( $file ) ? wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], $overrides['mimes'] ?? array() ) : array( 'ext' => false );
+	if ( ! $file || empty( $found['ext'] ) ) {
+		return new WP_Error( 'upload_error', 'Sorry, you are not allowed to upload this file type.' );
+	}
+	if ( false !== strpos( $file['name'], 'unlucky' ) ) {
+		return new WP_Error( 'upload_error', 'The uploaded file could not be moved.' );
+	}
+	$id                         = max( array_merge( array( 100 ), array_map( 'intval', array_keys( $shim['db']['posts'] ) ) ) ) + 1;
+	$shim['db']['posts'][ $id ] = array(
+		'type'   => 'attachment',
+		'status' => 'inherit',
+		'title'  => (string) ( $data['post_title'] ?? pathinfo( $file['name'], PATHINFO_FILENAME ) ),
+		'parent' => (int) $parent,
+		'author' => get_current_user_id(),
+		'url'    => '/wp-content/uploads/2027/02/' . sanitize_file_name( $file['name'] ),
+		'bytes'  => (int) $file['size'],
+	);
+	return $id;
+}
+function wp_delete_attachment( $id, $force = false ) {
+	global $shim;
+	if ( 'attachment' !== ( $shim['db']['posts'][ $id ]['type'] ?? '' ) ) {
+		return false;
+	}
+	unset( $shim['db']['posts'][ $id ], $shim['db']['meta'][ $id ] );
+	return true;
+}
+function wp_max_upload_size() {
+	return 64 * MB_IN_BYTES;
 }
 // A file in the media library: its address, or false when there is no such file.
 function wp_get_attachment_url( $id ) {

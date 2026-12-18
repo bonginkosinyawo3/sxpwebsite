@@ -73,6 +73,15 @@ function sxp_mail_package_paid( $sub, $payment, $made, $report ) {
 	$next   = sxp_sub_is_last_month( $sub )
 		? 'This is the last payment of the year: nothing more is taken.'
 		: 'The next payment of ' . sxp_bill_money( 100 * (int) $sub['price'] ) . ' is taken ' . ( '' !== $sub['card'] ? 'from the same card ' : '' ) . 'on ' . sxp_bill_long( $sub['next'] ) . ', and then on the ' . sxp_bill_nth( $sub['day'] ) . ' of each month. The last payment of the year is in November.';
+	// With a chosen charge day the second payment covers only the days up to that day a month on.
+	$span = sxp_sub_part_span( $sub );
+	if ( $span && ! sxp_sub_is_last_month( $sub ) ) {
+		$then = sxp_bill_add_days( $span[1], 1 );
+		$next = 'The second payment is ' . sxp_bill_money( sxp_sub_next_cents( $sub ) ) . ' on ' . sxp_bill_long( $sub['next'] ) . ( '' !== $sub['card'] ? ', from the same card' : '' ) . ', for ' . sxp_bill_span( $span[0], $span[1] ) . '. '
+			. ( $then > sxp_billing_last_date( $sub['year'] )
+				? 'It is the last payment of the year.'
+				: 'From ' . sxp_bill_long( $then ) . ', ' . sxp_bill_money( 100 * (int) $sub['price'] ) . ' is taken on the ' . sxp_bill_nth( $sub['day'] ) . ' of each month. The last payment of the year is in November.' );
+	}
 	// Who was sent a link to choose a password: each account made now.
 	$made       = array_map( 'intval', $made );
 	$for_holder = in_array( (int) $sub['holder'], $made, true );
@@ -121,7 +130,7 @@ function sxp_mail_package_paid( $sub, $payment, $made, $report ) {
 		'Package: ' . $plan . ', ' . sxp_price_words( $sub['price'] ),
 		$label . ' Grade ' . (int) $sub['grade'] . ': ' . sxp_mail_list( $sub['subject_list'] ),
 		'Paid: ' . $amount . ' on ' . sxp_bill_long( substr( $payment['paid_at'], 0, 10 ) ) . '. Paystack reference: ' . $payment['reference'],
-		'Next payment: ' . sxp_bill_long( $sub['next'] ),
+		'Next payment: ' . sxp_bill_money( sxp_sub_next_cents( $sub ) ) . ' on ' . sxp_bill_long( $sub['next'] ),
 	);
 	if ( '' === $sub['card'] ) {
 		$staff[] = '';
@@ -148,7 +157,7 @@ function sxp_mail_receipt( $sub, $payment ) {
 	$plan   = sxp_sub_plan_name( $sub['curric'], count( $sub['subject_list'] ) );
 	$next   = ( '' !== $sub['cancelled'] || sxp_sub_is_last_month( $sub ) )
 		? 'No more payments will be taken. ' . $p['keeps'] . ' access to classes and recordings until ' . sxp_bill_long( $sub['paid_until'] ) . '.'
-		: 'The next payment of ' . sxp_bill_money( 100 * (int) $sub['price'] ) . ' is on ' . sxp_bill_long( $sub['next'] ) . '.';
+		: 'The next payment of ' . sxp_bill_money( sxp_sub_next_cents( $sub ) ) . ' is on ' . sxp_bill_long( $sub['next'] ) . '.';
 	$lines  = array_merge(
 		array(
 			$p['hello'],
@@ -173,7 +182,7 @@ function sxp_mail_payment_failed( $sub, $payment ) {
 	if ( '' === $p['to'] ) {
 		return;
 	}
-	$month  = (string) strtok( $payment['what'], ' ' );
+	$month  = sxp_bill_month_name( $payment );
 	$fee    = (int) $payment['fee'];
 	$amount = sxp_bill_money( (int) $payment['cents'] - $fee );
 	$from   = '' !== $sub['card'] ? ' from your card ending ' . $sub['card_last4'] : '';
@@ -196,7 +205,7 @@ function sxp_mail_payment_failed( $sub, $payment ) {
 			'',
 			$late,
 			'',
-			ucfirst( $p['whose'] ) . ' classes stay open until ' . sxp_bill_long( sxp_sub_grace_end( $sub ) ) . '. If the payment has not been made by then, the classes close until it is.',
+			ucfirst( $p['whose'] ) . ' classes stay open until ' . sxp_bill_long( sxp_sub_open_until( $sub ) ) . '. If the payment has not been made by then, the classes close until it is.',
 		),
 		sxp_mail_foot()
 	);
@@ -211,7 +220,7 @@ function sxp_mail_classes_closed( $sub, $payment ) {
 	if ( '' === $p['to'] ) {
 		return;
 	}
-	$month = (string) strtok( $payment['what'], ' ' );
+	$month = sxp_bill_month_name( $payment );
 	$lines = array_merge(
 		array(
 			$p['hello'],

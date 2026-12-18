@@ -32,8 +32,40 @@
 
   // The course page: the topic list, the dashboard menu as a drawer, and Full Screen
   if(document.body.classList.contains('cpage')){
-    document.querySelectorAll('.topic>button').forEach(b=>{const t=b.parentElement; b.setAttribute('aria-expanded',t.classList.contains('open'));
-      b.addEventListener('click',()=>b.setAttribute('aria-expanded',t.classList.toggle('open')));});
+    // a topic opens and closes on its button; the list listens, since the eye below redraws what is in it
+    const tl=document.getElementById('topic-list');
+    const mark=()=>document.querySelectorAll('.topic>button').forEach(b=>b.setAttribute('aria-expanded',b.parentElement.classList.contains('open')));
+    mark();
+    if(tl)tl.addEventListener('click',e=>{const b=e.target.closest('.topic>button'); if(b)b.setAttribute('aria-expanded',b.parentElement.classList.toggle('open'));});
+    // The tutor's eye (owner, 9 Dec): hides a step from learners, or shows it again. Each eye is a button of one small
+    // form, which works without this script. With it the page stays where it is: the form goes in the background,
+    // and the topic list and the step's head are taken from the page that comes back, with the line it says.
+    const eyes=document.getElementById('eye-form'), main=document.getElementById('main');
+    if(main&&main.dataset.said){ toast(main.dataset.said); try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+    if(eyes&&tl&&window.fetch&&window.DOMParser){
+      let busy=false;
+      document.addEventListener('click',async e=>{
+        const b=e.target.closest('button[name="sxp_eye"]'); if(!b)return;
+        e.preventDefault(); if(busy)return; busy=true;
+        const data=new FormData(eyes), id=b.value.split(':')[1], where=b.classList.contains('eye')?'.eye':'.eye-btn';
+        data.set('sxp_eye',b.value);
+        try{
+          const r=await fetch(eyes.action,{method:'POST',body:data,credentials:'same-origin'});
+          if(!r.ok)throw new Error('refused');
+          const doc=new DOMParser().parseFromString(await r.text(),'text/html'), list=doc.getElementById('topic-list'), head=doc.querySelector('.lesson-head'), said=doc.getElementById('main'), now=document.querySelector('.lesson-head');
+          if(!list||!head||!said||!now)throw new Error('another page');
+          const open=[...tl.querySelectorAll('.topic')].map(t=>t.classList.contains('open'));
+          tl.innerHTML=list.innerHTML; now.innerHTML=head.innerHTML;
+          tl.querySelectorAll('.topic').forEach((t,i)=>t.classList.toggle('open',!!open[i])); mark();
+          const again=document.querySelector(`${where}[name="sxp_eye"][value$=":${id}"]`); if(again)again.focus();
+          if(said.dataset.said)toast(said.dataset.said);
+          busy=false;
+        }catch(x){
+          // sent the plain way instead: the page comes back whole
+          const wish=document.createElement('input'); wish.type='hidden'; wish.name='sxp_eye'; wish.value=b.value; eyes.appendChild(wish); eyes.submit();
+        }
+      });
+    }
     const tb=document.getElementById('topics-btn'), rail=document.getElementById('topics');
     if(tb&&rail)tb.addEventListener('click',()=>{const open=rail.classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
     // The dashboard menu waits off the screen: it takes no part in the page until it is opened

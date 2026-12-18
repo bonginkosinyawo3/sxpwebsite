@@ -14,6 +14,7 @@ require get_theme_file_path( 'inc/team.php' );
 require get_theme_file_path( 'inc/jobs.php' );
 require get_theme_file_path( 'inc/dash.php' );
 require get_theme_file_path( 'inc/portal.php' );
+require get_theme_file_path( 'inc/plans.php' );
 require get_theme_file_path( 'inc/live.php' );
 require get_theme_file_path( 'inc/news.php' );
 require get_theme_file_path( 'inc/account.php' );
@@ -85,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -105,6 +106,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/timetable.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/timetable.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// Class Plans: the plan's form, with its list of files (inc/plans.php).
+		if ( is_page( 'class-plans' ) ) {
+			wp_enqueue_script(
+				'sxp-plans',
+				get_theme_file_uri( 'assets/js/plans.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/plans.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,
@@ -212,11 +227,12 @@ add_action(
 			);
 		}
 
-		// A lesson, Resources, an assignment's question paper and the announcements (on Home and their own page) open
-		// their files inside the dashboard.
+		// A lesson, Resources, an assignment's question paper, the announcements (on Home and their own page) and a
+		// class plan's materials (in Class Details, on Home, Upcoming Live Lessons and the course page) open their
+		// files inside the dashboard.
 		// viewer.js is copied from the mock by site/build.py; it fetches its readers from assets/js/vendor/ only when a
 		// file of that kind is opened.
-		if ( in_array( sxp_dash_page(), array( 'course', 'home' ), true ) || is_page( array( 'resources', 'announcements', 'assessment' ) ) ) {
+		if ( in_array( sxp_dash_page(), array( 'course', 'home' ), true ) || is_page( array( 'resources', 'announcements', 'assessment', 'live-lessons' ) ) ) {
 			wp_enqueue_script(
 				'sxp-viewer',
 				get_theme_file_uri( 'assets/js/viewer.js' ),

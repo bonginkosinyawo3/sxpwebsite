@@ -6,7 +6,9 @@
  * What waits for them comes first (the demo videos to review or decide on, from the plugin's inc/portal.php), then
  * their courses, each with Open Course (the course as its learners see it) and Edit In Tutor LMS, then the
  * shortcuts into Tutor LMS and WP Admin. Those screens use the same log in, so they open at once.
- * Class plans and the tutor's own live lessons are in the mock only, so far.
+ * A tutor's Home starts with their next live lesson and Join On Teams, as the mock's tutor Home does (owner,
+ * 18 Dec: "Tutors should get join on teams"), then the class plans of their next three lessons, and is as wide as
+ * the mock's.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,6 +20,17 @@ $sxp_first   = sxp_dash_first_name();
 $sxp_waiting = sxp_team_waiting( $sxp_me );
 $sxp_courses = sxp_team_courses( $sxp_me );
 $sxp_links   = sxp_team_shortcuts();
+$sxp_tutor   = sxp_is_tutor( $sxp_me );
+// A tutor's own lessons ahead: the ones they may join. A tutor who is also a Subject Advisor only looks at the rest.
+$sxp_ahead   = $sxp_tutor ? array_values(
+	array_filter(
+		sxp_live_lessons( 7 ),
+		function ( $lesson ) {
+			return ! sxp_dash_no_join( $lesson );
+		}
+	)
+) : array();
+$sxp_next    = $sxp_ahead ? $sxp_ahead[0] : null;
 
 // One row of something that waits: the subject's square, who and what, and the button into Demo Reviews.
 $sxp_row = function ( $row ) {
@@ -29,7 +42,33 @@ $sxp_row = function ( $row ) {
 get_header( 'dash' );
 sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sxp_team_title( $sxp_me ) );
 ?>
-  <div class="narrow" id="home">
+  <div<?php echo $sxp_tutor ? '' : ' class="narrow"'; ?> id="home">
+<?php if ( $sxp_tutor ) : ?>
+    <div class="sec-head"><h2>Upcoming Live Lessons</h2></div>
+	<?php
+	if ( $sxp_next ) :
+		sxp_live_drawn( $sxp_next );
+		$sxp_state = sxp_live_state( $sxp_next );
+		$sxp_times = $sxp_next['start']->format( 'H:i' ) . ' to ' . $sxp_next['end']->format( 'H:i' );
+		$sxp_lead  = $sxp_state['started'] ? 'Live now, until ' . $sxp_next['end']->format( 'H:i' ) : 'Your next live lesson is ' . sxp_live_day_in_words( $sxp_next['start'] ) . ', ' . $sxp_times;
+		list( $sxp_status, $sxp_count ) = sxp_live_status( $sxp_next, false );
+		?>
+    <section class="next"><div><h2><?php echo esc_html( $sxp_next['title'] ); ?></h2>
+      <p<?php echo $sxp_count; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints. ?>><?php echo esc_html( $sxp_lead ); ?><br><?php echo esc_html( $sxp_status ); ?></p></div>
+      <?php sxp_live_join( $sxp_next, 'btn', 'btn', 'Join On Teams', '<svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>', 'Opens in Microsoft Teams' ); ?></section>
+	<?php else : ?>
+    <section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>
+	<?php endif; ?>
+    <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="<?php echo esc_url( sxp_url( 'plans' ) ); ?>">View All</a></div><div class="card lessons">
+	<?php
+	if ( $sxp_ahead ) {
+		sxp_plan_rows( array_slice( $sxp_ahead, 0, 3 ), 'home' );
+	} else {
+		echo '<div class="empty">No Live Lessons In The Next 7 Days</div>';
+	}
+	?>
+    </div></section>
+<?php endif; ?>
 <?php if ( $sxp_waiting ) : ?>
     <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_waiting['title'] ); ?></h2><a href="<?php echo esc_url( $sxp_waiting['all'] ); ?>">View All</a></div>
 	<?php if ( $sxp_waiting['rows'] ) : ?>
@@ -59,7 +98,8 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 		if ( ! $sxp_course['published'] ) {
 			$sxp_line = 'Not published yet. Learners cannot see it.';
 		} else {
-			$sxp_line = $sxp_course['steps'] ? $sxp_course['steps'] . ( 1 === $sxp_course['steps'] ? ' lesson' : ' lessons' ) . ' for learners.' : 'No lessons yet.';
+			// As the mock's tutor Home: how many steps, and how many of them are hidden from learners (the eye).
+			$sxp_line = $sxp_course['steps'] ? $sxp_course['steps'] . ( 1 === $sxp_course['steps'] ? ' step' : ' steps' ) . ( $sxp_course['hidden'] ? ', ' . $sxp_course['hidden'] . ' hidden from learners' : '' ) . '.' : 'No lessons yet.';
 		}
 		?>
       <li class="as-row"><div class="ic" style="background:<?php echo esc_attr( $sxp_look['grad'] ); ?>"><?php echo esc_html( $sxp_look['letter'] ); ?></div><div><h3><?php echo esc_html( $sxp_course['title'] ); ?></h3><p><?php echo esc_html( $sxp_line ); ?></p></div>

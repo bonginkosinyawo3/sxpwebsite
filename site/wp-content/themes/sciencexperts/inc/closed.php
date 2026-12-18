@@ -92,6 +92,19 @@ function sxp_closed_target() {
 		return $in ? sxp_url( 'courses' ) : sxp_url( 'packages' );
 	}
 
+	// A step its tutor has hidden from learners (owner, 9 Dec; the plugin's inc/learning.php): a learner or a parent
+	// who asks for it by its address goes to the step they are at in that course; anyone else to their own courses.
+	// The team sees it on the course page, and staff who are not on the team keep Tutor LMS's own page.
+	if ( $in && function_exists( 'sxp_step_hidden' ) && is_singular( sxp_step_kinds() ) && sxp_step_hidden( get_queried_object_id() ) && ! sxp_dash_is_team() && ! sxp_dash_is_staff() ) {
+		$course = (int) sxp_step_course_id( get_queried_object_id() );
+		foreach ( sxp_learner_courses( sxp_dash_learner_id() ) as $one ) {
+			if ( $one['id'] === $course && $one['total'] ) {
+				return $one['link'];
+			}
+		}
+		return sxp_url( 'courses' );
+	}
+
 	// A parent who opens one of their learner's quizzes or assignments sees it on the course page, as the learner
 	// does, when it is one our own page shows (inc/dash.php, sxp_dash_page()). For one it cannot show (a quiz with
 	// other kinds of question, or a time limit) the parent is shown Assessments, where its mark is (Proposed):

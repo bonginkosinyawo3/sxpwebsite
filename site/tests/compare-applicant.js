@@ -148,6 +148,8 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
 async function looks(label, m, t, sels) {
   // the pointer rests where the last click left it, and a link under it would show its hover colour on one page only
   await m.mouse.move(1, 1); await t.mouse.move(1, 1);
+  // the hover colour it leaves fades out over a moment: read the looks once nothing is still changing
+  for (const p of [m, t]) await p.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
   for (const sel of sels) {
     const a = await look(m, sel), c = await look(t, sel);
     if (!a.length) errors.push(`${label} nothing on the mock matches ${sel}`);

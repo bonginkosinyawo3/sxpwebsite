@@ -29,6 +29,10 @@ function sxp_live_lessons( $days ) {
 	static $kept = array();
 	if ( ! isset( $kept[ $days ] ) ) {
 		$kept[ $days ] = function_exists( 'sxp_learner_lessons' ) && is_user_logged_in() ? sxp_learner_lessons( sxp_dash_learner_id(), $days ) : array();
+		// Their class plans are read with them, in one go (the plugin's inc/class-plans.php).
+		if ( $kept[ $days ] && function_exists( 'sxp_plans_load' ) ) {
+			sxp_plans_load( $kept[ $days ] );
+		}
 	}
 	return $kept[ $days ];
 }
@@ -114,7 +118,7 @@ function sxp_live_state( $lesson ) {
 	return array(
 		'started' => $now >= $lesson['start'],
 		'open'    => $open,
-		'link'    => $open && ! sxp_dash_no_join() && function_exists( 'sxp_lesson_join_link' ) ? sxp_lesson_join_link( $lesson ) : '',
+		'link'    => $open && ! sxp_dash_no_join( $lesson ) && function_exists( 'sxp_lesson_join_link' ) ? sxp_lesson_join_link( $lesson ) : '',
 	);
 }
 
@@ -162,6 +166,49 @@ function sxp_live_status( $lesson, $long = true ) {
 }
 
 /**
+ * A lesson's class plan, or null while its tutor has not posted one (the plugin's sxp_plan_for()).
+ */
+function sxp_live_plan( $lesson ) {
+	return function_exists( 'sxp_plan_for' ) ? sxp_plan_for( $lesson ) : null;
+}
+
+/**
+ * Prints the class plan's part of Class Details, as the mock's: the topic, who posted it, what the class is
+ * about, its points, what to do before it and the materials, each only when the tutor filled it in. With no
+ * plan, the mock's line for no topic yet. The team reads the tutor's name where a learner reads "your tutor".
+ */
+function sxp_live_plan_parts( $lesson ) {
+	$plan = sxp_live_plan( $lesson );
+	if ( ! $plan ) {
+		echo '      <h3 class="topic">Topic To Be Confirmed</h3>' . "\n";
+		return;
+	}
+	$by = ( sxp_dash_is_team() && '' !== $plan['by_name'] ) ? $plan['by_name'] : 'your tutor';
+	echo '      <h3 class="topic">' . esc_html( $plan['topic'] ) . '</h3>' . "\n";
+	echo '      <p class="posted">' . esc_html( 'Posted by ' . $by ) . '</p>' . "\n";
+	if ( '' !== $plan['about'] ) {
+		echo '      <p class="about">' . nl2br( esc_html( $plan['about'] ) ) . '</p>' . "\n";
+	}
+	if ( $plan['outline'] ) {
+		echo '      <h4>In This Class</h4><ul class="outline">';
+		foreach ( $plan['outline'] as $point ) {
+			echo '<li>' . esc_html( $point ) . '</li>';
+		}
+		echo '</ul>' . "\n";
+	}
+	if ( '' !== $plan['prep'] ) {
+		echo '      <h4>Before Class</h4><p class="about">' . nl2br( esc_html( $plan['prep'] ) ) . '</p>' . "\n";
+	}
+	if ( $plan['files'] ) {
+		echo '      <h4>Materials</h4><ul class="resources">';
+		foreach ( $plan['files'] as $file ) {
+			echo sxp_dash_file( $file ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() escapes what it gives.
+		}
+		echo '</ul>' . "\n";
+	}
+}
+
+/**
  * Prints a lesson's Join button: a link to Teams while the lesson can be joined, switched off before that.
  *
  * @param string $class  The button's classes while it can be joined; `$off_class` before that.
@@ -199,10 +246,10 @@ function sxp_live_rows( $lessons, $kind ) {
 			echo '        <div><h3>' . esc_html( $lesson['subject'] ) . '</h3><p' . ( 'Happening now' === $words ? '' : sxp_live_count( 'relative', $lesson['start'], $say ) ) . '>' . esc_html( str_replace( '{}', $words, $say ) ) . '</p><span class="details">Class Details</span></div>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints.
 		} else {
 			echo '<div class="when"><b>' . esc_html( $start ) . '</b><span>to ' . esc_html( $end ) . '</span></div>' . "\n";
-			echo '        <div><h3>' . esc_html( $lesson['title'] ) . '</h3><p>Topic to be posted by your tutor</p><span class="details">Class Details</span></div>' . "\n";
+			echo '        <div><h3>' . esc_html( $lesson['title'] ) . '</h3><p>' . esc_html( sxp_live_plan( $lesson )['topic'] ?? 'Topic to be posted by your tutor' ) . '</p><span class="details">Class Details</span></div>' . "\n";
 		}
 		// A parent looks and the learner joins: no Join on a parent's rows (Proposed: the mock's rows show it).
-		if ( ! sxp_dash_no_join() ) {
+		if ( ! sxp_dash_no_join( $lesson ) ) {
 			echo '        ';
 			sxp_live_join( $lesson, 'btn soon', 'btn later', 'Join' );
 		}
@@ -213,8 +260,9 @@ function sxp_live_rows( $lessons, $kind ) {
 /**
  * Prints the end of a page that drew live lessons: each row's Class Details, kept aside until the row is
  * opened, the sheet they open in, and the clock assets/js/live.js goes by.
- * Until tutors can post a class plan (the topic, the outline, what to prepare, the materials), Class Details
- * holds the lesson's name and time, the mock's line for no topic yet, and Join On Teams.
+ * Class Details holds the lesson's name and time, its class plan once the tutor has posted one (the topic, what
+ * the class is about, its points, what to prepare and the materials; else the mock's line for no topic yet),
+ * and Join On Teams.
  */
 function sxp_live_foot() {
 	$drawn = sxp_live_drawn();
@@ -228,9 +276,9 @@ function sxp_live_foot() {
 		list( $status, $count ) = sxp_live_status( $lesson );
 		echo '<template id="class-' . (int) $i . '">' . "\n";
 		echo '      <div class="sheet-head"><div class="ic" style="background:' . esc_attr( $look['grad'] ) . '">' . esc_html( $look['letter'] ) . '</div><div><h2 id="class-title">' . esc_html( $lesson['title'] ) . '</h2><p class="when">' . esc_html( $lesson['start']->format( 'l j F, H:i' ) . ' to ' . $lesson['end']->format( 'H:i' ) ) . ( $state['started'] ? '<span class="live-chip">Live now</span>' : '' ) . '</p></div></div>' . "\n";
-		echo '      <h3 class="topic">Topic To Be Confirmed</h3>' . "\n";
+		sxp_live_plan_parts( $lesson );
 		// A parent looks and a learner joins: no joining line and no Join for a parent, as in the mock.
-		if ( ! sxp_dash_no_join() ) {
+		if ( ! sxp_dash_no_join( $lesson ) ) {
 			echo '      <div class="sheet-foot">' . "\n" . '        <span class="status"' . $count . '>' . esc_html( $status ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints.
 			sxp_live_join( $lesson, 'btn btn-blue', 'btn btn-blue', 'Join On Teams' );
 			echo "\n      </div>\n";
@@ -258,7 +306,7 @@ function sxp_live_foot() {
 			}
 		}
 		$state = sxp_live_state( $lesson );
-		$waits = $waits || ( $state['open'] && '' === $state['link'] && ! sxp_dash_no_join() );
+		$waits = $waits || ( $state['open'] && '' === $state['link'] && ! sxp_dash_no_join( $lesson ) );
 	}
 	// A lesson that can be joined but has no link yet: look again in a minute, so the link shows soon after staff save it.
 	if ( $waits ) {

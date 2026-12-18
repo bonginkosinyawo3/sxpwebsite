@@ -54,11 +54,20 @@ function sxp_dash_is_team() {
 }
 
 /**
- * Does the person only look at live lessons, with no Join? A parent does, as in the mock. So does the team
- * (Proposed): the Microsoft Teams link goes to enrolled learners only until the owner says otherwise.
+ * Does the person only look at this live lesson, with no Join? A parent does, as in the mock. So does the team,
+ * but for a tutor on a lesson of their own course (owner, 18 Dec: "Tutors should get join on teams"; the
+ * plugin's sxp_team_may_join()). An administrator and a Subject Advisor are not given the link (Proposed).
+ *
+ * @param array|null $lesson The lesson, from the plugin's sxp_lesson_on(). Without one, the team never joins.
  */
-function sxp_dash_no_join() {
-	return sxp_dash_is_parent() || sxp_dash_is_team();
+function sxp_dash_no_join( $lesson = null ) {
+	if ( sxp_dash_is_parent() ) {
+		return true;
+	}
+	if ( ! sxp_dash_is_team() ) {
+		return false;
+	}
+	return ! ( is_array( $lesson ) && function_exists( 'sxp_team_may_join' ) && sxp_team_may_join( get_current_user_id(), $lesson ) );
 }
 
 /**
@@ -105,6 +114,7 @@ function sxp_dash_own_pages() {
 		'help'          => 'help',
 		'account-settings' => 'account',
 		'subscription'  => 'subscription',
+		'class-plans'   => 'plans',
 	);
 }
 
@@ -158,8 +168,12 @@ function sxp_dash_menu() {
 	}
 	if ( sxp_dash_is_team() ) {
 		// The team's menu: the pages that show their courses. Live Lessons, Assessments and Help are a learner's.
+		// Class Plans is there for those who post them: a tutor and an administrator (inc/plans.php).
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
+		) + ( sxp_dash_plans() ? array(
+			'plans'         => array( 'Class Plans', 'Plans', sxp_url( 'plans' ), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' ),
+		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
 			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
@@ -312,6 +326,13 @@ function sxp_dash_done_form( $lesson_id ) {
 	echo '<input type="hidden" name="tutor_action" value="tutor_complete_lesson"><input type="hidden" name="lesson_id" value="' . (int) $lesson_id . '">';
 	echo '<button class="btn done-btn" type="submit">Mark As Complete</button></form>';
 	return true;
+}
+
+/**
+ * The struck-through eye: the sign of a step hidden from learners (the mock's EYE_OFF, in course.html).
+ */
+function sxp_dash_eye_off() {
+	return '<svg class="eye-ic" viewBox="0 0 24 24"><path d="M10.6 5.6A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-2.4 3.2M6.5 6.9A15.6 15.6 0 002.5 12S6 18.5 12 18.5a9.5 9.5 0 004.6-1.2M9.9 10a2.8 2.8 0 004 4M4 4l16 16"/></svg>';
 }
 
 /**
@@ -476,10 +497,11 @@ function sxp_dash_course_cards( $courses, $button, $live = false ) {
 		if ( sxp_dash_is_team() ) {
 			// The team has no progress to show: the card says how much the course holds, and leads into Tutor LMS.
 			$edit = sxp_team_edit_url( $course['id'] );
+			$for  = (int) $course['total'] - (int) $course['hidden']; // a step hidden with the eye is not one for learners
 			?>
     <article class="card course">
       <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
-      <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span><?php echo $course['total'] ? '<b>' . (int) $course['total'] . '</b> ' . ( 1 === (int) $course['total'] ? 'lesson' : 'lessons' ) . ' for learners' : 'No lessons yet'; ?></span></div>
+      <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span><?php echo $course['total'] ? '<b>' . (int) $for . '</b> ' . ( 1 === $for ? 'lesson' : 'lessons' ) . ' for learners' : 'No lessons yet'; ?></span></div>
       <?php if ( $next ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b><?php echo esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ); ?></b></span></div><?php endif; ?></div>
       <div class="foot team"><?php echo '' !== $edit ? '<a class="edit-link" href="' . esc_url( $edit ) . '">Edit In Tutor LMS</a>' : '<span></span>'; ?><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
     </article>
@@ -615,6 +637,11 @@ add_action(
 		// The team marks in Tutor LMS, and Help answers a learner's questions: neither page is the team's. Their Home
 		// has the ways into Tutor LMS.
 		if ( sxp_dash_is_team() && in_array( $own, array( 'assessments', 'help' ), true ) ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// Class Plans is for those who post them. Anyone else has the plan in Class Details, and goes Home.
+		if ( 'plans' === $own && ! sxp_dash_plans() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

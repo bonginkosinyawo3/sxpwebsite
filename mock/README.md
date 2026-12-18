@@ -17,7 +17,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `index.html` | Home |
 | `register.html` | Registration flow |
 | `plans.html` | Packages with the CAPS / IEB switch |
-| `plan-form.html`, `checkout.html` | Plan form and payment mock. The form's fifth step asks when the family would like to be charged (owner, 18 Dec) and passes the answer to Checkout as `charge` (`16`, `26`, `1` or `own`). Checkout works out "To pay today" and the dates from `SXP.now`, with the same sums and words as the live site (`site/README.md`, "How package payments go", "The billing date") |
+| `plan-form.html`, `checkout.html` | Plan form and payment mock. The form's fifth step asks when the family would like to be charged (owner, 18 Dec) and passes the answer to Checkout as `charge` (`16`, `26`, `1` or `own`). Checkout works out the dates from `SXP.now`, with the same sums and words as the live site (`site/README.md`, "How package payments go", "The billing date"): today's payment is always the full price and covers 30 days, and with a chosen charge date the second payment covers the days up to that date a month on (owner, 18 Dec) |
 | `login.html` | Log in with the role switch and forgot-password steps. Stands alone: `body.auth`, no header, footer or `{{scripts}}` partial (that script needs the header) |
 | `dashboard.html` | Learner home (add `?notour` to skip the first-visit tour) |
 | `courses.html`, `course.html` | My Courses, and the immersive course page (`?subject=Life Sciences&l=7` opens a step) |

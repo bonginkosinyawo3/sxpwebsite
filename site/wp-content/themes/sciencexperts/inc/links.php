@@ -42,6 +42,8 @@ function sxp_url( $key, $args = array() ) {
 		'account'      => '/account-settings/',
 		// A parent's page. A learner sees the same under Account Settings, on the Subscription tab.
 		'subscription' => '/subscription/',
+		// A tutor's page (and an administrator's): the class plans of the live lessons ahead.
+		'plans'        => '/class-plans/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

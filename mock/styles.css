@@ -462,7 +462,6 @@ footer{background:
 .summary li{padding:12px 0;border-bottom:1px solid var(--line);font-weight:700;color:var(--ink)}
 .total{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;align-items:center;margin-top:18px;padding:16px 18px;background:var(--pale);border-radius:12px;font-size:17px;color:var(--muted)}
 .total strong{color:var(--deep);font-size:22px}
-.total.today{margin-top:10px}
 .total[hidden]{display:none}
 .panel .sub.dates{margin-top:10px}
 .btn-paystack{background:#011b33;color:#fff}

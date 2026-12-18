@@ -56,7 +56,7 @@ fs.writeFileSync(db, JSON.stringify(site));
 draw('package-checkout', 'checkout-done.html', 'saved', [`get=o:${code}`]);
 
 // Checkout once package payments are switched on, on the mock's own day (9 February 2027): for an order charged
-// on the day the package is bought, and for one with a chosen charge day, whose first payment is for part of a month.
+// on the day the package is bought, and for one with a chosen charge day, whose second payment is for part of a month.
 for (const [name, charge] of [['on', 'own'], ['on-26', '26']]) {
   register(name);
   const made = draw('choose-subjects', `choose-${name}-redirect.txt`, name, [...post({ ...form, sxp_at: 'summary', sxp_go: 'checkout', ...CHOICE, charge }), drawn()]);

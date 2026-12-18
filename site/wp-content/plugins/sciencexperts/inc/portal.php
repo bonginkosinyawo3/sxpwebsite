@@ -10,7 +10,8 @@
  *
  * A team member sees the learner's pages for their own courses: sxp_learner_course_ids() (inc/learning.php)
  * hands out sxp_team_course_ids() for them. They cannot do a quiz or hand in an assignment as a learner
- * (sxp_assess_is_open() in inc/assess-do.php), and they are not given the Microsoft Teams link (Proposed).
+ * (sxp_assess_is_open() in inc/assess-do.php). A tutor is given the Microsoft Teams link for the live lessons of
+ * their own courses (sxp_team_may_join(); owner, 18 Dec); an administrator and a Subject Advisor are not.
  * The pages themselves are the theme's (dash-team.php and inc/portal.php there).
  *
  * @package ScienceXperts
@@ -125,6 +126,38 @@ function sxp_team_may_edit( $user, $course_id ) {
 }
 
 /**
+ * Is this person a tutor of this course? A tutor is, for the courses Tutor LMS lists them on.
+ *
+ * @param int|WP_User $user       An account, or its number.
+ * @param string      $course_key The course, as the year's list names it (caps-11-mathematics).
+ */
+function sxp_team_teaches( $user, $course_key ) {
+	static $mine = array();
+	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
+	if ( ! $user || empty( $user->ID ) || ! is_string( $course_key ) || '' === $course_key || ! sxp_is_tutor( $user ) ) {
+		return false;
+	}
+	$id = (int) $user->ID;
+	if ( ! isset( $mine[ $id ] ) ) {
+		$mine[ $id ] = sxp_tutor_course_keys( $id );
+	}
+	return in_array( $course_key, $mine[ $id ], true );
+}
+
+/**
+ * May this person join this live lesson on Microsoft Teams? A tutor may, for a lesson of a course of their own
+ * (owner, 18 Dec: "Tutors should get join on teams"). An administrator and a Subject Advisor may not (Proposed:
+ * the owner answered for tutors). When the link shows is the same for everyone: from when joining opens until
+ * the lesson ends (sxp_lesson_join_link() in inc/timetable.php).
+ *
+ * @param int|WP_User $user   An account, or its number.
+ * @param array       $lesson From sxp_lesson_on().
+ */
+function sxp_team_may_join( $user, $lesson ) {
+	return is_array( $lesson ) && ! empty( $lesson['course'] ) && sxp_team_teaches( $user, (string) $lesson['course'] );
+}
+
+/**
  * Where the person logged in changes a course in Tutor LMS: its course builder, which Tutor LMS opens in WP Admin
  * or on its own dashboard as its settings say. '' for someone who may not change the course.
  *
@@ -145,6 +178,69 @@ function sxp_team_edit_url( $course_id, $part = '' ) {
 		return '';
 	}
 	return $link . ( 'curriculum' === $part ? '#/curriculum' : '' );
+}
+
+// ---------- The eye: a step hidden from learners, or shown again (owner, 9 Dec) ----------
+
+/**
+ * May this person hide a step of this course from learners, or show it again? Whoever may change the course in
+ * Tutor LMS: its own tutor, and an administrator. A Subject Advisor sees which steps are hidden, and changes none.
+ *
+ * @param int|WP_User $user      An account, or its number.
+ * @param int         $course_id The course.
+ */
+function sxp_eye_may( $user, $course_id ) {
+	return sxp_is_year_course( (int) $course_id ) && sxp_team_may_edit( $user, (int) $course_id );
+}
+
+/**
+ * The one-time code the eye's form carries: one for each person and course.
+ */
+function sxp_eye_code( $user_id, $course_id ) {
+	return wp_create_nonce( 'sxp_eye_' . (int) $user_id . '_' . (int) $course_id );
+}
+
+/**
+ * Runs before a step's page is drawn: hides the step the eye was pressed for, or shows it again. The form is sent
+ * to the page of the step that is open, and names the step and the wish (hide:123, show:123), so a page that was
+ * open in two windows cannot turn a step the wrong way. Nothing is deleted: the step stays in Tutor LMS as it is.
+ */
+function sxp_eye_handle() {
+	if ( ! sxp_is_post() || ! is_user_logged_in() || '' === sxp_posted( 'sxp_eye' ) || ! is_singular( sxp_step_kinds() ) ) {
+		return;
+	}
+	$here   = (int) get_queried_object_id();
+	$course = (int) sxp_step_course_id( $here );
+	$me     = get_current_user_id();
+	$wish   = explode( ':', sxp_posted( 'sxp_eye' ), 2 );
+	$step   = (int) ( $wish[1] ?? 0 );
+	$back   = (string) get_permalink( $here );
+	$did    = 'eye';
+	if ( $course && $step && in_array( $wish[0], array( 'hide', 'show' ), true ) && in_array( get_post_type( $step ), sxp_step_kinds(), true ) && (int) sxp_step_course_id( $step ) === $course
+		&& sxp_eye_may( $me, $course ) && wp_verify_nonce( sxp_posted( 'code' ), 'sxp_eye_' . $me . '_' . $course ) ) {
+		if ( 'hide' === $wish[0] ) {
+			update_post_meta( $step, '_sxp_hidden', '1' );
+		} else {
+			delete_post_meta( $step, '_sxp_hidden' );
+		}
+		$did = 'hide' === $wish[0] ? 'hidden' : 'shown';
+	}
+	nocache_headers();
+	wp_safe_redirect( add_query_arg( 'did', $did, $back ) );
+	exit;
+}
+add_action( 'template_redirect', 'sxp_eye_handle', 5 );
+
+/**
+ * The line after the eye was pressed, as the mock says it; '' for any other word in the address.
+ */
+function sxp_eye_said( $did ) {
+	$lines = array(
+		'hidden' => 'This step is hidden from learners.',
+		'shown'  => 'Learners can see this step again.',
+		'eye'    => 'That did not save. Please try again.',
+	);
+	return $lines[ $did ] ?? '';
 }
 
 /**
@@ -223,9 +319,10 @@ function sxp_team_item_url( $kind, $id ) {
  * A team member's courses for their Home: every course of theirs, the ones not published yet too, since a tutor
  * builds a course before learners see it.
  *
- * @return array[] Each: id, key, title, subject, published, steps (how many learners can see), open (where the
- *                 learner's view of it starts, or '' when it has nothing to show yet) and edit (its course
- *                 builder, or '' for someone who may not change it).
+ * @return array[] Each: id, key, title, subject, published, steps (how many it has, the hidden ones too), hidden
+ *                 (how many of them its tutor has hidden from learners), open (where the team's view of it starts,
+ *                 or '' when it has nothing to show yet) and edit (its course builder, or '' for someone who may
+ *                 not change it).
  */
 function sxp_team_courses( $user_id ) {
 	$known   = sxp_courses_expected();
@@ -236,7 +333,7 @@ function sxp_team_courses( $user_id ) {
 			continue;
 		}
 		$published = 'publish' === get_post_status( $id );
-		$steps     = $published ? sxp_course_steps( $id ) : array();
+		$steps     = $published ? sxp_course_steps( $id, true ) : array();
 		$courses[] = array(
 			'id'        => $id,
 			'key'       => $key,
@@ -244,6 +341,7 @@ function sxp_team_courses( $user_id ) {
 			'subject'   => $known[ $key ]['subject'],
 			'published' => $published,
 			'steps'     => count( $steps ),
+			'hidden'    => count( array_filter( array_column( $steps, 'hidden' ) ) ),
 			'open'      => $steps ? (string) get_permalink( $steps[0]['id'] ) : '',
 			'edit'      => sxp_team_edit_url( $id ),
 		);

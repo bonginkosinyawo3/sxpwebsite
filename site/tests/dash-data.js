@@ -280,6 +280,31 @@ const NEWS_AS_BUILT = ";SXP.announcements.forEach(function(a){a.by='admin';});";
 // The mock's weekly timetable as staff would save it under Registrations, Timetable: every subject of the mock
 // learner's grade, each lesson under its course's key, the day numbered Monday 1 to Sunday 7, and a made-up Teams link.
 const TEAMS = n => `https://teams.microsoft.com/l/meetup-join/19%3ameeting_sxp${n}%40thread.v2/0?context=%7b%22Tid%22%3a%22sxp%22%7d`;
+// The mock's sample class plans on the live site, as the Class Plans form saves them: one record for each live lesson
+// of the mock's timetable over `days` days from `from` (a Date), posted by `by` (an account's number, or subject =>
+// number). A material the mock has a sample file for is that file in the media library; any other is a made-up
+// address of its kind; a link is left out, since the form takes files only (MATERIALS_AS_BUILT does the same on the mock).
+// Returns the records' numbers, by the lesson's name (caps-11-life-sciences-20270209-1800).
+const MATERIALS_AS_BUILT = "SXP.timetable.forEach(function(s){ if(s.plan&&s.plan.materials) s.plan.materials=s.plan.materials.filter(function(m){ return m.t!=='LINK'; }); });";
+function addMockPlans({ site, SXP, next, ids }, { from = new Date(2027, 1, 8), days = 16, by = 31 } = {}) {
+  const L = SXP.learner, two = n => String(n).padStart(2, '0'), made = {};
+  for (let i = 0; i < days; i++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+    SXP.timetable.filter(s => s.plan && ids[s.subject] && s.day === d.getDay()).forEach(s => {
+      const id = next.id++, name = `${key(L.curric, L.grade, s.subject)}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${s.start.replace(':', '')}`;
+      site.posts[id] = { type: 'sxp_class_plan', status: 'publish', title: s.plan.topic, author: typeof by === 'object' ? by[s.subject] : by };
+      const files = (s.plan.materials || []).filter(m => m.t !== 'LINK').map(m => {
+        const fid = next.id++, end = { PDF: 'pdf', DOC: 'docx', PPT: 'pptx', XLS: 'xlsx', JPG: 'jpg', PNG: 'png' }[m.t] || 'pdf';
+        site.posts[fid] = { type: 'attachment', status: 'inherit', title: m.n, parent: id, url: m.src ? `/wp-content/uploads/2027/01/${m.src.split('/').pop()}` : `/wp-content/uploads/2027/02/${m.n.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${fid}.${end}` };
+        return fid;
+      });
+      site.meta[id] = { _sxp_plan_key: name, _sxp_plan: { about: s.plan.about || '', outline: s.plan.outline || [], prep: s.plan.prep || '', files } };
+      made[name] = id;
+    });
+  }
+  return made;
+}
+
 function mockSlots(SXP) {
   const L = SXP.learner;
   return SXP.timetable.map((s, n) => ({ course: key(L.curric, L.grade, s.subject), day: s.day === 0 ? 7 : s.day, join: s.join || '', start: s.start, end: s.end, link: TEAMS(n + 1) }));
@@ -295,4 +320,4 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+module.exports = { addMockPlans, MATERIALS_AS_BUILT, PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

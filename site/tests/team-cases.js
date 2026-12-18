@@ -5,7 +5,7 @@
 // which courses are theirs; the Home (what waits, My Courses, Shortcuts, the menu with Go To Tutor LMS); the course
 // page as the team sees it (Add Step, Edit Step, no progress, nothing to mark done, a quiz only described); the
 // links on Announcements, Resources and Timetable and who gets each; that nobody else is shown any of it; that the
-// team is never given the Microsoft Teams link and cannot do a learner's work; and where a tutor kept out of WP Admin
+// team cannot do a learner's work, and only a tutor is given the Microsoft Teams link, for their own lessons; and where a tutor kept out of WP Admin
 // is sent instead. Each story starts with its own site.
 // Usage: node site/tests/team-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
@@ -105,10 +105,10 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
-expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ lessons for learners\.$/.test(r[0].line) && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(MA)} | Open Course [btn] ${firstStep(MA)}`, `an administrator's first course: ${JSON.stringify(r[0])}`);
+expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ steps\.$/.test(r[0].line) && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(MA)} | Open Course [btn] ${firstStep(MA)}`, `an administrator's first course: ${JSON.stringify(r[0])}`);
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
 expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
@@ -120,7 +120,7 @@ expect(/<h2>Awaiting Your Action<\/h2><a href="\/wp-admin\/admin\.php\?page=sxp-
 
 v = visit('dashboard', ['user=tutor']);
 expect(/rendered dash-team\.php/.test(v.log) && /<h1>Good afternoon, Sipho<\/h1>\s*<p class="sub">Tutor<\/p>/.test(v.html), "a tutor's Home");
-expect(menu(v.html) === 'home,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
 expect(r.map(x => x.name).join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 12 Mathematics' && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(LS)} | Open Course [btn] ${firstStep(LS)}`, `a tutor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
@@ -224,14 +224,14 @@ expect(cards.length === 1 && !/edit-link|Tutor LMS/.test(cards[0]) && /<div clas
 const CURRICULUM = id => `${BUILDER(id).replace(/&/g, '&amp;')}#/curriculum`;
 v = visit(`step:${lsLessons[0]}`, ['user=tutor']);
 expect(/rendered dash-course\.php/.test(v.log) && /data-role="team"/.test(v.html), `a tutor on their own lesson: ${v.log.slice(0, 80)}`);
-expect(v.html.includes(`<div class="prog team"><span>${lsLessons.length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length} lessons</span><a class="edit-link" href="${CURRICULUM(M.ids['Life Sciences'])}">Add Step</a></div>`), `Add Step in the topic list: ${part(v.html, '<div class="prog', '</div>')}`);
+expect(v.html.includes(`<div class="prog team"><span>${lsLessons.length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length} lessons. None hidden.</span><a class="edit-link" href="${CURRICULUM(M.ids['Life Sciences'])}">Add Step</a></div>`), `Add Step in the topic list: ${part(v.html, '<div class="prog', '</div>')}`);
 expect(v.html.includes(`<a class="btn done-btn edit-step" href="${CURRICULUM(M.ids['Life Sciences'])}">Edit Step</a>`), 'Edit Step under the lesson');
 expect(!/done-form|tutor_complete_lesson|Mark As Complete|is-done|lessons done|class="bar"/.test(v.html) && !/class="[^"]*\bdone\b[^"]*"/.test(part(v.html, '<div id="topic-list">', '</aside>').replace(/done-btn/g, '')), 'the team is shown progress or Mark As Complete');
 // an administrator sees the same on any course; a Subject Advisor sees the lesson with no way into Tutor LMS
 v = visit(`step:${maLessons[0]}`, ['user=staff']);
 expect(v.html.includes(`href="${CURRICULUM(M.ids['Mathematics'])}">Add Step</a>`) && v.html.includes(`href="${CURRICULUM(M.ids['Mathematics'])}">Edit Step</a>`), 'an administrator on a lesson');
 v = visit(`step:${lsLessons[0]}`, ['user=advisor']);
-expect(/rendered dash-course\.php/.test(v.log) && /<div class="prog team"><span>\d+ lessons<\/span><\/div>/.test(v.html) && !/edit-link|edit-step|Tutor LMS|wp-admin/.test(v.html) && !/Mark As Complete|done-form/.test(v.html), 'a Subject Advisor on a lesson of their subject');
+expect(/rendered dash-course\.php/.test(v.log) && /<div class="prog team"><span>\d+ lessons\. None hidden\.<\/span><\/div>/.test(v.html) && !/edit-link|edit-step|Tutor LMS|wp-admin/.test(v.html) && !/Mark As Complete|done-form/.test(v.html), 'a Subject Advisor on a lesson of their subject');
 // a course that is not theirs keeps Tutor LMS's own page: a tutor on another tutor's course, an advisor outside their subject
 expect(/^TUTOR its own page for this step/.test(visit(`step:${maLessons[0]}`, ['user=tutor']).html), "a tutor on another tutor's lesson was drawn our course page");
 expect(/^TUTOR its own page for this step/.test(visit(`step:${maLessons[0]}`, ['user=advisor']).html), "an advisor on another subject's lesson was drawn our course page");
@@ -252,18 +252,59 @@ v = visit(`step:${lsLessons[0]}`, ['user=learner']);
 expect(/rendered dash-course\.php/.test(v.log) && /lessons done<\/span><div class="bar">/.test(v.html) && !/prog team|edit-link|edit-step/.test(v.html), "the learner's course page changed");
 
 // ---------- the Microsoft Teams link ----------
-// At 17:50 the 18:00 Life Sciences lesson can be joined. The learner has the link; the team is never given it
-// (Proposed: owner to say whether tutors should have Join On Teams), on any page that shows a live lesson.
-M = team();
-begin('no Microsoft Teams link for the team', M.site);
+// At 17:50 the 18:00 Life Sciences lesson can be joined. The learner has the link, and so has the lesson's own tutor
+// (owner, 18 Dec: "Tutors should get join on teams"): on Home, on Upcoming Live Lessons, in Class Details and under
+// a recording. An administrator and a Subject Advisor are not given it (Proposed), nor is the tutor of another
+// course, nor a tutor who is also a Subject Advisor on a lesson they only look at.
+M = team(X => {
+  X.site.users = { 70: { user_login: 'zanele', user_email: 'zanele@example.com', display_name: 'Zanele Mthembu', first_name: 'Zanele', last_name: 'Mthembu', roles: ['tutor_instructor', 'sxp_subject_advisor'], registered: '2026-12-01 08:00:00' } };
+  X.site.usermeta[70] = { _tutor_instructor_course_id: [String(X.ids['Mathematics'])], sxp_advisor_subjects: ['Life Sciences'] };
+});
+begin('the Microsoft Teams link, for a tutor on their own lessons', M.site);
+const LINK = /<a class="[^"]*" href="https:\/\/teams\.microsoft\.com\/[^"]*" target="_blank" rel="noopener noreferrer"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Join On Teams<\/a>/g;
+const links = html => (html.match(LINK) || []).length;
+const lessonRows = html => [...html.matchAll(/<div class="lesson" role="button" tabindex="0" data-i="\d+" data-key="([a-z0-9-]+)@\d+">[\s\S]*?Class Details<\/span><\/div>\n([^\n]*)<\/div>\n/g)].map(m => `${m[1]}${/class="btn[^"]*" href="https:\/\/teams/.test(m[2]) ? ' link' : (/class="btn[^"]*" aria-disabled="true"/.test(m[2]) ? ' off' : '')}`);
 const video = stepsOf(M, 'lesson', M.ids['Life Sciences']).find(id => /Next Live Lesson/.test(visit(`step:${id}`, ['user=learner'], '2027-02-09T17:50').html));
 expect(!!video && TEAMS.test(visit('live-lessons', ['user=learner'], '2027-02-09T17:50').html), 'the learner has no link at 17:50, so this story proves nothing');
-for (const who of ['staff', 'tutor', 'advisor']) for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable', `step:${video}`]) {
-  v = visit(page, [`user=${who}`], '2027-02-09T17:50');
-  expect(v.html.length > 2000 && !TEAMS.test(v.html), `${who} on ${page} at 17:50 is given the link or Join`);
-}
+// the lesson's own tutor: the next live lesson on Home, as the mock's tutor Home, then every page that shows it
+v = visit('dashboard', ['user=tutor'], '2027-02-09T17:50');
+expect(/<div id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && /title="Opens in Microsoft Teams"/.test(v.html), "a tutor's Home while the lesson can be joined");
+expect(rows(section(v.html, 'My Courses')).length === 2 && shortcuts(v.html).length === 3, "a tutor's Home lost its courses or shortcuts");
+v = visit('dashboard', ['user=tutor']);
+expect(/<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>Your next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html), "a tutor's Home before joining opens");
+v = visit('live-lessons', ['user=tutor'], '2027-02-09T17:50');
+expect(lessonRows(v.html)[0] === 'caps-11-life-sciences link' && links(v.html) === 2, `Upcoming Live Lessons for the lesson's tutor: ${JSON.stringify(lessonRows(v.html))}, ${links(v.html)} links`);
 v = visit(`step:${video}`, ['user=tutor'], '2027-02-09T17:50');
-expect(/<div class="live"><div><b>Next Live Lesson: [^<]+<\/b><\/div><\/div>/.test(v.html), 'the next live lesson under a recording, for a tutor');
+expect(/<div class="live"><div><b>Next Live Lesson: [^<]+<\/b><span[^>]*>[^<]*<\/span><\/div>/.test(v.html) && links(v.html) === 1, 'the next live lesson under a recording, for its tutor');
+// an administrator and a Subject Advisor look, and are given nothing to join with
+for (const who of ['staff', 'advisor']) for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable', `step:${video}`]) {
+  v = visit(page, [`user=${who}`], '2027-02-09T17:50');
+  expect(v.html.length > 2000 && !TEAMS.test(v.html) && !/<section class="next/.test(v.html), `${who} on ${page} at 17:50 is given the link or Join`);
+}
+v = visit(`step:${video}`, ['user=staff'], '2027-02-09T17:50');
+expect(/<div class="live"><div><b>Next Live Lesson: [^<]+<\/b><\/div><\/div>/.test(v.html), 'the next live lesson under a recording, for an administrator');
+// the tutor of another course: their own next lesson, which cannot be joined yet, and no link anywhere
+for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable']) {
+  v = visit(page, ['user=tutor2'], '2027-02-09T17:50');
+  expect(v.html.length > 2000 && !/teams\.microsoft\.com/.test(v.html) && !/life-sciences@/.test(v.html), `another course's tutor on ${page} at 17:50 is given the link`);
+}
+v = visit('dashboard', ['user=tutor2'], '2027-02-09T17:50');
+expect(/<section class="next"><div><h2>CAPS Grade 11 Mathematics<\/h2>/.test(v.html) && /<a class="btn" aria-disabled="true"[^>]*><svg[\s\S]*?<\/svg>Join On Teams<\/a>/.test(v.html), "another tutor's Home");
+// a tutor of Mathematics who is also the Subject Advisor for Life Sciences: sees both, joins only their own
+v = visit('live-lessons', ['user=made70'], '2027-02-09T17:50');
+let lr = lessonRows(v.html);
+expect(lr[0] === 'caps-11-life-sciences' && lr.includes('caps-11-mathematics off') && !/teams\.microsoft\.com/.test(v.html), `a lesson a tutor only looks at: ${JSON.stringify(lr)}`);
+v = visit('dashboard', ['user=made70'], '2027-02-09T17:50');
+expect(/<section class="next"><div><h2>CAPS Grade 11 Mathematics<\/h2>\s*<p[^>]*>Your next live lesson is on Fri 12 Feb, 19:50 to 21:30<br>Start joining from 19:30, in 3 days<\/p>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html), `their Home shows their own next lesson: ${part(v.html, '<section class="next', '</section>').slice(0, 300)}`);
+v = visit('live-lessons', ['user=made70'], '2027-02-15T17:50');
+lr = lessonRows(v.html);
+expect(lr[0] === 'caps-11-mathematics link' && links(v.html) === 2, `their own lesson, a week on: ${JSON.stringify(lr)}`);
+
+// a tutor with no live lesson in the next seven days
+M = team(X => { X.site.options.sxp_timetable.slots = []; });
+begin('a tutor with no live lessons ahead', M.site);
+v = visit('dashboard', ['user=tutor']);
+expect(/<section class="next none"><div><h2>No Live Lessons In The Next 7 Days<\/h2><\/div><\/section>/.test(v.html) && !TEAMS.test(v.html), "a tutor's Home with no lessons ahead");
 
 // ---------- the links on Announcements, Resources and Timetable ----------
 M = team();

@@ -148,7 +148,9 @@ function sxp_sub_notice( $view, $flash = '' ) {
 		return $box( 'off', 'stop', 'Your ' . $view['sub']['year'] . ' Subscription Has Ended', 'No more payments will be taken.' );
 	}
 	if ( $view['cancelled'] ) {
-		$days = 'paid' === $view['pay'] && $view['period_end'] >= sxp_bill_today();
+		// Paid days can still be running while a payment is unpaid: the second payment after a charge day was
+		// chosen falls due inside the first payment's 30 days.
+		$days = $view['period_end'] >= sxp_bill_today();
 		$text = $days
 			? $who['keeps'] . ' access to classes and recordings until ' . sxp_bill_long( $view['period_end'] ) . '. No more payments will be taken.'
 			: 'No more payments will be taken, and ' . $who['whose'] . ' classes are closed.';
@@ -218,7 +220,7 @@ function sxp_sub_next_line( $view ) {
 		return 'Ended on ' . $until; // not in the mock
 	}
 	if ( $view['cancelled'] ) {
-		if ( 'paid' === $view['pay'] ) {
+		if ( 'paid' === $view['pay'] || $has ) {
 			return ( $has ? 'Ends on ' : 'Ended on ' ) . $until; // "Ended on" is not in the mock
 		}
 		return 'Ended, with ' . $owed . ' not paid';
@@ -227,7 +229,7 @@ function sxp_sub_next_line( $view ) {
 		if ( $view['last_month'] ) {
 			return 'No more payments this year. Paid until ' . $until; // not in the mock
 		}
-		return 'Next payment <b>' . esc_html( sxp_bill_money( 100 * $view['price'] ) . ' on ' . sxp_bill_long( $view['next'] ) ) . '</b>';
+		return 'Next payment <b>' . esc_html( sxp_bill_money( $view['next_cents'] ) . ' on ' . sxp_bill_long( $view['next'] ) ) . '</b>';
 	}
 	return 'pending' === $view['pay'] ? $owed . ' is being confirmed by the bank' : $owed . ' is still to be paid';
 }
@@ -334,9 +336,10 @@ function sxp_sub_summary( $view ) {
 	if ( sxp_sub_ran_out( $view ) ) {
 		$line = 'Ended on ' . sxp_bill_long( $view['period_end'] ) . '.'; // not in the mock
 	} elseif ( $view['cancelled'] ) {
-		$line = ( 'paid' === $view['pay'] && $view['period_end'] >= sxp_bill_today() ) ? 'Cancelled. ' . $who['keeps'] . ' access until ' . sxp_bill_long( $view['period_end'] ) . '.' : 'Cancelled.';
+		$line = $view['period_end'] >= sxp_bill_today() ? 'Cancelled. ' . $who['keeps'] . ' access until ' . sxp_bill_long( $view['period_end'] ) . '.' : 'Cancelled.';
 	} elseif ( 'paid' === $view['pay'] ) {
-		$line = $view['last_month'] ? $price . ' per month. No more payments this year.' : $price . ' per month. The next payment is on ' . sxp_bill_long( $view['next'] ) . '.';
+		// The second payment after a charge day was chosen is less than the price, so its amount is named.
+		$line = $view['last_month'] ? $price . ' per month. No more payments this year.' : $price . ' per month. The next payment is ' . ( $view['part'] ? sxp_bill_money( $view['next_cents'] ) . ' ' : '' ) . 'on ' . sxp_bill_long( $view['next'] ) . '.';
 	} else {
 		$line = $price . ' per month. ' . $month . ( 'pending' === $view['pay'] ? "'s payment is being confirmed by the bank." : "'s payment is still to be paid." );
 	}
@@ -369,7 +372,10 @@ function sxp_sub_change_words( $view, $quote ) {
 	$now   = (int) $view['price'];
 	$due   = $view['due'];
 	$once  = (int) $quote['once'];
-	$next  = 'Your next monthly payment is ' . $price . ' on ' . sxp_bill_long( $view['next'] );
+	// The next payment at the new price: the second payment after a charge day was chosen covers only some days.
+	$next  = $view['part']
+		? 'Your next payment is ' . sxp_bill_money( 100 * (int) $quote['next_rand'] ) . ' on ' . sxp_bill_long( $view['next'] )
+		: 'Your next monthly payment is ' . $price . ' on ' . sxp_bill_long( $view['next'] );
 	$last  = $view['last_month']; // nothing more is taken this year, so no line speaks of a next payment (not in the mock)
 	$stuck = false;
 	if ( 'pending' === $view['pay'] ) {
@@ -531,7 +537,7 @@ function sxp_sub_sheets( $view ) {
 		echo '    </form>' . "\n  </div>\n</div>\n";
 
 		// ----- Cancel Subscription? -----
-		$days = 'paid' === $view['pay'] && $view['period_end'] >= $today;
+		$days = $view['period_end'] >= $today;
 		sxp_sub_sheet_top( 'cancel', 'Cancel Subscription?', 'cancel' === $open );
 		echo '    <p class="lead">' . esc_html(
 			$days

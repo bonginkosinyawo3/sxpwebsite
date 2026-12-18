@@ -72,7 +72,8 @@
 #  23. package payments: a package's first payment at Checkout and what it sets up (the accounts, the subscription,
 #      the classes, the emails); each month's payment from the saved card on its billing date, to the year's end; a
 #      payment that fails, the tries after it, the days of grace and the classes closing; cancelling and resuming;
-#      changing the package; a new card; every answer Paystack can give, and none; who may do what; what staff see in
+#      changing the package; a new card; a chosen charge day (the first payment in full, the second for the days up
+#      to the chosen day); every answer Paystack can give, and none; who may do what; what staff see in
 #      WP Admin and ending a subscription there; and that no card code or key reaches an email, a record or a page
 #      (billing-cases.js, with a stand-in for Paystack); the parent's Subscription page, the Subscription tab of
 #      Account Settings and the parent's Home match the mock in each state, with the sheets, each button's form, the
@@ -98,8 +99,21 @@
 #  27. the team's portal (owner, 18 Dec): who the team are and which courses are theirs, their Home (what waits, My
 #      Courses, Shortcuts, Go To Tutor LMS in the menu), the course page as they see it (Add Step, Edit Step, no
 #      progress, a quiz only described), the links on Announcements, Resources and Timetable and who gets each, a
-#      tutor kept out of WP Admin, that a learner and a parent are shown none of it, and that the team is never given
-#      the Microsoft Teams link and cannot do a learner's work (team-cases.js)
+#      tutor kept out of WP Admin, that a learner and a parent are shown none of it, that the team cannot do a
+#      learner's work, and that only a tutor is given the Microsoft Teams link, for their own lessons (team-cases.js)
+#  28. class plans (owner, 18 Dec): who gets Class Plans, the list of the next seven days, the form and whose lessons
+#      it opens for, a plan saved, changed and read by the learner, the parent and the team, every refusal with its
+#      words, the files (kinds, sizes, how many, kept and taken off), and that nobody else can post one
+#      (plan-cases.js); the page, its form, a tutor's Home and the learner's Class Details match the mock's
+#      class-plans.html, tutor.html and live.html, a plan is saved with real files from the browser, and the form
+#      works with JavaScript off, at five screen sizes (compare-plans.js, which serves the pages itself on a spare port)
+#  29. the eye (owner, 9 Dec): who may hide a step from learners and show it again (the course's tutor and an
+#      administrator), the lines the page says, everything a hidden lesson, quiz or assignment is left out of for
+#      the learner and the parent (the topic list, the counts, Previous and Next, Assessments), where a hidden step's
+#      own address leads, and that nobody else and nothing made up turns a step (eye-cases.js); the tutor's course
+#      page, a step hidden from the list and from the corner, and the learner's list match the mock's course.html,
+#      the eye works in place, when that fails, and with JavaScript off, at five screen sizes (compare-eye.js, which
+#      serves the pages itself on a spare port)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -159,6 +173,8 @@ node "$HERE/billing-cases.js" "$THEME" "$OUT/billing-cases" || true
 node "$HERE/assess-do-cases.js" "$THEME" "$OUT/assess-do-cases" || true
 node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
+node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
+node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -188,6 +204,8 @@ node "$HERE/compare-parent.js" "$OUT/shots" || true
 node "$HERE/compare-sub.js" "$OUT/shots" || true
 node "$HERE/compare-assess-do.js" "$OUT/shots" || true
 node "$HERE/compare-applicant.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-plans.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-eye.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true

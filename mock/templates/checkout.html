@@ -19,7 +19,6 @@
       <h2>Confirm and pay</h2>
       <ul class="summary" id="summary"></ul>
       <div class="total"><span>Monthly subscription</span><strong id="total"></strong></div>
-      <div class="total today" id="today-row" hidden><span>To pay today</span><strong id="today"></strong></div>
       <p class="sub" style="margin-top:14px">You'll be taken to Paystack to pay securely by card. Your subscription renews monthly and you can cancel anytime from your dashboard.</p>
       <p class="sub dates" id="dates" hidden></p>
       <div class="actions"><span></span><button class="btn btn-paystack" type="button" id="pay">Pay with <b>Paystack</b></button></div>
@@ -47,23 +46,27 @@
   document.getElementById('summary').innerHTML=subs.map(s=>`<li>${plan.curric} Grade ${grade} ${s}</li>`).join('');
   document.getElementById('total').textContent=plan.price===null?'To be confirmed':'R'+plan.price+' per month';
   document.getElementById('back').href='plan-form.html?'+new URLSearchParams(location.search).toString();
-  // The dates, worked out as on the live site: with a chosen charge day, today's payment covers only the days up
-  // to that day (the monthly price divided by 30 for each day), and the full price is taken on that day from then on.
+  // The dates, worked out as on the live site (owner, 18 Dec: "1st payment is always the full amount, second payment
+  // can differ"; "each payment is access for 30 days"). With a chosen charge day, today's payment covers 30 days, and
+  // the second payment, on the chosen day, covers only the days from then to that day a month on (the monthly price
+  // divided by 30 for each day). The full price is taken on the chosen day from then on.
   if(plan.price!==null){
     const day={16:16,26:26,1:1}[q.get('charge')]||0, now=SXP.now, start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    const long=d=>d.getDate()+' '+d.toLocaleDateString('en-GB',{month:'long'})+' '+d.getFullYear();
+    const month=d=>d.toLocaleDateString('en-GB',{month:'long'}), long=d=>d.getDate()+' '+month(d)+' '+d.getFullYear();
     const nth=d=>d+((d%100>=11&&d%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th'));
     const own=start.getDate(), d=day||own;
-    // the same day next month (the month's last day when it is shorter), or the chosen day's next date
+    // the billing day in a month (the month's last day when it is shorter), a number of days on, and a month on
     const inMonth=(y,m)=>new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));
+    const add=(x,n)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()+n), after=x=>inMonth(x.getFullYear(),x.getMonth()+1);
     let next=inMonth(start.getFullYear(),start.getMonth());
-    if(!day||next<=start)next=inMonth(start.getFullYear(),start.getMonth()+1);
-    const days=Math.round((next-start)/864e5), part=day&&day!==own&&days<30;
-    const last=new Date(next.getFullYear(),next.getMonth(),next.getDate()-1);
-    const span=start.getMonth()===last.getMonth()?start.getDate()+' to '+long(last):start.getDate()+' '+start.toLocaleDateString('en-GB',{month:'long'})+' to '+long(last);
-    if(part){document.getElementById('today-row').hidden=false;document.getElementById('today').textContent='R'+Math.round(plan.price*days/30);}
+    if(!day||next<=start)next=after(start);
+    const end=add(start,30);let part=0,from=null,to=null;
+    if(day&&day!==own&&next<end){const then=after(next),days=Math.round((then-end)/864e5);
+      // around February the chosen day can come round twice inside the 30 days: nothing is taken on its first date
+      if(days<=0)next=then;else if(days<30){part=days;from=end;to=add(then,-1);}}
+    const span=(a,b)=>+a===+b?long(b):a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear()?a.getDate()+' to '+long(b):a.getDate()+' '+month(a)+(a.getFullYear()!==b.getFullYear()?' '+a.getFullYear():'')+' to '+long(b);
     const line=document.getElementById('dates');line.hidden=false;
-    line.textContent=part?`Today's payment covers ${span}. From ${long(next)}, R${plan.price} is taken from the same card on the ${nth(d)} of each month.`
+    line.textContent=part?`Today's payment covers 30 days, to ${long(add(end,-1))}. The second payment is R${Math.max(1,Math.round(plan.price*part/30))} on ${long(next)}, for ${span(from,to)}. From ${long(add(to,1))}, R${plan.price} is taken from the same card on the ${nth(d)} of each month.`
       :`The next payment is taken from the same card on ${long(next)}, and then on the ${nth(d)} of each month.`;
   }
   document.getElementById('pay').addEventListener('click',()=>{document.querySelector('[data-step=pay]').hidden=true;document.querySelector('[data-step=done]').hidden=false;window.scrollTo({top:0});});

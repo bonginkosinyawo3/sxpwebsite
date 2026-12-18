@@ -385,19 +385,13 @@ function sxp_bill_first_effect( $payment, $card ) {
 		$sub_id = $found[0];
 	} else {
 		$paid_day = substr( $payment['paid_at'], 0, 10 );
-		$start    = sxp_bill_first_start( $paid_day, $order['year'] );
-		$day      = (int) substr( $start, 8, 2 );
-		$next     = sxp_bill_after( $start, $day );
-		$pick     = '';
-		if ( sxp_bill_is_date( $payment['period'] ) && sxp_bill_is_date( $payment['until'] ) && $payment['until'] > $payment['period'] ) {
-			// Priced for a chosen charge day: it covers the days it was priced for, and that day is the billing day.
-			$start = $payment['period'];
-			$next  = $payment['until'];
-			$day   = (int) substr( $next, 8, 2 );
-			$pick  = (string) $day;
-		}
-		// A first payment of less than a month is named by its days: "18 to 25 January 2027".
-		$part   = (int) $payment['cents'] < 100 * (int) $order['price'];
+		$terms    = sxp_bill_first_terms( $order, $paid_day );
+		$start    = $terms['start'];
+		$day      = $terms['day'];
+		$next     = $terms['next'];
+		$pick     = $terms['pick'];
+		$until    = $terms['paid_until'];
+		$part     = $terms['part'];
 		$sub_id = sxp_sub_create(
 			array(
 				'title'        => sxp_order_title( $order ),
@@ -413,7 +407,7 @@ function sxp_bill_first_effect( $payment, $card ) {
 				'price'        => (int) $order['price'],
 				'day'          => $day,
 				'next'         => $next,
-				'paid_until'   => sxp_bill_add_days( $next, -1 ),
+				'paid_until'   => $until,
 				'paid_level'   => (int) $order['price'],
 				'cancelled'    => '',
 				'ended'        => '',
@@ -422,6 +416,8 @@ function sxp_bill_first_effect( $payment, $card ) {
 				'warned'       => '',
 				'closed_told'  => '',
 				'pick'         => $pick,
+				// The second payment covers only some days when a charge day was chosen (sxp_bill_first_terms()).
+				'part'         => $part ? (string) $part : '',
 			)
 		);
 		if ( ! $sub_id ) {
@@ -432,7 +428,7 @@ function sxp_bill_first_effect( $payment, $card ) {
 			array(
 				'sub'    => $sub_id,
 				'period' => $start,
-				'what'   => $part ? sxp_bill_span( $start, sxp_bill_add_days( $next, -1 ) ) : sxp_bill_month( $start ),
+				'what'   => sxp_bill_month( $start ),
 				'due'    => $paid_day,
 			)
 		);
@@ -459,6 +455,8 @@ function sxp_bill_first_effect( $payment, $card ) {
  * Paid by the billing date or within the days of grace, the billing month runs from its billing date as always.
  * Paid after the classes had closed, or to resume a subscription whose paid days ran out, a new billing month
  * starts on the day of the payment, and that day becomes the billing date (Proposed).
+ * The second payment after a charge day was chosen falls due while the first payment's 30 days are still
+ * running: it is in time for as long as the classes are open.
  */
 function sxp_bill_month_effect( $sub, $payment ) {
 	$paid_day = substr( $payment['paid_at'], 0, 10 );
@@ -474,16 +472,26 @@ function sxp_bill_month_effect( $sub, $payment ) {
 		sxp_mail_staff_refund( $payment, $payment['reference'] );
 		return;
 	}
-	$late = $resumes || $paid_day > sxp_sub_grace_end( $sub );
+	// The second payment after a charge day was chosen covers only some days (inc/billing-do.php, sxp_bill_first_terms()).
+	$part = $resumes ? 0 : sxp_sub_part_days( $sub );
+	$late = $resumes || $paid_day > sxp_sub_open_until( $sub );
 	$from = $late ? $paid_day : $sub['next'];
 	$day  = $late ? (int) substr( $paid_day, 8, 2 ) : (int) $sub['day'];
 	$next = sxp_bill_after( $from, $day );
+	if ( $part && $late ) {
+		// Paid once the classes had closed: the days it pays for start on the day it is paid, and the full
+		// price follows on the day after them, which becomes the billing day (Proposed).
+		$next = sxp_bill_add_days( $paid_day, $part );
+		$day  = (int) substr( $next, 8, 2 );
+	}
 	$set  = array(
 		'day'        => $day,
 		'next'       => $next,
 		'paid_until' => sxp_bill_add_days( $next, -1 ),
-		// What the month itself cost: a late payment fee is not part of the package's level.
-		'paid_level' => intdiv( (int) $payment['cents'] - (int) $payment['fee'], 100 ),
+		// What the month itself cost: a late payment fee is not part of the package's level, and a payment
+		// for only some days was at the package's price.
+		'paid_level' => $part ? (int) $sub['price'] : intdiv( (int) $payment['cents'] - (int) $payment['fee'], 100 ),
+		'part'       => '',
 	);
 	if ( $late ) {
 		// The billing day is now the day it was paid, not the charge day chosen on the plan form.
@@ -502,7 +510,7 @@ function sxp_bill_month_effect( $sub, $payment ) {
 			$payment['id'],
 			array(
 				'period' => $from,
-				'what'   => sxp_bill_month( $from ),
+				'what'   => $part ? sxp_bill_span( $from, sxp_bill_add_days( $next, -1 ) ) : sxp_bill_month( $from ),
 			)
 		);
 	}
@@ -697,14 +705,16 @@ function sxp_billing_run_one( $sub_id ) {
 			// A note for this date with no payment to show for it, a quarter of an hour on, was cut short: it is taken over.
 			$stale = $old[0] === $sub['next'] && sxp_now()->getTimestamp() - (int) $old[1] > 15 * MINUTE_IN_SECONDS && ! sxp_bill_month_exists( $sub );
 			if ( ( $old[0] !== $sub['next'] || $stale ) && sxp_claim( $sub_id, 'billed', $sub['billed'], $mine ) ) {
+				$span       = sxp_sub_part_span( $sub );
 				$payment_id = sxp_payment_create(
 					array(
 						'sub'     => $sub_id,
 						'order'   => '',
 						'kind'    => 'month',
-						'what'    => sxp_bill_month( $sub['next'] ),
+						// A payment for only some days is named by them: "11 to 15 March 2027".
+						'what'    => $span ? sxp_bill_span( $span[0], $span[1] ) : sxp_bill_month( $sub['next'] ),
 						'period'  => $sub['next'],
-						'cents'   => 100 * (int) $sub['price'],
+						'cents'   => sxp_sub_next_cents( $sub ),
 						'status'  => 'failed',
 						'due'     => $sub['next'],
 						'tries'   => '0',
@@ -739,7 +749,7 @@ function sxp_billing_run_one( $sub_id ) {
 		if ( $sub['warned'] !== $sub['next'] && sxp_claim( $sub_id, 'warned', $sub['warned'], $sub['next'] ) ) {
 			sxp_mail_payment_failed( $sub, $due );
 		}
-		if ( $today > sxp_sub_grace_end( $sub ) && $sub['closed_told'] !== $sub['next'] && sxp_claim( $sub_id, 'closed_told', $sub['closed_told'], $sub['next'] ) ) {
+		if ( $today > sxp_sub_open_until( $sub ) && $sub['closed_told'] !== $sub['next'] && sxp_claim( $sub_id, 'closed_told', $sub['closed_told'], $sub['next'] ) ) {
 			sxp_mail_classes_closed( $sub, $due );
 		}
 	}

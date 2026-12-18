@@ -16,6 +16,11 @@
  * the ways into Tutor LMS (owner, 18 Dec): Add Step in the topic list and Edit Step under the step. Both open the
  * course's Curriculum in Tutor LMS's course builder, which has no address for one step (the plugin's inc/portal.php).
  * A quiz or an assignment is only described for them, as in the mock's tutor view.
+ * The team sees every step, the ones hidden from learners too (owner, 9 Dec): a hidden step is grey in the topic
+ * list and says so under its name. Whoever may change the course (its tutor, an administrator) has the eye beside
+ * each step and in the corner of the step's page: it hides the step from learners and parents, or shows it again.
+ * The eyes are the buttons of one small form the plugin answers (its inc/portal.php); assets/js/dash.js sends it
+ * in the background so the page stays where it is.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -39,6 +44,14 @@ if ( $sxp_team ) {
 }
 $sxp_now   = $sxp_steps[ $sxp_cur ];
 $sxp_total = count( $sxp_steps );
+// The eye, for whoever may change the course; what was just done with it comes back as a word in the address.
+$sxp_eyes  = $sxp_team && function_exists( 'sxp_eye_may' ) && sxp_eye_may( get_current_user_id(), $sxp_view['id'] );
+$sxp_hid   = count( array_filter( array_column( $sxp_steps, 'hidden' ) ) );
+$sxp_said  = ( $sxp_eyes && function_exists( 'sxp_eye_said' ) ) ? sxp_eye_said( sxp_asked( 'did' ) ) : '';
+$sxp_eye   = function ( $step, $class ) {
+	$open = '<svg class="eye-ic" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+	return '<button class="' . esc_attr( $class ) . '" type="submit" form="eye-form" name="sxp_eye" value="' . esc_attr( ( $step['hidden'] ? 'show:' : 'hide:' ) . (int) $step['id'] ) . '" aria-pressed="' . ( $step['hidden'] ? 'true' : 'false' ) . '" aria-label="' . esc_attr( 'Hide ' . $step['title'] . ' from learners' ) . '" title="' . ( $step['hidden'] ? 'Hidden from learners. Show it again.' : 'Hide from learners' ) . '">' . ( $step['hidden'] ? sxp_dash_eye_off() : $open ) . '</button>';
+};
 // A quiz or an assignment: the step is its preview. What it asks comes first, as a lesson's text does.
 $sxp_as    = ( 'lesson' !== $sxp_now['kind'] && function_exists( 'sxp_assess_view' ) ) ? sxp_assess_view( $sxp_lesson->ID, sxp_dash_learner_id() ) : null;
 $sxp_video = $sxp_as ? null : sxp_lesson_video( $sxp_lesson->ID );
@@ -73,7 +86,7 @@ get_header( 'dash', array( 'course' => true ) );
   <h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1>
   <div id="topic-list">
 <?php if ( $sxp_team ) : ?>
-    <div class="prog team"><span><?php echo esc_html( $sxp_total . ( 1 === $sxp_total ? ' lesson' : ' lessons' ) ); ?></span><?php echo '' !== $sxp_edit ? '<a class="edit-link" href="' . esc_url( $sxp_edit ) . '">Add Step</a>' : ''; ?></div>
+    <div class="prog team"><span><?php echo esc_html( $sxp_total . ( 1 === $sxp_total ? ' lesson. ' : ' lessons. ' ) . ( $sxp_hid ? $sxp_hid . ' hidden from learners.' : 'None hidden.' ) ); ?></span><?php echo '' !== $sxp_edit ? '<a class="edit-link" href="' . esc_url( $sxp_edit ) . '">Add Step</a>' : ''; ?></div>
 <?php else : ?>
     <div class="prog"><span><?php echo esc_html( $sxp_view['done'] . ' of ' . $sxp_total . ' lessons done' ); ?></span><div class="bar"><i style="width:<?php echo (int) round( $sxp_view['done'] / $sxp_total * 100 ); ?>%"></i></div></div>
 <?php endif; ?>
@@ -91,7 +104,7 @@ foreach ( $sxp_topics as $sxp_topic ) :
 	foreach ( $sxp_topic['steps'] as $sxp_at => $sxp_step ) :
 		$sxp_class = trim( ( $sxp_at === $sxp_cur ? 'current' : '' ) . ( $sxp_step['done'] ? ' done' : '' ) );
 		?>
-      <li><a href="<?php echo esc_url( get_permalink( $sxp_step['id'] ) ); ?>"<?php echo '' !== $sxp_class ? ' class="' . esc_attr( $sxp_class ) . '"' : ''; ?><?php echo $sxp_at === $sxp_cur ? ' aria-current="page"' : ''; ?>><?php echo ( $sxp_step['done'] && $sxp_at !== $sxp_cur ) ? $sxp_tick : $sxp_signs[ $sxp_step['icon'] ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><?php echo esc_html( $sxp_step['title'] ); ?></a></li>
+      <li<?php echo ! empty( $sxp_step['hidden'] ) ? ' class="off"' : ''; ?>><a href="<?php echo esc_url( get_permalink( $sxp_step['id'] ) ); ?>"<?php echo '' !== $sxp_class ? ' class="' . esc_attr( $sxp_class ) . '"' : ''; ?><?php echo $sxp_at === $sxp_cur ? ' aria-current="page"' : ''; ?>><?php echo ( $sxp_step['done'] && $sxp_at !== $sxp_cur ) ? $sxp_tick : $sxp_signs[ $sxp_step['icon'] ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><?php echo esc_html( $sxp_step['title'] ); ?></a><?php echo $sxp_eyes ? $sxp_eye( $sxp_step, 'eye' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made, above. ?></li>
 	<?php endforeach; ?>
     </ul></div>
 <?php endforeach; ?>
@@ -110,8 +123,8 @@ foreach ( $sxp_topics as $sxp_topic ) :
   </div>
   <section class="card lesson-main">
     <button class="icon-btn focus-btn desk" type="button"><?php echo $sxp_full; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></button>
-    <div id="main">
-      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( $sxp_where ); ?></p></div></div>
+    <div id="main"<?php echo '' !== $sxp_said ? ' data-said="' . esc_attr( $sxp_said ) . '"' : ''; ?>>
+      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( $sxp_where ); ?></p><?php echo ( $sxp_team && ! empty( $sxp_now['hidden'] ) ) ? '<p class="hid"><span class="state off">' . sxp_dash_eye_off() . 'Hidden From Learners</span></p>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written in this theme. ?></div><?php echo $sxp_eyes ? $sxp_eye( $sxp_now, 'icon-btn eye-btn' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made, above. ?></div>
 <?php if ( $sxp_video && 'frame' === $sxp_video['kind'] ) : ?>
       <div class="player"><iframe src="<?php echo esc_url( $sxp_video['src'] ); ?>" title="Lesson recording" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
 <?php elseif ( $sxp_video ) : ?>
@@ -121,9 +134,9 @@ foreach ( $sxp_topics as $sxp_topic ) :
 if ( $sxp_live ) :
 	sxp_live_drawn( $sxp_live );
 	list( $sxp_status, $sxp_count ) = sxp_live_status( $sxp_live );
-	if ( sxp_dash_no_join() ) :
+	if ( sxp_dash_no_join( $sxp_live ) ) :
 		// A parent sees when the next live lesson is, without the joining line or Join (Proposed: the mock shows them).
-		// So does the team.
+		// So does the team, but for the course's own tutor (owner, 18 Dec).
 		?>
       <div class="live"><div><b><?php echo esc_html( 'Next Live Lesson: ' . sxp_live_day( $sxp_live['start'] ) . ' at ' . $sxp_live['start']->format( 'H:i' ) ); ?></b></div></div>
 	<?php else : ?>
@@ -178,5 +191,9 @@ if ( $sxp_as ) :
       </div>
     </div>
   </section>
+<?php if ( $sxp_eyes ) : ?>
+  <form id="eye-form" method="post" action="<?php echo esc_url( get_permalink( $sxp_lesson->ID ) ); ?>" hidden><input type="hidden" name="code" value="<?php echo esc_attr( sxp_eye_code( get_current_user_id(), $sxp_view['id'] ) ); ?>"></form>
+  <noscript><div class="toast show" role="status"<?php echo '' !== $sxp_said ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_said ); ?></div></noscript>
+<?php endif; ?>
 <?php
 get_footer( 'dash', array( 'course' => true ) );
