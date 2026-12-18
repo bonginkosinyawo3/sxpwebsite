@@ -288,7 +288,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
   - approved while no agreement is saved: the task shows with its button switched off and "We are getting your agreement ready and will email you when it is here to sign.";
   - an applicant has Home only, and Log Out.
 - Shortlisting in WP Admin makes the applicant's log in and emails it (question 4, built as asked there).
-- The Subject Advisor's review and the director's outcome are done in WP Admin, under Demo Reviews, with the mock's lists and the owner's form. The mock's own pages for them (`team.html`, `reviews.html`, `review.html`) are not on the live site yet. An administrator can also fill in a review, for a subject with no Subject Advisor.
+- The Subject Advisor's review and the director's outcome are done on the dashboard's Demo Reviews page, as the mock's `reviews.html` and `review.html` (18 Dec; `site/README.md`, "How demo reviews go on the dashboard"). WP Admin has the same lists and form as a second way in. **Proposed:** on the dashboard an administrator fills in a review only for a subject with no Subject Advisor; the page has Download Video; an approved review's page has a Tutor Agreement card with Open The Tutor Dashboard.
 - The emails at each step: to the applicant (shortlisted, the outcome, the dashboard open), to the Subject Advisor (a video to review) and to us (a review done, the agreement signed).
 - After Open The Tutor Dashboard the tutor gets the team's Home (below).
 

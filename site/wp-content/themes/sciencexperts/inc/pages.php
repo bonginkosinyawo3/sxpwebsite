@@ -37,6 +37,7 @@ function sxp_pages() {
 		'account-settings'  => 'Account Settings',
 		'subscription'      => 'Subscription',
 		'class-plans'       => 'Class Plans',
+		'demo-reviews'      => 'Demo Reviews',
 	) + sxp_legal_pages();
 }
 

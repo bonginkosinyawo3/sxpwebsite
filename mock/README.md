@@ -33,7 +33,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `tutor.html` | The tutor's Home. Until the dashboard is unlocked it is the applicant's page: the stages of the application and Awaiting Your Action. Reached from Log In, Tutor. The live site's applicant page is built from it and compared with it (`site/tests/compare-applicant.js`) |
 | `class-plans.html` | The tutor's live lessons of the next seven days, each with its class plan (`?open=0` opens the first one's form) |
 | `team.html` | Home for a Subject Advisor, an administrator or a director (`?as=sa`, `?as=admin`, `?as=director`): Awaiting Your Action |
-| `reviews.html`, `review.html` | Demo Reviews: the list, and one application's demo video beside its assessment form, result and final outcome (`review.html?id=104`) |
+| `reviews.html`, `review.html` | Demo Reviews: the list, and one application's demo video beside its assessment form, result and final outcome (`review.html?id=104`), with Download Video beside the profile circle (18 Dec, **Proposed**; in the mock it only says what the live site does) |
 
 ## Dashboard tour
 - `partials/dash-tour.html` (`{{dash-tour}}`) is the tour, and the live site runs the same script. Its steps are the elements that carry `data-tour` (the words) and `data-tour-title`, in page order.
@@ -103,7 +103,7 @@ All **Proposed** (17 Dec): the first mock of these pages, not yet seen by the ow
 - pptx-preview does not draw every PowerPoint shape (a cloud shape was skipped). The real site should convert slides on upload (`plan/tech-stack.md`).
 
 ## Motion
-The owner's 18 Dec preference, in `context/design-style.md`, "Motion". All of it is at the end of `styles.css` and of `dash.css`, inside `@media (prefers-reduced-motion:no-preference)`, so someone who asks their phone or laptop for less motion gets none.
+The owner's 18 Dec preference, in `context/design-style.md`, "Motion". All of it is at the end of `styles.css` and of `dash.css`, inside `@media (prefers-reduced-motion:no-preference)`, so someone who asks their phone or laptop for less motion gets none. For them the page also jumps to a place instead of gliding there (`html{scroll-behavior:auto}` near the top of `styles.css`, 18 Dec).
 - Two curves: `--glide` for colour and for things that leave, `--settle` for things that arrive and for a press coming back.
 - One rule gives every link, button and form box the same slow change of colour, border and shadow, and a slight give while it is pressed (the `scale` property on its own, so a `transform` already on the element is left alone).
 - Things that open (the Sign In list, the phone's menu, the account menu, a sheet) fade in while moving a few pixels, with `@starting-style`, and fade out before they stop being drawn, with `transition-behavior: allow-discrete`. A browser that knows neither shows and hides them at once, as before.

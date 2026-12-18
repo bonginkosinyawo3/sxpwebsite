@@ -187,7 +187,7 @@ expect(onDisk.join() === '0.bin,1.bin,2.bin' && fs.readdirSync(path.join(uploads
 expect(onDisk.every(f => !fs.readFileSync(path.join(dir, f)).includes(Buffer.from('ftyp')) && !fs.readFileSync(path.join(dir, f)).includes(VIDEO.subarray(100, 140))), 'a piece on the disk can be read as it is');
 // the Subject Advisor is told; with none set for the subject, the note comes to us and says so
 let m = v.site.mail[v.site.mail.length - 1];
-expect(m.to.join() === 'admin@example.com' && m.subject === 'Demo video to review: Lerato Khumalo, Gr. 10/11 CAPS Life Sciences Tutor' && /Review due: Sunday 14 February 2027/.test(m.message) && /\/wp-admin\/admin\.php\?page=sxp-demo-reviews&id=101/.test(m.message) && /No Subject Advisor is set for Life Sciences, so this came to you\./.test(m.message), `the note about the video: ${m.subject} | ${m.message}`);
+expect(m.to.join() === 'admin@example.com' && m.subject === 'Demo video to review: Lerato Khumalo, Gr. 10/11 CAPS Life Sciences Tutor' && /Review due: Sunday 14 February 2027/.test(m.message) && /\/demo-reviews\/\?id=101$/m.test(m.message.split('\n')[6] || '') && /No Subject Advisor is set for Life Sciences, so this came to you\./.test(m.message), `the note about the video: ${m.subject} | ${m.message}`);
 expect(!/\.bin|sxp-videos|Demo lesson/.test(m.message), 'the note points at the video\'s file');
 // the applicant's page now waits for the review, and takes no second video
 v = home(U, ['get=did:video']);

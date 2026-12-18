@@ -44,6 +44,8 @@ function sxp_url( $key, $args = array() ) {
 		'subscription' => '/subscription/',
 		// A tutor's page (and an administrator's): the class plans of the live lessons ahead.
 		'plans'        => '/class-plans/',
+		// A Subject Advisor's and an administrator's page: the demo videos, each with its review (?id=).
+		'reviews'      => '/demo-reviews/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

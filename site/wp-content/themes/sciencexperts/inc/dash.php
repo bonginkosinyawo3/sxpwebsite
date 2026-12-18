@@ -115,6 +115,7 @@ function sxp_dash_own_pages() {
 		'account-settings' => 'account',
 		'subscription'  => 'subscription',
 		'class-plans'   => 'plans',
+		'demo-reviews'  => 'reviews',
 	);
 }
 
@@ -156,6 +157,14 @@ function sxp_dash_page() {
 }
 
 /**
+ * Does the person logged in have Demo Reviews? A Subject Advisor reviews the demo videos of their subjects, and an
+ * administrator sees every review; a director among them records the outcome (the plugin's inc/demo-reviews.php).
+ */
+function sxp_dash_reviews() {
+	return sxp_dash_is_team() && function_exists( 'sxp_demo_list' ) && ( current_user_can( 'manage_options' ) || sxp_is_advisor( get_current_user_id() ) );
+}
+
+/**
  * The dashboard's menu for a learner, in the mock's order, or for a parent.
  * Each: the page's name in the menu, its shorter name in the phone's bar ('' when it is not in the bar),
  * its address ('' until the page is built) and its icon.
@@ -169,10 +178,14 @@ function sxp_dash_menu() {
 	if ( sxp_dash_is_team() ) {
 		// The team's menu: the pages that show their courses. Live Lessons, Assessments and Help are a learner's.
 		// Class Plans is there for those who post them: a tutor and an administrator (inc/plans.php).
+		// Demo Reviews is there for a Subject Advisor and an administrator. The phone's bar holds four pages: Demo
+		// Reviews is one of them for a Subject Advisor, and under More for an administrator, who has Class Plans there.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
 			'plans'         => array( 'Class Plans', 'Plans', sxp_url( 'plans' ), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' ),
+		) : array() ) + ( sxp_dash_reviews() ? array(
+			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
 		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
@@ -603,6 +616,10 @@ add_action(
 		$own  = sxp_dash_page();
 		if ( in_array( $own, sxp_dash_own_pages(), true ) ) {
 			$back = sxp_url( $own );
+			// One demo video's review: the application asked for is kept, so the link in an email leads to it.
+			if ( 'reviews' === $own && function_exists( 'sxp_asked' ) && 1 === preg_match( '/^[0-9]{1,12}$/', sxp_asked( 'id' ) ) ) {
+				$back = sxp_url( $own, array( 'id' => sxp_asked( 'id' ) ) );
+			}
 			// One quiz or assignment: the one asked for is kept, and a handed-in file with it, so a tutor who
 			// follows a file's link comes back to the file after logging in.
 			if ( 'assessment' === $own && function_exists( 'sxp_asked' ) ) {
@@ -642,6 +659,11 @@ add_action(
 		}
 		// Class Plans is for those who post them. Anyone else has the plan in Class Details, and goes Home.
 		if ( 'plans' === $own && ! sxp_dash_plans() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// Demo Reviews is for a Subject Advisor and an administrator.
+		if ( 'reviews' === $own && ! sxp_dash_reviews() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

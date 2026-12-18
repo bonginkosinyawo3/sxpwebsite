@@ -17,7 +17,7 @@
       <h1 id="rv-name">Demo Review</h1>
       <p class="sub" id="rv-sub"></p>
     </div>
-    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+    <div class="right"><a class="tour-link" href="#" id="rv-get"><span class="full">Download Video</span><span class="short">Download</span></a><button class="avatar" type="button" aria-label="Account">P</button></div>
   </header>
   <div class="rv" id="rv"></div>
   <div id="rv-tools"></div>
@@ -110,6 +110,8 @@
     }
   });
   document.getElementById('rv-tools').addEventListener('click',e=>{ if(e.target.closest('#rv-undo')){ TEAM.set(id,{review:null}); draw(); } });
+  // A video in a format the browser cannot play can still be watched once it is downloaded.
+  document.getElementById('rv-get').addEventListener('click',e=>{ e.preventDefault(); DASH.toast('On the live site this downloads the video.'); });
   draw();
 })();
 </script>

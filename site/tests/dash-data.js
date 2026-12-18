@@ -305,6 +305,22 @@ function addMockPlans({ site, SXP, next, ids }, { from = new Date(2027, 1, 8), d
   return made;
 }
 
+// The mock's tutor applications that reached the demo video (SXP.applications), as the live site keeps them: each a
+// shortlisted application with its video, its review and its outcome. `advisor` and `director` are the accounts
+// that reviewed and decided.
+const VIDEO_KEPT = JSON.stringify({ dir: 'ab'.repeat(16), pieces: 1, piece: 1024, size: 2048, ext: 'mp4', type: 'video/mp4' });
+function addMockApplications({ site, SXP }, { advisor = 51, director = 1 } = {}) {
+  const OUT = { 'Approved': 'approved', 'Not Approved': 'not_approved', 'Resubmit Video': 'resubmit' };
+  SXP.applications.forEach(a => {
+    site.posts[a.id] = { type: 'sxp_application', status: 'private', title: a.name, at: sast(a.applied) };
+    const m = { job: 'x', job_title: a.position, full_name: a.name, personal_email: `${a.name.split(' ')[0].toLowerCase()}@example.com`, year: '2027', status: 'shortlisted', shortlisted_at: String(sast(a.shortlisted)) };
+    if (a.video) { m.video = VIDEO_KEPT; m.video_at = String(sast(a.video)); }
+    if (a.review) m.review = JSON.stringify({ ratings: a.review.ratings, notes: a.review.notes, rec: a.review.rec, comment: a.review.comment, at: sast(a.review.at), by: advisor, name: a.review.by });
+    if (a.outcome) { m.outcome = OUT[a.outcome.what]; m.outcome_at = String(sast(a.outcome.at)); m.outcome_by = String(director); }
+    site.meta[a.id] = Object.fromEntries(Object.entries(m).map(([k, v]) => ['_sxp_' + k, v]));
+  });
+}
+
 function mockSlots(SXP) {
   const L = SXP.learner;
   return SXP.timetable.map((s, n) => ({ course: key(L.curric, L.grade, s.subject), day: s.day === 0 ? 7 : s.day, join: s.join || '', start: s.start, end: s.end, link: TEAMS(n + 1) }));
@@ -320,4 +336,4 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { addMockPlans, MATERIALS_AS_BUILT, PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+module.exports = { addMockApplications, VIDEO_KEPT, addMockPlans, MATERIALS_AS_BUILT, PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

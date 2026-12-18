@@ -105,18 +105,18 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,plans,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,reviews,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
 expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ steps\.$/.test(r[0].line) && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(MA)} | Open Course [btn] ${firstStep(MA)}`, `an administrator's first course: ${JSON.stringify(r[0])}`);
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
 expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
-expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /wp-admin/admin.php?page=sxp-demo-reviews', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
+expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
 // nothing of a learner's Home: no tour, no Join, no Account Settings or Subscription in the profile menu
 expect(!/sxp-tour|data-tour|tour-link/.test(v.html) && !TEAMS.test(v.html) && !/Account Settings|Subscription/.test(v.html) && /role="menuitem" href="[^"]*logout[^"]*"/.test(v.html), "an administrator's Home has a learner's things");
 // with nothing waiting, an administrator who may decide is told so
-expect(/<h2>Awaiting Your Action<\/h2><a href="\/wp-admin\/admin\.php\?page=sxp-demo-reviews">View All<\/a>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
+expect(/<h2>Awaiting Your Action<\/h2><a href="\/demo-reviews\/">View All<\/a>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
 
 v = visit('dashboard', ['user=tutor']);
 expect(/rendered dash-team\.php/.test(v.log) && /<h1>Good afternoon, Sipho<\/h1>\s*<p class="sub">Tutor<\/p>/.test(v.html), "a tutor's Home");
@@ -134,7 +134,7 @@ expect(foot(v.html) === 'logout' && !/Tutor LMS/.test(text(v.html)), `a Subject 
 r = rows(section(v.html, 'My Courses'));
 expect(r.length === 1 && r[0].name === 'CAPS Grade 11 Life Sciences' && r[0].links.join() === `Open Course [btn] ${firstStep(LS)}`, `a Subject Advisor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
-expect(s.join(' | ') === 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource | Demo Reviews /wp-admin/admin.php?page=sxp-demo-reviews', `a Subject Advisor's shortcuts: ${JSON.stringify(s)}`);
+expect(s.join(' | ') === 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource | Demo Reviews /demo-reviews/', `a Subject Advisor's shortcuts: ${JSON.stringify(s)}`);
 expect(/<h2>Awaiting Your Action<\/h2>/.test(v.html) && /You are all caught up\./.test(v.html), "a Subject Advisor's list of what waits");
 // a second tutor, listed on one course, is called by it; a tutor listed on none is told how courses get here
 v = visit('dashboard', ['user=tutor2']);
@@ -189,14 +189,14 @@ M = team(withVideos);
 begin('what waits', M.site);
 v = visit('dashboard', ['user=advisor']);
 r = rows(section(v.html, 'Awaiting Your Action'));
-expect(r.length === 1 && r[0].letter === 'L' && r[0].name === 'Lerato Khumalo, application 101' && r[0].line === 'Gr. 10/11 CAPS Life Sciences Tutor. Review the demo video. It was due Saturday 6 February 2027.' && r[0].links.join() === 'Start Review [btn] /wp-admin/admin.php?page=sxp-demo-reviews&id=101', `a Subject Advisor's video to review: ${JSON.stringify(r)}`);
+expect(r.length === 1 && r[0].letter === 'L' && r[0].name === 'Lerato Khumalo, application 101' && r[0].line === 'Gr. 10/11 CAPS Life Sciences Tutor. Review the demo video. It was due Saturday 6 February.' && r[0].links.join() === 'Start Review [btn] /demo-reviews/?id=101', `a Subject Advisor's video to review: ${JSON.stringify(r)}`);
 expect(!/Anele Zulu|Musa Dlamini|Reviews Running Late/.test(v.html), "a Subject Advisor sees another subject's video, a finished review or the late list");
 // an administrator while nobody is ticked as a director may decide: the reviewed one waits for them, and the late one is listed
 v = visit('dashboard', ['user=staff']);
 r = rows(section(v.html, 'Awaiting Your Action'));
-expect(r.length === 1 && r[0].name === 'Musa Dlamini, application 103' && r[0].line === 'Gr. 12 IEB Life Sciences Tutor. Reviewed on Friday 5 February 2027 at 16:30: 21 out of 25. Decide the final outcome.' && r[0].links.join() === 'View Review [btn] /wp-admin/admin.php?page=sxp-demo-reviews&id=103', `a review to decide on: ${JSON.stringify(r)}`);
+expect(r.length === 1 && r[0].name === 'Musa Dlamini, application 103' && r[0].line === 'Gr. 12 IEB Life Sciences Tutor. Reviewed on Friday 5 February at 16:30: 21 out of 25. Decide the final outcome.' && r[0].links.join() === 'View Review [btn] /demo-reviews/?id=103', `a review to decide on: ${JSON.stringify(r)}`);
 r = rows(section(v.html, 'Reviews Running Late'));
-expect(r.length === 1 && r[0].name === 'Lerato Khumalo, application 101' && r[0].line === "Gr. 10/11 CAPS Life Sciences Tutor. The Life Sciences Subject Advisor's review was due Saturday 6 February 2027." && r[0].links.length === 0, `the reviews running late: ${JSON.stringify(r)}`);
+expect(r.length === 1 && r[0].name === 'Lerato Khumalo, application 101' && r[0].line === "Gr. 10/11 CAPS Life Sciences Tutor. The Life Sciences Subject Advisor's review was due Saturday 6 February." && r[0].links.length === 0, `the reviews running late: ${JSON.stringify(r)}`);
 // with a director ticked, another administrator sees the same review as waiting for a director
 M = team(X => {
   withVideos(X);
@@ -206,7 +206,7 @@ M = team(X => {
 begin('what waits, for an administrator who is not a director', M.site);
 v = visit('dashboard', ['user=staff']);
 r = rows(section(v.html, 'Waiting For A Director'));
-expect(r.length === 1 && / A director decides the final outcome\.$/.test(r[0].line) && r[0].links.join() === 'View Review [btn btn-ghost] /wp-admin/admin.php?page=sxp-demo-reviews&id=103' && !/Awaiting Your Action/.test(v.html), `waiting for a director: ${JSON.stringify(r)}`);
+expect(r.length === 1 && / A director decides the final outcome\.$/.test(r[0].line) && r[0].links.join() === 'View Review [btn btn-ghost] /demo-reviews/?id=103' && !/Awaiting Your Action/.test(v.html), `waiting for a director: ${JSON.stringify(r)}`);
 
 // ---------- My Courses and the course page ----------
 M = team();

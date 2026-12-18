@@ -114,6 +114,14 @@
 #      page, a step hidden from the list and from the corner, and the learner's list match the mock's course.html,
 #      the eye works in place, when that fails, and with JavaScript off, at five screen sizes (compare-eye.js, which
 #      serves the pages itself on a spare port)
+#  30. Demo Reviews on the dashboard (owner, 18 Dec): who gets the page and where it sits in the menu, the lists for a
+#      Subject Advisor, an administrator and a director, whose one application is, a draft, each part a review can
+#      lack, the review sent once, the outcome and who records it, a new video asked for, the agreement and Open The
+#      Tutor Dashboard, the rows on Home that lead there, and that nobody else, a wrong code or a made-up wish
+#      changes anything (review-cases.js); Home's rows, the lists, the form, the review as read and the outcome match
+#      the mock's reviews.html, review.html and admin.html, a draft is saved in place, the form is checked before it
+#      is sent, and all of it works with JavaScript off, at five screen sizes (compare-reviews.js, which serves the
+#      pages itself on a spare port)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -175,6 +183,7 @@ node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
+node "$HERE/review-cases.js" "$THEME" "$OUT/review-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -206,6 +215,7 @@ node "$HERE/compare-assess-do.js" "$OUT/shots" || true
 node "$HERE/compare-applicant.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-plans.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-eye.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-reviews.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true

@@ -2,8 +2,9 @@
 /**
  * Demo video reviews: the Subject Advisor's review of an applicant's demo lesson, and the final outcome.
  *
- * This is the screen Demo Reviews in WP Admin. It stands in for the team's own dashboard pages (the mock's
- * team.html, reviews.html and review.html) until those are built, the way Resources did for tutors.
+ * Since 18 Dec the team does this on the dashboard, at /demo-reviews/ (the theme's page-demo-reviews.php, from the
+ * mock's reviews.html and review.html). The screen Demo Reviews in WP Admin, which came first, stays and does the
+ * same; both save through the same functions below.
  *  - A Subject Advisor sees the videos for their own subjects (ticked on their account under Users), watches one
  *    beside the owner's assessment form (assets/reference-docs/demo-video-assessment-form.md) and submits a review.
  *  - An administrator sees every application with a video, and each review.
@@ -136,6 +137,71 @@ function sxp_demo_when( $seconds, $with_time = true ) {
 }
 
 /**
+ * A moment in South African time.
+ */
+function sxp_demo_moment( $seconds ) {
+	return ( new DateTimeImmutable( '@' . (int) $seconds ) )->setTimezone( new DateTimeZone( 'Africa/Johannesburg' ) );
+}
+
+/**
+ * A day as the dashboard says it: Friday 12 February.
+ */
+function sxp_demo_day( $seconds ) {
+	return sxp_demo_moment( $seconds )->format( 'l j F' );
+}
+
+/**
+ * A moment inside a sentence, as the dashboard says it: "today at 14:10" or "on Friday 12 February at 18:00".
+ */
+function sxp_demo_stamp( $seconds ) {
+	$at = sxp_demo_moment( $seconds );
+	return ( $at->format( 'Y-m-d' ) === sxp_now()->format( 'Y-m-d' ) ? 'today' : 'on ' . $at->format( 'l j F' ) ) . ' at ' . $at->format( 'H:i' );
+}
+
+/**
+ * How long until a moment: "35 min", "1 h 35 min", "2 days". The theme's sxp_live_until() counts the same way.
+ */
+function sxp_demo_until( $seconds ) {
+	$mins = max( 0, (int) round( ( (int) $seconds - sxp_now()->getTimestamp() ) / 60 ) );
+	if ( $mins < 60 ) {
+		return $mins . ' min';
+	}
+	if ( $mins < 1440 ) {
+		return intdiv( $mins, 60 ) . ' h' . ( $mins % 60 ? ' ' . ( $mins % 60 ) . ' min' : '' );
+	}
+	$days = (int) round( $mins / 1440 );
+	return $days . ( 1 === $days ? ' day' : ' days' );
+}
+
+/**
+ * Is a review late? The video is still with the Subject Advisor after the day it was due.
+ */
+function sxp_demo_late( $record ) {
+	return 'review' === sxp_demo_state( $record ) && sxp_demo_due( $record ) < sxp_now()->getTimestamp();
+}
+
+/**
+ * When a review is due, as the dashboard tells the Subject Advisor: "Due Friday 12 February, in 3 days." or
+ * "It was due Friday 12 February."
+ */
+function sxp_demo_due_line( $record ) {
+	$due = sxp_demo_due( $record );
+	return $due < sxp_now()->getTimestamp() ? 'It was due ' . sxp_demo_day( $due ) . '.' : 'Due ' . sxp_demo_day( $due ) . ', in ' . sxp_demo_until( $due ) . '.';
+}
+
+/**
+ * The final outcome in a sentence: "Approved on Tuesday 26 January at 10:15."
+ */
+function sxp_demo_outcome_line( $record ) {
+	$words = array(
+		'approved'     => 'Approved',
+		'not_approved' => 'Not approved',
+		'resubmit'     => 'New video asked for',
+	);
+	return ( $words[ $record['outcome'] ] ?? '' ) . ' ' . sxp_demo_stamp( $record['outcome_at'] ) . '.';
+}
+
+/**
  * May this person watch an application's demo video and read its review? Administrators, and a Subject Advisor
  * for the position's subject.
  */
@@ -204,6 +270,20 @@ function sxp_demo_url( $id = 0, $more = array() ) {
 }
 
 /**
+ * The address of Demo Reviews on the dashboard, or of one application there. The WP Admin screen stands in while
+ * the theme is not the site's.
+ *
+ * @param int   $id   An application's number, or 0 for the lists.
+ * @param array $more More for the address, such as 'did'.
+ */
+function sxp_demo_page_url( $id = 0, $more = array() ) {
+	if ( ! function_exists( 'sxp_url' ) ) {
+		return sxp_demo_url( $id );
+	}
+	return sxp_url( 'reviews', ( $id ? array( 'id' => (int) $id ) : array() ) + $more );
+}
+
+/**
  * The address an application's video plays from. It works only for someone who may see the review.
  */
 function sxp_demo_video_url( $id, $download = false ) {
@@ -245,12 +325,12 @@ function sxp_demo_review_posted() {
 		'ratings' => array(),
 		'notes'   => array(),
 		'rec'     => '' === sxp_posted( 'rec' ) ? -1 : (int) sxp_posted( 'rec' ),
-		'comment' => sxp_posted( 'comment', 'textarea' ),
+		'comment' => mb_substr( sxp_posted( 'comment', 'message' ), 0, 3000 ),
 	);
 	foreach ( array_keys( sxp_demo_form()['criteria'] ) as $at ) {
 		$rating              = (int) sxp_posted( 'rating_' . $at );
 		$review['ratings'][] = ( $rating >= 1 && $rating <= 5 ) ? $rating : 0;
-		$review['notes'][]   = sxp_posted( 'note_' . $at, 'textarea' );
+		$review['notes'][]   = mb_substr( sxp_posted( 'note_' . $at, 'message' ), 0, 3000 );
 	}
 	return $review;
 }
@@ -267,7 +347,128 @@ function sxp_demo_review_whole( $review ) {
 	return isset( sxp_demo_form()['recs'][ $review['rec'] ] ) && '' !== trim( (string) $review['comment'] );
 }
 
-// A review is saved as a draft, or submitted.
+/**
+ * The first part of a review that is still missing, for the line that asks for it.
+ *
+ * @return array|null array( where, words ): the place of the criterion (5 for the recommendation), and the line.
+ */
+function sxp_demo_review_missing( $review ) {
+	$form = sxp_demo_form();
+	foreach ( $form['criteria'] as $at => $one ) {
+		if ( empty( $review['ratings'][ $at ] ) ) {
+			return array( $at, 'Please rate ' . $one['t'] . ' first.' );
+		}
+		if ( '' === trim( (string) ( $review['notes'][ $at ] ?? '' ) ) ) {
+			return array( $at, 'Please add your observations for ' . $one['t'] . '.' );
+		}
+	}
+	if ( ! isset( $review['rec'] ) || ! isset( $form['recs'][ (int) $review['rec'] ] ) ) {
+		return array( count( $form['criteria'] ), 'Please choose your final recommendation.' );
+	}
+	if ( '' === trim( (string) ( $review['comment'] ?? '' ) ) ) {
+		return array( count( $form['criteria'] ), 'Please add your final comment.' );
+	}
+	return null;
+}
+
+/**
+ * Saves the review form that was just sent, as a draft or as the finished review. WP Admin's screen and the
+ * dashboard's page both save here, after checking their own code.
+ *
+ * @param int  $id     The application.
+ * @param int  $me     Who is sending it.
+ * @param bool $submit True for Submit Review, false for Save Draft.
+ * @return string reviewed; missing (a part is not filled in: kept as a draft); draft; or '' when this person may
+ *                not review it or the video is not waiting for a review.
+ */
+function sxp_demo_review_save( $id, $me, $submit ) {
+	$id     = (int) $id;
+	$record = sxp_application_get( $id );
+	if ( ! $record || ! sxp_demo_may_see( $me, $record ) || 'review' !== sxp_demo_state( $record ) ) {
+		return '';
+	}
+	$review = sxp_demo_review_posted();
+	if ( $submit && sxp_demo_review_whole( $review ) ) {
+		$user           = get_userdata( (int) $me );
+		$review['by']   = (int) $me;
+		$review['name'] = $user ? (string) $user->display_name : '';
+		$review['at']   = sxp_now()->getTimestamp();
+		sxp_application_set(
+			$id,
+			array(
+				'review'       => $review,
+				'review_draft' => '',
+			)
+		);
+		sxp_demo_mail_reviewed( sxp_application_get( $id ) );
+		return 'reviewed';
+	}
+	sxp_application_set( $id, array( 'review_draft' => $review ) );
+	return $submit ? 'missing' : 'draft';
+}
+
+/**
+ * Records the final outcome, and emails the applicant.
+ *
+ * @return string outcome; choose (none was chosen); or '' when this person is not a director or the application
+ *                is not waiting for an outcome.
+ */
+function sxp_demo_outcome_save( $id, $me, $outcome ) {
+	$id     = (int) $id;
+	$record = sxp_application_get( $id );
+	if ( ! $record || ! sxp_is_director( $me ) || 'reviewed' !== sxp_demo_state( $record ) ) {
+		return '';
+	}
+	if ( ! isset( sxp_demo_form()['outcomes'][ $outcome ] ) ) {
+		return 'choose';
+	}
+	sxp_application_set(
+		$id,
+		array(
+			'outcome'    => $outcome,
+			'outcome_at' => (string) sxp_now()->getTimestamp(),
+			'outcome_by' => (string) (int) $me,
+		)
+	);
+	sxp_applicant_mail_outcome( sxp_application_get( $id ) );
+	return 'outcome';
+}
+
+/**
+ * Opens the tutor's dashboard once the agreement is signed: the account becomes a tutor's, and the tutor is emailed.
+ * The caller has checked that an administrator asks.
+ *
+ * @return string tutor; notutor (Tutor LMS is switched off); or '' when there is nothing to open.
+ */
+function sxp_demo_tutor_open( $id ) {
+	$id     = (int) $id;
+	$record = sxp_application_get( $id );
+	$user   = $record ? get_userdata( (int) $record['user'] ) : null;
+	if ( ! $user || ! (int) $record['signed_at'] || (int) $record['tutor_at'] || ! sxp_is_applicant( $user ) ) {
+		return '';
+	}
+	if ( ! function_exists( 'tutor' ) ) {
+		return 'notutor';
+	}
+	// What Tutor LMS itself notes when it approves an instructor (its Instructors_List::add_instructor_role()).
+	$now = time();
+	update_user_meta( $user->ID, '_is_tutor_instructor', $now );
+	update_user_meta( $user->ID, '_tutor_instructor_status', 'approved' );
+	update_user_meta( $user->ID, '_tutor_instructor_approved', $now );
+	wp_update_user(
+		wp_slash(
+			array(
+				'ID'   => $user->ID,
+				'role' => (string) tutor()->instructor_role,
+			)
+		)
+	);
+	sxp_application_set( $id, array( 'tutor_at' => (string) sxp_now()->getTimestamp() ) );
+	sxp_applicant_mail_tutor( $record );
+	return 'tutor';
+}
+
+// WP Admin: a review is saved as a draft, or submitted.
 add_action(
 	'admin_post_sxp_demo_review',
 	function () {
@@ -278,34 +479,13 @@ add_action(
 			wp_die( 'You are not allowed to review this video.', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sxp_demo_review_' . $id );
-		if ( 'review' !== sxp_demo_state( $record ) ) {
-			wp_safe_redirect( sxp_demo_url( $id ) );
-			exit;
-		}
-		$review = sxp_demo_review_posted();
-		if ( '' !== sxp_posted( 'submit_review' ) && sxp_demo_review_whole( $review ) ) {
-			$user          = get_userdata( $me );
-			$review['by']  = $me;
-			$review['name'] = $user ? (string) $user->display_name : '';
-			$review['at']  = sxp_now()->getTimestamp();
-			sxp_application_set(
-				$id,
-				array(
-					'review'       => $review,
-					'review_draft' => '',
-				)
-			);
-			sxp_demo_mail_reviewed( sxp_application_get( $id ) );
-			wp_safe_redirect( sxp_demo_url( $id, array( 'sxp_did' => 'reviewed' ) ) );
-			exit;
-		}
-		sxp_application_set( $id, array( 'review_draft' => $review ) );
-		wp_safe_redirect( sxp_demo_url( $id, array( 'sxp_did' => '' !== sxp_posted( 'submit_review' ) ? 'missing' : 'draft' ) ) );
+		$did = sxp_demo_review_save( $id, $me, '' !== sxp_posted( 'submit_review' ) );
+		wp_safe_redirect( sxp_demo_url( $id, '' !== $did ? array( 'sxp_did' => $did ) : array() ) );
 		exit;
 	}
 );
 
-// A director records the final outcome.
+// WP Admin: a director records the final outcome.
 add_action(
 	'admin_post_sxp_demo_outcome',
 	function () {
@@ -315,26 +495,13 @@ add_action(
 			wp_die( 'Only a director records the final outcome.', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sxp_demo_outcome_' . $id );
-		$outcome = sxp_posted( 'outcome' );
-		if ( 'reviewed' !== sxp_demo_state( $record ) || ! isset( sxp_demo_form()['outcomes'][ $outcome ] ) ) {
-			wp_safe_redirect( sxp_demo_url( $id, array( 'sxp_did' => 'reviewed' === sxp_demo_state( $record ) ? 'choose' : '' ) ) );
-			exit;
-		}
-		sxp_application_set(
-			$id,
-			array(
-				'outcome'    => $outcome,
-				'outcome_at' => (string) sxp_now()->getTimestamp(),
-				'outcome_by' => (string) get_current_user_id(),
-			)
-		);
-		sxp_applicant_mail_outcome( sxp_application_get( $id ) );
-		wp_safe_redirect( sxp_demo_url( $id, array( 'sxp_did' => 'outcome' ) ) );
+		$did = sxp_demo_outcome_save( $id, get_current_user_id(), sxp_posted( 'outcome' ) );
+		wp_safe_redirect( sxp_demo_url( $id, '' !== $did ? array( 'sxp_did' => $did ) : array() ) );
 		exit;
 	}
 );
 
-// Staff open the tutor's dashboard once the agreement is signed: the account becomes a tutor's.
+// WP Admin: staff open the tutor's dashboard once the agreement is signed.
 add_action(
 	'admin_post_sxp_demo_tutor',
 	function () {
@@ -344,30 +511,50 @@ add_action(
 			wp_die( 'You are not allowed to do this.', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sxp_demo_tutor_' . $id );
-		$user = get_userdata( (int) $record['user'] );
-		if ( ! $user || ! (int) $record['signed_at'] || (int) $record['tutor_at'] || ! sxp_is_applicant( $user ) || ! function_exists( 'tutor' ) ) {
-			wp_safe_redirect( sxp_demo_url( $id, array( 'sxp_did' => function_exists( 'tutor' ) ? '' : 'notutor' ) ) );
-			exit;
-		}
-		// What Tutor LMS itself notes when it approves an instructor (its Instructors_List::add_instructor_role()).
-		$now = time();
-		update_user_meta( $user->ID, '_is_tutor_instructor', $now );
-		update_user_meta( $user->ID, '_tutor_instructor_status', 'approved' );
-		update_user_meta( $user->ID, '_tutor_instructor_approved', $now );
-		wp_update_user(
-			wp_slash(
-				array(
-					'ID'   => $user->ID,
-					'role' => (string) tutor()->instructor_role,
-				)
-			)
-		);
-		sxp_application_set( $id, array( 'tutor_at' => (string) sxp_now()->getTimestamp() ) );
-		sxp_applicant_mail_tutor( $record );
-		wp_safe_redirect( sxp_demo_url( $id, array( 'sxp_did' => 'tutor' ) ) );
+		$did = sxp_demo_tutor_open( $id );
+		wp_safe_redirect( sxp_demo_url( $id, '' !== $did ? array( 'sxp_did' => $did ) : array() ) );
 		exit;
 	}
 );
+
+// ---------- The dashboard's page (the theme's page-demo-reviews.php) ----------
+
+/**
+ * The code a form on the dashboard's Demo Reviews page carries: for this person and this application.
+ */
+function sxp_demo_code( $user_id, $id ) {
+	return wp_create_nonce( 'sxp_review_' . (int) $user_id . '_' . (int) $id );
+}
+
+/**
+ * Runs before the dashboard's Demo Reviews page is drawn: saves what one of its forms sent (a draft, the review,
+ * the final outcome, or Open The Tutor Dashboard), then shows the page again with a word about what was done.
+ * The application is named in the address (?id=).
+ */
+function sxp_demo_handle() {
+	if ( ! sxp_is_post() || ! is_user_logged_in() || '' === sxp_posted( 'sxp_review' ) || ! is_page( 'demo-reviews' ) ) {
+		return;
+	}
+	$me     = get_current_user_id();
+	$id     = (int) sxp_asked( 'id' );
+	$wish   = sxp_posted( 'sxp_review' );
+	$record = sxp_application_get( $id );
+	$mine   = $record && (int) $record['video_at'] && sxp_demo_may_see( $me, $record );
+	$did    = 'again';
+	if ( $mine && wp_verify_nonce( sxp_posted( 'code' ), 'sxp_review_' . $me . '_' . $id ) ) {
+		if ( in_array( $wish, array( 'draft', 'send' ), true ) ) {
+			$did = sxp_demo_review_save( $id, $me, 'send' === $wish );
+		} elseif ( 'outcome' === $wish ) {
+			$did = sxp_demo_outcome_save( $id, $me, sxp_posted( 'outcome' ) );
+		} elseif ( 'tutor' === $wish && current_user_can( 'manage_options' ) ) {
+			$did = sxp_demo_tutor_open( $id );
+		}
+	}
+	nocache_headers();
+	wp_safe_redirect( sxp_demo_page_url( $mine ? $id : 0, '' !== $did ? array( 'did' => $did ) : array() ) );
+	exit;
+}
+add_action( 'template_redirect', 'sxp_demo_handle', 5 );
 
 /**
  * The Demo Reviews screen: the lists, or one application when its number is in the address.
@@ -623,7 +810,7 @@ function sxp_demo_mail_video( $record ) {
 		'Review due: ' . sxp_demo_when( sxp_demo_due( $record ), false ),
 		'',
 		'Watch the video and fill in the assessment here:',
-		sxp_demo_url( $record['id'] ),
+		sxp_demo_page_url( $record['id'] ),
 	);
 	$to       = array();
 	foreach ( $advisors as $advisor ) {
@@ -650,7 +837,7 @@ function sxp_demo_mail_reviewed( $record ) {
 		'Reviewed by: ' . (string) ( $review['name'] ?? '' ),
 		'',
 		'A director records the final outcome here:',
-		sxp_demo_url( $record['id'] ),
+		sxp_demo_page_url( $record['id'] ),
 	);
 	wp_mail( sxp_setting( 'notify_email' ), 'Demo video reviewed: ' . $record['full_name'] . ', ' . sxp_demo_total( $review ) . ' out of 25', implode( "\n", $lines ) );
 }
@@ -663,7 +850,7 @@ function sxp_demo_mail_signed( $record ) {
 		$record['full_name'] . ' (application ' . (int) $record['id'] . ', ' . $record['job_title'] . ') signed the tutor agreement on ' . sxp_demo_when( $record['signed_at'] ) . '.',
 		'',
 		'Open the tutor dashboard for them here:',
-		sxp_demo_url( $record['id'] ),
+		sxp_demo_page_url( $record['id'] ),
 	);
 	wp_mail( sxp_setting( 'notify_email' ), 'Tutor agreement signed: ' . $record['full_name'], implode( "\n", $lines ) );
 }

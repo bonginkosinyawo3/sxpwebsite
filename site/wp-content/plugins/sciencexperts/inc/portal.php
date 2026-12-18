@@ -379,7 +379,7 @@ function sxp_team_shortcuts() {
 		}
 	}
 	if ( current_user_can( 'manage_options' ) || sxp_is_advisor( get_current_user_id() ) ) {
-		$links[] = array( 'Demo Reviews', sxp_demo_url() );
+		$links[] = array( 'Demo Reviews', sxp_demo_page_url() );
 	}
 	if ( $admin ) {
 		$links[] = array( 'Registrations', admin_url( 'edit.php?post_type=sxp_registration' ) );
@@ -417,22 +417,22 @@ function sxp_team_waiting( $user_id ) {
 			'line'    => '',
 			'button'  => '',
 			'ghost'   => false,
-			'link'    => sxp_demo_url( $record['id'] ),
+			'link'    => sxp_demo_page_url( $record['id'] ),
 			'at'      => $due,
 		);
 		if ( 'review' === $state && ! $admin ) {
-			$row['line']   = $record['job_title'] . '. Review the demo video. ' . ( $due < $now ? 'It was due ' . sxp_demo_when( $due, false ) . '.' : 'Due ' . sxp_demo_when( $due, false ) . '.' );
-			$row['button'] = 'Start Review';
+			$row['line']   = $record['job_title'] . '. Review the demo video. ' . sxp_demo_due_line( $record );
+			$row['button'] = sxp_application_part( $record, 'review_draft' ) ? 'Continue Review' : 'Start Review';
 			$rows[]        = $row;
 		} elseif ( 'reviewed' === $state && $admin ) {
 			$review        = sxp_application_part( $record, 'review' );
 			$row['at']     = (int) ( $review['at'] ?? 0 );
-			$row['line']   = $record['job_title'] . '. Reviewed on ' . sxp_demo_when( $row['at'] ) . ': ' . sxp_demo_total( $review ) . ' out of 25. ' . ( $director ? 'Decide the final outcome.' : 'A director decides the final outcome.' );
+			$row['line']   = $record['job_title'] . '. Reviewed ' . sxp_demo_stamp( $row['at'] ) . ': ' . sxp_demo_total( $review ) . ' out of 25. ' . ( $director ? 'Decide the final outcome.' : 'A director decides the final outcome.' );
 			$row['button'] = 'View Review';
 			$row['ghost']  = ! $director;
 			$rows[]        = $row;
 		} elseif ( 'review' === $state && $admin && $due < $now ) {
-			$row['line'] = $record['job_title'] . '. The ' . sxp_application_subject( $record ) . ' Subject Advisor\'s review was due ' . sxp_demo_when( $due, false ) . '.';
+			$row['line'] = $record['job_title'] . '. The ' . sxp_application_subject( $record ) . ' Subject Advisor\'s review was due ' . sxp_demo_day( $due ) . '.';
 			$late[]      = $row;
 		}
 	}
@@ -444,7 +444,7 @@ function sxp_team_waiting( $user_id ) {
 	return array(
 		'title' => ( $admin && ! $director ) ? 'Waiting For A Director' : 'Awaiting Your Action',
 		'none'  => ( $admin && ! $director ) ? 'No reviews are waiting for an outcome.' : 'You are all caught up.',
-		'all'   => sxp_demo_url(),
+		'all'   => sxp_demo_page_url(),
 		'rows'  => $rows,
 		'late'  => $late,
 	);

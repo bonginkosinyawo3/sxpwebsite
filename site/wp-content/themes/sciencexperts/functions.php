@@ -86,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -106,6 +106,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/timetable.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/timetable.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// Demo Reviews: the review form is checked before it is sent (page-demo-reviews.php).
+		if ( is_page( 'demo-reviews' ) ) {
+			wp_enqueue_script(
+				'sxp-review',
+				get_theme_file_uri( 'assets/js/review.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/review.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,
