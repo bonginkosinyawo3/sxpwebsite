@@ -32,7 +32,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `account.html` | Account Settings for either role: Profile and Subscription (`?tab=subscription` opens the second) |
 | `tutor.html` | The tutor's Home. Until the dashboard is unlocked it is the applicant's page: the stages of the application and Awaiting Your Action. Reached from Log In, Tutor. The live site's applicant page is built from it and compared with it (`site/tests/compare-applicant.js`) |
 | `class-plans.html` | The tutor's live lessons of the next seven days, each with its class plan (`?open=0` opens the first one's form) |
-| `team.html` | Home for a Subject Advisor, an administrator or a director (`?as=sa`, `?as=admin`, `?as=director`): Awaiting Your Action |
+| `team.html` | Home for a Subject Advisor, an administrator or a director (`?as=sa`, `?as=admin`, `?as=director`): Awaiting Your Action; a Subject Advisor's starts with the next live lesson of their subject and Join On Teams (owner, 18 Dec) |
 | `reviews.html`, `review.html` | Demo Reviews: the list, and one application's demo video beside its assessment form, result and final outcome (`review.html?id=104`), with Download Video beside the profile circle (18 Dec, **Proposed**; in the mock it only says what the live site does) |
 
 ## Dashboard tour

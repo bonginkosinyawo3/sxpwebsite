@@ -8,7 +8,8 @@
  * shortcuts into Tutor LMS and WP Admin. Those screens use the same log in, so they open at once.
  * A tutor's Home starts with their next live lesson and Join On Teams, as the mock's tutor Home does (owner,
  * 18 Dec: "Tutors should get join on teams"), then the class plans of their next three lessons, and is as wide as
- * the mock's.
+ * the mock's. A Subject Advisor's Home starts with the next live lesson of their subjects and Join On Teams too
+ * (owner, 18 Dec: "they should as well").
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -21,8 +22,9 @@ $sxp_waiting = sxp_team_waiting( $sxp_me );
 $sxp_courses = sxp_team_courses( $sxp_me );
 $sxp_links   = sxp_team_shortcuts();
 $sxp_tutor   = sxp_is_tutor( $sxp_me );
-// A tutor's own lessons ahead: the ones they may join. A tutor who is also a Subject Advisor only looks at the rest.
-$sxp_ahead   = $sxp_tutor ? array_values(
+// The lessons ahead that the person may join: a tutor's own, and a Subject Advisor's subjects' (owner, 18 Dec).
+$sxp_joins   = $sxp_tutor || sxp_is_advisor( $sxp_me );
+$sxp_ahead   = $sxp_joins ? array_values(
 	array_filter(
 		sxp_live_lessons( 7 ),
 		function ( $lesson ) {
@@ -31,6 +33,15 @@ $sxp_ahead   = $sxp_tutor ? array_values(
 	)
 ) : array();
 $sxp_next    = $sxp_ahead ? $sxp_ahead[0] : null;
+// Class plans are a tutor's, for the lessons of their own courses.
+$sxp_own     = $sxp_tutor ? array_values(
+	array_filter(
+		$sxp_ahead,
+		function ( $lesson ) use ( $sxp_me ) {
+			return sxp_team_teaches( $sxp_me, (string) $lesson['course'] );
+		}
+	)
+) : array();
 
 // One row of something that waits: the subject's square, who and what, and the button into Demo Reviews.
 $sxp_row = function ( $row ) {
@@ -43,7 +54,7 @@ get_header( 'dash' );
 sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sxp_team_title( $sxp_me ) );
 ?>
   <div<?php echo $sxp_tutor ? '' : ' class="narrow"'; ?> id="home">
-<?php if ( $sxp_tutor ) : ?>
+<?php if ( $sxp_joins ) : ?>
     <div class="sec-head"><h2>Upcoming Live Lessons</h2></div>
 	<?php
 	if ( $sxp_next ) :
@@ -59,10 +70,12 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	<?php else : ?>
     <section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>
 	<?php endif; ?>
+<?php endif; ?>
+<?php if ( $sxp_tutor ) : ?>
     <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="<?php echo esc_url( sxp_url( 'plans' ) ); ?>">View All</a></div><div class="card lessons">
 	<?php
-	if ( $sxp_ahead ) {
-		sxp_plan_rows( array_slice( $sxp_ahead, 0, 3 ), 'home' );
+	if ( $sxp_own ) {
+		sxp_plan_rows( array_slice( $sxp_own, 0, 3 ), 'home' );
 	} else {
 		echo '<div class="empty">No Live Lessons In The Next 7 Days</div>';
 	}

@@ -254,8 +254,9 @@ expect(/rendered dash-course\.php/.test(v.log) && /lessons done<\/span><div clas
 // ---------- the Microsoft Teams link ----------
 // At 17:50 the 18:00 Life Sciences lesson can be joined. The learner has the link, and so has the lesson's own tutor
 // (owner, 18 Dec: "Tutors should get join on teams"): on Home, on Upcoming Live Lessons, in Class Details and under
-// a recording. An administrator and a Subject Advisor are not given it (Proposed), nor is the tutor of another
-// course, nor a tutor who is also a Subject Advisor on a lesson they only look at.
+// a recording. So has the Subject Advisor of the lesson's subject (owner, 18 Dec: "they should as well"). An
+// administrator is not given it (Proposed), nor is the tutor of another course, nor a Subject Advisor of another
+// subject or with no subject ticked.
 M = team(X => {
   X.site.users = { 70: { user_login: 'zanele', user_email: 'zanele@example.com', display_name: 'Zanele Mthembu', first_name: 'Zanele', last_name: 'Mthembu', roles: ['tutor_instructor', 'sxp_subject_advisor'], registered: '2026-12-01 08:00:00' } };
   X.site.usermeta[70] = { _tutor_instructor_course_id: [String(X.ids['Mathematics'])], sxp_advisor_subjects: ['Life Sciences'] };
@@ -276,8 +277,17 @@ v = visit('live-lessons', ['user=tutor'], '2027-02-09T17:50');
 expect(lessonRows(v.html)[0] === 'caps-11-life-sciences link' && links(v.html) === 2, `Upcoming Live Lessons for the lesson's tutor: ${JSON.stringify(lessonRows(v.html))}, ${links(v.html)} links`);
 v = visit(`step:${video}`, ['user=tutor'], '2027-02-09T17:50');
 expect(/<div class="live"><div><b>Next Live Lesson: [^<]+<\/b><span[^>]*>[^<]*<\/span><\/div>/.test(v.html) && links(v.html) === 1, 'the next live lesson under a recording, for its tutor');
-// an administrator and a Subject Advisor look, and are given nothing to join with
-for (const who of ['staff', 'advisor']) for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable', `step:${video}`]) {
+// the subject's Subject Advisor: the same, with no class plans
+v = visit('dashboard', ['user=advisor'], '2027-02-09T17:50');
+expect(/<div class="narrow" id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && !/<h2>Class Plans<\/h2>/.test(v.html), "a Subject Advisor's Home while the lesson can be joined");
+v = visit('dashboard', ['user=advisor']);
+expect(/<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>Your next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html), "a Subject Advisor's Home before joining opens");
+v = visit('live-lessons', ['user=advisor'], '2027-02-09T17:50');
+expect(lessonRows(v.html)[0] === 'caps-11-life-sciences link' && links(v.html) === 2, `Upcoming Live Lessons for the subject's advisor: ${JSON.stringify(lessonRows(v.html))}, ${links(v.html)} links`);
+v = visit(`step:${video}`, ['user=advisor'], '2027-02-09T17:50');
+expect(links(v.html) === 1, 'the next live lesson under a recording, for the Subject Advisor');
+// an administrator looks, and is given nothing to join with
+for (const who of ['staff']) for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable', `step:${video}`]) {
   v = visit(page, [`user=${who}`], '2027-02-09T17:50');
   expect(v.html.length > 2000 && !TEAMS.test(v.html) && !/<section class="next/.test(v.html), `${who} on ${page} at 17:50 is given the link or Join`);
 }
@@ -290,12 +300,13 @@ for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable']) {
 }
 v = visit('dashboard', ['user=tutor2'], '2027-02-09T17:50');
 expect(/<section class="next"><div><h2>CAPS Grade 11 Mathematics<\/h2>/.test(v.html) && /<a class="btn" aria-disabled="true"[^>]*><svg[\s\S]*?<\/svg>Join On Teams<\/a>/.test(v.html), "another tutor's Home");
-// a tutor of Mathematics who is also the Subject Advisor for Life Sciences: sees both, joins only their own
+// a tutor of Mathematics who is also the Subject Advisor for Life Sciences: joins both, plans only their own
 v = visit('live-lessons', ['user=made70'], '2027-02-09T17:50');
 let lr = lessonRows(v.html);
-expect(lr[0] === 'caps-11-life-sciences' && lr.includes('caps-11-mathematics off') && !/teams\.microsoft\.com/.test(v.html), `a lesson a tutor only looks at: ${JSON.stringify(lr)}`);
+expect(lr[0] === 'caps-11-life-sciences link' && lr.includes('caps-11-mathematics off') && links(v.html) === 2, `a tutor who also advises: ${JSON.stringify(lr)}`);
 v = visit('dashboard', ['user=made70'], '2027-02-09T17:50');
-expect(/<section class="next"><div><h2>CAPS Grade 11 Mathematics<\/h2>\s*<p[^>]*>Your next live lesson is on Fri 12 Feb, 19:50 to 21:30<br>Start joining from 19:30, in 3 days<\/p>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html), `their Home shows their own next lesson: ${part(v.html, '<section class="next', '</section>').slice(0, 300)}`);
+expect(/<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p>/.test(v.html) && links(v.html) === 1, `their Home shows the next lesson they may join: ${part(v.html, '<section class="next', '</section>').slice(0, 300)}`);
+expect(/<h2>Class Plans<\/h2>/.test(v.html) && /class="lesson cplan"/.test(section(v.html, 'Class Plans')) && !/Life Sciences/.test(section(v.html, 'Class Plans')), "their class plans hold a lesson that is not their own");
 v = visit('live-lessons', ['user=made70'], '2027-02-15T17:50');
 lr = lessonRows(v.html);
 expect(lr[0] === 'caps-11-mathematics link' && links(v.html) === 2, `their own lesson, a week on: ${JSON.stringify(lr)}`);
@@ -305,6 +316,17 @@ M = team(X => { X.site.options.sxp_timetable.slots = []; });
 begin('a tutor with no live lessons ahead', M.site);
 v = visit('dashboard', ['user=tutor']);
 expect(/<section class="next none"><div><h2>No Live Lessons In The Next 7 Days<\/h2><\/div><\/section>/.test(v.html) && !TEAMS.test(v.html), "a tutor's Home with no lessons ahead");
+
+// a Subject Advisor of another subject, and one with no subject ticked (who looks at every course): no link
+for (const [subjects, name] of [[['Maths'], 'of another subject'], [[], 'with no subject ticked']]) {
+  M = team(X => { X.site.usermeta[51] = { sxp_advisor_subjects: subjects }; });
+  begin(`the Microsoft Teams link, for a Subject Advisor ${name}`, M.site);
+  for (const page of ['dashboard', 'live-lessons', 'my-courses', 'timetable']) {
+    v = visit(page, ['user=advisor'], '2027-02-09T17:50');
+    expect(v.html.length > 2000 && !/teams\.microsoft\.com/.test(v.html), `a Subject Advisor ${name} on ${page} at 17:50 is given the link`);
+  }
+}
+expect(/life-sciences@/.test(v.html) || /Life Sciences/.test(visit('live-lessons', ['user=advisor'], '2027-02-09T17:50').html), 'a Subject Advisor with no subject ticked no longer sees the lesson, so this story proves nothing');
 
 // ---------- the links on Announcements, Resources and Timetable ----------
 M = team();

@@ -11,7 +11,8 @@
  * A team member sees the learner's pages for their own courses: sxp_learner_course_ids() (inc/learning.php)
  * hands out sxp_team_course_ids() for them. They cannot do a quiz or hand in an assignment as a learner
  * (sxp_assess_is_open() in inc/assess-do.php). A tutor is given the Microsoft Teams link for the live lessons of
- * their own courses (sxp_team_may_join(); owner, 18 Dec); an administrator and a Subject Advisor are not.
+ * their own courses, and a Subject Advisor for the courses of their subjects (sxp_team_may_join(); owner, 18 Dec);
+ * an administrator is not.
  * The pages themselves are the theme's (dash-team.php and inc/portal.php there).
  *
  * @package ScienceXperts
@@ -145,16 +146,37 @@ function sxp_team_teaches( $user, $course_key ) {
 }
 
 /**
+ * Is this a course of one of a Subject Advisor's subjects? Only the subjects ticked on their account count: an
+ * advisor with none ticked looks at every course (sxp_team_course_keys()) and advises none.
+ *
+ * @param int|WP_User $user       An account, or its number.
+ * @param string      $course_key The course, as the year's list names it (caps-11-mathematics).
+ */
+function sxp_team_advises( $user, $course_key ) {
+	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
+	if ( ! $user || empty( $user->ID ) || ! is_string( $course_key ) || '' === $course_key || ! sxp_is_advisor( $user ) ) {
+		return false;
+	}
+	$known = sxp_courses_expected();
+	return isset( $known[ $course_key ] )
+		&& in_array( $known[ $course_key ]['subject'], array_map( 'sxp_team_subject', sxp_advisor_subjects( $user->ID ) ), true );
+}
+
+/**
  * May this person join this live lesson on Microsoft Teams? A tutor may, for a lesson of a course of their own
- * (owner, 18 Dec: "Tutors should get join on teams"). An administrator and a Subject Advisor may not (Proposed:
- * the owner answered for tutors). When the link shows is the same for everyone: from when joining opens until
- * the lesson ends (sxp_lesson_join_link() in inc/timetable.php).
+ * (owner, 18 Dec: "Tutors should get join on teams"), and a Subject Advisor for a lesson of a course of one of
+ * the subjects ticked on their account (owner, 18 Dec: "they should as well"). An administrator may not
+ * (Proposed: the owner answered for tutors and Subject Advisors). When the link shows is the same for everyone:
+ * from when joining opens until the lesson ends (sxp_lesson_join_link() in inc/timetable.php).
  *
  * @param int|WP_User $user   An account, or its number.
  * @param array       $lesson From sxp_lesson_on().
  */
 function sxp_team_may_join( $user, $lesson ) {
-	return is_array( $lesson ) && ! empty( $lesson['course'] ) && sxp_team_teaches( $user, (string) $lesson['course'] );
+	if ( ! is_array( $lesson ) || empty( $lesson['course'] ) ) {
+		return false;
+	}
+	return sxp_team_teaches( $user, (string) $lesson['course'] ) || sxp_team_advises( $user, (string) $lesson['course'] );
 }
 
 /**

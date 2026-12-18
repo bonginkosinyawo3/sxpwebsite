@@ -303,7 +303,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - The team see My Courses, a course's page, Timetable, Announcements and Resources as a learner does, for the courses they work with, with a link to edit where the thing is: Edit In Tutor LMS, Add Step, Edit Step, Post Announcement, Add Resource, Edit Timetable, and Edit beside an announcement or a file.
 - Add Step and Edit Step open the course's Curriculum in Tutor LMS: Tutor LMS has no address for one lesson or quiz.
 - A Subject Advisor cannot edit courses, so has no link into Tutor LMS. Administrators post and edit announcements and edit the timetable. Everyone who may add resources gets Add Resource.
-- Nobody on the team gets the Microsoft Teams link or Join (question 8).
+- A tutor gets the Microsoft Teams link and Join for the lessons of their own courses, and a Subject Advisor for their subjects' (owner, 18 Dec). An administrator does not (question 8).
 - In the mock the same links show on the tutor's Home, the team's Home and the tutor's view of a course, and say where they lead on the live site.
 
 **Not in the mock yet** (sections 4 to 7 list them)
@@ -320,7 +320,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 7. Is 500 MB enough for a demo video, and how long should a video be kept after the outcome?
 5. Class plans: are the five parts right, and how long before the lesson should a plan be posted?
 6. What should the tutor's menu hold first after Home and Class Plans?
-8. Answered on 18 Dec for tutors: "Tutors should get join on teams". Still to confirm: should an administrator get it for every lesson, and a Subject Advisor for their subject's? Today neither does.
+8. Answered on 18 Dec for tutors ("Tutors should get join on teams") and for Subject Advisors ("they should as well"). Still to confirm: should an administrator get it for every lesson? Today they do not.
 9. Class plans: may an administrator post a plan for any course, and should a Subject Advisor be able to?
 10. The eye: is it right that only the course's tutor and an administrator can hide a step?
 

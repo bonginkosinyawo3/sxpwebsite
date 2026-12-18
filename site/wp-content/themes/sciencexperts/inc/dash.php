@@ -55,8 +55,9 @@ function sxp_dash_is_team() {
 
 /**
  * Does the person only look at this live lesson, with no Join? A parent does, as in the mock. So does the team,
- * but for a tutor on a lesson of their own course (owner, 18 Dec: "Tutors should get join on teams"; the
- * plugin's sxp_team_may_join()). An administrator and a Subject Advisor are not given the link (Proposed).
+ * but for a tutor on a lesson of their own course and a Subject Advisor on a lesson of their subjects (owner,
+ * 18 Dec: "Tutors should get join on teams", then "they should as well"; the plugin's sxp_team_may_join()). An
+ * administrator is not given the link (Proposed).
  *
  * @param array|null $lesson The lesson, from the plugin's sxp_lesson_on(). Without one, the team never joins.
  */

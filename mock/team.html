@@ -278,15 +278,26 @@ window.TEAM=(function(){
   const total=r=>r.ratings.reduce((n,x)=>n+x,0);
   const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
   const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
-  // The tutor's own live lessons in the days ahead, and each one's class plan.
+  // The tutor's own live lessons in the days ahead, and each one's class plan. A Subject Advisor's are their subject's.
   const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
-  function lessons(days){ const out=[];
+  function lessons(days){ const out=[], own=role==='sa'?[SXP.team.sa.subject]:SXP.team.tutor.subjects;
     for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
-      SXP.timetable.filter(x=>SXP.team.tutor.subjects.includes(x.subject)&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
+      SXP.timetable.filter(x=>own.includes(x.subject)&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
     return out.sort((a,b)=>a.start-b.start); }
   const plan=l=>(s.plans||{})[key(l)]||l.plan||null;
   const savePlan=(l,p)=>{ s.plans=s.plans||{}; s.plans[key(l)]=p; keep(); };
   const course=subject=>`${SXP.learner.curric} Grade ${SXP.learner.grade} ${subject}`;
+  // The next live lesson with Join On Teams, at the top of a tutor's and a Subject Advisor's Home (owner, 18 Dec)
+  function nextLesson(next){
+    let top;
+    if(next){
+      const live=DASH.joinable(next), started=DASH.now>=next.start, open=DASH.opens(next), lab=DASH.dayLabel(next.start);
+      const lead=started?`Live now, until ${DASH.time(next.end)}`:`Your next live lesson is ${lab==='Today'||lab==='Tomorrow'?lab.toLowerCase():'on '+lab}, ${DASH.time(next.start)} to ${DASH.time(next.end)}`;
+      top=`<section class="next"><div><h2>${course(next.subject)}</h2><p>${lead}<br>${live?'You can join now':`Start joining from ${DASH.time(open)}, in ${DASH.until(open)}`}</p></div>
+        <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Join On Teams</a></section>`;
+    } else top='<section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>';
+    return `<div class="sec-head"><h2>Upcoming Live Lessons</h2></div>${top}`;
+  }
   // The sheet: one form over the page
   const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
   function open(html){ body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
@@ -308,7 +319,7 @@ window.TEAM=(function(){
     if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
     if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
   });
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();
@@ -318,6 +329,7 @@ DASH.face();
 // Home for a Subject Advisor, an administrator and a director: what waits for them. A Subject Advisor has the demo videos of
 // their subject to review, each due five calendar days after it came in. A director has the finished reviews to decide on, alone
 // (the owner, 18 Dec). An administrator sees the same reviews, as waiting for a director. Both see which reviews are running late.
+// A Subject Advisor's Home starts with the next live lesson of their subject and Join On Teams (the owner, 18 Dec: "they should as well").
 (function(){
   const me=TEAM.me, sa=TEAM.role==='sa', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
   document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
@@ -330,7 +342,7 @@ DASH.face();
   let html;
   if(sa){
     const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due);
-    html=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
+    html=`${TEAM.nextLesson(TEAM.lessons(7)[0])}<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
       ${list(todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review')))}</section>`;
   } else {
     const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
