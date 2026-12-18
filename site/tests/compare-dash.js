@@ -10,6 +10,7 @@
 // What each kind of visitor gets is checked in dash-cases.js.
 // Usage: node compare-dash.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];

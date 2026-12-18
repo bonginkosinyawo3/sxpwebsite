@@ -50,7 +50,7 @@
       +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');
   }
-  box.innerHTML=html+TEAM.tools();
+  box.innerHTML=html+TEAM.shortcuts()+TEAM.tools();
 })();
 </script>
 </body>

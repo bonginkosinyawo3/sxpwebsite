@@ -17,8 +17,8 @@ defined( 'ABSPATH' ) || exit;
 function sxp_news_list() {
 	static $list = null;
 	if ( null === $list ) {
-		// A parent reads the ones sent to parents, for their learner's grade and courses.
-		$list = function_exists( 'sxp_announcements_for' ) && is_user_logged_in() ? sxp_announcements_for( sxp_dash_learner_id(), sxp_dash_is_parent() ? 'parent' : 'learner' ) : array();
+		// A parent reads the ones sent to parents, for their learner's grade and courses. The team reads both kinds.
+		$list = function_exists( 'sxp_announcements_for' ) && is_user_logged_in() ? sxp_announcements_for( sxp_dash_learner_id(), sxp_dash_is_team() ? 'team' : ( sxp_dash_is_parent() ? 'parent' : 'learner' ) ) : array();
 	}
 	return $list;
 }
@@ -98,7 +98,7 @@ function sxp_news_posts( $list, $hide_from = 0 ) {
 		$when   = $wide === $tight ? esc_html( $wide ) : '<span class="wide">' . esc_html( $wide ) . '</span><span class="tight">' . esc_html( $tight ) . '</span>';
 		$button = sxp_news_button( $one );
 		echo '<article class="card post" id="a' . (int) $one['id'] . '"' . ( $hide_from && $i >= $hide_from ? ' hidden' : '' ) . '>' . "\n";
-		echo '      <div class="post-head">' . $tile . '<div><h3>' . esc_html( $one['title'] ) . '</h3>' . ( $one['important'] ? '<span class="ann-imp">' . $pin . 'Important</span>' : '' ) . '<p class="m">The ScienceXperts team, ' . $when . '</p></div></div>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
+		echo '      <div class="post-head">' . $tile . '<div><h3>' . esc_html( $one['title'] ) . '</h3>' . ( $one['important'] ? '<span class="ann-imp">' . $pin . 'Important</span>' : '' ) . '<p class="m">The ScienceXperts team, ' . $when . '</p></div>' . sxp_portal_edit( 'announcement', $one['id'] ) . '</div>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
 		if ( $one['text'] ) {
 			echo '      <div class="post-text">';
 			foreach ( $one['text'] as $paragraph ) {

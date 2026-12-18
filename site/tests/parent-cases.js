@@ -183,8 +183,9 @@ expect(/<p>Thabo&#039;s live lesson is on now, until 19:30<\/p>/.test(p.html), '
 // the learner's own Home is as it was
 p = page('dashboard', ['user=learner', 'now=2027-02-09T17:50']);
 expect(/data-role="learner"/.test(p.html) && teams(p.html) && h1(p.html) === 'Good afternoon, Thabo' && /tour-link/.test(p.html), 'the learner\'s Home changed');
-// staff keep Tutor LMS's dashboard
-expect(page('dashboard', ['user=staff']).html.trim() === 'TUTOR its own dashboard', 'staff lost Tutor LMS\'s dashboard');
+// staff get the team's Home (owner, 18 Dec), never a parent's
+p = page('dashboard', ['user=staff']);
+expect(/data-role="team"/.test(p.html) && !/data-role="parent"/.test(p.html), 'staff did not get the team\'s Home');
 
 begin('a parent with no learner yet', mockSite());
 change(s => { delete s.usermeta[PARENT].sxp_parent_of; });

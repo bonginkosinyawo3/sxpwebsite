@@ -53,3 +53,4 @@ require SXP_PLUGIN_DIR . '/inc/billing-mail.php';
 require SXP_PLUGIN_DIR . '/inc/billing-admin.php';
 require SXP_PLUGIN_DIR . '/inc/applicants.php';
 require SXP_PLUGIN_DIR . '/inc/demo-reviews.php';
+require SXP_PLUGIN_DIR . '/inc/portal.php';

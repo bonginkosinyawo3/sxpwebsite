@@ -60,6 +60,7 @@ All **Proposed** (17 Dec): the first mock of these pages, not yet seen by the ow
 - **Only a director records the Final Outcome** (owner, 18 Dec). An administrator sees the same reviews under "Waiting For A Director" with quiet buttons, and on the review page the line "A director records the final outcome." in place of the buttons.
 - With `DASH.team` set, the account menu has Log Out only: Account Settings and Subscription belong to learners and parents.
 - The tutor's My Courses opens the course in the tutor's view (`course.html?…&as=tutor`, see Course steps).
+- **The links into Tutor LMS and WP Admin** (18 Dec, **Proposed**; the live site's are in `site/README.md`, "How the team's portal goes"). "Go To Tutor LMS" at the foot of the menu, for a tutor, an administrator and a director. "Shortcuts" on `tutor.html` and `team.html` (`TEAM.shortcuts()`, one list per role in `SHORT`). "Edit In Tutor LMS" on each row of the tutor's My Courses. "Add Step" under the list of steps and "Edit Step" beside a step in the tutor's view of `course.html`. Each one carries `data-lms`, and a click shows a line saying where it leads on the live site ("On the live site this opens Tutor LMS, already logged in."): the mock has no Tutor LMS to open. Demo Reviews leads to `reviews.html`.
 
 ## Announcements
 - `SXP.announcements` in `data.js` holds the samples: `{id, at, by ('tutor' | 'sa' | 'admin'), subject, to (['learner','parent']), title, body (paragraphs), files, link, important, read}`. They are made up and only show the layout.
@@ -100,6 +101,15 @@ All **Proposed** (17 Dec): the first mock of these pages, not yet seen by the ow
 - The "Mock only" line under the sample files (`DASH.MOCK_PICK`) opens a file from the owner's device in the viewer. Nothing is uploaded. It goes when the mock does.
 - The viewer also sits inside a page for a file step in a course: see Course steps above.
 - pptx-preview does not draw every PowerPoint shape (a cloud shape was skipped). The real site should convert slides on upload (`plan/tech-stack.md`).
+
+## Motion
+The owner's 18 Dec preference, in `context/design-style.md`, "Motion". All of it is at the end of `styles.css` and of `dash.css`, inside `@media (prefers-reduced-motion:no-preference)`, so someone who asks their phone or laptop for less motion gets none.
+- Two curves: `--glide` for colour and for things that leave, `--settle` for things that arrive and for a press coming back.
+- One rule gives every link, button and form box the same slow change of colour, border and shadow, and a slight give while it is pressed (the `scale` property on its own, so a `transform` already on the element is left alone).
+- Things that open (the Sign In list, the phone's menu, the account menu, a sheet) fade in while moving a few pixels, with `@starting-style`, and fade out before they stop being drawn, with `transition-behavior: allow-discrete`. A browser that knows neither shows and hides them at once, as before.
+- One page fades into the next (`@view-transition`), where the browser can.
+- **A new thing that opens needs no script:** give it the same three lines as its neighbours in the Motion block. Do not add a `transition` of its own elsewhere in the file, or the two will disagree.
+- The live site's checks measure pages at rest (`site/tests/calm.js` asks for less motion); `site/tests/check-motion.js` is the one that looks at the motion itself, on the mock and on the theme.
 
 ## Check, then publish
 1. Open each changed page in a headless browser at 1440×900 and 390×844, look at the screenshot, and confirm there are no script errors.

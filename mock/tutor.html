@@ -28,6 +28,7 @@ b.setAttribute('data-role',r);})();</script>
     <a data-team="sa admin director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Demo Reviews</a>
   </nav>
   <div class="side-foot">
+    <a href="#" data-team="tutor admin director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>
     <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
   </div>
 </aside>
@@ -295,12 +296,19 @@ window.TEAM=(function(){
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
   // "Mock only": look at the pages as someone else, or start again
   const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="admin">Admin</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  // The shortcuts on Home (owner, 18 Dec): the Tutor LMS and WP Admin screens each role uses most. On the live site each
+  // opens already logged in, and only the ones a person can open are shown. Demo Reviews is a page of the mock.
+  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],
+    admin:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications','WP Admin']};
+  const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||SHORT.admin).map(w=>w==='Demo Reviews'?'<a class="btn btn-ghost" href="reviews.html">Demo Reviews</a>':`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
   document.addEventListener('click',e=>{
+    const lms=e.target.closest('[data-lms]');
+    if(lms){ e.preventDefault(); DASH.toast(/Tutor LMS|Quiz/.test(lms.textContent)?'On the live site this opens Tutor LMS, already logged in.':'On the live site this opens the screen in WP Admin, already logged in.'); return; }
     const as=e.target.closest('[data-as]'), reset=e.target.closest('[data-team-reset]');
     if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
     if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
   });
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();
@@ -420,10 +428,11 @@ DASH.face();
         <a class="btn ${p&&p.topic?'btn-ghost':''}" href="class-plans.html?open=${i}">${p&&p.topic?'Edit Plan':'Add Plan'}</a></div>`; }).join('');
     const courses=me.subjects.map(s=>{ const c=SXP.courses[s], all=DASH.courseLessons(s,true), hid=all.filter(x=>x.hidden).length;
       return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L(s)}</h3><p>${all.length} steps${hid?`, ${hid} hidden from learners`:''}.</p></div>
-        <div class="act"><a class="btn" href="course.html?subject=${encodeURIComponent(s)}&as=tutor">Open Course</a></div></li>`; }).join('');
+        <div class="act two"><a class="edit-link" href="#" data-lms>Edit In Tutor LMS</a><a class="btn" href="course.html?subject=${encodeURIComponent(s)}&as=tutor">Open Course</a></div></li>`; }).join('');
     box.innerHTML=`<div class="sec-head"><h2>Upcoming Live Lessons</h2></div>${top}
       <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="class-plans.html">View All</a></div><div class="card lessons">${rows||'<div class="empty">No Live Lessons In The Next 7 Days</div>'}</div></section>
       <section class="sec"><div class="sec-head"><h2>My Courses</h2></div><ul class="card as-rows">${courses}</ul></section>
+      ${TEAM.shortcuts()}
       <p class="mock-tools">Mock only. <button type="button" data-stage="shortlisted">Go Back To The Application</button> to see the applicant's page again.</p>${TEAM.tools()}`;
     if(new URLSearchParams(location.search).get('welcome'))DASH.toast('Your tutor dashboard is open.');
   }

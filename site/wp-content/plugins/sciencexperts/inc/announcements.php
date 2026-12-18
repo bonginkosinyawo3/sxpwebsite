@@ -188,10 +188,10 @@ function sxp_announcements_most() {
 
 /**
  * A learner's announcements, newest first: the ones sent to learners, or, with $reader 'parent', the ones sent to
- * the learner's parents.
+ * the learner's parents. A member of the team ('team') reads both kinds, for the courses they work with.
  *
  * @param int    $user_id The learner's account number.
- * @param string $reader  'learner' or 'parent'.
+ * @param string $reader  'learner', 'parent' or 'team'.
  * @return array[] Each as sxp_announcement() gives it.
  */
 function sxp_announcements_for( $user_id, $reader = 'learner' ) {
@@ -212,6 +212,9 @@ function sxp_announcements_for( $user_id, $reader = 'learner' ) {
 		)
 	);
 	$sent = 'parent' === $reader ? array( 'both', 'parents' ) : array( 'both', 'learners' );
+	if ( 'team' === $reader ) {
+		$sent = array( 'both', 'learners', 'parents' );
+	}
 	return array_values(
 		array_filter(
 			array_map( 'sxp_announcement', $posts ),

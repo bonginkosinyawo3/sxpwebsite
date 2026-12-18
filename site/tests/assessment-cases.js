@@ -178,8 +178,9 @@ begin('who gets the page', siteFromMock().site);
 v = visit('assessments', []);
 expect(/^REDIRECT \/log-in\/\?redirect_to=%2Fassessments%2F$/m.test(v.html), `someone not logged in: ${v.html.slice(0, 80)}`);
 for (const user of ['tutor', 'staff']) {
+  // the team marks in Tutor LMS: the learner's Assessments page sends them to their own Home (owner, 18 Dec)
   v = visit('assessments', [`user=${user}`]);
-  expect(lone(v.html) === 'No quizzes or assignments yet.', `${user}: "${lone(v.html)}"`);
+  expect(/^REDIRECT \/dashboard\/$/m.test(v.html), `${user}: "${v.html.slice(0, 60)}"`);
 }
 v = visit('assessments', ['user=learner', 'no-tutor']);
 expect(lone(v.html) === 'No quizzes or assignments yet.', `with Tutor LMS switched off: "${lone(v.html)}"`);

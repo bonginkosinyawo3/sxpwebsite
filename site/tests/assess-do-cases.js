@@ -363,10 +363,12 @@ for (const [id, mine, theirs] of [
     expect(new RegExp(`<p class="where">${[QUIZ, QUIZ_SENT].includes(id) ? 'Quiz' : 'Assignment'} in [^<]+</p>`).test(v.html), `the step ${id}: the line under its name`);
   }
 }
-// staff and tutors keep Tutor LMS's own page for a step, where they mark and edit
+// the team (owner, 18 Dec): an administrator works with every course, so the step is described on our course page,
+// with no button to do it and with the way into Tutor LMS; a tutor who is not listed on the course keeps Tutor LMS's own page
 for (const user of ['staff', 'tutor']) {
   v = visit(`step:${WORK}`, [`user=${user}`]);
-  expect(/^TUTOR its own page for this step/.test(v.html), `${user} on an assignment step: "${v.html.slice(0, 60)}"`);
+  if (user === 'staff') expect(/rendered dash-course\.php/.test(v.log) && /Learners hand in photos or a PDF on the assignment page\./.test(v.html) && !/\/assessment\/\?id=/.test(v.html) && /class="btn done-btn edit-step"[^>]*>Edit Step</.test(v.html), `staff on an assignment step: "${v.html.slice(0, 60)}"`);
+  else expect(/^TUTOR its own page for this step/.test(v.html), `${user} on an assignment step: "${v.html.slice(0, 60)}"`);
 }
 // the Assessments page links every one of the mock's to our page; a parent's View is a link too
 v = visit('assessments', ['user=learner']);

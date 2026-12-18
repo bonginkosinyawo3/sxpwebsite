@@ -44,9 +44,12 @@ check('forgot step in the address', ['get=step:forgot'], stays('forgot', ''));
 // logging in
 check('right password, Tutor LMS on', [...login('thabo@example.com', 'correct-horse'), 'tutor'], goes('/dashboard/'));
 check('right password, Tutor LMS off', login('thabo@example.com', 'correct-horse'), goes('/'));
-check('staff', [...login('owner@example.com', 'correct-horse'), 'tutor'], goes('/wp-admin/'));
-// a Subject Advisor goes to Resources in WP Admin, the one screen they have until their dashboard is built
-check('a Subject Advisor', [...login('palesa.khumalo@example.com', 'correct-horse'), 'tutor'], goes('/wp-admin/edit.php?post_type=sxp_resource'));
+// the team's portal is their Home on the dashboard (owner, 18 Dec): staff and a Subject Advisor land there too.
+// While Tutor LMS is off there is no dashboard: staff go to WP Admin, a Subject Advisor to Resources there
+check('staff', [...login('owner@example.com', 'correct-horse'), 'tutor'], goes('/dashboard/'));
+check('staff, Tutor LMS off', login('owner@example.com', 'correct-horse'), goes('/wp-admin/'));
+check('a Subject Advisor', [...login('palesa.khumalo@example.com', 'correct-horse'), 'tutor'], goes('/dashboard/'));
+check('a Subject Advisor, Tutor LMS off', login('palesa.khumalo@example.com', 'correct-horse'), goes('/wp-admin/edit.php?post_type=sxp_resource'));
 check('a Subject Advisor sent here from a page on the site', [...login('palesa.khumalo@example.com', 'correct-horse'), 'post=redirect_to:/resources/', 'tutor'], goes('/resources/'));
 check('sent here from a page on the site', [...login('thabo@example.com', 'correct-horse'), 'post=redirect_to:/courses/caps-grade-11-mathematics/', 'tutor'], goes('/courses/caps-grade-11-mathematics/'));
 check('sent here with an address on another site', [...login('thabo@example.com', 'correct-horse'), 'post=redirect_to:https://example.org/steal', 'tutor'], goes('/dashboard/'));

@@ -193,7 +193,7 @@ Still open:
 - Stages for the timeline. The owner said on 8 Dec that the demo teaching video is the **final stage of selection** and that only **shortlisted** applicants submit one, so the earlier proposal of an interview or trial lesson after the video is dropped. Working list (**owner to confirm the wording and the last two steps**): Tutor profile created → Application submitted (details, subjects, Matric results) → Shortlisted → Demo video submitted → Demo video reviewed by a Subject Advisor (within 5 days, see 4b) → Final outcome decided by admin and the directors → Tutor agreement signed → Dashboard unlocked. "Awaiting Your Action" items would be, for example, "Upload your demo video" or "Sign your tutor agreement". The first mock (17 Dec, section 4c) shows seven stages: it leaves out "Tutor profile created".
 - Tutoring aids / resources bank; how-to tutorials; recorded meetings; upcoming seminars and workshops.
 - Collaborative space with Subject Advisors.
-- Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic, and hiding or unhiding a step, are in section 3c.
+- Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic, and hiding or unhiding a step, are in section 3c. On the live site since 18 Dec the tutor's pages link into Tutor LMS for this (section 4c, the team's portal).
 - View ATP (annual teaching plan) and request amendments.
 - **Submit hours and monthly task log + invoice.** Status: received → under review → rejected (with reason) → approved for processing. Reminders to submit hours. Pro-rata tasks. Upload proof for certain tasks (e.g. test papers).
 - Current spreadsheet model (`assets/reference-docs/`): Session Log categories: Live lesson (per hour), Facilitated lesson (per session), Invigilation, Test paper set, Marking (tiered per exam: R125 base + R35 per extra learner, per the formula), Other approved task; evidence link and notes per row. Invoice auto-sums from the log; banking details; declaration.
@@ -289,12 +289,21 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - Shortlisting in WP Admin makes the applicant's log in and emails it (question 4, built as asked there).
 - The Subject Advisor's review and the director's outcome are done in WP Admin, under Demo Reviews, with the mock's lists and the owner's form. The mock's own pages for them (`team.html`, `reviews.html`, `review.html`) are not on the live site yet. An administrator can also fill in a review, for a subject with no Subject Advisor.
 - The emails at each step: to the applicant (shortlisted, the outcome, the dashboard open), to the Subject Advisor (a video to review) and to us (a review done, the agreement signed).
-- After Open The Tutor Dashboard the tutor gets Tutor LMS's own instructor pages: the tutor's Home and Class Plans of the mock are not built yet.
+- After Open The Tutor Dashboard the tutor gets the team's Home (below). Class Plans is not built on the live site yet.
+
+**The team's portal, on the live site since 18 Dec** (owner, 18 Dec: "make it easy to use the site as the main portal for all teaching and learning and planning … The intent is to limit friction for efficiency"; how it works is in `site/README.md`, "How the team's portal goes"). **Proposed**, for the owner to try:
+- An administrator, a tutor and a Subject Advisor who log in on the website land on their own Home: their title, what waits for them, their courses with Open Course and Edit In Tutor LMS, and Shortcuts.
+- "Go To Tutor LMS" at the foot of the menu. Tutor LMS and WP Admin are part of the same site, so nobody logs in a second time.
+- The team see My Courses, a course's page, Timetable, Announcements and Resources as a learner does, for the courses they work with, with a link to edit where the thing is: Edit In Tutor LMS, Add Step, Edit Step, Post Announcement, Add Resource, Edit Timetable, and Edit beside an announcement or a file.
+- Add Step and Edit Step open the course's Curriculum in Tutor LMS: Tutor LMS has no address for one lesson or quiz.
+- A Subject Advisor cannot edit courses, so has no link into Tutor LMS. Administrators post and edit announcements and edit the timetable. Everyone who may add resources gets Add Resource.
+- Nobody on the team gets the Microsoft Teams link or Join (question 8).
+- In the mock the same links show on the tutor's Home, the team's Home and the tutor's view of a course, and say where they lead on the live site.
 
 **Not in the mock yet** (sections 4 to 7 list them)
-- Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps, the ATP, hours with the monthly task log and invoice, posting announcements.
+- Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps on our own pages (today a link opens Tutor LMS for it), the ATP, hours with the monthly task log and invoice, posting announcements (today an administrator posts them).
 - Subject Advisor: creating ATPs, the task log, reminders before a review is due.
-- Administrator and director: shortlisting applications in the dashboard (today in WP Admin, Tutor Applications), editing the timetable, the global overview, document banks, the finance overview, analytics, reassigning a late review.
+- Administrator and director: shortlisting applications in the dashboard (today in WP Admin, Tutor Applications), editing the timetable on our own page (today a link opens it in WP Admin), the global overview, document banks, the finance overview, analytics, reassigning a late review.
 - Notices: the emails at each step are on the live site (18 Dec). Notices inside the dashboards are not.
 
 **Questions for the owner** (besides the three in 4b)
@@ -305,6 +314,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 7. Is 500 MB enough for a demo video, and how long should a video be kept after the outcome?
 5. Class plans: are the five parts right, and how long before the lesson should a plan be posted?
 6. What should the tutor's menu hold first after Home and Class Plans?
+8. Should a tutor get Join On Teams for their own live lessons, as the mock's tutor Home shows, and an administrator for every lesson? On the live site nobody on the team gets the link yet (18 Dec).
 
 ## 5. Subject Advisor dashboard
 - Same as tutor, plus creating ATPs.
@@ -313,7 +323,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 
 ## 6. Admin dashboard
 - Access to everything except adding/removing courses and finance summaries/records. Limited high-end control. No analytics.
-- Edits the timetable.
+- Edits the timetable. On the live site since 18 Dec, Edit Timetable on the Timetable page opens it in WP Admin (section 4c).
 - Notified when a Subject Advisor completes a demo video review; sees the results; a director records the final outcome on the tutor application (owner, 18 Dec; see 4b).
 
 ## 7. Director dashboard

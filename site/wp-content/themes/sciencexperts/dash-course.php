@@ -12,6 +12,10 @@
  * own page (inc/dash.php). Under a recording the page says when the course's next live lesson is, with its Join
  * button (inc/live.php), as the mock does.
  * A parent sees their learner's course page the same way, without Mark As Complete, Completed or Join.
+ * The team sees a course of theirs as its learners do, with no progress, no Mark As Complete and no Join, and with
+ * the ways into Tutor LMS (owner, 18 Dec): Add Step in the topic list and Edit Step under the step. Both open the
+ * course's Curriculum in Tutor LMS's course builder, which has no address for one step (the plugin's inc/portal.php).
+ * A quiz or an assignment is only described for them, as in the mock's tutor view.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -23,6 +27,14 @@ $sxp_cur    = 0;
 foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
 	if ( $sxp_step['id'] === (int) $sxp_lesson->ID ) {
 		$sxp_cur = $sxp_at;
+	}
+}
+$sxp_team = sxp_dash_is_team();
+$sxp_edit = $sxp_team ? sxp_team_edit_url( $sxp_view['id'], 'curriculum' ) : '';
+if ( $sxp_team ) {
+	// The team has no progress of their own: nothing is ticked.
+	foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
+		$sxp_steps[ $sxp_at ]['done'] = false;
 	}
 }
 $sxp_now   = $sxp_steps[ $sxp_cur ];
@@ -60,7 +72,11 @@ get_header( 'dash', array( 'course' => true ) );
   <div class="rail-top"><a class="back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1>
   <div id="topic-list">
+<?php if ( $sxp_team ) : ?>
+    <div class="prog team"><span><?php echo esc_html( $sxp_total . ( 1 === $sxp_total ? ' lesson' : ' lessons' ) ); ?></span><?php echo '' !== $sxp_edit ? '<a class="edit-link" href="' . esc_url( $sxp_edit ) . '">Add Step</a>' : ''; ?></div>
+<?php else : ?>
     <div class="prog"><span><?php echo esc_html( $sxp_view['done'] . ' of ' . $sxp_total . ' lessons done' ); ?></span><div class="bar"><i style="width:<?php echo (int) round( $sxp_view['done'] / $sxp_total * 100 ); ?>%"></i></div></div>
+<?php endif; ?>
 <?php
 $sxp_n = 0;
 foreach ( $sxp_topics as $sxp_topic ) :
@@ -105,8 +121,9 @@ foreach ( $sxp_topics as $sxp_topic ) :
 if ( $sxp_live ) :
 	sxp_live_drawn( $sxp_live );
 	list( $sxp_status, $sxp_count ) = sxp_live_status( $sxp_live );
-	if ( sxp_dash_is_parent() ) :
+	if ( sxp_dash_no_join() ) :
 		// A parent sees when the next live lesson is, without the joining line or Join (Proposed: the mock shows them).
+		// So does the team.
 		?>
       <div class="live"><div><b><?php echo esc_html( 'Next Live Lesson: ' . sxp_live_day( $sxp_live['start'] ) . ' at ' . $sxp_live['start']->format( 'H:i' ) ); ?></b></div></div>
 	<?php else : ?>
@@ -130,7 +147,7 @@ if ( $sxp_live ) :
 if ( $sxp_as ) :
 	$sxp_pre = sxp_assess_preview( $sxp_as );
 	?>
-      <div class="live assess"><div><b><?php echo esc_html( $sxp_pre['b'] ); ?></b><span><?php echo esc_html( $sxp_pre['s'] ); ?></span></div><a class="btn<?php echo $sxp_pre['ghost'] ? ' btn-ghost' : ''; ?>" href="<?php echo esc_url( sxp_assess_url( $sxp_as['id'] ) ); ?>"><?php echo esc_html( $sxp_pre['button'] ); ?></a></div>
+      <div class="live assess"><div><b><?php echo esc_html( $sxp_pre['b'] ); ?></b><span><?php echo esc_html( $sxp_pre['s'] ); ?></span></div><?php if ( '' !== $sxp_pre['button'] ) : ?><a class="btn<?php echo $sxp_pre['ghost'] ? ' btn-ghost' : ''; ?>" href="<?php echo esc_url( sxp_assess_url( $sxp_as['id'] ) ); ?>"><?php echo esc_html( $sxp_pre['button'] ); ?></a><?php endif; ?></div>
 <?php endif; ?>
       <div class="lesson-nav">
 <?php if ( $sxp_cur > 0 ) : ?>
@@ -141,7 +158,11 @@ if ( $sxp_as ) :
         <div class="nav-right"><?php
 		// A parent looks and the learner does: no Mark As Complete and no Completed for a parent, as in the mock.
 		// Nor for a quiz or an assignment: it is done once it is handed in.
-		$sxp_marks_done = ! $sxp_as && ! sxp_dash_is_parent();
+		// The team marks nothing done: in its place is the way to change this step in Tutor LMS.
+		$sxp_marks_done = ! $sxp_as && ! sxp_dash_is_parent() && ! $sxp_team;
+		if ( $sxp_team && '' !== $sxp_edit ) {
+			echo '<a class="btn done-btn edit-step" href="' . esc_url( $sxp_edit ) . '">Edit Step</a>';
+		}
 		if ( $sxp_marks_done && $sxp_now['done'] ) {
 			echo '<span class="btn done-btn is-done">' . $sxp_tick . 'Completed</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above.
 		} elseif ( $sxp_marks_done ) {

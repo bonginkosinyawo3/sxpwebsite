@@ -368,8 +368,8 @@ expect(maths && maths.groups.map(g => `${g.name}: ${g.files.map(f => f.replace(/
 // the tutor's draft does not show; another tutor's file is in a course this learner is not in
 const life = p && p.sections.find(x => x.title === 'CAPS Grade 11 Life Sciences');
 expect(life && life.none, `Life Sciences, where the tutor's resource is a draft: ${life && JSON.stringify(life.groups)}`);
-// a Subject Advisor is staff to the dashboard: Tutor LMS's own dashboard, not a learner's, and no parent may be given them as their learner
-expect(visit('dashboard', ['user=advisor']).html.trim() === 'TUTOR its own dashboard', "a Subject Advisor was drawn a learner's dashboard");
+// a Subject Advisor is one of the team to the dashboard: the team's Home (owner, 18 Dec), not a learner's, and no parent may be given them as their learner
+expect(/data-role="team"/.test(visit('dashboard', ['user=advisor']).html), "a Subject Advisor was not drawn the team's Home");
 
 // ---------- the mock's learner ----------
 S = siteFromMock(); addMockResources(S);

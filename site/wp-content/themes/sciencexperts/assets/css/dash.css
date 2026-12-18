@@ -929,3 +929,49 @@ body.dash .rv-foot .btn-ghost:hover{background:var(--pale)}
   .lesson.cplan{grid-template-columns:76px minmax(0,1fr);gap:8px 14px}
   body.dash .lesson.cplan .btn{grid-column:2;justify-self:start;margin-top:4px}
 }
+
+/* ----- The team's portal (owner, 18 Dec): the ways into Tutor LMS and WP Admin, on the pages they belong to ----- */
+body.dash a.edit-link{font-size:15px;font-weight:600;color:var(--blue);white-space:nowrap}
+body.dash a.edit-link:hover{text-decoration:underline;text-underline-offset:3px}
+.course .foot.team{flex-wrap:wrap}
+.post-head .edit-link{margin-left:auto;padding:2px 0 2px 12px}
+.resources li.has-edit{display:flex;align-items:center;gap:16px}
+.resources li.has-edit>a:first-child{flex:1;min-width:0}
+body.dash .resources li.has-edit a.edit-link{display:block;flex:none;padding:8px 0}
+.rail .prog.team{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.rail .prog.team span{margin-bottom:0}
+.shortcuts{display:flex;flex-wrap:wrap;gap:12px}
+body.dash .card.shortcuts{padding:28px 32px}
+body.dash .shortcuts .btn{min-height:46px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none;white-space:nowrap}
+@media (max-width:900px){
+  .as-row .act.two{flex-wrap:wrap}
+  body.dash .card.shortcuts{padding:22px 20px}
+  body.dash .shortcuts .btn{flex:1 1 auto}
+}
+
+/* ----- Motion (owner, 18 Dec): the dashboard's own parts. The shared set, its two curves and the fade between pages
+   are at the end of styles.css. Left out for someone whose device asks for less motion. ----- */
+@media (prefers-reduced-motion:no-preference){
+  /* a row as wide as the page gives less than a button does */
+  .topic>button:active,.as-ans label:active,.opt:active{scale:.995}
+  .side nav a:active,.side .side-foot a:active,.tabbar a:active,.acct-menu a:active,.more-list a:active{scale:.985}
+  /* a sheet rises a little as it fades in, and the page dims behind it; both leave the same way */
+  .sheet-bg{transition:opacity .34s var(--glide),display .34s allow-discrete}
+  .sheet-bg[hidden]{opacity:0;pointer-events:none}
+  @starting-style{.sheet-bg:not([hidden]){opacity:0}}
+  .sheet{transition:opacity .3s var(--glide),translate .5s var(--settle),display .3s allow-discrete}
+  .sheet[hidden]{opacity:0;translate:0 14px;pointer-events:none}
+  @starting-style{.sheet:not([hidden]){opacity:0;translate:0 14px}}
+  /* the account menu, the file viewer, and a tab's panel */
+  .acct-menu{transition:opacity .26s var(--glide),translate .4s var(--settle),display .26s allow-discrete}
+  .acct-menu[hidden]{opacity:0;translate:0 -6px;pointer-events:none}
+  @starting-style{.acct-menu:not([hidden]){opacity:0;translate:0 -6px}}
+  .fv{transition:opacity .3s var(--glide),display .3s allow-discrete}
+  .fv[hidden]{opacity:0;pointer-events:none}
+  @starting-style{.fv:not([hidden]){opacity:0}}
+  [data-panel]{transition:opacity .4s var(--glide)}
+  @starting-style{[data-panel]:not([hidden]){opacity:0}}
+  /* an answer under a question fades in as its row opens */
+  .fold::details-content{opacity:0;transition:opacity .4s var(--glide),content-visibility .4s allow-discrete}
+  .fold[open]::details-content{opacity:1}
+}

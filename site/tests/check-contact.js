@@ -7,6 +7,7 @@
 // What happens once the form reaches the server is checked in register-cases.js.
 // Usage: node check-contact.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const BASE = 'http://localhost:8771/';

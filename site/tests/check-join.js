@@ -11,6 +11,7 @@
 // What happens once the form reaches the server is checked in join-cases.js.
 // Usage: node check-join.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const path = require('path');
 const out = process.argv[2];

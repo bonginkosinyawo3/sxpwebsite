@@ -8,6 +8,7 @@
 // Which ones a learner has and the words under each are checked in assessment-cases.js.
 // Usage: node compare-assessments.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];

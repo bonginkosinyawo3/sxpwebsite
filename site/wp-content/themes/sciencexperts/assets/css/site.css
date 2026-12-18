@@ -578,3 +578,28 @@ body.auth{background:#fff}
   .login .field{margin-top:12px}
   .login .actions{margin-top:18px}
 }
+
+/* ----- Motion (owner, 18 Dec): soft, quiet, and slow to settle. One set for every page; the dashboard's own parts
+   are at the end of dash.css. All of it is left out for someone whose device asks for less motion. ----- */
+:root{--glide:cubic-bezier(.22,.68,.24,1);--settle:cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:no-preference){
+  /* a change of page fades across, where the browser can do it */
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--glide)}
+  /* whatever can be pressed changes colour slowly, gives a very little under the finger, and comes back more slowly still */
+  a,button,summary,input,select,textarea{transition:background-color .3s var(--glide),color .3s var(--glide),border-color .3s var(--glide),box-shadow .3s var(--glide),opacity .3s var(--glide),transform .3s var(--glide),scale .55s var(--settle)!important}
+  button:active,.btn:active,summary:active{scale:.985;transition-duration:.3s,.3s,.3s,.3s,.3s,.3s,.12s!important}
+  a:active{scale:.99;transition-duration:.3s,.3s,.3s,.3s,.3s,.3s,.12s!important}
+  :is(a,button):is(:disabled,[aria-disabled="true"]):active{scale:none}
+  /* what opens (the Sign In list, the phone's menu, the steps of a form) fades in and settles; it fades out the same way */
+  .menu{opacity:0;translate:0 -6px;transition:opacity .26s var(--glide),translate .4s var(--settle),display .26s allow-discrete}
+  .signin.open .menu{opacity:1;translate:0 0}
+  @starting-style{.signin.open .menu{opacity:0;translate:0 -6px}}
+  .drawer{transition:display .34s allow-discrete}
+  .drawer-bg{opacity:0;transition:opacity .34s var(--glide)}
+  .drawer-panel{opacity:0;translate:24px 0;transition:opacity .3s var(--glide),translate .5s var(--settle)}
+  .drawer.open .drawer-bg,.drawer.open .drawer-panel{opacity:1;translate:0 0}
+  @starting-style{.drawer.open .drawer-bg{opacity:0}.drawer.open .drawer-panel{opacity:0;translate:24px 0}}
+  .fstep,.grades,.login-choices{transition:opacity .4s var(--glide)}
+  @starting-style{.fstep:not([hidden]),.grades:not([hidden]),.login-choices:not([hidden]){opacity:0}}
+}

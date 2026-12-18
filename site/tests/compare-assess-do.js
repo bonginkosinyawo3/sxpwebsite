@@ -13,6 +13,7 @@
 // Who gets the page, what is saved and who may open a handed-in file are checked in assess-do-cases.js.
 // Usage: node compare-assess-do.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];

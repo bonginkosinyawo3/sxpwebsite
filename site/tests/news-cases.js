@@ -291,7 +291,9 @@ expect(p.find(x => x.title === 'For my grade').tile === 'team' && p.find(x => x.
 for (const user of ['staff', 'tutor']) {
   v = visit('announcements', [`user=${user}`, 'get=earlier:1']);
   p = posts(v.html);
-  expect(p.map(x => x.title).join() === 'For everyone', `a ${user} with no courses reads ${JSON.stringify(p.map(x => x.title))}`);
+  // an administrator works with every published course, so reads what its learners read (owner, 18 Dec); a tutor listed on none reads what is for everyone
+  const reads = user === 'staff' ? ['For everyone', 'For my grade', 'For my Mathematics', 'For my Life Sciences'] : ['For everyone'];
+  expect(p.map(x => x.title).sort().join('|') === reads.sort().join('|'), `a ${user} reads ${JSON.stringify(p.map(x => x.title))}`);
 }
 // a learner whose enrolment is not complete reads only what is for everyone
 const half = empty(), hn = { id: 200 };

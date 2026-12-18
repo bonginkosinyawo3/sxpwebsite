@@ -8,6 +8,7 @@
 // alone on Home. Home's own Announcements part is compared in compare-dash.js; who reads what in news-cases.js.
 // Usage: node compare-news.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { NEWS_AS_BUILT } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];

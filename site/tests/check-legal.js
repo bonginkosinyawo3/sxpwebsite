@@ -6,6 +6,7 @@
 //   the footer leading to all four pages; and no errors from the page.
 // Usage: node check-legal.js <theme folder> <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const theme = process.argv[2];
 const out = process.argv[3];

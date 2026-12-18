@@ -7,6 +7,7 @@
 // Which files a learner has, and in what order, is checked in resource-cases.js.
 // Usage: node compare-resources.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { RES_SOME, RES_NONE } = require('./dash-data.js');
 const fs = require('fs');
 const out = process.argv[2];

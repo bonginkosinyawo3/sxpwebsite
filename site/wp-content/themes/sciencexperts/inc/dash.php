@@ -36,11 +36,29 @@ function sxp_dash_home_url() {
 }
 
 /**
- * Is the person a member of staff, a tutor or a Subject Advisor? They keep Tutor LMS's own dashboard: the
- * learner's dashboard is not drawn for them.
+ * Is the person a member of staff, a tutor or a Subject Advisor? They are the team: the dashboard is their portal
+ * (sxp_dash_is_team() below), and they are never treated as a learner, a parent or an applicant.
  */
 function sxp_dash_is_staff() {
 	return current_user_can( 'manage_options' ) || current_user_can( 'edit_tutor_course' ) || ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) );
+}
+
+/**
+ * Is the person a member of the team, with the plugin there to say which courses are theirs? Their Home is the
+ * team's (dash-team.php), the other pages show their courses as their learners see them, and each page carries the
+ * way into Tutor LMS or WP Admin where what it shows is changed (inc/portal.php; owner, 18 Dec).
+ * While the plugin is off they keep Tutor LMS's own dashboard, as before.
+ */
+function sxp_dash_is_team() {
+	return is_user_logged_in() && sxp_dash_is_staff() && function_exists( 'sxp_team_course_ids' );
+}
+
+/**
+ * Does the person only look at live lessons, with no Join? A parent does, as in the mock. So does the team
+ * (Proposed): the Microsoft Teams link goes to enrolled learners only until the owner says otherwise.
+ */
+function sxp_dash_no_join() {
+	return sxp_dash_is_parent() || sxp_dash_is_team();
 }
 
 /**
@@ -93,10 +111,13 @@ function sxp_dash_own_pages() {
 /**
  * Which dashboard page of ours is being shown: 'home', a name from sxp_dash_own_pages(), 'course' (a lesson, a quiz
  * or an assignment on the course page) or '' for any other page.
- * Home counts only for a learner, and only for the dashboard's first page, not Tutor LMS's pages under it.
+ * Home counts only for the dashboard's first page, not Tutor LMS's pages under it.
  * The course page counts only for a learner who may open the step: a lesson (the plugin's sxp_lesson_is_open()),
  * or a quiz or an assignment that is done on our own page (its sxp_assess_is_open()). A quiz our page cannot show
  * keeps Tutor LMS's own page.
+ * The team gets both for their own courses: a lesson, and a quiz or an assignment of ours, which the course page
+ * only previews for them. Anything else of theirs (a step not published yet, a course outside the year's) keeps
+ * Tutor LMS's own page.
  */
 function sxp_dash_page() {
 	foreach ( sxp_dash_own_pages() as $slug => $key ) {
@@ -104,7 +125,7 @@ function sxp_dash_page() {
 			return $key;
 		}
 	}
-	if ( ! is_user_logged_in() || sxp_dash_is_staff() ) {
+	if ( ! is_user_logged_in() || ( sxp_dash_is_staff() && ! sxp_dash_is_team() ) ) {
 		return '';
 	}
 	$home = sxp_dash_home_id();
@@ -115,6 +136,10 @@ function sxp_dash_page() {
 		return 'course';
 	}
 	if ( is_singular( array( 'tutor_quiz', 'tutor_assignments' ) ) && function_exists( 'sxp_assess_is_open' ) && sxp_dash_learner_id() && sxp_assess_is_open( get_queried_object_id(), sxp_dash_learner_id() ) ) {
+		return 'course';
+	}
+	if ( sxp_dash_is_team() && is_singular( array( 'tutor_quiz', 'tutor_assignments' ) ) && function_exists( 'sxp_assess_ours' ) && sxp_assess_ours( get_queried_object_id() )
+		&& in_array( (int) sxp_step_course_id( get_queried_object_id() ), sxp_team_course_ids( get_current_user_id() ), true ) ) {
 		return 'course';
 	}
 	return '';
@@ -129,6 +154,16 @@ function sxp_dash_menu() {
 	if ( sxp_dash_is_applicant() ) {
 		return array(
 			'home' => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
+		);
+	}
+	if ( sxp_dash_is_team() ) {
+		// The team's menu: the pages that show their courses. Live Lessons, Assessments and Help are a learner's.
+		return array(
+			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
+			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
+			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
+			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
+			'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
 		);
 	}
 	if ( sxp_dash_is_parent() ) {
@@ -160,6 +195,14 @@ function sxp_dash_menu() {
 function sxp_dash_foot_menu() {
 	if ( sxp_dash_is_applicant() ) {
 		return array(
+			'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
+		);
+	}
+	if ( sxp_dash_is_team() ) {
+		// The way into Tutor LMS, for those who have one: it opens already logged in (the plugin's inc/portal.php).
+		$lms  = sxp_team_tutor_lms_url();
+		$foot = '' !== $lms ? array( 'tutorlms' => array( 'Go To Tutor LMS', '', $lms, '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>' ) ) : array();
+		return $foot + array(
 			'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
 		);
 	}
@@ -360,7 +403,7 @@ function sxp_dash_picture( $size = 'small' ) {
  * @param string $title The page's heading.
  * @param string $sub   A line under it, or ''.
  * @param array  $more  'chip': words in a rounded box under the heading. 'link': array( words, address ) for a
- *                      link beside the profile circle.
+ *                      link beside the profile circle; with a third part, shorter words for a phone.
  */
 function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
 	$user  = wp_get_current_user();
@@ -381,10 +424,10 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
       <div class="chips"><span class="chip"><?php echo esc_html( $more['chip'] ); ?></span></div>
 <?php endif; ?>
     </div>
-    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo esc_html( $more['link'][0] ); ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><?php if ( '' !== $pic ) : ?><button class="avatar has-pic" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false" style="background-image:url(&quot;<?php echo esc_attr( $pic ); ?>&quot;)"></button><?php else : ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( sxp_dash_initial() ); ?></button><?php endif; ?>
+    <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo empty( $more['link'][2] ) ? esc_html( $more['link'][0] ) : '<span class="full">' . esc_html( $more['link'][0] ) . '</span><span class="short">' . esc_html( $more['link'][2] ) . '</span>'; ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><?php if ( '' !== $pic ) : ?><button class="avatar has-pic" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false" style="background-image:url(&quot;<?php echo esc_attr( $pic ); ?>&quot;)"></button><?php else : ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( sxp_dash_initial() ); ?></button><?php endif; ?>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
-<?php if ( ! sxp_dash_is_applicant() ) : // Account Settings and Subscription belong to learners and parents. ?>
+<?php if ( ! sxp_dash_is_applicant() && ! sxp_dash_is_team() ) : // Account Settings and Subscription belong to learners and parents. ?>
         <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
         <a role="menuitem" href="<?php echo esc_url( sxp_dash_is_parent() ? sxp_url( 'subscription' ) : sxp_url( 'account', array( 'tab' => 'subscription' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
 <?php endif; ?>
@@ -430,6 +473,19 @@ function sxp_dash_course_cards( $courses, $button, $live = false ) {
 		if ( $next ) {
 			sxp_live_drawn( $next );
 		}
+		if ( sxp_dash_is_team() ) {
+			// The team has no progress to show: the card says how much the course holds, and leads into Tutor LMS.
+			$edit = sxp_team_edit_url( $course['id'] );
+			?>
+    <article class="card course">
+      <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
+      <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span><?php echo $course['total'] ? '<b>' . (int) $course['total'] . '</b> ' . ( 1 === (int) $course['total'] ? 'lesson' : 'lessons' ) . ' for learners' : 'No lessons yet'; ?></span></div>
+      <?php if ( $next ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b><?php echo esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ); ?></b></span></div><?php endif; ?></div>
+      <div class="foot team"><?php echo '' !== $edit ? '<a class="edit-link" href="' . esc_url( $edit ) . '">Edit In Tutor LMS</a>' : '<span></span>'; ?><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
+    </article>
+			<?php
+			continue;
+		}
 		?>
     <article class="card course">
       <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
@@ -446,6 +502,9 @@ function sxp_dash_course_cards( $courses, $button, $live = false ) {
  * The line in place of the course cards when there are none (Proposed for a parent).
  */
 function sxp_dash_no_courses() {
+	if ( sxp_dash_is_team() ) {
+		return current_user_can( 'manage_options' ) ? 'The year\'s courses will show here once they are published in Tutor LMS.' : 'Your courses will show here once you are listed on a published course.';
+	}
 	if ( ! sxp_dash_is_parent() ) {
 		return 'Your courses will show here once your package is active.';
 	}
@@ -499,6 +558,9 @@ add_filter(
 	function ( $template ) {
 		$page = sxp_dash_page();
 		if ( 'home' === $page ) {
+			if ( sxp_dash_is_team() ) {
+				return get_theme_file_path( 'dash-team.php' );
+			}
 			if ( sxp_dash_is_applicant() ) {
 				return get_theme_file_path( 'dash-applicant.php' );
 			}
@@ -547,6 +609,12 @@ add_action(
 		}
 		// A tutor applicant has one page, their Home.
 		if ( sxp_dash_is_applicant() && in_array( $own, sxp_dash_own_pages(), true ) ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// The team marks in Tutor LMS, and Help answers a learner's questions: neither page is the team's. Their Home
+		// has the ways into Tutor LMS.
+		if ( sxp_dash_is_team() && in_array( $own, array( 'assessments', 'help' ), true ) ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

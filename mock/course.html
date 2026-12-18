@@ -924,7 +924,7 @@ window.DASH = (function(){
   function renderTopics(){
     const curL=lessons[cur]; openT.add(curL.ti);
     const seen=lessons.filter(l=>done.has(l.i)).length, hid=lessons.filter(l=>l.hidden).length;
-    let h=tutor?`<div class="prog"><span>${lessons.length} lessons. ${hid?hid+' hidden from learners.':'None hidden.'}</span></div>`
+    let h=tutor?`<div class="prog team"><span>${lessons.length} lessons. ${hid?hid+' hidden from learners.':'None hidden.'}</span><a class="edit-link" href="#" data-lms>Add Step</a></div>`
       :`<div class="prog"><span>${seen} of ${lessons.length} lessons done</span><div class="bar"><i style="width:${Math.round(seen/lessons.length*100)}%"></i></div></div>`;
     let n=0;
     c.topics.forEach((t,ti)=>{
@@ -976,7 +976,7 @@ window.DASH = (function(){
       ${l.kind==='page'?l.parts.map(part).join(''):l.kind==='file'?fileStep():preview(l)}
       <div class="lesson-nav">
         <button class="btn btn-ghost" type="button" id="prev" ${cur===0?'disabled':''}>‹ Previous</button>
-        <div class="nav-right">${test||tutor?'':`<button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?TICK+'Completed':'Mark As Complete'}</button>`}
+        <div class="nav-right">${tutor?'<a class="btn done-btn edit-step" href="#" data-lms>Edit Step</a>':test?'':`<button class="btn done-btn${isDone?' is-done':''}" type="button" data-done>${isDone?TICK+'Completed':'Mark As Complete'}</button>`}
         <button class="btn btn-blue" type="button" id="nextl" ${cur===lessons.length-1?'disabled':''}>Next ›</button></div>
       </div>
       <p class="mock-tools view-as">Mock only. ${tutor?`You are viewing this course as its tutor. <button type="button" data-view>Go back to the learner's view</button>.`:`<button type="button" data-view>View this course as its tutor</button> to hide or unhide steps.`}</p>`;
@@ -988,6 +988,9 @@ window.DASH = (function(){
     renderTopics();
   }
   document.addEventListener('click',e=>{
+    // The tutor's ways into Tutor LMS (owner, 18 Dec): Add Step in the topic list and Edit Step under the step. On the live
+    // site both open the course's Curriculum in Tutor LMS, with no second log in. The mock has no Tutor LMS to open.
+    if(e.target.closest('[data-lms]')){ e.preventDefault(); DASH.toast('On the live site this opens the course in Tutor LMS, already logged in.'); return; }
     // The tutor's eye, in the topic list or in the corner of the step's page: hides the step from learners, or shows it again
     const b=e.target.closest('[data-eye]');
     if(b&&tutor){ const pos=Number(b.dataset.eye), l=lessons[pos]; l.hidden=H.toggle(subject,l.i);

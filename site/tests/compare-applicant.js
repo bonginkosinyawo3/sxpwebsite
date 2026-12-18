@@ -9,6 +9,7 @@
 // page's forms reach the plugin as they would on the site.
 // Usage: node compare-applicant.js <theme folder> <folder the stand-in's pages are in> <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
 const http = require('http');

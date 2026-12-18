@@ -83,6 +83,13 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Motion
 - Smooth and quick (about 0.2 to 0.3s). Nothing loops or moves on its own.
+- **Soft, quiet transitions on everything that is pressed or opened** (owner, 18 Dec): "smooth and soft transitions on the site when you press buttons or things or use the menu … posh opulent transitions that are minimal but etiquette and smooth and very subtle". How it is built, so it stays one thing (the end of `mock/styles.css` and `mock/dash.css`):
+  - One curve for colour and fades (`--glide`) and one that settles slowly at the end (`--settle`). Nothing bounces, overshoots or slides far.
+  - A button, link or field changes colour over 0.3s. While it is pressed it gives very slightly (to 98.5% of its size; a link 99%; a wide row 99.5%) and takes about half a second to come back.
+  - A menu, a sheet, the phone's drawer and a form's next step fade in over about 0.3s and move 6 to 24px at most; they fade out the same way.
+  - Going from one page to the next is a short cross-fade.
+  - Nothing new loops or moves by itself, and none of it runs for someone who has asked their device for less motion.
+  - **Proposed** until the owner has felt it: the exact sizes and times above.
 - Public header: solid at the top of the page. Once the page is scrolled it turns slightly see-through. It fades and slides away while scrolling down and comes back while scrolling up, so the menu is always one small scroll away. It stays put while the phone menu is open.
 
 ## Phone

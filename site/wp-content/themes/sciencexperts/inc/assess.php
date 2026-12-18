@@ -117,6 +117,22 @@ function sxp_assess_marks( $marks ) {
  * @return array b, s, button, ghost (true for the quieter button: handed in already, or a parent looking).
  */
 function sxp_assess_preview( $view ) {
+	// The team does no learner's work: the step is described, with no button, as in the mock's tutor view.
+	if ( sxp_dash_is_team() ) {
+		if ( 'quiz' === $view['kind'] ) {
+			$b = sxp_assess_questions( count( $view['questions'] ) );
+			$s = 'Learners take it on the quiz page and see their mark at once.';
+		} else {
+			$b = $view['due'] ? 'Due ' . preg_replace( '/^on /', '', sxp_assess_stamp( $view['due'] ) ) : 'No due date';
+			$s = trim( sxp_assess_marks( $view['marks'] ) . ' Learners hand in photos or a PDF on the assignment page.' );
+		}
+		return array(
+			'b'      => $b,
+			's'      => $s,
+			'button' => '',
+			'ghost'  => false,
+		);
+	}
 	$parent = sxp_dash_is_parent();
 	$first  = sxp_dash_child_first();
 	if ( 'quiz' === $view['kind'] ) {

@@ -13,6 +13,7 @@ require get_theme_file_path( 'inc/legal.php' );
 require get_theme_file_path( 'inc/team.php' );
 require get_theme_file_path( 'inc/jobs.php' );
 require get_theme_file_path( 'inc/dash.php' );
+require get_theme_file_path( 'inc/portal.php' );
 require get_theme_file_path( 'inc/live.php' );
 require get_theme_file_path( 'inc/news.php' );
 require get_theme_file_path( 'inc/account.php' );
@@ -155,7 +156,8 @@ add_action(
 		}
 
 		// Home has the dashboard tour (Show Me Around). tour.js is copied from the mock by site/build.py.
-		if ( 'home' === sxp_dash_page() && ! sxp_dash_is_applicant() ) {
+		// The tour is a learner's and a parent's: not on an applicant's Home, nor on the team's.
+		if ( 'home' === sxp_dash_page() && ! sxp_dash_is_applicant() && ! sxp_dash_is_team() ) {
 			wp_enqueue_script(
 				'sxp-tour',
 				get_theme_file_uri( 'assets/js/tour.js' ),

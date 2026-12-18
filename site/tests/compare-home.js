@@ -1,6 +1,7 @@
 // Compares the theme's Home page (rendered with the WordPress stand-in, port 8771) with the mock's (port 8765).
 // Same boxes in the same places at every size, all pictures loaded, menus working, no page errors.
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/index.html';

@@ -6,6 +6,7 @@
 //   "Our Team" in the footer leads to the team part of this page; and no errors from the page.
 // Usage: node check-about.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const URL = 'http://localhost:8771/about-us.html';

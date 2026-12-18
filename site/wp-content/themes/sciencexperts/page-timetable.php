@@ -5,6 +5,9 @@
  *
  * The lessons are the ones staff set under Registrations, Timetable (the plugin's inc/timetable.php).
  * The table is not tappable: joining a lesson is on Upcoming Live Lessons and on Home (owner, 9 Dec).
+ *
+ * The team sees the timetable of every grade they have a course in, their own courses in bold. An administrator
+ * also gets Edit Timetable beside the profile circle, which opens WP Admin (inc/portal.php).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -66,11 +69,11 @@ $sxp_listed = function ( $items ) {
 };
 
 get_header( 'dash' );
-sxp_dash_topbar( 'Timetable For The Week', '', array( 'chip' => 'Week of ' . $sxp_monday->format( 'j M' ) . ' to ' . $sxp_sunday->format( 'j M Y' ) ) );
+sxp_dash_topbar( 'Timetable For The Week', '', array( 'chip' => 'Week of ' . $sxp_monday->format( 'j M' ) . ' to ' . $sxp_sunday->format( 'j M Y' ) ) + sxp_portal_top( 'timetable' ) );
 
 if ( ! $sxp_tables ) :
 	?>
-  <div class="card empty">Your timetable will show here once your package is active.</div>
+  <div class="card empty"><?php echo sxp_dash_is_team() ? 'The timetable will show here once your courses are published.' : 'Your timetable will show here once your package is active.'; ?></div>
 	<?php
 else :
 	$sxp_subjects = array();
@@ -111,7 +114,7 @@ else :
 		?>
 </tbody></table></div>
 	<?php endforeach; ?>
-  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><?php echo esc_html( sxp_dash_whose( 'This is the timetable for every subject in your grade. Lessons run on Microsoft Teams, and you can join 15 to 20 minutes before a lesson starts.', 'This is the timetable for every subject in {first}\'s grade. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts.' ) ); ?> The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</span></p>
+  <p class="tt-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><?php echo esc_html( sxp_dash_is_team() ? 'This is the timetable for every subject in the grades you work with. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts.' : sxp_dash_whose( 'This is the timetable for every subject in your grade. Lessons run on Microsoft Teams, and you can join 15 to 20 minutes before a lesson starts.', 'This is the timetable for every subject in {first}\'s grade. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts.' ) ); ?> The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made.</span></p>
   <noscript><style>#tt-pdf{display:none}</style></noscript>
   <script type="application/json" id="tt-data"><?php echo wp_json_encode( $sxp_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ); ?></script>
 	<?php

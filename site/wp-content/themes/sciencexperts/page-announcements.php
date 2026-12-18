@@ -6,6 +6,9 @@
  * page again with all of them showing.
  *
  * Opening this page is reading them: the number beside Announcements in the menu clears (inc/news.php).
+ *
+ * The team reads the announcements of their courses, the ones sent to parents too. An administrator also gets
+ * Post Announcement beside the profile circle and Edit on each one, which open WP Admin (inc/portal.php).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -22,7 +25,7 @@ if ( function_exists( 'sxp_announcements_seen' ) && is_user_logged_in() ) {
 }
 
 get_header( 'dash' );
-sxp_dash_topbar( 'Announcements' );
+sxp_dash_topbar( 'Announcements', '', sxp_portal_top( 'announcements' ) ); // the team: Post Announcement (inc/portal.php)
 ?>
   <div class="narrow">
     <div id="ann-box">

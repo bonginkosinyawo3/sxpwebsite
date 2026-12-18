@@ -8,6 +8,9 @@
  * new tab, as a lesson's files do, until the file viewer is built. ?subject=Mathematics opens that course's first
  * group, as the mock's page does. The groups open and close by themselves (they are the browser's own), so the page
  * needs no script of its own.
+ *
+ * The team sees the resources of their courses. Whoever may add one gets Add Resource beside the profile circle,
+ * and Edit beside each file they may change; both open WP Admin (inc/portal.php).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,7 +21,7 @@ $sxp_open    = isset( $_GET['subject'] ) && is_string( $_GET['subject'] ) ? sani
 $sxp_down    = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 get_header( 'dash' );
-sxp_dash_topbar( sxp_dash_whose( 'Resources', '{first}\'s Resources' ) );
+sxp_dash_topbar( sxp_dash_whose( 'Resources', '{first}\'s Resources' ), '', sxp_portal_top( 'resources' ) );
 ?>
   <div class="narrow">
     <div id="res-box">
@@ -40,7 +43,10 @@ foreach ( $sxp_courses as $sxp_course ) :
 			?>
           <details class="fold"<?php echo ( 0 === $sxp_i && $sxp_open === $sxp_course['subject'] ) ? ' open' : ''; ?>><summary><span><?php echo esc_html( $sxp_group['name'] ); ?></span><small><?php echo esc_html( $sxp_n . ( 1 === $sxp_n ? ' file' : ' files' ) ); ?></small><?php echo $sxp_down; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed drawing. ?></summary><ul class="resources">
 			<?php foreach ( $sxp_group['files'] as $sxp_file ) : ?>
-            <?php echo sxp_dash_file( $sxp_file ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() escapes what it gives. ?>
+            <?php
+			$sxp_edit = sxp_portal_edit( 'resource', $sxp_file['id'] );
+			echo ( '' !== $sxp_edit ? str_replace( array( '<li>', '</li>' ), array( '<li class="has-edit">', $sxp_edit . '</li>' ), sxp_dash_file( $sxp_file ) ) : sxp_dash_file( $sxp_file ) ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_dash_file() and sxp_portal_edit() escape what they give.
+			?>
 
 			<?php endforeach; ?>
           </ul></details>

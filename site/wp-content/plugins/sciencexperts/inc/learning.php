@@ -52,12 +52,20 @@ function sxp_is_year_course( $course_id ) {
  * The year's courses a person is enrolled in, in the order of the catalogue. Only courses that are published.
  * Asked once for each person while a page is drawn.
  *
+ * A member of the team (a tutor, a Subject Advisor, an administrator) is not enrolled in anything: for them these
+ * are the courses they work with (sxp_team_course_ids() in inc/portal.php), so the dashboard's pages show them
+ * what their learners see.
+ *
  * @return int[] The courses' numbers.
  */
 function sxp_learner_course_ids( $user_id ) {
 	static $known = array();
 	$user_id = (int) $user_id;
 	if ( isset( $known[ $user_id ] ) ) {
+		return $known[ $user_id ];
+	}
+	if ( $user_id && function_exists( 'sxp_is_team' ) && sxp_is_team( $user_id ) ) {
+		$known[ $user_id ] = sxp_team_course_ids( $user_id );
 		return $known[ $user_id ];
 	}
 	$tools = sxp_tutor_tools( 'get_enrolled_courses_ids_by_user' );

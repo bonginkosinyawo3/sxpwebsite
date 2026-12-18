@@ -112,12 +112,15 @@ v = visit('dashboard', ['tutor', 'user=learner', 'qv=tutor_dashboard_page:enroll
 expect(sentTo(v) === '/dashboard/', `a learner on one of Tutor LMS's own pages under the dashboard is sent to "${sentTo(v) || v.html.slice(0, 60)}"`);
 
 // ---------- staff and tutors ----------
+// The team's own Home takes the place of Tutor LMS's dashboard (owner, 18 Dec); team-cases.js has the whole of it.
+// An administrator works with every published course of the year; a tutor listed on no course has none.
 begin('staff and tutors', siteFromMock().site);
 for (const who of ['staff', 'tutor']) {
   v = visit('dashboard', ['tutor', `user=${who}`]);
-  expect(/^TUTOR /.test(v.html), `${who} do not keep Tutor LMS's own dashboard: "${v.html.slice(0, 60)}"`);
+  expect(/rendered dash-team\.php/.test(v.log) && /data-role="team"/.test(v.html), `${who} do not get the team's Home: "${v.html.slice(0, 60)}"`);
   v = visit('my-courses', ['tutor', `user=${who}`]);
-  expect(greeting(v.html) === 'My Courses' && cards(v.html).length === 0 && /<div class="card empty">Your courses will show here once your package is active\.<\/div>/.test(v.html), `${who} on My Courses: "${greeting(v.html)}", ${cards(v.html).length} cards`);
+  const none = /<div class="card empty">Your courses will show here once you are listed on a published course\.<\/div>/.test(v.html);
+  expect(greeting(v.html) === 'My Courses' && (who === 'staff' ? (v.html.match(/<article class="card course">/g) || []).length === 2 && !none : none && !/<article class="card course">/.test(v.html)) && !/once your package is active/.test(v.html), `${who} on My Courses: "${greeting(v.html)}", ${(v.html.match(/<article class="card course">/g) || []).length} cards`);
 }
 
 // ---------- a learner with nothing yet ----------
@@ -256,7 +259,9 @@ odd.posts[strayLesson] = { type: 'lesson', status: 'publish', title: 'A sample l
 begin('lessons that are not for our course page', odd);
 for (const who of ['staff', 'tutor']) {
   v = visit(`step:${idOf(odd, 'Arithmetic')}`, ['tutor', `user=${who}`]);
-  expect(/^TUTOR /.test(v.html), `${who} on a lesson do not keep Tutor LMS's own page`);
+  // an administrator works with every course of the year, so the lesson is drawn on our course page (owner, 18 Dec);
+  // a tutor who is not listed on the course keeps Tutor LMS's own page
+  expect(who === 'staff' ? /rendered dash-course\.php/.test(v.log) : /^TUTOR /.test(v.html), `${who} on a lesson: "${v.html.slice(0, 60)}"`);
 }
 for (const [title, why] of [['Mid-latitude cyclones', 'a course the learner is not enrolled in'], ['Ledgers', 'a cancelled enrolment'], ['The circular flow', 'a course that is still a draft'], ['Draft lesson', 'a lesson still being written'], ['Phases', 'a lesson in a topic still being written'], ['A sample lesson', "a course that is not one of the year's"]]) {
   v = visit(`step:${idOf(odd, title)}`, ['tutor', 'user=learner']);
@@ -467,10 +472,12 @@ expect(v.html.trim() === 'JSON [true,true,true,true,true,true,true,true,true,tru
 const tourCard = html => (html.match(/<section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour<\/h2><\/div>\s*<div class="card help-tour"><p>([^<]*)<\/p><a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a><\/div>\s*<\/section>\s*<noscript><style>#help-tour\{display:none\}<\/style><\/noscript>/) || []).slice(1).join(' | ');
 v = visit('help', ['tutor', 'user=learner']);
 expect(tourCard(v.html) === 'A short tour that points out each part of your dashboard. | /dashboard/?tour=1 | Show Me Around', `the Dashboard Tour card on Help: "${tourCard(v.html)}"`);
-// a learner with no courses, a tutor and staff get the same page; a tutor and staff have no tour, so no card
+// a learner with no courses gets the same page; Help answers a learner's questions, so a tutor and staff are sent
+// to their own Home (owner, 18 Dec: the team's portal)
 begin('the Help page, other people');
 for (const user of ['learner', 'tutor', 'staff']) {
   v = visit('help', ['tutor', `user=${user}`]);
+  if (user !== 'learner') { expect(sentTo(v) === '/dashboard/', `Help for a ${user}: sent to "${sentTo(v) || v.html.slice(0, 60)}"`); continue; }
   qa = asked(v.html);
   expect(/<h1>Help<\/h1>/.test(v.html) && qa.length === 5 && /WhatsApp Us<\/a>/.test(v.html), `Help for a ${user} with no courses: ${qa.length} questions, "${sentTo(v) || v.html.slice(0, 60)}"`);
   expect((tourCard(v.html) !== '') === (user === 'learner') && /Dashboard Tour|Show Me Around|help-tour/.test(v.html) === (user === 'learner'), `the Dashboard Tour card on Help for a ${user}: "${tourCard(v.html)}"`);
@@ -518,7 +525,7 @@ v = visit('dashboard', ['tutor', 'user=learner']);
 expect(tourButton(v.html) === 'first' && /^\d{10}$/.test(String(tourSeen())), `once the learner has a course: the button is "${tourButton(v.html)}", kept ${tourSeen()}`);
 v = visit('dashboard', ['tutor', 'user=learner']);
 expect(tourButton(v.html) === 'ask', `the visit after that: "${tourButton(v.html)}"`);
-// staff and tutors keep Tutor LMS's own dashboard: no tour, and nothing is kept for them
+// staff and tutors have the team's Home: no tour, and nothing is kept for them
 for (const user of ['staff', 'tutor']) {
   v = visit('dashboard', ['tutor', `user=${user}`]);
   const kept = JSON.parse(fs.readFileSync(db, 'utf8')).usermeta;

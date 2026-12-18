@@ -143,7 +143,10 @@ for (const [what, how] of [['not enrolled in the second course', { enrolled: fal
 begin('who gets the link: staff, tutors and people not logged in', family({}));
 for (const who of ['staff', 'tutor']) {
   h = visit('live-lessons', '2027-02-09T17:50', [`user=${who}`]);
-  expect(/<div class="card empty">No Live Lessons In The Next Two Weeks<\/div>/.test(h) && links(h).length === 0 && rows(h).length === 0 && !clock(h), `${who} on Upcoming Live Lessons: ${rows(h).length} rows, ${links(h).length} links`);
+  // the team sees the lessons of the courses they work with, and is never given the link (Proposed; owner, 18 Dec):
+  // an administrator works with every published course, a tutor listed on none has no lessons
+  const lessons = (h.match(/<div class="lesson[ "]/g) || []).length;
+  expect(links(h).length === 0 && !/teams\.microsoft\.com|Join On Teams|>Join</.test(h) && (who === 'staff' ? lessons > 0 : lessons === 0 && /<div class="card empty">No Live Lessons In The Next Two Weeks<\/div>/.test(h) && !clock(h)), `${who} on Upcoming Live Lessons: ${lessons} lessons, ${links(h).length} links`);
 }
 h = visit('live-lessons', '2027-02-09T17:50', []);
 expect(/^REDIRECT \/log-in\/\?redirect_to=%2Flive-lessons%2F$/m.test(h), `someone not logged in is sent to "${h.slice(0, 80)}"`);

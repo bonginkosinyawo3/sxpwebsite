@@ -11,6 +11,7 @@
 // Announcements; and with JavaScript off, every file a link that opens in a new tab.
 // Usage: node compare-viewer.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';

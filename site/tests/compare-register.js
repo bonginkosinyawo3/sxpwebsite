@@ -7,6 +7,7 @@
 // What happens once a form reaches the server is checked in register-cases.js.
 // Usage: node compare-register.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/register.html';

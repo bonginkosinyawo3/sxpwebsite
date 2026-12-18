@@ -832,8 +832,18 @@ if ( $shim['tutor'] ) {
 				$pages = array( 'student_register_page' => 8, 'instructor_register_page' => 9 ) + ( $shim['db']['options']['tutor_option'] ?? array() );
 				return $pages[ $key ] ?? $default;
 			}
+			// Tutor LMS sends an administrator to the course builder in WP Admin. So it does a tutor, unless its setting
+			// keeps instructors out of WP Admin (db options tutor_option, hide_admin_bar_for_users): then the builder on
+			// its own dashboard. Asked for 'backend', always WP Admin.
 			public function course_edit_link( $id, $where = null ) {
+				$kept_out = ! empty( $this->get_option( 'hide_admin_bar_for_users' ) ) && ! current_user_can( 'manage_options' );
+				if ( null === $where && $kept_out ) {
+					return $this->tutor_dashboard_url( 'create-course?course_id=' . $id );
+				}
 				return '/wp-admin/admin.php?page=create-course&course_id=' . $id;
+			}
+			public function tutor_dashboard_url( $sub = '' ) {
+				return '/dashboard/' . $sub;
 			}
 			// The courses a person is enrolled in: Tutor LMS keeps one record per enrolment, by the learner, under the course.
 			public function get_enrolled_courses_ids_by_user( $user_id = 0 ) {

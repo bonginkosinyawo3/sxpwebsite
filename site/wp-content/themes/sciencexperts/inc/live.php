@@ -114,7 +114,7 @@ function sxp_live_state( $lesson ) {
 	return array(
 		'started' => $now >= $lesson['start'],
 		'open'    => $open,
-		'link'    => $open && ! sxp_dash_is_parent() && function_exists( 'sxp_lesson_join_link' ) ? sxp_lesson_join_link( $lesson ) : '',
+		'link'    => $open && ! sxp_dash_no_join() && function_exists( 'sxp_lesson_join_link' ) ? sxp_lesson_join_link( $lesson ) : '',
 	);
 }
 
@@ -202,7 +202,7 @@ function sxp_live_rows( $lessons, $kind ) {
 			echo '        <div><h3>' . esc_html( $lesson['title'] ) . '</h3><p>Topic to be posted by your tutor</p><span class="details">Class Details</span></div>' . "\n";
 		}
 		// A parent looks and the learner joins: no Join on a parent's rows (Proposed: the mock's rows show it).
-		if ( ! sxp_dash_is_parent() ) {
+		if ( ! sxp_dash_no_join() ) {
 			echo '        ';
 			sxp_live_join( $lesson, 'btn soon', 'btn later', 'Join' );
 		}
@@ -230,7 +230,7 @@ function sxp_live_foot() {
 		echo '      <div class="sheet-head"><div class="ic" style="background:' . esc_attr( $look['grad'] ) . '">' . esc_html( $look['letter'] ) . '</div><div><h2 id="class-title">' . esc_html( $lesson['title'] ) . '</h2><p class="when">' . esc_html( $lesson['start']->format( 'l j F, H:i' ) . ' to ' . $lesson['end']->format( 'H:i' ) ) . ( $state['started'] ? '<span class="live-chip">Live now</span>' : '' ) . '</p></div></div>' . "\n";
 		echo '      <h3 class="topic">Topic To Be Confirmed</h3>' . "\n";
 		// A parent looks and a learner joins: no joining line and no Join for a parent, as in the mock.
-		if ( ! sxp_dash_is_parent() ) {
+		if ( ! sxp_dash_no_join() ) {
 			echo '      <div class="sheet-foot">' . "\n" . '        <span class="status"' . $count . '>' . esc_html( $status ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints.
 			sxp_live_join( $lesson, 'btn btn-blue', 'btn btn-blue', 'Join On Teams' );
 			echo "\n      </div>\n";
@@ -258,7 +258,7 @@ function sxp_live_foot() {
 			}
 		}
 		$state = sxp_live_state( $lesson );
-		$waits = $waits || ( $state['open'] && '' === $state['link'] && ! sxp_dash_is_parent() );
+		$waits = $waits || ( $state['open'] && '' === $state['link'] && ! sxp_dash_no_join() );
 	}
 	// A lesson that can be joined but has no link yet: look again in a minute, so the link shows soon after staff save it.
 	if ( $waits ) {

@@ -91,6 +91,15 @@
 #      page and its two sheets match the mock's tutor.html in each state, a real video goes up from the browser, the
 #      agreement is signed with and without JavaScript, at five screen sizes (compare-applicant.js, which serves the
 #      page itself on a spare port)
+#  26. motion (owner, 18 Dec): a button's press and release, the Sign In list, the account menu, a sheet and the
+#      phone's drawer fade in and out and are gone afterwards, links still lead where they did, on the mock and on the
+#      theme, and nothing moves for someone who asked their device for less motion (check-motion.js). Every other
+#      browser check runs with less motion asked for (calm.js), so boxes are measured at rest
+#  27. the team's portal (owner, 18 Dec): who the team are and which courses are theirs, their Home (what waits, My
+#      Courses, Shortcuts, Go To Tutor LMS in the menu), the course page as they see it (Add Step, Edit Step, no
+#      progress, a quiz only described), the links on Announcements, Resources and Timetable and who gets each, a
+#      tutor kept out of WP Admin, that a learner and a parent are shown none of it, and that the team is never given
+#      the Microsoft Teams link and cannot do a learner's work (team-cases.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -149,6 +158,7 @@ node "$HERE/parent-cases.js" "$THEME" "$OUT/parent-cases" || true
 node "$HERE/billing-cases.js" "$THEME" "$OUT/billing-cases" || true
 node "$HERE/assess-do-cases.js" "$THEME" "$OUT/assess-do-cases" || true
 node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
+node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -178,6 +188,7 @@ node "$HERE/compare-parent.js" "$OUT/shots" || true
 node "$HERE/compare-sub.js" "$OUT/shots" || true
 node "$HERE/compare-assess-do.js" "$OUT/shots" || true
 node "$HERE/compare-applicant.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true
 echo "screenshots in $OUT/shots"

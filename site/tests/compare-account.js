@@ -12,6 +12,7 @@
 // What the server does with each form is in account-cases.js.
 // Usage: node compare-account.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const { NEWS_AS_BUILT, PHOTO } = require('./dash-data.js');
 const path = require('path');
 const fs = require('fs');

@@ -3,6 +3,7 @@
 // the address following the switch, the right cards shown even with JavaScript off, and the line with the
 // sale date gone from 15 Dec 2026 (South African time).
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/plans.html';

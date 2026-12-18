@@ -115,7 +115,7 @@ for (const slug of ['my-courses', 'live-lessons', 'timetable', 'announcements', 
 v = visit('dashboard');
 expect(/^\/log-in\/\?redirect_to=/.test(sentTo(v)), `not logged in: ${sentTo(v)}`);
 v = home('staff');
-expect(/^TUTOR its own dashboard/.test(v.html), 'staff got the applicant\'s page');
+expect(/data-role="team"/.test(v.html) && !/Your Application/.test(v.html), 'staff got the applicant\'s page');
 v = home('learner');
 expect(!/Your Application|Awaiting Your Action/.test(v.html), 'a learner got the applicant\'s page');
 
@@ -425,7 +425,7 @@ expect(m.to.join() === 'lerato@example.com' && m.subject === 'Your tutor dashboa
 v = adminPost('sxp_demo_tutor', 'staff');
 expect(v.site.mail.filter(x => x.subject === 'Your tutor dashboard is open').length === 1, 'the tutor was welcomed twice');
 v = home(U);
-expect(/^TUTOR its own dashboard/.test(v.html), 'the new tutor still gets the applicant\'s page');
+expect(/data-role="team"/.test(v.html) && !/Your Application/.test(v.html), 'the new tutor still gets the applicant\'s page');
 v = visit('x', [`admin-page=sxp_application_box:${APP}`, 'user=staff']);
 expect(/<th scope="row">Tutor Agreement<\/th><td>Signed as Lerato Khumalo on Tuesday 9 February 2027 at 14:10\. The tutor dashboard was opened on Tuesday 9 February 2027 at 14:10\.<\/td>/.test(v.html) && /Approved on Tuesday 9 February 2027 at 14:10\. <a href="\/wp-admin\/admin\.php\?page=sxp-demo-reviews&amp;id=101">Open in Demo Reviews<\/a>/.test(v.html), `the application's rows at the end: ${text(part(v.html, 'Shortlisted</th>', '</table>')).slice(0, 400)}`);
 

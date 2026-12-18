@@ -5,6 +5,7 @@
 // mock does not have: built from the forgot step's parts, so it is held to that step's boxes, at every size.
 // What happens when a form is sent is checked in login-cases.js.
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/login.html';

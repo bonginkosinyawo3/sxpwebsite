@@ -247,10 +247,12 @@ expect(loaded.join() === 'sxp-site-css,sxp-dash-css,sxp-wp-css,tt-data,sxp-dash-
 v = visit(['user=learner', 'now=2027-02-14T21:00']);
 c = cells(v.html);
 expect(c.filter(x => / past/.test(x.cls)).length === 13 && c.filter(x => x.today).map(x => x.day).join() === 'Sunday', `on Sunday night: ${c.filter(x => / past/.test(x.cls)).length} over, today is ${c.filter(x => x.today).map(x => x.day)}`);
-// staff, and a learner with no courses yet
+// the team (owner, 18 Dec): an administrator works with every published course, so sees its grade's timetable, with
+// Edit Timetable beside the profile circle; a tutor listed on no course has the team's line for no timetable yet
 for (const who of ['staff', 'tutor']) {
   v = visit([`user=${who}`, 'now=2027-02-09T14:10']);
-  expect(/<div class="card empty">Your timetable will show here once your package is active\.<\/div>/.test(v.html) && !/<table/.test(v.html) && !/tt-pdf|tt-data|tt-note/.test(v.html), `${who} on the Timetable page`);
+  if (who === 'staff') expect(/<table class="tt">/.test(v.html) && /<a class="tour-link" href="[^"]*page=sxp-timetable"><span class="full">Edit Timetable<\/span><span class="short">Edit<\/span><\/a>/.test(v.html) && /every subject in the grades you work with/.test(v.html), 'staff on the Timetable page');
+  else expect(/<div class="card empty">The timetable will show here once your courses are published\.<\/div>/.test(v.html) && !/<table/.test(v.html) && !/tt-pdf|tt-data|tt-note|Edit Timetable/.test(v.html), 'tutor on the Timetable page');
 }
 begin('the Timetable page, a learner with no courses');
 v = visit(['user=learner', 'now=2027-02-09T14:10']);

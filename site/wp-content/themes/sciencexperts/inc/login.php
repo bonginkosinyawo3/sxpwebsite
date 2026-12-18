@@ -67,20 +67,16 @@ function sxp_login_input( $name, $kind = 'text' ) {
 }
 
 /**
- * Where a person goes after logging in: back to the page that sent them here if it is on this site,
- * staff to the admin area, a Subject Advisor to Resources there (the one screen they have until their dashboard
- * is built), everyone else to their dashboard.
+ * Where a person goes after logging in: back to the page that sent them here if it is on this site, and otherwise
+ * to their dashboard. That goes for the team too (owner, 18 Dec): their Home there is their portal, and its
+ * shortcuts lead on into Tutor LMS and WP Admin with no second log in (dash-team.php).
+ * While Tutor LMS's dashboard page is not there, staff go to the admin area, a Subject Advisor to Resources there,
+ * and everyone else to the front page.
  */
 function sxp_after_login_url( $user, $requested = '' ) {
 	$requested = $requested ? wp_validate_redirect( $requested, '' ) : '';
 	if ( $requested && false === strpos( $requested, wp_parse_url( sxp_url( 'login' ), PHP_URL_PATH ) ) ) {
 		return $requested;
-	}
-	if ( user_can( $user, 'manage_options' ) ) {
-		return admin_url();
-	}
-	if ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( $user ) && ! user_can( $user, 'edit_tutor_course' ) ) {
-		return admin_url( 'edit.php?post_type=sxp_resource' );
 	}
 	// Tutor LMS's dashboard page, when Tutor LMS is on and that page is published.
 	if ( function_exists( 'tutor_utils' ) && is_callable( array( tutor_utils(), 'dashboard_page_id' ) ) ) {
@@ -88,6 +84,12 @@ function sxp_after_login_url( $user, $requested = '' ) {
 		if ( $page_id && 'publish' === get_post_status( $page_id ) ) {
 			return get_permalink( $page_id );
 		}
+	}
+	if ( user_can( $user, 'manage_options' ) ) {
+		return admin_url();
+	}
+	if ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( $user ) && ! user_can( $user, 'edit_tutor_course' ) ) {
+		return admin_url( 'edit.php?post_type=sxp_resource' );
 	}
 	return home_url( '/' );
 }

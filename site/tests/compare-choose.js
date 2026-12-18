@@ -9,6 +9,7 @@
 // What happens once the form reaches the server is checked in choose-cases.js.
 // Usage: node compare-choose.js <folder for the screenshots>
 const { chromium } = require('playwright');
+require('./calm.js'); // less motion while boxes are measured
 const fs = require('fs');
 const out = process.argv[2];
 const MOCK = 'http://localhost:8765/';

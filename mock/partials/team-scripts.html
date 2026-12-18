@@ -52,12 +52,19 @@ window.TEAM=(function(){
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
   // "Mock only": look at the pages as someone else, or start again
   const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="admin">Admin</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  // The shortcuts on Home (owner, 18 Dec): the Tutor LMS and WP Admin screens each role uses most. On the live site each
+  // opens already logged in, and only the ones a person can open are shown. Demo Reviews is a page of the mock.
+  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],
+    admin:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications','WP Admin']};
+  const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||SHORT.admin).map(w=>w==='Demo Reviews'?'<a class="btn btn-ghost" href="reviews.html">Demo Reviews</a>':`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
   document.addEventListener('click',e=>{
+    const lms=e.target.closest('[data-lms]');
+    if(lms){ e.preventDefault(); DASH.toast(/Tutor LMS|Quiz/.test(lms.textContent)?'On the live site this opens Tutor LMS, already logged in.':'On the live site this opens the screen in WP Admin, already logged in.'); return; }
     const as=e.target.closest('[data-as]'), reset=e.target.closest('[data-team-reset]');
     if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
     if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
   });
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

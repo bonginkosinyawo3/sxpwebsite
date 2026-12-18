@@ -53,8 +53,12 @@ function sxp_assess_ours( $step_id ) {
 
 /**
  * May this learner open this quiz or assignment on our pages? It is one of ours, in a course they are enrolled in.
+ * Never a member of the team: they see their courses as a learner does (inc/portal.php), and do no learner's work.
  */
 function sxp_assess_is_open( $step_id, $user_id ) {
+	if ( function_exists( 'sxp_is_team' ) && sxp_is_team( $user_id ) ) {
+		return false;
+	}
 	return sxp_assess_ours( $step_id ) && in_array( sxp_step_course_id( $step_id ), sxp_learner_course_ids( $user_id ), true );
 }
 
