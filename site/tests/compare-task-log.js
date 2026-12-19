@@ -60,13 +60,17 @@ function build() {
   // the months, as the plugin keeps them
   const kept = JSON.parse(fs.readFileSync(db, 'utf8')), at = ms => ms ? sast(new Date(ms)) : 0;
   const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  let id = 900;
+  let id = 900, fileNo = 0;
+  // a file the mock names: kept as the plugin keeps one (its words are all the page needs; nothing lies on the disk)
+  const KINDS = { PDF: ['pdf', 'application/pdf'], JPG: ['jpg', 'image/jpeg'], PNG: ['png', 'image/png'], DOCX: ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], XLSX: ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'] };
+  const fileOf = f => ({ file: crypto.createHash('md5').update('file' + (++fileNo)).digest('hex') + '.bin', ext: KINDS[f.t][0], type: KINDS[f.t][1], name: f.n });
   for (const [key, sh] of Object.entries(T.sheets)) {
     const [who, month] = key.split('|'), p = T.people.find(x => x.id === +who);
     kept.posts[++id] = { type: 'sxp_task_log', status: 'publish', title: `${p.name}, ${names[+month.slice(5) - 1]} ${month.slice(0, 4)}`, author: +who };
     kept.meta[id] = { _sxp_log_key: `${who}-${month}`, _sxp_log_month: month, _sxp_log: {
-      kind: p.kind, next: sh.lines.reduce((n, l) => Math.max(n, l.id), 0) + 1, submitted: at(sh.submitted), changed: at(sh.changed), rates: null, signed: sh.submitted ? (p.details || p).name : '',
-      lines: sh.lines.map(l => ({ id: l.id, date: l.date, cat: l.cat, desc: l.desc, qty: l.qty === undefined ? null : l.qty, rate: l.rate === undefined ? null : l.rate, link: l.link || '', notes: l.notes || '', at: at(l.at), edited: at(l.edited), late: !!l.late, removed: at(l.removed) })),
+      kind: p.kind, next: sh.lines.reduce((n, l) => Math.max(n, l.id), 0) + 1, submitted: at(sh.submitted), changed: at(sh.changed), rates: null, signed: sh.submitted ? (p.details || p).name : '', again: !!sh.again, refs: sh.lines.filter(l => l.auto).map(l => 'review-104-' + at(l.at)),
+      decisions: (sh.decisions || []).map(d => ({ what: d.what, at: at(d.at), by: 1, name: d.name, comment: d.comment || '', files: (d.files || []).map(fileOf) })),
+      lines: sh.lines.map(l => ({ id: l.id, date: l.date, cat: l.cat, desc: l.desc, qty: l.qty === undefined ? null : l.qty, rate: l.rate === undefined ? null : l.rate, link: l.link || '', notes: l.notes || '', at: at(l.at), edited: at(l.edited), late: !!l.late, removed: at(l.removed), files: (l.files || []).map(fileOf), auto: l.auto ? 'review-104-' + at(l.at) : '' })),
     } };
   }
   kept.options.sxp_log_first = T.first;
@@ -90,8 +94,21 @@ const server = http.createServer((req, res) => {
       const type = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8' }[path.extname(file)] || 'application/octet-stream';
       res.writeHead(200, { 'content-type': type }); return res.end(fs.readFileSync(file));
     }
-    const sent = [];
-    if (req.method === 'POST') for (const [k, v] of new URLSearchParams(Buffer.concat(chunks).toString('utf8'))) sent.push(`post=${k}:${v}`);
+    const sent = [], body0 = Buffer.concat(chunks), kind = String(req.headers['content-type'] || ''), edge = /boundary=(?:"([^"]+)"|([^;]+))/.exec(kind);
+    if (req.method === 'POST' && edge) {
+      // a form with a file box: each part is a box (post=) or a file, handed to the stand-in as a real file (photo=)
+      const sep = Buffer.from('--' + (edge[1] || edge[2]));
+      for (let a = body0.indexOf(sep); a >= 0;) {
+        const z = body0.indexOf(sep, a + sep.length); if (z < 0) break;
+        const piece = body0.slice(a + sep.length + 2, z - 2), cut = piece.indexOf('\r\n\r\n');
+        if (cut >= 0) {
+          const head = piece.slice(0, cut).toString('utf8'), inside = piece.slice(cut + 4), name = (/name="([^"]*)"/.exec(head) || [])[1], file = /filename="([^"]*)"/.exec(head);
+          if (!file) sent.push(`post=${name}:${inside.toString('utf8')}`);
+          else if (file[1] && inside.length) { const kept = path.join(work, `up-${++visits}`); fs.writeFileSync(kept, inside); sent.push(`photo=${name}:${file[1]}:${kept}`); }
+        }
+        a = z;
+      }
+    } else if (req.method === 'POST') for (const [k, v] of new URLSearchParams(body0.toString('utf8'))) sent.push(`post=${k}:${v}`);
     const page = path.join(work, `page-${++visits}.html`);
     const run = spawnSync('php', [shim, theme, 'named', page, 'slug=task-log', `db=${db}`, 'tutor', `user=${who}`, `now=${NOW}`, ...[...url.searchParams].map(([k, v]) => `get=${k}:${v}`), ...sent], { encoding: 'utf8' });
     if (run.status !== 0 || /Warning|Notice|Deprecated|Fatal/.test(run.stderr + run.stdout)) errors.push(`the stand-in gave a PHP notice or stopped on ${req.method} ${req.url}: ${(run.stderr + run.stdout).trim().slice(0, 240)}`);
@@ -296,12 +313,35 @@ const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3',
     // ----- January: submitted, and changed since -----
     await go(PREV);
     await same(`${at} a tutor's January`, m, t);
-    await looks(`${at} a tutor's January`, m, t, MONTH.concat(['.tl-status .state', '.tl-line .state']));
+    await looks(`${at} a tutor's January`, m, t, MONTH.concat(['.tl-status .state', '.tl-line .state', '.tl-decs', '.tl-dec-row p', '.tl-dec-row b', '.tl-files li', '.tl-files a', '.tl-files span', '.tl-send p', '.tl-send .btn']));
     if (shot) await t.screenshot({ path: `${out}/task-log-january-${w}.png`, fullPage: true });
     if (w === 1440) await pdfs('a tutor, submitted');
     await go(edit(8));
     await same(`${at} Edit Line, an approved task`, m, t, SHEET);
     await go('.sheet-close');
+    // proof as files: the line's own file is listed, one more is added
+    await go(edit(6));
+    await same(`${at} Edit Line, with a file`, m, t, SHEET);
+    await looks(`${at} Edit Line, with a file`, m, t, FORM.concat(['.as-files', '.as-files li', '.as-files li span', '.as-files li b', '.as-files .quiet']));
+    for (const p of [m, t]) await p.setInputFiles('#tl-pick', [{ name: 'Seating plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nstand-in for a seating plan') }]);
+    await same(`${at} Edit Line, a file added`, m, t, SHEET);
+    if (shot) await t.screenshot({ path: `${out}/task-log-proof-${w}.png` });
+    for (const p of [m, t]) await p.setInputFiles('#tl-pick', [{ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\na') }, { name: 'b.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nb') }]);
+    expect(`${at} a fourth file is refused before it is sent`, await t.evaluate(() => [document.querySelectorAll('#tl-files li').length, document.querySelector('[data-f="files"] .f-err').textContent]), [3, 'Add up to 3 files.']);
+    await t.click('#tl-files li:last-child [data-drop]'); await m.click('#tl-files li:last-child [data-drop]');
+    await go(SAVE);
+    await said(`${at} a line saved with its files`, 'Line saved.');
+    await same(`${at} a line with two files`, m, t);
+    expect(`${at} the line's files as kept`, ((logOf(31, '2027-01') || { lines: [] }).lines.find(l => l.id === 6) || { files: [] }).files.map(f => `${f.name}.${f.ext}`), ['Invigilation register.jpg', 'Seating plan.pdf']);
+    // rejected: the changes are made, and it is submitted again
+    await go('.tl-send .btn');
+    await same(`${at} Submit Again`, m, t, SHEET);
+    for (const p of [m, t]) await p.check('#tl-agree');
+    await go(SAVE);
+    await said(`${at} the month submitted again`, 'Task log submitted again.');
+    await same(`${at} a month submitted again`, m, t);
+    await looks(`${at} a month submitted again`, m, t, ['.tl-status', '.tl-status .state']);
+    if (shot) await t.screenshot({ path: `${out}/task-log-again-${w}.png`, fullPage: true });
     await go(NEXT);
 
     // ================= a Subject Advisor =================
@@ -335,10 +375,38 @@ const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3',
     await same(`${at} a tutor's January as an administrator sees it`, m, t);
     await looks(`${at} a tutor's January as an administrator sees it`, m, t, MONTH.filter(s => !/\.btn\)?$/.test(s) || /tl-month/.test(s)).concat(['.tl-back', '.topbar .sub', '.tl-status .state']));
     if (shot) await t.screenshot({ path: `${out}/task-logs-one-${w}.png`, fullPage: true });
-    expect(`${at} nothing to change for an administrator`, await t.evaluate(() => [...document.querySelectorAll('#log a, #log button')].map(a => a.textContent.trim() || a.getAttribute('aria-label'))), ['All Task Logs', 'Next month', 'Download PDF', 'Evidence', 'Evidence', 'Evidence']);
+    expect(`${at} nothing to change for an administrator`, await t.evaluate(() => [...document.querySelectorAll('#log a, #log button')].map(a => a.textContent.trim() || a.getAttribute('aria-label'))), ['All Task Logs', 'Next month', 'Download PDF', 'Test 1 attendance register', 'Evidence', 'Invigilation register', 'Evidence', 'Approve']);
     if (w === 1440) await pdfs('an administrator');
     await go('.tl-back');
     await same(`${at} back at everyone's January`, m, t);
+    // ----- approving and rejecting: a month that waits -----
+    await go(row('Thandiwe Sibiya'));
+    await same(`${at} a month to approve`, m, t);
+    await looks(`${at} a month to approve`, m, t, ['.tl-status', '.tl-status .state', '.tl-send p', '.tl-send .btn']);
+    await go('.tl-send .btn-ghost');
+    await same(`${at} Reject Task Log`, m, t, SHEET);
+    await looks(`${at} Reject Task Log`, m, t, ['.team-sheet', '.sheet-head h2', '.sheet-head .when', '.field label', '.field textarea', '.f-hint', '.sheet-foot .btn']);
+    await press(SAVE);
+    await same(`${at} Reject Task Log without a comment`, m, t, SHEET);
+    for (const p of [m, t]) { await p.fill('#tl-comment', 'The lesson on 20 January ran for 1.5 hours, not 2.'); await p.setInputFiles('#tl-pick', [{ name: 'Teams attendance 20 Jan.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK\x03\x04\x14\x00\x06\x00stand-in for a spreadsheet', 'latin1') }]); }
+    await same(`${at} Reject Task Log filled in`, m, t, SHEET);
+    if (shot) await t.screenshot({ path: `${out}/task-log-reject-${w}.png` });
+    await go(SAVE);
+    await said(`${at} the month rejected`, 'Task log rejected.');
+    await same(`${at} a month just rejected`, m, t);
+    await looks(`${at} a month just rejected`, m, t, ['.tl-status', '.tl-status .state', '.tl-decs', '.tl-dec-row p', '.tl-dec-row b', '.tl-dec-row .say', '.tl-files a', '.tl-files span', '.tl-send p', '.tl-send .btn']);
+    if (shot) await t.screenshot({ path: `${out}/task-log-rejected-${w}.png`, fullPage: true });
+    await go('.tl-send .btn-blue');
+    await same(`${at} Approve Task Log`, m, t, SHEET);
+    await go(SAVE);
+    await said(`${at} the month approved`, 'Task log approved.');
+    await same(`${at} a month just approved`, m, t);
+    await looks(`${at} a month just approved`, m, t, ['.tl-status', '.tl-status .state', '.tl-send p', '.tl-send .btn']);
+    const jan = logOf(32, '2027-01') || { decisions: [] };
+    expect(`${at} the decisions as kept`, jan.decisions.map(d => [d.what, d.name, d.comment, d.files.map(f => `${f.name}.${f.ext}`).join()]), [['rejected', 'Zanele Dube', 'The lesson on 20 January ran for 1.5 hours, not 2.', 'Teams attendance 20 Jan.xlsx'], ['approved', 'Zanele Dube', '', '']]);
+    await go('.tl-back');
+    await same(`${at} everyone's January after the decisions`, m, t);
+    await looks(`${at} everyone's January after the decisions`, m, t, LIST);
     await go(NEXT);
     await go(row('Ayanda Mkhize'));
     await same(`${at} a month with nothing logged and no invoice details`, m, t);
@@ -359,7 +427,7 @@ const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3',
       await n.goto(THEME + 'task-log/'); await still();
       expect(`${at} JavaScript off, Download PDF`, await n.evaluate(() => getComputedStyle(document.getElementById('tl-pdf')).display), 'none');
       await tap('.sec-head .btn');
-      expect(`${at} JavaScript off, the form's boxes`, await n.evaluate(() => [...document.querySelectorAll('#tl-form .field')].filter(f => f.getClientRects().length).map(f => f.dataset.f)), ['date', 'cat', 'desc', 'qty', 'rate', 'link', 'notes']);
+      expect(`${at} JavaScript off, the form's boxes`, await n.evaluate(() => [...document.querySelectorAll('#tl-form .field')].filter(f => f.getClientRects().length).map(f => f.dataset.f)), ['date', 'cat', 'desc', 'qty', 'rate', 'link', 'files', 'notes']);
       await tap('.sheet-foot .btn-blue');
       expect(`${at} JavaScript off, nothing typed`, await wrong(), ['desc: Say what was done.', 'qty: Enter the hours, for example 1.5.']);
       await n.fill('#tl-desc', 'Typed with JavaScript off.'); await n.fill('#tl-qty', '1.5');

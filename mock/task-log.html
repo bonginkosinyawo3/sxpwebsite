@@ -11,7 +11,7 @@
 <div class="app">
 <!-- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director. tutor.html and
      class-plans.html belong to the tutor, who is an applicant until the dashboard is unlocked; the other pages take the role from
-     ?as=sa|admin|director, kept in the browser. task-log.html is everyone's (data-force-role="any"): there ?as=tutor shows the
+     ?as=sa|admin|director, kept in the browser. task-log.html and planner.html are everyone's (data-force-role="any"): there ?as=tutor shows the
      tutor's. Menu links carry data-team with the roles that see them. -->
 <script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','admin','director'];
 try{S=JSON.parse(localStorage.getItem('sxp-team-v1'))||{};}catch(e){}
@@ -32,6 +32,9 @@ b.setAttribute('data-role',r);})();</script>
     <a class="active" data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
     <a class="active" data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
     <a class="active" data-team="admin director" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Logs</a>
+    <a data-team="tutor" href="planner.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
+    <a data-team="sa" href="planner.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
+    <a data-team="admin director" href="planner.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
   </nav>
   <div class="side-foot">
     <a href="#" data-team="tutor admin director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>
@@ -58,6 +61,9 @@ b.setAttribute('data-role',r);})();</script>
   <a class="active" data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
   <a class="active" data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
   <a class="active" data-team="admin director" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Logs</span></a>
+  <a data-team="tutor" href="planner.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg><span>Planner</span></a>
+  <a data-team="sa" href="planner.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg><span>Planner</span></a>
+  <a data-team="admin director" href="planner.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg><span>Planner</span></a>
 </nav>
 
 <script src="data.js"></script>
@@ -450,7 +456,9 @@ window.SXP_TASK_LOG_PDF=function(data){
 <script>
 // The Task Log (owner, 19 Dec): a tutor and a Subject Advisor log each session or task as a line, month by month; the invoice
 // works itself out from the lines; at the end of the month they submit it. A line can be changed at any time, and says when it
-// was. Everyone can download the month as a PDF: the task log and the invoice. An administrator and a director see everyone's.
+// was. Everyone can download the month as a PDF: the task log and the invoice. An administrator and a director see everyone's,
+// and approve or reject each submitted month with a comment and supporting files; a rejected month is changed and submitted again.
+// A line can carry proof as files as well as a link. A finished demo review adds its own line to the Subject Advisor's month.
 // The categories, units, rates and wording follow the owner's two spreadsheets (assets/reference-docs). The rates here are the
 // spreadsheets' examples: on the live site an administrator sets each person's.
 (function(){
@@ -463,7 +471,7 @@ window.SXP_TASK_LOG_PDF=function(data){
       cats:[{c:'Live lesson',unit:'hours',rate:'live',hint:'Hours tutored, for example 1.5.'},{c:'Facilitated lesson (live)',unit:'sessions',rate:'facilitated',hint:'How many sessions.'},
         {c:'Facilitated lesson (general)',unit:'sessions',rate:'facilitated',hint:'How many sessions.'},{c:'Invigilation',unit:'sessions',rate:'invigilation',hint:'How many exam sittings.'},
         {c:'Test paper set',unit:'sets',rate:'paper',hint:'How many sets: main, supplementary or sick, and both memos.'},{c:'Marking',unit:'scripts',tier:true,hint:'How many scripts. One line for each exam.'},
-        {c:'Other approved task',unit:'',own:true,hint:'How many, at the rate that was approved. Add the link to the approval.'}],
+        {c:'Other approved task',unit:'',own:true,hint:'How many, at the rate that was approved. Add the approval as a link or a file.'}],
       rates:{live:['Live lesson (per hour)',70],facilitated:['Facilitated lesson (per session)',55],invigilation:['Invigilation (per sitting)',55],paper:['Test paper set (per set: main, supplementary or sick, and both memos)',180]},
       services:[['Live lessons (hours tutored)',['Live lesson'],'live'],['Facilitated lessons',['Facilitated lesson (live)','Facilitated lesson (general)'],'facilitated'],
         ['Invigilation (exam sittings)',['Invigilation'],'invigilation'],['Test paper sets (main, supplementary or sick, and both memos)',['Test paper set'],'paper']],
@@ -475,7 +483,7 @@ window.SXP_TASK_LOG_PDF=function(data){
       cats:[{c:'Tutor meeting'},{c:'Management meeting'},{c:'Session observation'},{c:'Material QA'},{c:'Lesson plan review'},{c:'ATP / curriculum work'},{c:'Assessment'},
         {c:'Marking',unit:'scripts',tier:true,hint:'How many scripts. One line for each exam.'},{c:'Test paper set',unit:'sets',rate:'paper',hint:'How many sets: main, supplementary or sick, and both memos.'},
         {c:'Recruitment (demo review)',unit:'videos',rate:'review',hint:'How many videos reviewed, each with a written report.'},{c:'Parent communication'},{c:'Escalation'},{c:'Admin / other'},
-        {c:'Pre-approved additional work',unit:'',own:true,hint:'How many, at the rate that was approved. Add the link to the approval.'}],
+        {c:'Pre-approved additional work',unit:'',own:true,hint:'How many, at the rate that was approved. Add the approval as a link or a file.'}],
       rates:{base:['Monthly base fee',2184],paper:['Test paper set (per set: main, supplementary or sick, and both memos)',180],review:['Demo video review with written report (per video)',35]},
       services:[['Term test paper sets (main, supplementary or sick, and memoranda)',['Test paper set'],'paper'],['Demo video reviews with written report',['Recruitment (demo review)'],'review']],
       declaration:'I confirm that the services invoiced above were rendered as an independent contractor under the Subject Advisor Contract; that the Task Log is accurate and evidence-linked; that the monthly Progress Reports have been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
@@ -504,6 +512,13 @@ window.SXP_TASK_LOG_PDF=function(data){
   const complete=d=>DETAILS.every(f=>String(d[f[0]]||'').trim());
   // when a submitted month was last changed: a line, or the person's invoice details saved after it was submitted
   const changedOf=(p,sheet)=>{ if(!sheet.submitted)return 0; const at=+sheet.changed||0, then=+detailsOf(p).at||0; return then>sheet.submitted?Math.max(at,then):at; };
+  // where a month stands: open (not submitted), wait (to be approved), approved or rejected. A change after it was approved
+  // puts it back to waiting.
+  const lastOf=sheet=>(sheet.decisions||[]).slice(-1)[0]||null;
+  const stateOf=(p,sheet)=>{ if(!sheet.submitted)return 'open'; const d=lastOf(sheet); if(!d||d.at<sheet.submitted)return 'wait';
+    if(d.what==='rejected')return 'rejected'; return changedOf(p,sheet)>d.at?'wait':'approved'; };
+  const FILE_MAX=3, kind=n=>{ const e=(n.split('.').pop()||'').toUpperCase(); return e==='JPEG'?'JPG':e.slice(0,4); };
+  const fileRows=(fs,drop)=>fs.map((f,i)=>`<li><span>${esc(f.t)}</span><b>${esc(f.n)}</b>${drop?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('');
   const cat=(kind,c)=>CFG[kind].cats.find(x=>x.c===c)||{c};
   const title=p=>p.kind==='sa'?p.subject+' Subject Advisor':p.what+' Tutor';       // as the team's Home says it
   const ratesOf=kind=>Object.fromEntries(Object.entries(CFG[kind].rates).map(([k,v])=>[k,v[1]]));
@@ -532,27 +547,40 @@ window.SXP_TASK_LOG_PDF=function(data){
     if(c.own)return num(+l.qty||0)+' at '+money(cents(+l.rate||0))+', '+money(f);
     return num(+l.qty||0)+' '+(+l.qty===1?c.unit.replace(/s$/,''):c.unit)+', '+money(f);
   }
-  const mark=(l,long)=>l.removed?'Removed on '+(long?full(l.removed):TEAM.at(new Date(l.removed))):l.edited?'Edited on '+(long?full(l.edited):TEAM.at(new Date(l.edited))):l.late?'Added after submitting, on '+(long?full(l.at):TEAM.at(new Date(l.at))):'';
-  function status(p,sheet,m){
-    if(sheet.submitted){ const changed=changedOf(p,sheet); return `<span class="state ok"><svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Submitted</span>
-      <span>Submitted on ${TEAM.at(new Date(sheet.submitted))}.${changed?` Changed since, last on ${TEAM.at(new Date(changed))}.`:''}</span>`; }
-    const due=new Date(first(step(m,1)).getFullYear(),first(step(m,1)).getMonth(),3);
-    return `<span>Not submitted yet. ${due<now?'It was due on '+TEAM.day(due)+'.':'Submit it by '+TEAM.day(due)+'.'}</span>`;
+  const when=(ts,long)=>long?'on '+full(ts):TEAM.stamp(new Date(ts));       // today at 14:10, on Friday 5 February at 10:02; in the PDF always the whole date
+  const mark=(l,long)=>l.removed?'Removed '+when(l.removed,long):l.edited?'Edited '+when(l.edited,long):l.late?'Added after submitting, '+when(l.at,long):l.auto?'Added from Demo Reviews '+when(l.at,long):'';
+  const TICK='<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // the month in words: "Submitted on 1 Feb at 18:20. Changed since, last on 5 Feb at 10:02."
+  function words(p,sheet,long){
+    const at=ts=>when(ts,long), st=stateOf(p,sheet), d=lastOf(sheet), changed=changedOf(p,sheet);
+    let w=(sheet.again?'Submitted again ':'Submitted ')+at(sheet.submitted)+'.';
+    if(st==='approved')w+=' Approved '+at(d.at)+' by '+d.name+'.';
+    if(st==='rejected')w+=' Rejected '+at(d.at)+' by '+d.name+'.';
+    if(changed)w+=' Changed since, last '+at(changed)+'.';
+    if(st==='wait'&&d&&d.what==='approved'&&d.at>=sheet.submitted)w+=' It waits to be approved again.';
+    return w;
+  }
+  function status(p,sheet,m,readonly){
+    const st=stateOf(p,sheet);
+    if(st!=='open')return `<span class="state ${st==='rejected'?'wait':'ok'}">${st==='rejected'?'':TICK}${st==='approved'?'Approved':st==='rejected'?'Rejected':'Submitted'}</span>
+      <span>${words(p,sheet)}${st==='rejected'&&!readonly?' Make the changes, then submit it again.':''}</span>`;
+    const n=first(step(m,1)), due=new Date(n.getFullYear(),n.getMonth(),3), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    return `<span>Not submitted yet. ${due<today?'It was due on '+TEAM.day(due)+'.':+due===+today?(readonly?'It is due today.':'You have less than 24 hours left to submit.'):'Submit it by '+TEAM.day(due)+'.'}</span>`;
   }
 
   // ----- the PDF: every word and amount, ready to print -----
   function pdfData(p,m,sheet){
-    const K=CFG[p.kind], W=work(p.kind,sheet), d=detailsOf(p), sub=sheet.submitted, changed=changedOf(p,sheet);
+    const K=CFG[p.kind], W=work(p.kind,sheet), d=detailsOf(p), sub=sheet.submitted;
     const rows=sheet.lines.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id).map(l=>{ const c=cat(p.kind,l.cat), f=W.fee(l), dd=day(l.date);
       return {date:dd.getDate()+' '+DASH.MONTHS[dd.getMonth()],category:l.cat,description:l.desc,qty:l.qty===undefined||l.qty===''||l.qty===null?'':num(+l.qty),unit:c.own?'':(c.unit||''),
-        fee:l.removed||f===null?'':money(f),evidence:l.link||'',notes:l.notes||'',mark:mark(l,true),removed:!!l.removed}; });
+        fee:l.removed||f===null?'':money(f),evidence:[l.link||''].concat((l.files||[]).map(x=>'File: '+x.n+' ('+x.t+')')).filter(Boolean).join('\n'),notes:l.notes||'',mark:mark(l,true),removed:!!l.removed}; });
     const period=DASH.longDate(first(m))+' to '+DASH.longDate(last(m));
     return {
       file:`ScienceXperts-Task-Log-${p.name.replace(/[^A-Za-z]+/g,'-')}-${m}.pdf`,
       footer:'Downloaded on '+DASH.longDate(now)+' from the ScienceXperts dashboard.',
       log:{title:K.log,who:[K.word,p.name],what:[K.what,p.what],month:['Month',monthName(m)],heads:['Date','Category','Description','Qty','Unit','Fee','Evidence','Notes'],rows,none:'No lines were logged for '+monthName(m)+'.',guide:K.guide},
       invoice:{title:sub?K.invoice:'Pro Forma '+K.invoice,draft:!sub,
-        status:sub?'Submitted on '+full(sub)+'.'+(changed?' Changed since, last on '+full(changed)+'.':''):'Pro forma: not submitted yet.',
+        status:sub?words(p,sheet,true):'Pro forma: not submitted yet.',
         facts:[['Invoice no.',K.prefix+'-'+m+'-'+String(p.id).padStart(3,'0')],['Invoice date',DASH.longDate(sub?new Date(sub):now)],['Service period',period]],
         from_title:'From ('+K.word+')',to_title:'To',
         from:[['Full name',d.name||p.name],['ID number',d.idno||''],['Address',d.address||''],['Email',p.email],['Phone',d.phone||'']],to:COMPANY,
@@ -579,19 +607,26 @@ window.SXP_TASK_LOG_PDF=function(data){
   const arrow=(dir,m,off)=>`<button class="btn btn-ghost" type="button" data-month="${m}" aria-label="${dir<0?'Previous month':'Next month'}"${off?' aria-disabled="true" disabled':''}><svg viewBox="0 0 24 24"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg></button>`;
   const tools=(m,pdf)=>`<div class="tt-tools tl-tools"><div class="tl-month">${arrow(-1,step(m,-1),m<=T.first)}<b>${monthName(m)}</b>${arrow(1,step(m,1),m>=HERE)}</div>
     ${pdf?'<button class="btn btn-ghost" type="button" id="tl-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button>':''}</div>`;
-  const MOCK='<p class="mock-tools">Mock only. See this page as <a href="task-log.html?as=tutor">a tutor</a>, <a href="task-log.html?as=sa">a Subject Advisor</a> or <a href="task-log.html?as=admin">an administrator</a>. The rates are examples; on the live site an administrator sets each person\'s.</p>';
+  const MOCK='<p class="mock-tools">Mock only. See this page as <a href="task-log.html?as=tutor">a tutor</a>, <a href="task-log.html?as=sa">a Subject Advisor</a> or <a href="task-log.html?as=admin">an administrator</a>. The rates are examples; on the live site an administrator sets each person\'s. On the live site an email goes to us when a month is submitted, to the person when it is approved or rejected, and as a reminder 5 days before, 2 days before and on the day it is due.</p>';
 
   function drawSheet(p,m,readonly){
-    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet), d=detailsOf(p), ok=complete(d);
+    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet), d=detailsOf(p), ok=complete(d), st=stateOf(p,sheet);
     const lines=sheet.lines.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
     const rows=lines.map(l=>{ const dd=day(l.date), mk=mark(l);
       return `<div class="lesson tl-line${l.removed?' gone':''}"><div class="when"><b>${dd.getDate()} ${DASH.MONTHS[dd.getMonth()]}</b><span>${DASH.DAYS[dd.getDay()]}</span></div>
-        <div><h3>${esc(l.cat)}</h3><p>${esc(l.desc)}</p><p class="meta">${esc(meta(p.kind,l,W))}${l.link?`<a href="${esc(l.link)}" target="_blank" rel="noopener noreferrer">Evidence</a>`:''}</p>${l.notes?`<p>${esc(l.notes)}</p>`:''}${mk?`<span class="state ${l.removed?'off':'wait'}">${mk}</span>`:''}</div>
+        <div><h3>${esc(l.cat)}</h3><p>${esc(l.desc)}</p><p class="meta">${esc(meta(p.kind,l,W))}${l.link?(l.auto?'<a href="demo-reviews.html">Evidence</a>':`<a href="${esc(l.link)}" target="_blank" rel="noopener noreferrer">Evidence</a>`):''}</p>${(l.files||[]).length?`<ul class="tl-files">${l.files.map(f=>`<li><a href="#" data-proof>${esc(f.n)}</a> <span>${esc(f.t)}</span></li>`).join('')}</ul>`:''}${l.notes?`<p>${esc(l.notes)}</p>`:''}${mk?`<span class="state ${l.removed?'off':'wait'}">${mk}</span>`:''}</div>
         ${readonly||l.removed?'':`<button class="btn btn-ghost" type="button" data-line="${l.id}">Edit</button>`}</div>`; }).join('');
     const tail=String(d.account||'').replace(/\D/g,'').slice(-4), idtail=String(d.idno||'').replace(/\D/g,'').slice(-3);
     const who=ok?`<p><b>From:</b> ${esc(d.name)}, ${esc(d.address)}. ${esc(d.phone)}. ${esc(p.email)}. ID number ending ${idtail}.</p><p><b>Pay to:</b> ${esc(d.holder)}, ${esc(d.bank)}, ${esc(d.type)} account ending ${tail}, branch code ${esc(d.branch)}.</p>`
       :`<p>${readonly?esc(p.name)+' has not added invoice details yet.':'Add your invoice details before you submit: your ID number, address, phone and banking details.'}</p>`;
-    box.innerHTML=(readonly?'<a class="tl-back" href="#" data-all>All Task Logs</a>':'')+tools(m,true)+`<p class="tl-status">${status(p,sheet,m)}</p>
+    // every decision on the month, the newest first: who, when, the comment and the supporting files
+    const decs=(sheet.decisions||[]).slice().reverse().map(x=>`<div class="tl-dec-row"><p><b>${x.what==='approved'?'Approved':'Rejected'}</b> ${when(x.at)} by ${esc(x.name)}.</p>${x.comment?`<p class="say">${esc(x.comment)}</p>`:''}${(x.files||[]).length?`<ul class="tl-files">${x.files.map(f=>`<li><a href="#" data-proof>${esc(f.n)}</a> <span>${esc(f.t)}</span></li>`).join('')}</ul>`:''}</div>`).join('');
+    const send=readonly
+      ?(st==='open'?'':`<div class="tl-send"><p>${st==='approved'?'This month is approved. If something is wrong after all, reject it with a comment.':st==='rejected'?'This month is rejected. '+esc(p.name.split(' ')[0])+' can change it and submit it again, or you can approve it as it is.':'Read the lines and the invoice, then approve the month or reject it with a comment.'}</p><div class="tl-pair">${st==='rejected'?'':'<button class="btn btn-ghost" type="button" data-decide="rejected">Reject</button>'}${st==='approved'?'':'<button class="btn btn-blue" type="button" data-decide="approved">Approve</button>'}</div></div>`)
+      :(st==='open'?`<div class="tl-send"><p>When the month's lines are all in, submit the task log. The invoice goes with it.</p><button class="btn btn-blue" type="button" data-send>Submit Task Log</button></div>`
+        :st==='rejected'?`<div class="tl-send"><p>When you have made the changes, submit the task log again.</p><button class="btn btn-blue" type="button" data-send>Submit Again</button></div>`:'');
+    box.innerHTML=(readonly?'<a class="tl-back" href="#" data-all>All Task Logs</a>':'')+tools(m,true)+`<p class="tl-status">${status(p,sheet,m,readonly)}</p>
+      ${decs?`<section class="sec"><div class="sec-head"><h2>Decisions</h2></div><div class="card tl-decs">${decs}</div></section>`:''}
       <section class="sec"><div class="sec-head"><h2>${K.lines}</h2>${readonly?'':'<button class="btn btn-blue" type="button" data-line="new">Add Line</button>'}</div>
         <div class="card lessons">${rows||`<div class="empty">No lines yet for ${monthName(m)}.</div>`}</div></section>
       <section class="sec"><div class="sec-head"><h2>Invoice</h2>${readonly?'':`<a href="#" data-details>${ok?'Edit Details':'Add Details'}</a>`}</div>
@@ -599,19 +634,19 @@ window.SXP_TASK_LOG_PDF=function(data){
           <tbody>${W.rows.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.qty)}</td><td class="rate">${esc(r.rate)}</td><td>${money(r.amount)}</td></tr>`).join('')}</tbody>
           <tfoot><tr><td>Total Due</td><td></td><td class="rate"></td><td>${money(W.total)}</td></tr></tfoot></table>
           <div class="tl-who">${who}</div></div></section>
-      ${readonly||sheet.submitted?'':`<div class="tl-send"><p>When the month's lines are all in, submit the task log. The invoice goes with it.</p><button class="btn btn-blue" type="button" data-send>Submit Task Log</button></div>`}`+MOCK;
+      ${send}`+MOCK;
     document.getElementById('tl-pdf').addEventListener('click',e=>download(e.currentTarget,p,m));
   }
 
   function drawAll(m){
-    const row=p=>{ const sheet=sheetOf(p,m), W=work(p.kind,sheet), c=SXP.courses[p.subject]||{grad:'linear-gradient(150deg,#19578f,#2a6aa6)'};
-      const n=W.count, changed=changedOf(p,sheet), word=sheet.submitted?`Submitted on ${TEAM.at(new Date(sheet.submitted))}.${changed?` Changed since, last on ${TEAM.at(new Date(changed))}.`:''}`:(n?'Not submitted yet.':'Nothing logged yet.');
-      return {done:!!sheet.submitted,html:`<li class="as-row"><div class="ic" style="background:${c.grad}">${esc(p.name[0])}</div><div><h3>${esc(p.name)}</h3><p>${esc(title(p))}. ${n} ${n===1?'line':'lines'}. ${word}</p></div>
-        <div class="act"><span class="got">${money(W.total)}</span><button class="btn${sheet.submitted?'':' btn-ghost'}" type="button" data-who="${p.id}">View</button></div></li>`}; };
+    const row=p=>{ const sheet=sheetOf(p,m), W=work(p.kind,sheet), c=SXP.courses[p.subject]||{grad:'linear-gradient(150deg,#19578f,#2a6aa6)'}, st=stateOf(p,sheet);
+      const n=W.count, word=st==='open'?(n?'Not submitted yet.':'Nothing logged yet.'):words(p,sheet);
+      return {st,html:`<li class="as-row"><div class="ic" style="background:${c.grad}">${esc(p.name[0])}</div><div><h3>${esc(p.name)}</h3><p>${esc(title(p))}. ${n} ${n===1?'line':'lines'}. ${word}</p></div>
+        <div class="act"><span class="got">${money(W.total)}</span><button class="btn${st==='wait'?'':' btn-ghost'}" type="button" data-who="${p.id}">View</button></div></li>`}; };
     const rows=T.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(row), list=a=>a.length?`<ul class="card as-rows done">${a.map(r=>r.html).join('')}</ul>`:'';
-    const done=rows.filter(r=>r.done), open=rows.filter(r=>!r.done);
-    box.innerHTML=tools(m,false)+`<section class="sec"><div class="sec-head"><h2>Submitted</h2></div>${list(done)||`<div class="card ann-none">No task logs have been submitted for ${monthName(m)} yet.</div>`}</section>`
-      +(open.length?`<section class="sec"><div class="sec-head"><h2>Not Submitted Yet</h2></div>${list(open)}</section>`:'')+MOCK;
+    const of=st=>rows.filter(r=>r.st===st), sec=(h,a)=>a.length?`<section class="sec"><div class="sec-head"><h2>${h}</h2></div>${list(a)}</section>`:'';
+    box.innerHTML=tools(m,false)+`<section class="sec"><div class="sec-head"><h2>To Approve</h2></div>${list(of('wait'))||`<div class="card ann-none">No task logs for ${monthName(m)} are waiting to be approved.</div>`}</section>`
+      +sec('Rejected',of('rejected'))+sec('Approved',of('approved'))+sec('Not Submitted Yet',of('open'))+MOCK;
   }
 
   function draw(){
@@ -629,7 +664,7 @@ window.SXP_TASK_LOG_PDF=function(data){
   const clear=b=>b.querySelectorAll('.field.bad').forEach(f=>{ f.classList.remove('bad'); f.querySelector('.f-err').hidden=true; });
 
   function lineForm(p,m,id){
-    const K=CFG[p.kind], sheet=sheetOf(p,m), l=id==='new'?{}:sheet.lines.find(x=>x.id===+id)||{};
+    const K=CFG[p.kind], sheet=sheetOf(p,m), l=id==='new'?{}:sheet.lines.find(x=>x.id===+id)||{}, files=(l.files||[]).slice();
     const lo=m+'-01', hi=m===HERE?HERE+'-'+pad(now.getDate()):m+'-'+pad(last(m).getDate());
     TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${id==='new'?'Add Line':'Edit Line'}</h2><p class="when">${monthName(m)}</p></div></div>
       <form class="sheet-form" novalidate>
@@ -639,12 +674,17 @@ window.SXP_TASK_LOG_PDF=function(data){
         <div class="pair">${field('qty','Qty',`<input id="tl-qty" inputmode="decimal" value="${l.qty===undefined?'':esc(l.qty)}">`,true)}
         ${field('rate','Rate (R)',`<input id="tl-rate" inputmode="decimal" value="${l.rate===undefined?'':esc(l.rate)}">`)}</div>
         ${field('link','Evidence Link',`<input id="tl-link" type="url" inputmode="url" placeholder="https://" value="${esc(l.link||'')}">`,'A link to the document, screenshot or approval. Not every line needs one.')}
+        <div class="field" data-f="files"><label for="tl-add">Proof</label><ul class="as-files" id="tl-files"></ul><input type="file" id="tl-pick" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx"><button class="btn btn-ghost" type="button" id="tl-add">Add Files</button><p class="f-hint">Or the files themselves: up to 3, each a PDF, JPG, PNG or Word document of 8 MB or less.</p><small class="f-err" hidden></small></div>
         ${field('notes','Notes',`<textarea id="tl-notes" rows="2" maxlength="500">${esc(l.notes||'')}</textarea>`)}
         <div class="sheet-foot">${id==='new'?'':'<button class="quiet warn" type="button" data-remove>Remove Line</button>'}<button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Line</button></div>
       </form>`);
     const b=TEAM.sheet.body, q=s=>b.querySelector(s), v=s=>q(s).value.trim();
     const fit=()=>{ const c=cat(p.kind,q('#tl-cat').value), f=q('[data-f="qty"]'), h=f.querySelector('.f-hint');
       f.hidden=!c.unit&&!c.own; q('[data-f="rate"]').hidden=!c.own; h.hidden=!c.hint; h.textContent=c.hint||''; f.querySelector('label').textContent=c.unit?c.unit[0].toUpperCase()+c.unit.slice(1):'Qty'; };
+    const list=q('#tl-files'), pick=q('#tl-pick'), show=()=>{ list.hidden=!files.length; list.innerHTML=fileRows(files,true); };
+    show(); q('#tl-add').addEventListener('click',()=>pick.click());
+    pick.addEventListener('change',()=>{ clear(b); let over=false; [...pick.files].forEach(x=>{ if(files.length>=FILE_MAX)over=true; else files.push({t:kind(x.name),n:x.name.replace(/\.[^.]+$/,'')}); }); pick.value=''; show(); if(over)bad(b,'files','Add up to 3 files.'); });
+    list.addEventListener('click',e=>{ const d=e.target.closest('[data-drop]'); if(d){ files.splice(+d.dataset.drop,1); show(); } });
     fit(); q('#tl-cat').addEventListener('change',fit); b.addEventListener('input',()=>clear(b));
     q('form').addEventListener('submit',e=>{ e.preventDefault(); clear(b);
       const c=cat(p.kind,v('#tl-cat')), date=v('#tl-date'), desc=v('#tl-desc'), qty=v('#tl-qty').replace(',','.'), rate=v('#tl-rate').replace(',','.'), link=v('#tl-link'); let at=null;
@@ -653,12 +693,13 @@ window.SXP_TASK_LOG_PDF=function(data){
       if(c.unit||c.own){ const n=+qty; if(!qty||!(n>0)||n>999||(c.unit!=='hours'&&!c.own&&n%1))at=at||bad(b,'qty',c.unit==='hours'?'Enter the hours, for example 1.5.':c.own?'Enter how many.':'Enter a whole number.'); }
       if(c.own&&(!rate||!(+rate>0)))at=at||bad(b,'rate','Enter the rate that was approved.');
       if(link&&!/^https:\/\/\S+\.\S+/.test(link))at=at||bad(b,'link','Enter a link that starts with https://');
-      if(c.own&&!link)at=at||bad(b,'link','Add the link to the approval.');
+      if(c.own&&!link&&!files.length)at=at||bad(b,'link','Add the approval: a link or a file.');
+      if(files.length>FILE_MAX)at=at||(bad(b,'files','Add up to 3 files.'),q('#tl-add'));
       if(at){ at.focus(); return; }
-      const line={date,cat:c.c,desc}; if(c.unit||c.own)line.qty=+qty; if(c.own)line.rate=+rate; if(link)line.link=link; if(v('#tl-notes'))line.notes=v('#tl-notes');
+      const line={date,cat:c.c,desc}; if(c.unit||c.own)line.qty=+qty; if(c.own)line.rate=+rate; if(link)line.link=link; if(v('#tl-notes'))line.notes=v('#tl-notes'); if(files.length)line.files=files;
       const stamp=tick();
       if(id==='new'){ line.id=sheet.lines.reduce((n,x)=>Math.max(n,x.id),0)+1; line.at=stamp; if(sheet.submitted)line.late=true; sheet.lines.push(line); }
-      else{ const i=sheet.lines.findIndex(x=>x.id===+id); sheet.lines[i]={...line,id:+id,at:sheet.lines[i].at,late:sheet.lines[i].late,edited:stamp}; }
+      else{ const i=sheet.lines.findIndex(x=>x.id===+id); sheet.lines[i]={...line,id:+id,at:sheet.lines[i].at,late:sheet.lines[i].late,auto:sheet.lines[i].auto,edited:stamp}; }
       if(sheet.submitted)sheet.changed=stamp;
       saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Line saved.'); });
     const rm=q('[data-remove]'); if(rm)rm.addEventListener('click',()=>{ const i=sheet.lines.findIndex(x=>x.id===+id), stamp=tick();
@@ -696,20 +737,40 @@ window.SXP_TASK_LOG_PDF=function(data){
   }
 
   function sendForm(p,m){
-    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet);
+    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet), again=!!sheet.submitted, word=again?'Submit Again':'Submit Task Log';
     if(!W.count){ DASH.toast('Add a line first.'); return; }
     if(!complete(detailsOf(p))){ DASH.toast('Add your invoice details first.'); detailsForm(p); return; }
-    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Submit Task Log</h2><p class="when">${monthName(m)}: ${W.count} ${W.count===1?'line':'lines'}, total due ${money(W.total)}</p></div></div>
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${word}</h2><p class="when">${monthName(m)}: ${W.count} ${W.count===1?'line':'lines'}, total due ${money(W.total)}</p></div></div>
       <form class="sheet-form" novalidate>
         <p class="tl-dec">${esc(K.declaration)}</p>
         <div class="field" data-f="agree"><label class="tl-tick" for="tl-agree"><input type="checkbox" id="tl-agree"><span>I confirm this declaration.</span></label><small class="f-err" hidden></small></div>
         ${m===HERE?`<p class="tl-dec">${monthName(m)} has not ended. A line you add after submitting is marked as added later.</p>`:''}
-        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Submit Task Log</button></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">${word}</button></div>
       </form>`);
     const b=TEAM.sheet.body;
     b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
       if(!b.querySelector('#tl-agree').checked){ bad(b,'agree','Tick the box to confirm.').focus(); return; }
-      sheet.submitted=tick(); saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Task log submitted.'); });
+      sheet.submitted=tick(); sheet.changed=null; if(again)sheet.again=true; saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast(again?'Task log submitted again.':'Task log submitted.'); });
+  }
+
+  // an administrator approves or rejects a submitted month: a comment (needed to reject) and supporting files
+  function decideForm(p,m,what){
+    const sheet=sheetOf(p,m), W=work(p.kind,sheet), files=[], ok=what==='approved', word=ok?'Approve':'Reject';
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${word} Task Log</h2><p class="when">${esc(p.name)}, ${monthName(m)}: total due ${money(W.total)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        ${field('comment','Comment',`<textarea id="tl-comment" rows="4" maxlength="1000"></textarea>`,ok?'If there is anything to add. '+esc(p.name.split(' ')[0])+' reads it.':'What is wrong and what needs to change. '+esc(p.name.split(' ')[0])+' reads it.')}
+        <div class="field" data-f="files"><label for="tl-add">Supporting Files</label><ul class="as-files" id="tl-files"></ul><input type="file" id="tl-pick" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"><button class="btn btn-ghost" type="button" id="tl-add">Add Files</button><p class="f-hint">Up to 3, each a PDF, JPG, PNG, Word or Excel document of 8 MB or less.</p><small class="f-err" hidden></small></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">${word}</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, q=x=>b.querySelector(x), list=q('#tl-files'), pick=q('#tl-pick'), show=()=>{ list.hidden=!files.length; list.innerHTML=fileRows(files,true); };
+    show(); b.addEventListener('input',()=>clear(b)); q('#tl-add').addEventListener('click',()=>pick.click());
+    pick.addEventListener('change',()=>{ clear(b); let over=false; [...pick.files].forEach(x=>{ if(files.length>=FILE_MAX)over=true; else files.push({t:kind(x.name),n:x.name.replace(/\.[^.]+$/,'')}); }); pick.value=''; show(); if(over)bad(b,'files','Add up to 3 files.'); });
+    list.addEventListener('click',e=>{ const d=e.target.closest('[data-drop]'); if(d){ files.splice(+d.dataset.drop,1); show(); } });
+    q('form').addEventListener('submit',e=>{ e.preventDefault(); clear(b); const comment=q('#tl-comment').value.trim();
+      if(!ok&&!comment){ bad(b,'comment','Say what needs to change.').focus(); return; }
+      if(files.length>FILE_MAX){ bad(b,'files','Add up to 3 files.'); q('#tl-add').focus(); return; }
+      const d={what,at:tick(),name:TEAM.me.name}; if(comment)d.comment=comment; if(files.length)d.files=files;
+      sheet.decisions=(sheet.decisions||[]).concat(d); saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast(ok?'Task log approved.':'Task log rejected.'); });
   }
 
   box.addEventListener('click',e=>{
@@ -717,6 +778,8 @@ window.SXP_TASK_LOG_PDF=function(data){
     if(mo&&!mo.disabled){ view.month=mo.dataset.month; draw(); return; }
     if(who){ view.who=+who.dataset.who; draw(); window.scrollTo(0,0); return; }
     if(t.closest('[data-all]')){ e.preventDefault(); view.who=null; draw(); return; }
+    if(t.closest('[data-proof]')){ e.preventDefault(); DASH.toast('The file opens on the live site.'); return; }
+    const dec=t.closest('[data-decide]'); if(dec&&admin&&view.who){ decideForm(person(view.who),view.month,dec.dataset.decide); return; }
     if(admin)return;
     if(line){ lineForm(mine(),view.month,line.dataset.line); return; }
     if(t.closest('[data-details]')){ e.preventDefault(); detailsForm(mine()); return; }

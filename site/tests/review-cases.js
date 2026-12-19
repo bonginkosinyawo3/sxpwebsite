@@ -96,13 +96,13 @@ const TODAY = sast(new Date(2027, 1, 9, 14, 10));
 let M = school();
 begin('who gets Demo Reviews', M.site);
 let v = open('advisor'), r, l;
-same([menu(v.html), bar(v.html)], ['home,reviews,tasklog,courses,timetable,announcements,resources', 'home,reviews,courses,timetable'], "a Subject Advisor's menu and phone bar");
+same([menu(v.html), bar(v.html)], ['home,reviews,tasklog,planner,courses,timetable,announcements,resources', 'home,reviews,courses,timetable'], "a Subject Advisor's menu and phone bar");
 expect(/<h1>Demo Reviews<\/h1>/.test(v.html) && /<a data-key="reviews" href="\/demo-reviews\/"[^>]*class="[^"]*active/.test(v.html.replace(/class="([^"]*)" (data-key="reviews" href="\/demo-reviews\/")/g, '$2 class="$1"')) && /assets\/js\/review\.js/.test(v.html), 'the page, its mark in the menu, or its script');
 v = open('staff');
-same([menu(v.html), bar(v.html)], ['home,plans,reviews,tasklog,courses,live,timetable,announcements,resources', 'home,plans,courses,timetable'], "an administrator's menu and phone bar");
+same([menu(v.html), bar(v.html)], ['home,plans,reviews,tasklog,planner,courses,live,timetable,announcements,resources', 'home,plans,courses,timetable'], "an administrator's menu and phone bar");
 expect(/<h1>Demo Reviews<\/h1>/.test(v.html) && /<a[^>]*data-more[^>]*>/.test(v.html) && /class="active" href="#more"/.test(v.html), 'More is not marked on a phone for an administrator');
 v = open(`made${BOTH}`);
-same([menu(v.html), bar(v.html), /<h1>Demo Reviews<\/h1>/.test(v.html)], ['home,plans,reviews,tasklog,courses,timetable,announcements,resources', 'home,plans,courses,timetable', true], 'a tutor who is also a Subject Advisor');
+same([menu(v.html), bar(v.html), /<h1>Demo Reviews<\/h1>/.test(v.html)], ['home,plans,reviews,tasklog,planner,courses,timetable,announcements,resources', 'home,plans,courses,timetable', true], 'a tutor who is also a Subject Advisor');
 for (const [who, name] of [['tutor', 'a tutor'], ['learner', 'a learner'], ['parent', 'a parent'], [`made${APPLICANT}`, 'an applicant']]) {
   same(sentTo(open(who)), '/dashboard/', `${name} who asks for Demo Reviews is sent`);
   same(sentTo(open(who, 104)), '/dashboard/', `${name} who asks for one review is sent`);
@@ -226,6 +226,13 @@ same(saidOnLoad(open('advisor', 104, ['get=did:again']).html), 'That did not sav
 v = send('advisor', 104, 'send', boxes(WHOLE));
 r = rec(v, 104);
 same([sentTo(v), r.review, r.review_draft || ''], ['/demo-reviews/?id=104&did=reviewed', { ...WHOLE, by: ADVISOR, name: 'Palesa Khumalo', at: TODAY }, ''], 'the review');
+// a finished review adds its own line to the Subject Advisor's task log (owner, 19 Dec): once, on the day, for one video
+const logsOf = (site, who) => Object.keys(site.posts).filter(i => site.posts[i].type === 'sxp_task_log' && String(site.posts[i].author) === String(who)).map(i => ({ key: site.meta[i]._sxp_log_key, ...site.meta[i]._sxp_log }));
+let tl = logsOf(v.site, ADVISOR);
+same([tl.length, tl[0] && tl[0].key, tl[0] && tl[0].kind, tl[0] && tl[0].lines, tl[0] && tl[0].refs], [1, `${ADVISOR}-2027-02`, 'sa', [{ id: 1, date: '2027-02-09', cat: 'Recruitment (demo review)', desc: 'Demo video review with written report, application 104: Gr. 10 CAPS Life Sciences Tutor', qty: 1, rate: null, link: '/demo-reviews/?id=104', notes: '', at: TODAY, edited: 0, late: false, removed: 0, files: [], auto: `review-104-${TODAY}` }], [`review-104-${TODAY}`]], "the line a review adds to the Subject Advisor's task log");
+expect(!JSON.stringify(tl).includes('Kagiso'), "the task log's line names the applicant");
+let tv = visit('task-log', ['user=advisor', 'get=month:2027-02']);
+expect(/<h3>Recruitment \(demo review\)<\/h3><p>Demo video review with written report, application 104: Gr\. 10 CAPS Life Sciences Tutor<\/p><p class="meta">1 video, R35\.00<a href="\/demo-reviews\/\?id=104" target="_blank" rel="noopener noreferrer">Evidence<\/a><\/p><span class="state wait">Added from Demo Reviews today at 14:10<\/span>/.test(tv.html), `the review's line on the Task Log page: ${tv.html.slice(tv.html.indexOf('tl-line'), tv.html.indexOf('tl-line') + 600)}`);
 let m = v.site.mail[v.site.mail.length - 1];
 expect(v.site.mail.length === 1 && m.to.join() === 'admin@example.com' && m.subject === 'Demo video reviewed: Kagiso Molefe, 21 out of 25' && /Recommendation: Recommend candidate/.test(m.message) && /Reviewed by: Palesa Khumalo/.test(m.message) && /A director records the final outcome here:\n\/demo-reviews\/\?id=104$/.test(m.message) && !/wp-admin/.test(m.message), `the note about the review: ${m.subject} | ${m.message}`);
 v = open('advisor', 104, ['get=did:reviewed']);
@@ -240,6 +247,7 @@ same([names(l[0]), l[1].rows[0]], [['L Mpho Sithole, application 97'], 'L Kagiso
 // an administrator fills in the review for a subject with no Subject Advisor
 v = send('staff', MATHS, 'send', boxes({ ...WHOLE, rec: 1 }));
 same([sentTo(v), rec(v, MATHS).review.name, rec(v, MATHS).review.rec], ['/demo-reviews/?id=110&did=reviewed', 'Site Owner', 1], "an administrator's review");
+same([logsOf(v.site, STAFF).length, logsOf(v.site, ADVISOR)[0].lines.length], [0, 1], "an administrator's review added a task log line, or the Subject Advisor's line was added twice");
 
 // ---------- the final outcome ----------
 M = school(withDirector);

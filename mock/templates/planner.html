@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Planner — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1>Year Planner</h1>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">L</button></div>
+  </header>
+  <div class="pl" id="planner"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// The Year Planner (owner, 19 Dec): one calendar for the whole team, on every team dashboard. Subject Advisors and administrators
+// add events (an online meeting, an event, a deadline or something else); everyone on the team reads them. An event can carry a
+// description, a meeting link, links, files such as slides, who is responsible, and tasks given to people, each ticked off by the
+// person it was given to. Views: a month, 3 months, the whole year, or any months from and to. The day the task logs are due and
+// the school breaks show by themselves. What is done here is kept in the browser; on the live site it is saved.
+(function(){
+  const esc=TEAM.esc, now=DASH.now, role=TEAM.role, box=document.getElementById('planner'), P=SXP.planner;
+  const pad=n=>String(n).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), ym=d=>iso(d).slice(0,7);
+  const day=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)), first=m=>new Date(+m.slice(0,4),+m.slice(5,7)-1,1);
+  const step=(m,n)=>{ const d=first(m); d.setMonth(d.getMonth()+n); return ym(d); };
+  const monthName=m=>DASH.MONTHS_LONG[first(m).getMonth()]+' '+first(m).getFullYear();
+  const long=s=>{ const d=day(s); return DASH.DAYS[d.getDay()]+' '+d.getDate()+' '+DASH.MONTHS_LONG[d.getMonth()]+(d.getFullYear()===now.getFullYear()?'':' '+d.getFullYear()); };   // Friday 12 February
+  const TODAY=iso(now), HERE=ym(now);
+  const KINDS={meeting:'Online Meeting',event:'Event',deadline:'Deadline',other:'Other'}, kindName=k=>k==='break'?'School Break':KINDS[k];
+  const FOR={all:'Everyone On The Team',tutors:'Tutors',sas:'Subject Advisors',admins:'Administrators'};
+  const REPEAT={'':'Does Not Repeat',week:'Every Week',two:'Every 2 Weeks',month:'Every Month'};
+  const LIMIT={links:5,files:5,tasks:12};
+  const admin=role==='admin'||role==='director', canAdd=admin||role==='sa';
+  const me=P.people.find(p=>p.role===(admin?role:role==='sa'?'sa':'tutor'));
+  const person=id=>P.people.find(p=>p.id===+id)||{name:'Someone who has left',id:0};
+  const PEOPLE=P.people.slice().sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:1);   // the lists of people go by name
+  const group={tutor:'tutors',sa:'sas',admin:'admins',director:'admins'};
+
+  // ----- the events: the sample, with what was done in this browser laid over it -----
+  let kept=TEAM.store('planner')||{events:{},next:900};
+  const save=()=>TEAM.store('planner',kept);
+  const own=()=>P.events.map(e=>kept.events[e.id]===undefined?e:kept.events[e.id]).concat(Object.values(kept.events).filter(e=>e&&!P.events.some(x=>x.id===e.id))).filter(Boolean).map(e=>JSON.parse(JSON.stringify(e)));
+  const mayChange=e=>!e.auto&&(admin||(role==='sa'&&e.by===me.id));
+  // an event is seen by those it is for, by whoever added it or is responsible for it, by anyone with a task in it, and by administrators
+  const sees=e=>admin||e.for==='all'||e.for===group[role]||e.by===me.id||e.lead===me.id||(e.tasks||[]).some(t=>t.who===me.id);
+  // what shows by itself: the day the task logs are due (the 3rd), and the school breaks from the timetable's dates
+  function auto(from,to){
+    const out=[];
+    for(let m=from.slice(0,7);m<=to.slice(0,7);m=step(m,1)){ const d=m+'-03', prev=monthName(step(m,-1));
+      if(d>=from&&d<=to)out.push({id:'due-'+m,auto:'due',kind:'deadline',title:admin?'Task Logs Due For '+prev:'Task Log Due For '+prev,date:d,allday:true,desc:admin?'The last day for tutors and Subject Advisors to submit the month\'s task log and invoice.':'The last day to submit the month\'s task log and invoice.'}); }
+    P.breaks.forEach((b,i)=>{ if(b.to>=from&&b.from<=to)out.push({id:'break-'+i,auto:'break',kind:'break',title:'School Break',date:b.from,end:b.to,allday:true,desc:'No live lessons from '+long(b.from)+' to '+long(b.to)+'.'}); });
+    return out;
+  }
+  const inRange=(e,from,to)=>(e.end||e.date)>=from&&e.date<=to;
+  const order=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.start||'')<(b.start||'')?-1:(a.start||'')>(b.start||'')?1:String(a.id)<String(b.id)?-1:1;
+  const all=(from,to)=>own().filter(e=>sees(e)&&inRange(e,from,to)).concat(auto(from,to)).sort(order);
+  const onDay=(list,d)=>list.filter(e=>e.date<=d&&(e.end||e.date)>=d);
+  const when=e=>(e.end&&e.end!==e.date?long(e.date)+' to '+long(e.end):long(e.date))+(e.allday||!e.start?'':', '+e.start+(e.finish?' to '+e.finish:''));
+  const done=e=>(e.tasks||[]).filter(t=>t.done).length;
+
+  // ----- what is on show -----
+  let view={kind:'month',at:HERE,from:HERE,to:step(HERE,5),off:[]};
+  const span=()=>view.kind==='month'?[view.at,view.at]:view.kind==='3'?[view.at,step(view.at,2)]:view.kind==='year'?[view.at.slice(0,4)+'-01',view.at.slice(0,4)+'-12']:[view.from,view.to<view.from?view.from:view.to];
+  const months=()=>{ const [a,b]=span(), out=[]; for(let m=a;m<=b&&out.length<24;m=step(m,1))out.push(m); return out; };
+  const lastDay=m=>iso(new Date(+m.slice(0,4),+m.slice(5,7),0));
+  const title=()=>{ const [a,b]=span(); return view.kind==='year'?a.slice(0,4):a===b?monthName(a):(a.slice(0,4)===b.slice(0,4)?DASH.MONTHS_LONG[first(a).getMonth()]:monthName(a))+' to '+monthName(b); };
+  const shown=list=>list.filter(e=>!view.off.includes(e.kind));
+
+  const dot=k=>`<i class="pl-dot k-${k}"></i>`;
+  // one month as a grid, weeks from Monday. big: the day's events by name (dots on a phone); small: a dot for each kind on the day.
+  function grid(m,list,big){
+    const f=first(m), lead=(f.getDay()+6)%7, n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(); let cells='';
+    for(let i=0;i<lead;i++)cells+='<span class="pl-cell out"></span>';
+    for(let d=1;d<=n;d++){ const s=m+'-'+pad(d), evs=onDay(list,s), brk=evs.some(e=>e.kind==='break'), real=evs.filter(e=>e.kind!=='break');
+      const kinds=Object.keys(KINDS).filter(k=>real.some(e=>e.kind===k));
+      const chips=big?real.slice(0,3).map(e=>`<span class="pl-chip k-${e.kind}">${e.allday||!e.start||e.date!==s?'':e.start+' '}${esc(e.title)}</span>`).join('')+(real.length>3?`<span class="pl-more">${real.length-3} more</span>`:''):'';
+      const inner=`<b>${d}</b>${chips}<span class="pl-dots">${kinds.map(dot).join('')}</span>`;
+      const label=long(s)+(real.length?', '+real.length+(real.length===1?' event':' events'):'')+(brk?', school break':'');
+      const cls=`pl-cell${s===TODAY?' today':''}${brk?' brk':''}${real.length?' has':''}`;
+      cells+=(evs.length||canAdd)?`<a class="${cls}" href="#" data-day="${s}" aria-label="${esc(label)}">${inner}</a>`:`<span class="${cls}">${inner}</span>`; }
+    const heads=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(h=>`<span class="pl-head"><span>${h[0]}</span><span>${h.slice(1)}</span></span>`).join('');
+    return `<div class="card pl-month${big?' big':''}">${big?'':`<h3><a href="#" data-goto="${m}">${monthName(m)}</a></h3>`}<div class="pl-grid">${heads}${cells}</div></div>`;
+  }
+  const row=e=>{ const d=day(e.date), tasks=(e.tasks||[]).length;
+    const meta=[e.end&&e.end!==e.date?'to '+long(e.end):'',e.allday||!e.start?'':e.start+(e.finish?' to '+e.finish:''),e.place||''].filter(Boolean).join(', ');
+    const more=e.auto?'':[e.lead?'Responsible: '+person(e.lead).name+'.':'',tasks?done(e)+' of '+tasks+(tasks===1?' task done.':' tasks done.'):''].filter(Boolean).join(' ');
+    return `<div class="lesson pl-row"><div class="when"><b>${d.getDate()} ${DASH.MONTHS[d.getMonth()]}</b><span>${DASH.DAYS[d.getDay()]}</span></div>
+      <div><h3>${esc(e.title)}</h3><p class="meta">${dot(e.kind)}${kindName(e.kind)}${meta?', '+esc(meta):''}</p>${more?`<p>${esc(more)}</p>`:''}</div>
+      <a class="btn btn-ghost" href="#" data-event="${e.id}">View</a></div>`; };
+  const tick=(e,t,can)=>can?`<form class="pl-tick-form"><button class="pl-tick${t.done?' on':''}" type="submit" data-tick="${e.id}|${t.id}" aria-label="${t.done?'Mark as not done':'Mark as done'}: ${esc(t.what)}"></button></form>`:`<span class="pl-tick${t.done?' on':''}"></span>`;
+
+  function draw(){
+    const [a,b]=span(), from=a+'-01', to=lastDay(b), ms=months(), list=shown(all(from,to));
+    const seg=[['month','Month'],['3','3 Months'],['year','Year'],['custom','Custom']].map(v=>`<a href="#" data-view="${v[0]}"${view.kind===v[0]?' aria-current="true"':''}>${v[1]}</a>`).join('');
+    const unit=view.kind==='month'?'month':view.kind==='3'?'3 months':'year';
+    const arrow=dir=>`<a class="btn btn-ghost" href="#" data-step="${dir}" aria-label="${dir<0?'Previous':'Next'} ${unit}"><svg viewBox="0 0 24 24"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg></a>`;
+    const custom=view.kind==='custom'?`<form class="pl-custom" novalidate><div class="field"><label for="pl-from">From</label><input id="pl-from" type="month" value="${view.from}"></div><div class="field"><label for="pl-to">To</label><input id="pl-to" type="month" value="${view.to}"></div><button class="btn btn-ghost" type="submit">Show</button></form>`:'';
+    // the tasks given to me that are not done, the soonest first
+    const mine=own().filter(sees).flatMap(e=>(e.tasks||[]).filter(t=>t.who===me.id&&!t.done).map(t=>({e,t}))).sort((x,y)=>(x.t.due||x.e.date)<(y.t.due||y.e.date)?-1:(x.t.due||x.e.date)>(y.t.due||y.e.date)?1:order(x.e,y.e));
+    const tasks=mine.length?`<section class="sec"><div class="sec-head"><h2>Your Tasks</h2></div><div class="card pl-tasks">${mine.map(x=>`<div class="pl-task">${tick(x.e,x.t,true)}<div><b>${esc(x.t.what)}</b><p>${esc(x.e.title)}, ${long(x.e.date)}.${x.t.due?' Due '+long(x.t.due)+'.':''}</p></div><a class="btn btn-ghost" href="#" data-event="${x.e.id}">View</a></div>`).join('')}</div></section>`:'';
+    const key=Object.keys(KINDS).concat('break').map(k=>`<a class="pl-key${view.off.includes(k)?' off':''}" href="#" role="button" data-kind="${k}" aria-pressed="${!view.off.includes(k)}">${dot(k)}${kindName(k)}</a>`).join('');
+    // the list under the grids: month by month when more than one shows; an event is listed once, where it starts
+    const groups=ms.map(m=>({m,rows:list.filter(e=>e.date.slice(0,7)===m||(e.date<m+'-01'&&m===ms[0]))})).filter(g=>g.rows.length);
+    const none=view.off.length?'Nothing to show for the kinds chosen.':'Nothing is planned for '+(ms.length>1&&view.kind!=='year'?'these months':title())+' yet.';
+    const events=groups.length?groups.map(g=>(ms.length>1?`<h3 class="pl-sub">${monthName(g.m)}</h3>`:'')+`<div class="card lessons">${g.rows.map(row).join('')}</div>`).join(''):`<div class="card ann-none">${none}</div>`;
+    box.innerHTML=`<div class="pl-tools"><div class="pl-seg" role="group" aria-label="View">${seg}</div>${canAdd?'<a class="btn btn-blue" href="#" data-add>Add Event</a>':''}</div>
+      ${custom}
+      <div class="pl-nav">${view.kind==='custom'?'':arrow(-1)}<b>${title()}</b>${view.kind==='custom'?'':arrow(1)}${view.kind!=='custom'&&!(HERE>=a&&HERE<=b)?'<a class="pl-today" href="#" data-today>Today</a>':''}</div>
+      <div class="pl-months${ms.length===1?' one':ms.length>3?' many':''}">${ms.map(m=>grid(m,list,view.kind==='month')).join('')}</div>
+      <div class="pl-keys" role="group" aria-label="Show">${key}</div>
+      ${tasks}
+      <section class="sec"><div class="sec-head"><h2>Events</h2></div>${events}</section>
+      <p class="mock-tools">Mock only. See this page as <a href="planner.html?as=tutor">a tutor</a>, <a href="planner.html?as=sa">a Subject Advisor</a> or <a href="planner.html?as=admin">an administrator</a>. The school breaks here are examples: on the live site they come from the timetable's Dates And Breaks. On the live site an email goes to a person when a task is given to them or they are made responsible for an event.</p>`;
+  }
+
+  // ----- an event, read -----
+  const fileRows=(fs,drop)=>fs.map((f,i)=>`<li><span>${esc(f.t)}</span><b>${esc(f.n)}</b>${drop?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('');
+  const find=id=>own().find(e=>String(e.id)===String(id))||auto('2000-01-01','2099-12-31').find(e=>e.id===id);
+  const T0=Date.now();
+  function show(id){
+    const e=find(id); if(!e)return;
+    const tasks=(e.tasks||[]).map(t=>`<div class="pl-task${t.done?' is-done':''}">${tick(e,t,t.who===me.id||mayChange(e))}<div><b>${esc(t.what)}</b><p>${esc(person(t.who).name)}${t.due?', by '+long(t.due):''}.${t.done?' Done '+TEAM.stamp(new Date(t.done))+'.':''}</p></div></div>`).join('');
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${esc(e.title)}</h2><p class="when">${when(e)}</p></div></div>
+      <div class="pl-view">
+        <p class="pl-kind">${dot(e.kind)}${kindName(e.kind)}${e.place?', '+esc(e.place):''}</p>
+        ${e.link?`<a class="btn btn-blue pl-join" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">Join Meeting</a>`:''}
+        ${e.desc?`<p class="pl-desc">${esc(e.desc)}</p>`:''}
+        ${e.auto?'':`<dl class="pl-facts"><div><dt>For</dt><dd>${FOR[e.for]}</dd></div>${e.lead?`<div><dt>Responsible</dt><dd>${esc(person(e.lead).name)}</dd></div>`:''}<div><dt>Added By</dt><dd>${esc(person(e.by).name)}</dd></div></dl>`}
+        ${(e.links||[]).length?`<h3 class="tl-sub">Links</h3><ul class="tl-files">${e.links.map(l=>`<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name||l.url)}</a></li>`).join('')}</ul>`:''}
+        ${(e.files||[]).length?`<h3 class="tl-sub">Files</h3><ul class="tl-files">${e.files.map(f=>`<li><a href="#" data-proof>${esc(f.n)}</a> <span>${esc(f.t)}</span></li>`).join('')}</ul>`:''}
+        ${tasks?`<h3 class="tl-sub">Tasks</h3><div class="pl-tasks">${tasks}</div>`:''}
+      </div>
+      <div class="sheet-foot">${mayChange(e)?`<a class="btn btn-ghost" href="#" data-edit="${e.id}">Edit Event</a>`:''}${e.auto==='due'?`<a class="btn btn-ghost" href="task-log.html${role==='tutor'?'?as=tutor':role==='sa'?'?as=sa':''}">${admin?'Task Logs':'Task Log'}</a>`:''}${e.auto?'':`<a class="btn btn-ghost" href="#" data-ics="${e.id}">Add To Calendar</a>`}<a class="btn btn-blue" href="#" data-close>Close</a></div>`);
+    const b=TEAM.sheet.body; b.oninput=b.onchange=null;
+    b.onsubmit=ev=>{ ev.preventDefault(); const t=ev.target.querySelector('[data-tick]'); if(t){ toggle(t.dataset.tick); show(id); } };
+    b.onclick=ev=>{ const t=ev.target;
+      if(t.closest('[data-proof]')){ ev.preventDefault(); DASH.toast('The file opens on the live site.'); return; }
+      if(t.closest('[data-close]')){ ev.preventDefault(); return; }
+      if(t.closest('[data-edit]')){ ev.preventDefault(); form(id); return; }
+      if(t.closest('[data-ics]')){ ev.preventDefault(); ics(e); } };
+  }
+  function toggle(code){ const [id,tid]=code.split('|'), e=find(id); if(!e||e.auto)return; const t=e.tasks.find(x=>String(x.id)===tid); if(!t)return;
+    t.done=t.done?0:now.getTime()+(Date.now()-T0); kept.events[e.id]=e; save(); DASH.toast(t.done?'Task done.':'Task not done.'); draw(); }
+  // Add To Calendar: the event as a calendar file, for the phone's or the laptop's own calendar
+  function ics(e){
+    const z=s=>s.replace(/-/g,''), next=s=>{ const d=day(s); d.setDate(d.getDate()+1); return z(iso(d)); }, t=s=>s.replace(':','')+'00', text=s=>String(s||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+    const timed=!e.allday&&e.start, lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ScienceXperts eTutoring//Year Planner//EN','BEGIN:VEVENT','UID:planner-'+e.id+'@sciencexperts.co.za','DTSTAMP:'+z(TODAY)+'T000000Z',
+      timed?'DTSTART;TZID=Africa/Johannesburg:'+z(e.date)+'T'+t(e.start):'DTSTART;VALUE=DATE:'+z(e.date),
+      timed?'DTEND;TZID=Africa/Johannesburg:'+z(e.end||e.date)+'T'+t(e.finish||e.start):'DTEND;VALUE=DATE:'+next(e.end||e.date),
+      'SUMMARY:'+text(e.title)].concat(e.place?['LOCATION:'+text(e.place)]:[],(e.desc||e.link)?['DESCRIPTION:'+text([e.desc,e.link].filter(Boolean).join('\n'))]:[],e.link?['URL:'+e.link]:[],['END:VEVENT','END:VCALENDAR']);
+    DASH.saveFile(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar'}),'ScienceXperts-'+e.title.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.ics',{saved:'Calendar file saved.',started:'The calendar file is downloading.'});
+  }
+  // a day: what is on it and, for those who add events, the way to add one on that day
+  function dayOf(s){
+    const list=onDay(shown(all(s,s)),s);
+    if(!list.length){ if(canAdd)form('new',s); return; }
+    if(list.length===1&&!canAdd){ show(list[0].id); return; }
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${long(s)}</h2></div></div>
+      <div class="lessons pl-day-list">${list.map(row).join('')}</div>
+      <div class="sheet-foot">${canAdd?`<a class="btn btn-ghost" href="#" data-add="${s}">Add Event</a>`:''}<a class="btn btn-blue" href="#" data-close>Close</a></div>`);
+    const b=TEAM.sheet.body; b.oninput=b.onchange=b.onsubmit=null;
+    b.onclick=ev=>{ const v=ev.target.closest('[data-event]'), a=ev.target.closest('[data-add]'); if(ev.target.closest('a'))ev.preventDefault(); if(v)show(v.dataset.event); else if(a)form('new',a.dataset.add); };
+  }
+
+  // ----- the form for an event -----
+  const field=(id,label,inner,hint)=>`<div class="field" data-f="${id}"><label for="pl-${id}">${label}</label>${inner}${hint?`<p class="f-hint">${hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+  const bad=(b,id,line)=>{ const f=b.querySelector(`[data-f="${id}"]`), e=f.querySelector('.f-err'); f.classList.add('bad'); e.hidden=false; e.textContent=line; return f.querySelector('input:not([type=hidden]):not([type=file]),select,textarea,button'); };
+  const clear=b=>b.querySelectorAll('.field.bad').forEach(f=>{ f.classList.remove('bad'); f.querySelector('.f-err').hidden=true; });
+  const kindOf=n=>{ const e=(n.split('.').pop()||'').toUpperCase(); return e==='JPEG'?'JPG':e.slice(0,4); };
+  function form(id,date){
+    const e=id==='new'?{kind:'meeting',date:date||TODAY,allday:false,start:'',finish:'',for:'all',lead:me.id,links:[],files:[],tasks:[]}:find(id); if(!e)return;
+    let links=(e.links||[]).map(l=>({...l})), files=(e.files||[]).slice(), tasks=(e.tasks||[]).map(t=>({...t}));
+    const opt=(o,v)=>Object.entries(o).map(([k,w])=>`<option value="${k}"${k===String(v)?' selected':''}>${w}</option>`).join('');
+    const who=v=>PEOPLE.map(p=>`<option value="${p.id}"${p.id===+v?' selected':''}>${esc(p.name)}</option>`).join('');
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${id==='new'?'Add Event':'Edit Event'}</h2></div></div>
+      <form class="sheet-form pl-form" novalidate>
+        ${field('title','Title',`<input id="pl-title" maxlength="120" value="${esc(e.title||'')}">`)}
+        <div class="pair">${field('kind','Kind',`<select id="pl-kind">${opt(KINDS,e.kind)}</select>`)}${field('for','For',`<select id="pl-for">${opt(FOR,e.for)}</select>`)}</div>
+        <div class="pair">${field('date','Date',`<input id="pl-date" type="date" value="${esc(e.date||'')}">`)}${field('end','Last Day',`<input id="pl-end" type="date" value="${esc(e.end&&e.end!==e.date?e.end:'')}">`,'Only for more than one day.')}</div>
+        <div class="field" data-f="allday"><label class="tl-tick" for="pl-allday"><input type="checkbox" id="pl-allday"${e.allday?' checked':''}><span>All day</span></label></div>
+        <div class="pair" id="pl-times">${field('start','Start Time',`<input id="pl-start" type="time" value="${esc(e.start||'')}">`)}${field('finish','End Time',`<input id="pl-finish" type="time" value="${esc(e.finish||'')}">`)}</div>
+        ${field('place','Place',`<input id="pl-place" maxlength="120" value="${esc(e.place||'')}">`,'For example Microsoft Teams, or an address.')}
+        ${field('link','Meeting Link',`<input id="pl-link" type="url" inputmode="url" placeholder="https://" value="${esc(e.link||'')}">`,'The event gets a Join Meeting button.')}
+        ${field('desc','Description',`<textarea id="pl-desc" rows="4" maxlength="2000">${esc(e.desc||'')}</textarea>`)}
+        ${field('lead','Responsible',`<select id="pl-lead"><option value="">Nobody yet</option>${who(e.lead)}</select>`,'The person who sees that the event happens.')}
+        <div class="field" data-f="links"><label>Links</label><div class="pl-lines" id="pl-links"></div><button class="btn btn-ghost" type="button" id="pl-link-add">Add Link</button><small class="f-err" hidden></small></div>
+        <div class="field" data-f="files"><label for="pl-add">Files</label><ul class="as-files" id="pl-files"></ul><input type="file" id="pl-pick" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.pptx,.xlsx"><button class="btn btn-ghost" type="button" id="pl-add">Add Files</button><p class="f-hint">Slides, an agenda or anything else: up to 5, each a PDF, JPG, PNG, Word, PowerPoint or Excel file of 20 MB or less. Only the team can open them.</p><small class="f-err" hidden></small></div>
+        <div class="field" data-f="tasks"><label>Tasks</label><div class="pl-lines" id="pl-tasks"></div><button class="btn btn-ghost" type="button" id="pl-task-add">Add Task</button><p class="f-hint">What needs doing for this event, who does it and by when. Each person ticks off their own.</p><small class="f-err" hidden></small></div>
+        ${id==='new'?`<div class="pair">${field('repeat','Repeat',`<select id="pl-repeat">${opt(REPEAT,'')}</select>`,'Each one is saved as its own event. Files go with the first.')}${field('until','Until',`<input id="pl-until" type="date">`)}</div>`:''}
+        <div class="sheet-foot">${id==='new'?'':'<button class="quiet warn" type="button" data-remove>Remove Event</button>'}<a class="btn btn-ghost" href="#" data-close>Close</a><button class="btn btn-blue" type="submit">Save Event</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, q=s=>b.querySelector(s), v=s=>q(s).value.trim();
+    const drawLinks=()=>{ q('#pl-links').innerHTML=links.map((l,i)=>`<div class="pl-line"><input aria-label="Link ${i+1}, its name" placeholder="Name" maxlength="80" data-l="${i}" data-k="name" value="${esc(l.name||'')}"><input aria-label="Link ${i+1}, its address" type="url" inputmode="url" placeholder="https://" data-l="${i}" data-k="url" value="${esc(l.url||'')}"><button class="quiet warn" type="button" data-unlink="${i}">Remove</button></div>`).join(''); q('#pl-link-add').hidden=links.length>=LIMIT.links; };
+    const drawTasks=()=>{ q('#pl-tasks').innerHTML=tasks.map((t,i)=>`<div class="pl-line task"><input aria-label="Task ${i+1}" placeholder="What needs doing" maxlength="160" data-t="${i}" data-k="what" value="${esc(t.what||'')}"><select aria-label="Task ${i+1}, who does it" data-t="${i}" data-k="who">${who(t.who)}</select><input aria-label="Task ${i+1}, by when" type="date" data-t="${i}" data-k="due" value="${esc(t.due||'')}"><button class="quiet warn" type="button" data-untask="${i}">Remove</button></div>`).join(''); q('#pl-task-add').hidden=tasks.length>=LIMIT.tasks; };
+    const list=q('#pl-files'), pick=q('#pl-pick'), drawFiles=()=>{ list.hidden=!files.length; list.innerHTML=fileRows(files,true); };
+    const fit=()=>{ q('#pl-times').hidden=q('#pl-allday').checked; const r=q('#pl-repeat'); if(r)q('[data-f="until"]').hidden=!r.value; };
+    drawLinks(); drawTasks(); drawFiles(); fit();
+    b.onsubmit=null;
+    b.oninput=b.onchange=ev=>{ clear(b); const t=ev.target; if(t.dataset.l)links[+t.dataset.l][t.dataset.k]=t.value; if(t.dataset.t)tasks[+t.dataset.t][t.dataset.k]=t.dataset.k==='who'?+t.value:t.value; if(t.id==='pl-allday'||t.id==='pl-repeat')fit(); };
+    b.onclick=ev=>{ const t=ev.target, un=t.closest('[data-unlink]'), ut=t.closest('[data-untask]'), d=t.closest('[data-drop]');
+      if(t.closest('[data-close]')){ ev.preventDefault(); return; }
+      if(t.closest('#pl-link-add')){ links.push({name:'',url:''}); drawLinks(); q('#pl-links .pl-line:last-child input').focus(); }
+      else if(un){ links.splice(+un.dataset.unlink,1); drawLinks(); clear(b); }
+      else if(t.closest('#pl-task-add')){ tasks.push({id:tasks.reduce((n,x)=>Math.max(n,x.id),0)+1,what:'',who:me.id,due:''}); drawTasks(); q('#pl-tasks .pl-line:last-child input').focus(); }
+      else if(ut){ tasks.splice(+ut.dataset.untask,1); drawTasks(); clear(b); }
+      else if(t.closest('#pl-add'))pick.click();
+      else if(d){ files.splice(+d.dataset.drop,1); drawFiles(); clear(b); }
+      else if(t.closest('[data-remove]')){ kept.events[e.id]=null; save(); TEAM.sheet.close(); draw(); DASH.toast('Event removed.'); } };
+    pick.addEventListener('change',()=>{ clear(b); let over=false; [...pick.files].forEach(x=>{ if(files.length>=LIMIT.files)over=true; else files.push({t:kindOf(x.name),n:x.name.replace(/\.[^.]+$/,'')}); }); pick.value=''; drawFiles(); if(over)bad(b,'files','Add up to 5 files.'); });
+    q('form').addEventListener('submit',ev=>{ ev.preventDefault(); clear(b);
+      const got={title:v('#pl-title'),kind:v('#pl-kind'),for:v('#pl-for'),date:v('#pl-date'),end:v('#pl-end'),allday:q('#pl-allday').checked,start:v('#pl-start'),finish:v('#pl-finish'),place:v('#pl-place'),link:v('#pl-link'),desc:v('#pl-desc'),lead:+v('#pl-lead')||0}; let at=null;
+      const web=s=>/^https:\/\/[^\s.]+\.\S+$/.test(s);
+      if(!got.title)at=at||bad(b,'title','Give the event a title.');
+      if(!got.date)at=at||bad(b,'date','Choose the date.');
+      if(got.end&&got.date&&got.end<got.date)at=at||bad(b,'end','Choose a day on or after the date.');
+      if(!got.allday&&!got.start)at=at||bad(b,'start','Enter the time it starts, or tick All day.');
+      if(!got.allday&&got.start&&got.finish&&(!got.end||got.end===got.date)&&got.finish<=got.start)at=at||bad(b,'finish','Enter a time after it starts.');
+      if(got.link&&!web(got.link))at=at||bad(b,'link','Enter a link that starts with https://');
+      links=links.filter(l=>(l.name||'').trim()||(l.url||'').trim()); tasks=tasks.filter(t=>(t.what||'').trim()); drawLinks(); drawTasks();
+      if(links.some(l=>!web((l.url||'').trim())))at=at||bad(b,'links','Each link needs an address that starts with https://');
+      const rep=q('#pl-repeat')?v('#pl-repeat'):'', until=rep?v('#pl-until'):'';
+      if(rep&&(!until||until<=got.date))at=at||bad(b,'until','Choose the last day it repeats, after the date.');
+      if(at){ at.focus(); return; }
+      if(got.allday){ got.start=''; got.finish=''; } if(!got.end||got.end===got.date)delete got.end;
+      got.links=links.map(l=>({name:(l.name||'').trim(),url:l.url.trim()})); got.files=files; got.tasks=tasks.map(t=>({id:t.id,what:t.what.trim(),who:+t.who,due:t.due||'',done:t.done||0}));
+      if(id==='new'){
+        // a repeated event is saved as its own copies, so each one can be changed by itself
+        const start=day(got.date), days=[got.date];
+        if(rep)for(let i=1;i<=60&&days.length<52;i++){ const d=rep==='month'?new Date(start.getFullYear(),start.getMonth()+i,start.getDate()):new Date(start.getFullYear(),start.getMonth(),start.getDate()+i*(rep==='two'?14:7)); if(iso(d)>until&&(rep!=='month'||ym(d)>until.slice(0,7)))break; if(iso(d)<=until&&(rep!=='month'||d.getDate()===start.getDate()))days.push(iso(d)); }
+        const shift=(s,to)=>{ if(!s)return s; const d=day(s); d.setDate(d.getDate()+Math.round((day(to)-start)/864e5)); return iso(d); };
+        days.forEach((d,i)=>{ const n=kept.next++; kept.events[n]={...JSON.parse(JSON.stringify(got)),id:n,by:me.id,date:d,files:i?[]:got.files,...(got.end?{end:shift(got.end,d)}:{}),tasks:got.tasks.map(t=>({...t,due:shift(t.due,d)}))}; });
+        save(); TEAM.sheet.close();
+        const m=got.date.slice(0,7), [a,z]=span(); if(m<a||m>z){ if(view.kind==='custom')view.kind='month'; view.at=view.kind==='year'?m.slice(0,4)+'-01':m; }
+        draw(); DASH.toast(days.length>1?days.length+' events added.':'Event added.');
+      } else { kept.events[e.id]={...got,id:e.id,by:e.by}; save(); TEAM.sheet.close(); draw(); DASH.toast('Event saved.'); }
+    });
+  }
+
+  box.addEventListener('click',ev=>{
+    const t=ev.target, v=t.closest('[data-view]'), s=t.closest('[data-step]'), e=t.closest('[data-event]'), d=t.closest('[data-day]'), g=t.closest('[data-goto]'), k=t.closest('[data-kind]');
+    if(t.closest('a[href="#"]'))ev.preventDefault();
+    if(v){ const to=v.dataset.view, [a,b]=span();
+      if(to==='custom'){ view.from=a; view.to=view.kind==='month'?step(a,5):b; }
+      else if(to==='year')view.at=a.slice(0,4)+'-01';
+      else view.at=(HERE>=a&&HERE<=b)?HERE:a;
+      view.kind=to; draw(); return; }
+    if(s){ view.at=step(view.at,+s.dataset.step*(view.kind==='month'?1:view.kind==='3'?3:12)); draw(); return; }
+    if(t.closest('[data-today]')){ view.at=view.kind==='year'?HERE.slice(0,4)+'-01':HERE; draw(); return; }
+    if(g){ view.kind='month'; view.at=g.dataset.goto; draw(); window.scrollTo(0,0); return; }
+    if(k){ const i=view.off.indexOf(k.dataset.kind); if(i<0)view.off.push(k.dataset.kind); else view.off.splice(i,1); draw(); return; }
+    if(e){ show(e.dataset.event); return; }
+    if(d){ dayOf(d.dataset.day); return; }
+    if(t.closest('[data-add]'))form('new');
+  });
+  box.addEventListener('submit',ev=>{ ev.preventDefault();
+    const tk=ev.target.querySelector('[data-tick]'); if(tk){ toggle(tk.dataset.tick); return; }
+    const a=document.getElementById('pl-from').value, b=document.getElementById('pl-to').value; if(!a||!b){ DASH.toast('Choose both months.'); return; }
+    view.from=a<b?a:b; view.to=a<b?b:a; if(step(view.from,23)<view.to){ view.to=step(view.from,23); DASH.toast('The planner shows up to 24 months at a time.'); } draw(); });
+  DASH.warmSave&&DASH.warmSave();
+  draw();
+})();
+</script>
+</body>
+</html>

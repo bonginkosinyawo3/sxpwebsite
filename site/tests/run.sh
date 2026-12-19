@@ -136,6 +136,13 @@
 #      page, its forms and the administrators' list match the mock's task-log.html, the PDF reads as the mock's
 #      word for word, and all of it works with JavaScript off, at five screen sizes (compare-task-log.js, which
 #      serves the pages itself on a spare port)
+#  33. the Year Planner (owner, 19 Dec): who gets the page and its place in the menu; a month, 3 months, the year
+#      and any months, with their addresses; the day the task logs are due and the school breaks, which show by
+#      themselves; an event added with every refusal, its links, locked files and tasks, and the emails; an event
+#      that repeats; who sees, changes and removes which event; tasks ticked; the calendar file; and the form
+#      without JavaScript (planner-cases.js); the page, its sheets and its form match the mock's planner.html as
+#      an administrator, a tutor, a Subject Advisor and a director, at five screen sizes (compare-planner.js,
+#      which serves the pages itself on a spare port)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's PDF.
 # Uses ports 8765 and 8771 for the length of the run.
 set -e
@@ -200,6 +207,7 @@ node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
 node "$HERE/review-cases.js" "$THEME" "$OUT/review-cases" || true
 node "$HERE/example-cases.js" "$THEME" "$OUT/example-cases" || true
 node "$HERE/task-log-cases.js" "$THEME" "$OUT/task-log-cases" || true
+node "$HERE/planner-cases.js" "$THEME" "$OUT/planner-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -233,6 +241,7 @@ node "$HERE/compare-plans.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-eye.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-reviews.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-task-log.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-planner.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true

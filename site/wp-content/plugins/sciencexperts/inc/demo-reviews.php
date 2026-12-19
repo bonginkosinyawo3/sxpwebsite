@@ -400,7 +400,12 @@ function sxp_demo_review_save( $id, $me, $submit ) {
 				'review_draft' => '',
 			)
 		);
-		sxp_demo_mail_reviewed( sxp_application_get( $id ) );
+		$record = sxp_application_get( $id );
+		sxp_demo_mail_reviewed( $record );
+		// The review is work a Subject Advisor is paid for: it adds its own line to their task log.
+		if ( function_exists( 'sxp_log_add_review' ) ) {
+			sxp_log_add_review( (int) $me, $record );
+		}
 		return 'reviewed';
 	}
 	sxp_application_set( $id, array( 'review_draft' => $review ) );

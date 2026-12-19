@@ -86,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -127,13 +127,41 @@ add_action(
 			);
 		}
 
+		// A box that takes several files, with its list: the Task Log's proof and the Year Planner's files.
+		if ( is_page( array( 'task-log', 'planner' ) ) ) {
+			wp_enqueue_script(
+				'sxp-file-box',
+				get_theme_file_uri( 'assets/js/file-box.js' ),
+				array(),
+				sxp_asset_version( 'assets/js/file-box.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The Task Log: its forms over the page, and the PDF of a month (page-task-log.php).
 		if ( is_page( 'task-log' ) ) {
 			wp_enqueue_script(
 				'sxp-task-log',
 				get_theme_file_uri( 'assets/js/task-log.js' ),
-				array( 'sxp-dash' ),
+				array( 'sxp-dash', 'sxp-file-box' ),
 				sxp_asset_version( 'assets/js/task-log.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// The Year Planner: its forms over the page (page-planner.php).
+		if ( is_page( 'planner' ) ) {
+			wp_enqueue_script(
+				'sxp-planner',
+				get_theme_file_uri( 'assets/js/planner.js' ),
+				array( 'sxp-dash', 'sxp-file-box' ),
+				sxp_asset_version( 'assets/js/planner.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

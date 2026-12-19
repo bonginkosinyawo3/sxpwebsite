@@ -39,6 +39,7 @@ function sxp_pages() {
 		'class-plans'       => 'Class Plans',
 		'demo-reviews'      => 'Demo Reviews',
 		'task-log'          => 'Task Log',
+		'planner'           => 'Year Planner',
 	) + sxp_legal_pages();
 }
 

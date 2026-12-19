@@ -49,6 +49,8 @@ function sxp_url( $key, $args = array() ) {
 		// A tutor's and a Subject Advisor's page: the month's task log and invoice (?month=). An administrator sees
 		// everyone's there (?who=).
 		'tasklog'      => '/task-log/',
+		// The team's page: the year's calendar, with its events and their tasks (?view=, ?at=, ?event=).
+		'planner'      => '/planner/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

@@ -1,6 +1,7 @@
 // The Task Log (page-task-log.php): the line after a save, the Download PDF button, and the form that is open over
-// the page. The forms work without this script; here the quantity box follows the category, a form is checked
-// before it is sent, and Escape closes it. The plugin checks everything again (inc/task-log.php).
+// the page. The forms work without this script; here the quantity box follows the category, the files chosen are
+// listed (file-box.js), a form is checked before it is sent, and Escape closes it. The plugin checks everything
+// again (inc/task-log.php).
 (function(){
   'use strict';
   const box=document.getElementById('log'), sheet=document.getElementById('tl-sheet'), toast=m=>{ if(window.DASH)DASH.toast(m); };
@@ -41,7 +42,9 @@
   if(!form)return;
   const f=id=>form.querySelector('[data-f="'+id+'"]');
   const bad=(id,line)=>{ const w=f(id), e=w.querySelector('.f-err'); w.classList.add('bad'); e.hidden=false; e.textContent=line; e.setAttribute('role','alert'); return w.querySelector('input,select,textarea'); };
-  form.addEventListener('input',e=>{ const w=e.target.closest('.field'); if(w&&w.classList.contains('bad')){ w.classList.remove('bad'); const er=w.querySelector('.f-err'); if(er)er.hidden=true; } });
+  form.addEventListener('input',e=>{ const w=e.target.closest('.field'); if(w&&w.classList.contains('bad')&&e.target.type!=='file'){ w.classList.remove('bad'); const er=w.querySelector('.f-err'); if(er)er.hidden=true; } });
+  // proof on a line, and an administrator's supporting files
+  if(f('files')&&window.SXP_FILE_BOX)window.SXP_FILE_BOX(f('files'),()=>busy);
 
   // a line: the quantity box is named after the category's unit, and is there only when the category counts something
   const cat=document.getElementById('tl-cat');
@@ -57,8 +60,9 @@
   form.addEventListener('submit',e=>{
     if(busy){ e.preventDefault(); return; }
     let at=null;
-    const desc=document.getElementById('tl-desc'), agree=document.getElementById('tl-agree');
+    const desc=document.getElementById('tl-desc'), agree=document.getElementById('tl-agree'), say=document.getElementById('tl-comment');
     if(desc&&!desc.value.trim())at=bad('desc',form.dataset.descLine);
+    if(say&&form.dataset.sayLine&&!say.value.trim())at=bad('comment',form.dataset.sayLine);
     if(agree&&!agree.checked)at=bad('agree',form.dataset.agreeLine);
     if(at){ e.preventDefault(); at.focus(); return; }
     busy=true; if(save){ save.dataset.label=save.textContent; save.disabled=true; save.textContent=save.dataset.busy||'Saving'; }

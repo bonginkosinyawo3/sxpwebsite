@@ -118,6 +118,7 @@ function sxp_dash_own_pages() {
 		'class-plans'   => 'plans',
 		'demo-reviews'  => 'reviews',
 		'task-log'      => 'tasklog',
+		'planner'       => 'planner',
 	);
 }
 
@@ -175,6 +176,13 @@ function sxp_dash_tasklog() {
 }
 
 /**
+ * Does the person logged in have the Year Planner? Everyone on the team (the plugin's inc/planner.php).
+ */
+function sxp_dash_planner() {
+	return sxp_dash_is_team() && function_exists( 'sxp_planner_group' ) && '' !== sxp_planner_group( get_current_user_id() );
+}
+
+/**
  * The dashboard's menu for a learner, in the mock's order, or for a parent.
  * Each: the page's name in the menu, its shorter name in the phone's bar ('' when it is not in the bar),
  * its address ('' until the page is built) and its icon.
@@ -193,7 +201,8 @@ function sxp_dash_menu() {
 		// Demo Reviews is there for a Subject Advisor and an administrator. The phone's bar holds four pages: Demo
 		// Reviews is one of them for a Subject Advisor, and under More for an administrator, who has Class Plans there.
 		// The Task Log (owner, 19 Dec) is a tutor's and a Subject Advisor's own; an administrator has everyone's, as
-		// Task Logs. On a phone it is under More.
+		// Task Logs. On a phone it is under More. The Year Planner (owner, 19 Dec) is everyone's on the team, under
+		// More on a phone as well.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
@@ -202,6 +211,8 @@ function sxp_dash_menu() {
 			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
 		) : array() ) + ( sxp_dash_tasklog() ? array(
 			'tasklog'       => array( current_user_can( 'manage_options' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
+		) : array() ) + ( sxp_dash_planner() ? array(
+			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>' ),
 		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 		) + ( current_user_can( 'manage_options' ) ? array(
@@ -639,6 +650,10 @@ add_action(
 			if ( 'reviews' === $own && function_exists( 'sxp_asked' ) && 1 === preg_match( '/^[0-9]{1,12}$/', sxp_asked( 'id' ) ) ) {
 				$back = sxp_url( $own, array( 'id' => sxp_asked( 'id' ) ) );
 			}
+			// One event on the Year Planner: the one asked for is kept, so the link in an email leads to it.
+			if ( 'planner' === $own && function_exists( 'sxp_asked' ) && 1 === preg_match( '/^[0-9]{1,12}$/', sxp_asked( 'event' ) ) ) {
+				$back = sxp_url( $own, array( 'event' => sxp_asked( 'event' ) ) );
+			}
 			// One quiz or assignment: the one asked for is kept, and a handed-in file with it, so a tutor who
 			// follows a file's link comes back to the file after logging in.
 			if ( 'assessment' === $own && function_exists( 'sxp_asked' ) ) {
@@ -688,6 +703,11 @@ add_action(
 		}
 		// The Task Log is for a tutor, a Subject Advisor and an administrator.
 		if ( 'tasklog' === $own && ! sxp_dash_tasklog() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// The Year Planner is the team's.
+		if ( 'planner' === $own && ! sxp_dash_planner() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

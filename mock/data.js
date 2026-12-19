@@ -396,6 +396,61 @@ SXP.announcements = [
 
 // ----- The team's dashboards (17 Dec): a tutor applicant who becomes a tutor, a Subject Advisor, an administrator and a director. -----
 // Everyone here is made up. The pages are tutor.html, class-plans.html, team.html, reviews.html and review.html (partials/team-*.html).
+// ----- The Year Planner (owner, 19 Dec): one calendar for the whole team. -----
+// Everyone and everything here is made up. people: who a task can be given to, and who can be responsible. An event: kind (meeting,
+// event, deadline, other), date and perhaps end (more than one day), allday or start and finish, place, link (the meeting's own),
+// desc, for (all, tutors, sas, admins), by (who added it), lead (who is responsible), links, files and tasks (what, who, due, done).
+// breaks: the school breaks, which on the live site come from the timetable's Dates And Breaks. The page is planner.html.
+(function(){
+  const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime(), TEAMS='https://teams.microsoft.com/l/meetup-join/example';
+  SXP.planner = {
+    people:[
+      { id:31, role:'tutor', name:'Lerato Khumalo' }, { id:51, role:'sa', name:'Palesa Mokoena' }, { id:1, role:'admin', name:'Zanele Dube' },
+      { id:2, role:'director', name:'Sizwe Ndlovu' }, { id:32, role:'tutor', name:'Thandiwe Sibiya' }, { id:33, role:'tutor', name:'Ayanda Mkhize' }
+    ],
+    breaks:[ { from:'2027-03-20', to:'2027-04-06' }, { from:'2027-06-26', to:'2027-07-19' }, { from:'2027-09-25', to:'2027-10-04' }, { from:'2027-12-09', to:'2027-12-31' } ],
+    events:[
+      { id:1, kind:'meeting', title:'Team Welcome And Term 1 Planning', date:'2027-01-11', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'all', by:1, lead:1,
+        desc:'How the year works: the timetable, class plans, tests and task logs.', files:[{t:'PPTX',n:'Term 1 planning slides'}], tasks:[] },
+      { id:2, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-02-10', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1,
+        desc:'How classes went in January, the Term 1 tests, and questions from tutors.',
+        links:[{name:'Agenda',url:'https://docs.example.com/agenda-february'}], files:[{t:'PPTX',n:'February meeting slides'}],
+        tasks:[ { id:1, what:'Send the agenda to the tutors', who:1, due:'2027-02-08', done:t(2027,2,8,9,40) },
+                { id:2, what:'Bring the Term 1 test dates for your class', who:31, due:'2027-02-10', done:0 },
+                { id:3, what:'Bring the Term 1 test dates for your class', who:32, due:'2027-02-10', done:0 } ] },
+      { id:3, kind:'deadline', title:'Term 1 Test 1 Papers Due', date:'2027-02-12', allday:true, for:'all', by:51, lead:51,
+        desc:'The main paper, the supplementary paper and both memos, sent to your Subject Advisor.',
+        tasks:[ { id:1, what:'Send the Gr 11 Life Sciences paper and memos', who:31, due:'2027-02-12', done:0 },
+                { id:2, what:'Moderate the Life Sciences papers', who:51, due:'2027-02-17', done:0 } ] },
+      { id:4, kind:'meeting', title:'Directors\' Meeting', date:'2027-02-15', start:'10:00', finish:'11:30', place:'Microsoft Teams', link:TEAMS, for:'admins', by:2, lead:2,
+        desc:'Enrolments, payments and tutor recruitment.', tasks:[ { id:1, what:'Bring the January payments report', who:1, due:'2027-02-15', done:0 } ] },
+      { id:5, kind:'meeting', title:'Life Sciences Team Meeting', date:'2027-02-17', start:'17:30', finish:'18:15', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:51, lead:51,
+        desc:'Pacing for the rest of Term 1 and what the moderated papers showed.',
+        links:[{name:'Annual teaching plan',url:'https://docs.example.com/life-sciences-atp'}], files:[{t:'PPTX',n:'Term 1 pacing'},{t:'PDF',n:'Moderation notes'}],
+        tasks:[ { id:1, what:'Share your class\'s progress against the teaching plan', who:31, due:'2027-02-16', done:0 } ] },
+      { id:6, kind:'event', title:'Term 1 Test 1', date:'2027-02-20', start:'09:00', finish:'11:00', place:'Online, on the dashboard', for:'all', by:1, lead:1,
+        desc:'Every class writes Test 1. Tutors invigilate their own class on Microsoft Teams.',
+        tasks:[ { id:1, what:'Invigilate Gr 11 Life Sciences', who:31, due:'2027-02-20', done:0 }, { id:2, what:'Invigilate Gr 12 Mathematics', who:32, due:'2027-02-20', done:0 },
+                { id:3, what:'Invigilate Gr 12 Physical Sciences', who:33, due:'2027-02-20', done:0 }, { id:4, what:'Open the tests for learners', who:1, due:'2027-02-19', done:0 } ] },
+      { id:7, kind:'deadline', title:'Test 1 Marks Due', date:'2027-02-27', allday:true, for:'tutors', by:1, lead:1, desc:'Marks entered and scripts returned to learners.', tasks:[] },
+      { id:8, kind:'event', title:'Parents\' Evening', date:'2027-03-04', start:'18:30', finish:'19:30', place:'Microsoft Teams', link:TEAMS, for:'all', by:1, lead:2,
+        desc:'Term 1 progress, and how parents follow their child\'s work on the dashboard.',
+        tasks:[ { id:1, what:'Prepare the slides', who:1, due:'2027-03-01', done:0 }, { id:2, what:'Say a few words about Life Sciences', who:51, due:'2027-03-04', done:0 } ] },
+      { id:9, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-03-10', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, desc:'', tasks:[] },
+      { id:10, kind:'other', title:'Term 1 Ends', date:'2027-03-19', allday:true, for:'all', by:1, lead:0, desc:'The last day of live lessons before the break.', tasks:[] },
+      { id:11, kind:'event', title:'Autumn Revision Week', date:'2027-03-29', end:'2027-04-02', allday:true, place:'Online, on the dashboard', for:'all', by:1, lead:51,
+        desc:'Revision lessons for Grade 12, one subject a day.', tasks:[ { id:1, what:'Plan the Life Sciences revision day', who:51, due:'2027-03-22', done:0 } ] },
+      { id:12, kind:'other', title:'Term 2 Starts', date:'2027-04-07', allday:true, for:'all', by:1, lead:0, desc:'', tasks:[] },
+      { id:13, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-04-14', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, desc:'', tasks:[] },
+      { id:14, kind:'deadline', title:'Mid-Year Exam Papers Due', date:'2027-05-07', allday:true, for:'all', by:51, lead:51, desc:'Both papers and their memos, sent to your Subject Advisor.', tasks:[] },
+      { id:15, kind:'event', title:'Mid-Year Exams', date:'2027-06-07', end:'2027-06-18', allday:true, place:'Online, on the dashboard', for:'all', by:1, lead:1, desc:'', tasks:[] },
+      { id:16, kind:'other', title:'Term 3 Starts', date:'2027-07-20', allday:true, for:'all', by:1, lead:0, desc:'', tasks:[] },
+      { id:17, kind:'event', title:'Trial Exams', date:'2027-08-30', end:'2027-09-17', allday:true, for:'all', by:1, lead:1, desc:'Grade 12 trial exams.', tasks:[] },
+      { id:18, kind:'other', title:'Final Exams Start', date:'2027-10-25', allday:true, for:'all', by:1, lead:0, desc:'The first Grade 12 final paper.', tasks:[] },
+      { id:19, kind:'meeting', title:'Year-End Team Meeting', date:'2027-11-26', start:'17:00', finish:'18:30', place:'Microsoft Teams', link:TEAMS, for:'all', by:2, lead:2, desc:'The year in review, and plans for 2028.', tasks:[] }
+    ]
+  };
+})();
 SXP.team = {
   applicant:{ first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'Gr. 11 CAPS Life Sciences Tutor' },
   tutor:    { first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'CAPS Grade 11 Life Sciences', subjects:['Life Sciences'] },
@@ -453,6 +508,8 @@ SXP.reviewForm = {
 
 // ----- The Task Log (owner, 19 Dec): the lines a tutor and a Subject Advisor log each month, and the invoice made from them. -----
 // Everyone and every number here is made up. at(): the moment a line was logged; edited, removed, late: what happened to it later.
+// files: proof added to a line; auto: a line a finished demo review added by itself; decisions: each time an administrator approved or
+// rejected the submitted month, with the comment and supporting files; again: the month was submitted again after a rejection.
 // The page is task-log.html; the rates and the wording are in its own script, after the owner's two spreadsheets (assets/reference-docs).
 (function(){
   const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime();
@@ -468,20 +525,21 @@ SXP.reviewForm = {
       { id:33, kind:'tutor', name:'Ayanda Mkhize', email:'ayanda@example.com', what:'IEB Grade 12 Physical Sciences', subject:'Physical Sciences', details:null }
     ],
     sheets:{
-      '31|2027-01':{ submitted:t(2027,2,1,18,20), changed:t(2027,2,5,10,2), lines:[
+      '31|2027-01':{ submitted:t(2027,2,1,18,20), changed:t(2027,2,5,10,2),
+        decisions:[{ what:'rejected', at:t(2027,2,4,9,30), name:'Zanele Dube', comment:'The marking line says 52 scripts, but the register shows that 42 learners wrote Test 1. Please correct the line and submit again.', files:[{t:'PDF',n:'Test 1 attendance register'}] }], lines:[
         { id:1, date:'2027-01-05', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of plants', qty:1.5, at:t(2027,1,5,20,10) },
         { id:2, date:'2027-01-07', cat:'Live lesson', desc:'Gr 11 Life Sciences, Reproduction in plants', qty:1.5, at:t(2027,1,7,20,5) },
         { id:3, date:'2027-01-12', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of animals', qty:1.5, at:t(2027,1,12,20,15), notes:'Learners need one more lesson on body plans before the test.' },
         { id:4, date:'2027-01-14', cat:'Facilitated lesson (live)', desc:'Gr 11 Life Sciences, practice questions on body plans', qty:1, at:t(2027,1,14,19,40) },
         { id:5, date:'2027-01-19', cat:'Test paper set', desc:'Gr 11 Life Sciences Term 1 Test 1: main, supplementary and both memos', qty:1, link:'https://drive.google.com/file/d/example-test-1', at:t(2027,1,19,16,30) },
-        { id:6, date:'2027-01-23', cat:'Invigilation', desc:'Gr 11 Life Sciences Term 1 Test 1 (1.5 hour paper)', qty:1, link:'https://drive.google.com/file/d/example-attendance', at:t(2027,1,23,12,5) },
+        { id:6, date:'2027-01-23', cat:'Invigilation', desc:'Gr 11 Life Sciences Term 1 Test 1 (1.5 hour paper)', qty:1, files:[{t:'JPG',n:'Invigilation register'}], at:t(2027,1,23,12,5) },
         { id:7, date:'2027-01-27', cat:'Marking', desc:'Gr 11 Life Sciences Term 1 Test 1', qty:42, at:t(2027,1,27,21,0), edited:t(2027,2,5,10,2), notes:'Marked questions 1 to 7. Finished in three days.' },
         { id:8, date:'2027-01-29', cat:'Other approved task', desc:'Grade 11 parents\' evening', qty:1, rate:150, link:'https://drive.google.com/file/d/example-approval', at:t(2027,1,29,20,45) } ] },
       '31|2027-02':{ submitted:null, changed:null, lines:[
         { id:1, date:'2027-02-02', cat:'Live lesson', desc:'Gr 11 Life Sciences, Human impact on the environment', qty:1.5, at:t(2027,2,2,20,10) },
         { id:2, date:'2027-02-04', cat:'Live lesson', desc:'Gr 11 Life Sciences, Photosynthesis', qty:1.5, at:t(2027,2,4,20,5) },
         { id:3, date:'2027-02-06', cat:'Facilitated lesson (general)', desc:'Gr 11 Life Sciences, questions from the week', qty:1, at:t(2027,2,6,12,30) } ] },
-      '51|2027-01':{ submitted:t(2027,2,2,9,5), changed:null, lines:[
+      '51|2027-01':{ submitted:t(2027,2,2,9,5), changed:null, decisions:[{ what:'approved', at:t(2027,2,4,11,15), name:'Zanele Dube' }], lines:[
         { id:1, date:'2027-01-06', cat:'Tutor meeting', desc:'Term 1 planning with the Life Sciences tutors', at:t(2027,1,6,17,0) },
         { id:2, date:'2027-01-13', cat:'Session observation', desc:'Observed the Gr 11 Life Sciences live lesson for 20 minutes; slides and pacing reviewed', at:t(2027,1,13,20,30), notes:'To suggest diagrams on the slides at the next meeting.' },
         { id:3, date:'2027-01-20', cat:'Test paper set', desc:'Gr 12 Life Sciences Term 1 Test 1: main, supplementary and both memos', qty:1, link:'https://drive.google.com/file/d/example-test-12', at:t(2027,1,20,15,10) },
@@ -489,7 +547,7 @@ SXP.reviewForm = {
         { id:5, date:'2027-01-28', cat:'Lesson plan review', desc:'Reviewed the Gr 10 Life Sciences plans for February', at:t(2027,1,28,16,20) } ] },
       '51|2027-02':{ submitted:null, changed:null, lines:[
         { id:1, date:'2027-02-03', cat:'Management meeting', desc:'Monthly meeting with admin and the directors', at:t(2027,2,3,18,0) },
-        { id:2, date:'2027-02-04', cat:'Recruitment (demo review)', desc:'Demo video of one Life Sciences applicant, with a written report', qty:1, at:t(2027,2,4,19,15) } ] },
+        { id:2, date:'2027-02-04', cat:'Recruitment (demo review)', desc:'Demo video review with written report, application 104: Gr. 11 CAPS Life Sciences Tutor', qty:1, auto:true, link:'https://sciencexperts.co.za/demo-reviews/', at:t(2027,2,4,19,15) } ] },
       '32|2027-01':{ submitted:t(2027,1,31,20,15), changed:null, lines:[
         { id:1, date:'2027-01-06', cat:'Live lesson', desc:'Gr 12 Mathematics, Sequences and series', qty:2, at:t(2027,1,6,21,0) },
         { id:2, date:'2027-01-13', cat:'Live lesson', desc:'Gr 12 Mathematics, Functions and inverses', qty:2, at:t(2027,1,13,21,0) },

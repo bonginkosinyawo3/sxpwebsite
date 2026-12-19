@@ -71,15 +71,16 @@ function sxp_upload_list( $box ) {
  *
  * @param array $file  name, tmp_name, error, size.
  * @param array $kinds The kinds allowed, as in sxp_upload_check().
+ * @param int   $limit The size limit in MB. Left out: 8 MB.
  * @return array|WP_Error|null The file (tmp, ext, type), a problem to show, or null when no file was sent.
  */
-function sxp_upload_check_one( $file, $kinds ) {
+function sxp_upload_check_one( $file, $kinds, $limit = 8 ) {
 	if ( ! is_array( $file ) || ! isset( $file['error'] ) || is_array( $file['error'] ) || UPLOAD_ERR_NO_FILE === (int) $file['error'] ) {
 		return null;
 	}
 	$size = isset( $file['size'] ) && is_scalar( $file['size'] ) ? (int) $file['size'] : 0;
-	if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) || $size > 8 * MB_IN_BYTES ) {
-		return new WP_Error( 'sxp_too_big', 'The file is too big. The limit is 8 MB.' );
+	if ( in_array( (int) $file['error'], array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) || $size > (int) $limit * MB_IN_BYTES ) {
+		return new WP_Error( 'sxp_too_big', 'The file is too big. The limit is ' . (int) $limit . ' MB.' );
 	}
 	$tmp = isset( $file['tmp_name'] ) && is_string( $file['tmp_name'] ) ? $file['tmp_name'] : '';
 	// Only a file PHP itself received with this form is read. (The project's tests hand files over differently.)
@@ -94,10 +95,10 @@ function sxp_upload_check_one( $file, $kinds ) {
 		return $wrong;
 	}
 	// WordPress lets a file it cannot tell apart (a plain zip) pass for any document its ending names. So a PDF
-	// must also start the way a PDF does, and a Word document the way the zip inside it does.
+	// must also start the way a PDF does, and a Word, Excel or PowerPoint document the way the zip inside it does.
 	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file PHP just received, read from this server's own disk.
 	$start = (string) file_get_contents( $tmp, false, null, 0, 1024 );
-	if ( ( 'application/pdf' === $found['type'] && false === strpos( $start, '%PDF-' ) ) || ( 'docx' === $found['ext'] && 0 !== strpos( $start, "PK\x03\x04" ) ) ) {
+	if ( ( 'application/pdf' === $found['type'] && false === strpos( $start, '%PDF-' ) ) || ( in_array( $found['ext'], array( 'docx', 'xlsx', 'pptx' ), true ) && 0 !== strpos( $start, "PK\x03\x04" ) ) ) {
 		return $wrong;
 	}
 	return array(
@@ -173,6 +174,69 @@ function sxp_file_lock( $checked, $folder ) {
 		'file' => $name,
 		'ext'  => $checked['ext'],
 		'type' => $checked['type'],
+	);
+}
+
+/**
+ * Checks and locks every file sent in a box that takes several (name="proof[]"): all of them, or none.
+ *
+ * @param string $box    The file box's name, without the [].
+ * @param array  $kinds  The kinds allowed, as in sxp_upload_check().
+ * @param string $folder See sxp_file_dir().
+ * @param int    $room   How many files may still be added.
+ * @param int    $limit  The size limit for each file, in MB.
+ * @param string $say    The kinds in words, for the line shown when a file is of another kind: "a PDF, a JPG or a PNG".
+ * @return array[]|WP_Error The kept files (file, ext, type, and name: the name the device gave it, tidied), or the
+ *                          line to show. The codes: sxp_many, sxp_too_big, sxp_file_type, sxp_upload, sxp_save.
+ */
+function sxp_files_take( $box, $kinds, $folder, $room, $limit, $say ) {
+	$sent = sxp_upload_list( $box );
+	if ( count( $sent ) > max( 0, (int) $room ) ) {
+		return new WP_Error( 'sxp_many', 'Too many files.' );
+	}
+	$checked = array();
+	foreach ( $sent as $file ) {
+		$one  = sxp_upload_check_one( $file, $kinds, $limit );
+		$name = sanitize_text_field( wp_basename( str_replace( '\\', '/', (string) $file['name'] ) ) );
+		if ( is_wp_error( $one ) ) {
+			if ( 'sxp_too_big' === $one->get_error_code() ) {
+				return new WP_Error( 'sxp_too_big', '"' . $name . '" is too big. The limit is ' . (int) $limit . ' MB for each file.' );
+			}
+			if ( 'sxp_file_type' === $one->get_error_code() ) {
+				return new WP_Error( 'sxp_file_type', '"' . $name . '" could not be used. Add ' . $say . '.' );
+			}
+			return new WP_Error( 'sxp_upload', 'The files did not upload. Please try again.' );
+		}
+		if ( $one ) {
+			$name      = trim( preg_replace( '/\.[A-Za-z0-9]{1,5}$/', '', $name ) );
+			$name      = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 80 ) : substr( $name, 0, 80 );
+			$checked[] = $one + array( 'name' => '' === $name ? 'File' : $name );
+		}
+	}
+	$kept = array();
+	foreach ( $checked as $file ) {
+		$one = sxp_file_lock( $file, $folder );
+		if ( ! $one ) {
+			sxp_file_remove( $kept, $folder );
+			return new WP_Error( 'sxp_save', 'We could not save the files just now. Please try again in a few minutes.' );
+		}
+		$kept[] = $one + array( 'name' => $file['name'] );
+	}
+	return $kept;
+}
+
+/**
+ * A kept file with its name, as a record holds it (from sxp_files_take()). Null when it is not one.
+ */
+function sxp_file_named( $kept ) {
+	if ( ! sxp_file_is_kept( $kept ) || ! is_string( $kept['ext'] ) || ! is_string( $kept['type'] ) ) {
+		return null;
+	}
+	return array(
+		'file' => $kept['file'],
+		'ext'  => $kept['ext'],
+		'type' => $kept['type'],
+		'name' => is_string( $kept['name'] ?? null ) && '' !== $kept['name'] ? $kept['name'] : 'File',
 	);
 }
 

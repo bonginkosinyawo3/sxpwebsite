@@ -1,10 +1,12 @@
 <?php
 /**
  * The Task Log, at /task-log/ (owner, 19 Dec): a tutor's and a Subject Advisor's month, line by line, with the invoice
- * the lines come to; they submit it at the end of the month. An administrator sees everyone's month (Task Logs) and
- * opens each person's (?who=), without changing it. The mock: mock/templates/task-log.html.
+ * the lines come to; they submit it at the end of the month. An administrator sees everyone's month (Task Logs),
+ * opens each person's (?who=) and approves or rejects it with a comment and supporting files; the lines stay the
+ * person's to change. A rejected month is submitted again. The mock: mock/templates/task-log.html.
  *
- * A form opens over the page when the address names it (?line=new, ?line=<number>, ?sheet=details, ?sheet=submit), so
+ * A form opens over the page when the address names it (?line=new, ?line=<number>, ?sheet=details, ?sheet=submit,
+ * and for an administrator ?sheet=approve and ?sheet=reject), so
  * it opens without JavaScript and comes back, with what was typed, when something in it was not right. The plugin
  * keeps everything and works the invoice out (inc/task-log.php). assets/js/task-log.js looks after the forms and
  * the Download PDF button, which asks the plugin for the month's words and lays them out with
@@ -37,6 +39,9 @@ $sxp_lines = array(
 	'removed'   => 'Line removed.',
 	'details'   => 'Details saved.',
 	'submitted' => 'Task log submitted.',
+	'again'     => 'Task log submitted again.',
+	'approved'  => 'Task log approved.',
+	'rejected'  => 'Task log rejected.',
 );
 $sxp_said  = $sxp_lines[ sxp_asked( 'did' ) ] ?? '';
 $sxp_tick  = '<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -65,34 +70,34 @@ get_header( 'dash' );
 if ( ! $sxp_sheet ) :
 	// ----- Everyone's month, for an administrator -----
 	sxp_dash_topbar( 'Task Logs' );
-	$sxp_done = array();
-	$sxp_open = array();
+	$sxp_rows = array(
+		'wait'     => array(),
+		'rejected' => array(),
+		'approved' => array(),
+		'open'     => array(),
+	);
 	foreach ( sxp_log_list( $sxp_month ) as $sxp_row ) {
 		$sxp_look = sxp_subject_look( $sxp_row['subject'] );
-		$sxp_word = $sxp_row['submitted']
-			? 'Submitted on ' . sxp_log_at( $sxp_row['submitted'] ) . '.' . ( $sxp_row['changed'] ? ' Changed since, last on ' . sxp_log_at( $sxp_row['changed'] ) . '.' : '' )
-			: ( $sxp_row['count'] ? 'Not submitted yet.' : 'Nothing logged yet.' );
-		$sxp_html = '<li class="as-row"><div class="ic" style="background:' . esc_attr( $sxp_look['grad'] ) . '">' . esc_html( strtoupper( function_exists( 'mb_substr' ) ? mb_substr( $sxp_row['name'], 0, 1 ) : substr( $sxp_row['name'], 0, 1 ) ) ) . '</div>'
-			. '<div><h3>' . esc_html( $sxp_row['name'] ) . '</h3><p>' . esc_html( $sxp_row['title'] . '. ' . $sxp_row['count'] . ( 1 === $sxp_row['count'] ? ' line. ' : ' lines. ' ) . $sxp_word ) . '</p></div>'
-			. '<div class="act"><span class="got">' . esc_html( sxp_log_money( $sxp_row['total'] ) ) . '</span><a class="btn' . ( $sxp_row['submitted'] ? '' : ' btn-ghost' ) . '" href="' . esc_url( sxp_url( 'tasklog', array( 'who' => (string) $sxp_row['user'], 'month' => $sxp_month ) ) ) . '">View</a></div></li>';
-		if ( $sxp_row['submitted'] ) {
-			$sxp_done[] = $sxp_html;
-		} else {
-			$sxp_open[] = $sxp_html;
-		}
+		$sxp_rows[ $sxp_row['state'] ][] = '<li class="as-row"><div class="ic" style="background:' . esc_attr( $sxp_look['grad'] ) . '">' . esc_html( strtoupper( function_exists( 'mb_substr' ) ? mb_substr( $sxp_row['name'], 0, 1 ) : substr( $sxp_row['name'], 0, 1 ) ) ) . '</div>'
+			. '<div><h3>' . esc_html( $sxp_row['name'] ) . '</h3><p>' . esc_html( $sxp_row['title'] . '. ' . $sxp_row['count'] . ( 1 === $sxp_row['count'] ? ' line. ' : ' lines. ' ) . $sxp_row['words'] ) . '</p></div>'
+			. '<div class="act"><span class="got">' . esc_html( sxp_log_money( $sxp_row['total'] ) ) . '</span><a class="btn' . ( 'wait' === $sxp_row['state'] ? '' : ' btn-ghost' ) . '" href="' . esc_url( sxp_url( 'tasklog', array( 'who' => (string) $sxp_row['user'], 'month' => $sxp_month ) ) ) . '">View</a></div></li>';
 	}
 	?>
   <div class="tl" id="log">
 	<?php $sxp_tools( false ); ?>
-    <section class="sec"><div class="sec-head"><h2>Submitted</h2></div>
+    <section class="sec"><div class="sec-head"><h2>To Approve</h2></div>
 	<?php
 	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each row is escaped where it is put together above.
-	echo $sxp_done ? '<ul class="card as-rows done">' . implode( "\n", $sxp_done ) . '</ul>' : '<div class="card ann-none">' . esc_html( 'No task logs have been submitted for ' . sxp_log_month_name( $sxp_month ) . ' yet.' ) . '</div>';
+	echo $sxp_rows['wait'] ? '<ul class="card as-rows done">' . implode( "\n", $sxp_rows['wait'] ) . '</ul>' : '<div class="card ann-none">' . esc_html( 'No task logs for ' . sxp_log_month_name( $sxp_month ) . ' are waiting to be approved.' ) . '</div>';
 	?>
     </section>
-	<?php if ( $sxp_open ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Not Submitted Yet</h2></div><ul class="card as-rows done"><?php echo implode( "\n", $sxp_open ); ?></ul></section>
-	<?php endif; ?>
+	<?php
+	foreach ( array( 'rejected' => 'Rejected', 'approved' => 'Approved', 'open' => 'Not Submitted Yet' ) as $sxp_state => $sxp_head ) {
+		if ( $sxp_rows[ $sxp_state ] ) {
+			echo '    <section class="sec"><div class="sec-head"><h2>' . esc_html( $sxp_head ) . '</h2></div><ul class="card as-rows done">' . implode( "\n", $sxp_rows[ $sxp_state ] ) . "</ul></section>\n";
+		}
+	}
+	?>
   </div>
 	<?php
 	// phpcs:enable
@@ -108,9 +113,29 @@ $sxp_work    = sxp_log_work( $sxp_sheet );
 $sxp_details = sxp_log_details( $sxp_who );
 $sxp_ready   = sxp_log_details_done( $sxp_details );
 $sxp_name    = sxp_log_month_name( $sxp_month );
+$sxp_state   = sxp_log_state( $sxp_sheet, $sxp_details );
+$sxp_fname   = (string) strtok( trim( (string) $sxp_owner->display_name ), ' ' );
+// A file's kind as its row says it, and the files of a line or a decision as links.
+$sxp_tag     = function ( $file ) {
+	return strtoupper( (string) $file['ext'] );
+};
+$sxp_links   = function ( $files, $part ) use ( $sxp_sheet, $sxp_tag ) {
+	$out = '';
+	foreach ( $files as $sxp_at => $sxp_file ) {
+		$out .= '<li><a href="' . esc_url( sxp_log_file_url( $sxp_sheet, $part, $sxp_at + 1 ) ) . '" target="_blank" rel="noopener">' . esc_html( $sxp_file['name'] ) . '</a> <span>' . esc_html( $sxp_tag( $sxp_file ) ) . '</span></li>';
+	}
+	return '' === $out ? '' : '<ul class="tl-files">' . $out . '</ul>';
+};
 
 // Which form is open over the page: the one that came back, else the one the address names.
 $sxp_form = '';
+if ( $sxp_admin && ! $sxp_own ) {
+	// An administrator's: approving or rejecting a submitted month.
+	$sxp_what = 'decide' === $sxp_try['form'] ? (string) ( $sxp_try['values']['what'] ?? '' ) : array_search( sxp_asked( 'sheet' ), array( 'approved' => 'approve', 'rejected' => 'reject' ), true );
+	if ( $sxp_what && 'open' !== $sxp_state && ( $sxp_what !== $sxp_state || 'decide' === $sxp_try['form'] ) ) {
+		$sxp_form = 'decide';
+	}
+}
 if ( $sxp_own ) {
 	if ( '' !== $sxp_try['form'] ) {
 		$sxp_form = $sxp_try['form'];
@@ -131,7 +156,7 @@ foreach ( $sxp_sheet['lines'] as $sxp_line ) {
 if ( 'line' === $sxp_form && 'new' !== $sxp_line_id && ! $sxp_had ) {
 	$sxp_form = '';
 }
-if ( 'submit' === $sxp_form && $sxp_sheet['submitted'] && empty( $sxp_try['errors'] ) ) {
+if ( 'submit' === $sxp_form && $sxp_sheet['submitted'] && 'rejected' !== $sxp_state && empty( $sxp_try['errors'] ) ) {
 	$sxp_form = '';
 }
 // Something that was not right with no form to say it in (a line that is no longer there) is said as the page's line.
@@ -146,7 +171,19 @@ sxp_dash_topbar( 'Task Log', $sxp_own ? '' : $sxp_owner->display_name . ', ' . s
     <a class="tl-back" href="<?php echo esc_url( sxp_url( 'tasklog', array( 'month' => $sxp_month ) ) ); ?>">All Task Logs</a>
 <?php endif; ?>
 <?php $sxp_tools( true ); ?>
-    <p class="tl-status"><?php echo $sxp_sheet['submitted'] ? '<span class="state ok">' . $sxp_tick . 'Submitted</span>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><span><?php echo esc_html( sxp_log_status( $sxp_sheet, $sxp_details ) ); ?></span></p>
+    <p class="tl-status"><?php echo 'open' === $sxp_state ? '' : '<span class="state ' . ( 'rejected' === $sxp_state ? 'wait' : 'ok' ) . '">' . ( 'rejected' === $sxp_state ? '' : $sxp_tick ) . ( 'approved' === $sxp_state ? 'Approved' : ( 'rejected' === $sxp_state ? 'Rejected' : 'Submitted' ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><span><?php echo esc_html( sxp_log_status( $sxp_sheet, $sxp_details, false, $sxp_own ) . ( 'rejected' === $sxp_state && $sxp_own ? ' Make the changes, then submit it again.' : '' ) ); ?></span></p>
+<?php if ( $sxp_sheet['decisions'] ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Decisions</h2></div><div class="card tl-decs">
+	<?php
+	// Every decision on the month, the newest first: who, when, the comment and the supporting files.
+	foreach ( array_reverse( $sxp_sheet['decisions'], true ) as $sxp_at => $sxp_one ) {
+		echo '<div class="tl-dec-row"><p><b>' . ( 'approved' === $sxp_one['what'] ? 'Approved' : 'Rejected' ) . '</b> ' . esc_html( sxp_log_on( $sxp_one['at'] ) . ' by ' . $sxp_one['name'] . '.' ) . '</p>'
+			. ( '' !== $sxp_one['comment'] ? '<p class="say">' . esc_html( $sxp_one['comment'] ) . '</p>' : '' )
+			. $sxp_links( $sxp_one['files'], 'd' . ( $sxp_at + 1 ) ) . "</div>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is put together.
+	}
+	?>
+    </div></section>
+<?php endif; ?>
     <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_kind['lines'] ); ?></h2><?php echo $sxp_own ? '<a class="btn btn-blue" href="' . esc_url( $sxp_here( array( 'line' => 'new' ) ) ) . '">Add Line</a>' : ''; ?></div>
       <div class="card lessons">
 <?php
@@ -158,7 +195,7 @@ foreach ( $sxp_sheet['lines'] as $sxp_line ) :
 	$sxp_mark = sxp_log_line_mark( $sxp_line );
 	?>
         <div class="lesson tl-line<?php echo $sxp_line['removed'] ? ' gone' : ''; ?>"><div class="when"><b><?php echo esc_html( $sxp_day->format( 'j M' ) ); ?></b><span><?php echo esc_html( $sxp_day->format( 'l' ) ); ?></span></div>
-          <div><h3><?php echo esc_html( $sxp_line['cat'] ); ?></h3><p><?php echo esc_html( $sxp_line['desc'] ); ?></p><p class="meta"><?php echo esc_html( sxp_log_line_sum( $sxp_sheet['kind'], $sxp_line, $sxp_work['fees'][ $sxp_line['id'] ] ?? null ) ); ?><?php echo '' !== $sxp_line['link'] ? '<a href="' . esc_url( $sxp_line['link'] ) . '" target="_blank" rel="noopener noreferrer">Evidence</a>' : ''; ?></p><?php echo '' !== $sxp_line['notes'] ? '<p>' . nl2br( esc_html( $sxp_line['notes'] ) ) . '</p>' : ''; ?><?php echo '' !== $sxp_mark ? '<span class="state ' . ( $sxp_line['removed'] ? 'off' : 'wait' ) . '">' . esc_html( $sxp_mark ) . '</span>' : ''; ?></div>
+          <div><h3><?php echo esc_html( $sxp_line['cat'] ); ?></h3><p><?php echo esc_html( $sxp_line['desc'] ); ?></p><p class="meta"><?php echo esc_html( sxp_log_line_sum( $sxp_sheet['kind'], $sxp_line, $sxp_work['fees'][ $sxp_line['id'] ] ?? null ) ); ?><?php echo '' !== $sxp_line['link'] ? '<a href="' . esc_url( $sxp_line['link'] ) . '" target="_blank" rel="noopener noreferrer">Evidence</a>' : ''; ?></p><?php echo $sxp_links( $sxp_line['files'], 'l' . $sxp_line['id'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is put together. ?><?php echo '' !== $sxp_line['notes'] ? '<p>' . nl2br( esc_html( $sxp_line['notes'] ) ) . '</p>' : ''; ?><?php echo '' !== $sxp_mark ? '<span class="state ' . ( $sxp_line['removed'] ? 'off' : 'wait' ) . '">' . esc_html( $sxp_mark ) . '</span>' : ''; ?></div>
 	<?php if ( $sxp_own && ! $sxp_line['removed'] ) : ?>
           <a class="btn btn-ghost" href="<?php echo esc_url( $sxp_here( array( 'line' => (string) $sxp_line['id'] ) ) ); ?>">Edit</a>
 	<?php endif; ?>
@@ -181,8 +218,12 @@ foreach ( $sxp_sheet['lines'] as $sxp_line ) :
           <p><?php echo esc_html( $sxp_own ? 'Add your invoice details before you submit: your ID number, address, phone and banking details.' : $sxp_owner->display_name . ' has not added invoice details yet.' ); ?></p>
 <?php endif; ?>
         </div></div></section>
-<?php if ( $sxp_own && ! $sxp_sheet['submitted'] ) : ?>
+<?php if ( $sxp_own && 'open' === $sxp_state ) : ?>
     <div class="tl-send"><p>When the month's lines are all in, submit the task log. The invoice goes with it.</p><a class="btn btn-blue" href="<?php echo esc_url( $sxp_here( array( 'sheet' => 'submit' ) ) ); ?>">Submit Task Log</a></div>
+<?php elseif ( $sxp_own && 'rejected' === $sxp_state ) : ?>
+    <div class="tl-send"><p>When you have made the changes, submit the task log again.</p><a class="btn btn-blue" href="<?php echo esc_url( $sxp_here( array( 'sheet' => 'submit' ) ) ); ?>">Submit Again</a></div>
+<?php elseif ( $sxp_admin && ! $sxp_own && 'open' !== $sxp_state ) : ?>
+    <div class="tl-send"><p><?php echo esc_html( 'approved' === $sxp_state ? 'This month is approved. If something is wrong after all, reject it with a comment.' : ( 'rejected' === $sxp_state ? 'This month is rejected. ' . $sxp_fname . ' can change it and submit it again, or you can approve it as it is.' : 'Read the lines and the invoice, then approve the month or reject it with a comment.' ) ); ?></p><div class="tl-pair"><?php echo 'rejected' === $sxp_state ? '' : '<a class="btn btn-ghost" href="' . esc_url( $sxp_here( array( 'sheet' => 'reject' ) ) ) . '">Reject</a>'; ?><?php echo 'approved' === $sxp_state ? '' : '<a class="btn btn-blue" href="' . esc_url( $sxp_here( array( 'sheet' => 'approve' ) ) ) . '">Approve</a>'; ?></div></div>
 <?php endif; ?>
   </div>
 <noscript><div class="toast show" role="status"<?php echo '' !== $sxp_said ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_said ); ?></div><style>#tl-pdf{display:none}</style></noscript>
@@ -205,6 +246,23 @@ $sxp_top    = function ( $title, $under ) use ( $sxp_back, $sxp_cross, $sxp_form
 	echo '    <div class="sheet-head"><div><h2 id="team-title">' . esc_html( $title ) . '</h2><p class="when">' . esc_html( $under ) . "</p></div></div>\n";
 };
 $sxp_whole  = empty( $sxp_errors['form'] ) ? '' : '        <small class="f-err" role="alert">' . esc_html( $sxp_errors['form'] ) . "</small>\n";
+// A box that takes several files: what is there already (each kept unless it is removed), and the files chosen now.
+$sxp_files  = function ( $label, $had, $kinds, $hint, $say ) use ( $sxp_err, $sxp_bad, $sxp_tag ) {
+	$most = sxp_log_limits()['files'];
+	$ends = array();
+	foreach ( array_keys( $kinds ) as $sxp_end ) {
+		$ends = array_merge( $ends, explode( '|', $sxp_end ) );
+	}
+	$rows = '';
+	foreach ( $had as $sxp_file ) {
+		$rows .= '<li><span>' . esc_html( $sxp_tag( $sxp_file ) ) . '</span><b>' . esc_html( $sxp_file['name'] ) . '</b><input type="hidden" name="keep[]" value="' . esc_attr( $sxp_file['file'] ) . '"><button class="quiet warn" type="button" data-drop>Remove</button></li>';
+	}
+	return '<div class="field' . $sxp_bad( 'files' ) . '" data-f="files" data-kinds="' . esc_attr( implode( ',', $ends ) ) . '" data-max="' . ( 8 * MB_IN_BYTES ) . '" data-most="' . (int) $most . '"'
+		. ' data-kind-line="' . esc_attr( 'Add ' . $say . '.' ) . '" data-big-line="The file is too big. The limit is 8 MB for each file." data-many-line="' . esc_attr( sxp_log_words( 'files' ) ) . '">'
+		. '<label for="tl-add">' . esc_html( $label ) . '</label><ul class="as-files" id="tl-files"' . ( $had ? '' : ' hidden' ) . '>' . $rows . '</ul>'
+		. '<input type="file" id="tl-pick" name="proof[]" multiple hidden accept="' . esc_attr( '.' . implode( ',.', $ends ) ) . '"><button class="btn btn-ghost" type="button" id="tl-add" data-add>Add Files</button>'
+		. '<p class="f-hint">' . esc_html( $hint ) . '</p>' . $sxp_err( 'files' ) . '</div>';
+};
 
 if ( 'line' === $sxp_form ) :
 	$sxp_today  = sxp_now()->format( 'Y-m-d' );
@@ -219,6 +277,13 @@ if ( 'line' === $sxp_form ) :
 		'link'  => $sxp_had ? $sxp_had['link'] : '',
 		'notes' => $sxp_had ? $sxp_had['notes'] : '',
 	);
+	// The proof the line holds: after a form that came back, only the files it still named.
+	$sxp_proof = array();
+	foreach ( $sxp_had ? $sxp_had['files'] : array() as $sxp_file ) {
+		if ( ! is_array( $sxp_try['values'] ) || in_array( $sxp_file['file'], (array) ( $sxp_try['values']['keep'] ?? array() ), true ) ) {
+			$sxp_proof[] = $sxp_file;
+		}
+	}
 	$sxp_limits = sxp_log_limits();
 	$sxp_cats   = array();
 	foreach ( $sxp_kind['cats'] as $sxp_cat ) {
@@ -232,7 +297,7 @@ if ( 'line' === $sxp_form ) :
 	}
 	$sxp_top( $sxp_had ? 'Edit Line' : 'Add Line', $sxp_name );
 	?>
-      <form class="sheet-form" id="tl-form" method="post" action="<?php echo esc_url( $sxp_here( array( 'line' => $sxp_line_id ) ) ); ?>" novalidate
+      <form class="sheet-form" id="tl-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( $sxp_here( array( 'line' => $sxp_line_id ) ) ); ?>" novalidate
         data-cats="<?php echo esc_attr( wp_json_encode( $sxp_cats ) ); ?>" data-desc-line="<?php echo esc_attr( sxp_log_words( 'desc' ) ); ?>">
         <input type="hidden" name="sxp_log" value="line"><input type="hidden" name="line" value="<?php echo esc_attr( $sxp_line_id ); ?>"><input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
 <?php echo $sxp_whole; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>
@@ -246,6 +311,7 @@ if ( 'line' === $sxp_form ) :
         <div class="pair"><div class="field<?php echo $sxp_bad( 'qty' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" data-f="qty"><label for="tl-qty">Qty</label><input id="tl-qty" name="qty" inputmode="decimal" value="<?php echo esc_attr( (string) $sxp_values['qty'] ); ?>"><p class="f-hint">Hours, sessions, sets, scripts or videos, by the category.</p><?php echo $sxp_err( 'qty' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
         <div class="field<?php echo $sxp_bad( 'rate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" data-f="rate"><label for="tl-rate">Rate (R)</label><input id="tl-rate" name="rate" inputmode="decimal" value="<?php echo esc_attr( (string) $sxp_values['rate'] ); ?>"><p class="f-hint">Only for a pre-approved task.</p><?php echo $sxp_err( 'rate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div></div>
         <div class="field<?php echo $sxp_bad( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" data-f="link"><label for="tl-link">Evidence Link</label><input id="tl-link" name="link" type="url" inputmode="url" placeholder="https://" maxlength="<?php echo (int) $sxp_limits['link']; ?>" value="<?php echo esc_attr( (string) $sxp_values['link'] ); ?>"><p class="f-hint">A link to the document, screenshot or approval. Not every line needs one.</p><?php echo $sxp_err( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+<?php echo '        ' . $sxp_files( 'Proof', $sxp_proof, sxp_log_file_kinds(), 'Or the files themselves: up to 3, each a PDF, JPG, PNG or Word document of 8 MB or less.', 'a PDF, a JPG, a PNG or a Word document' ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is put together. ?>
         <div class="field<?php echo $sxp_bad( 'notes' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" data-f="notes"><label for="tl-notes">Notes</label><textarea id="tl-notes" name="notes" rows="2" maxlength="<?php echo (int) $sxp_limits['notes']; ?>"><?php echo esc_textarea( (string) $sxp_values['notes'] ); ?></textarea><?php echo $sxp_err( 'notes' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
         <div class="sheet-foot"><?php echo $sxp_had ? '<button class="quiet warn" type="submit" form="tl-remove">Remove Line</button>' : ''; ?><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_back ); ?>" data-close>Close</a><button class="btn btn-blue" type="submit" id="tl-save" data-busy="Saving">Save Line</button></div>
       </form>
@@ -287,8 +353,10 @@ elseif ( 'details' === $sxp_form ) :
 	<?php
 	// phpcs:enable
 elseif ( 'submit' === $sxp_form ) :
-	$sxp_top( 'Submit Task Log', $sxp_name . ': ' . $sxp_work['count'] . ( 1 === $sxp_work['count'] ? ' line' : ' lines' ) . ', total due ' . sxp_log_money( $sxp_work['total'] ) );
-	$sxp_can = $sxp_work['count'] && $sxp_ready && ! $sxp_sheet['submitted'];
+	$sxp_again = 'rejected' === $sxp_state;
+	$sxp_word  = $sxp_again ? 'Submit Again' : 'Submit Task Log';
+	$sxp_top( $sxp_word, $sxp_name . ': ' . $sxp_work['count'] . ( 1 === $sxp_work['count'] ? ' line' : ' lines' ) . ', total due ' . sxp_log_money( $sxp_work['total'] ) );
+	$sxp_can = $sxp_work['count'] && $sxp_ready && ( ! $sxp_sheet['submitted'] || $sxp_again );
 	?>
       <form class="sheet-form" id="tl-form" method="post" action="<?php echo esc_url( $sxp_here( array( 'sheet' => 'submit' ) ) ); ?>" novalidate data-agree-line="<?php echo esc_attr( sxp_log_words( 'agree' ) ); ?>">
         <input type="hidden" name="sxp_log" value="submit"><input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
@@ -303,10 +371,29 @@ elseif ( 'submit' === $sxp_form ) :
         <p class="tl-dec"><?php echo esc_html( $sxp_name . ' has not ended. A line you add after submitting is marked as added later.' ); ?></p>
 		<?php endif; ?>
 	<?php endif; ?>
-        <div class="sheet-foot"><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_back ); ?>" data-close>Close</a><?php echo $sxp_can ? '<button class="btn btn-blue" type="submit" id="tl-save" data-busy="Submitting">Submit Task Log</button>' : ( $sxp_work['count'] && ! $sxp_sheet['submitted'] ? '<a class="btn btn-blue" href="' . esc_url( $sxp_here( array( 'sheet' => 'details' ) ) ) . '">Add Details</a>' : '' ); ?></div>
+        <div class="sheet-foot"><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_back ); ?>" data-close>Close</a><?php echo $sxp_can ? '<button class="btn btn-blue" type="submit" id="tl-save" data-busy="Submitting">' . esc_html( $sxp_word ) . '</button>' : ( $sxp_work['count'] && ( ! $sxp_sheet['submitted'] || $sxp_again ) ? '<a class="btn btn-blue" href="' . esc_url( $sxp_here( array( 'sheet' => 'details' ) ) ) . '">Add Details</a>' : '' ); ?></div>
+      </form>
+  </div>
+</div>
+	<?php
+elseif ( 'decide' === $sxp_form ) :
+	$sxp_good = 'approved' === $sxp_what;
+	$sxp_word = $sxp_good ? 'Approve' : 'Reject';
+	$sxp_typed = 'decide' === $sxp_try['form'] ? (string) ( $sxp_try['values']['comment'] ?? '' ) : '';
+	$sxp_top( $sxp_word . ' Task Log', $sxp_owner->display_name . ', ' . $sxp_name . ': total due ' . sxp_log_money( $sxp_work['total'] ) );
+	?>
+      <form class="sheet-form" id="tl-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( $sxp_here( array( 'sheet' => $sxp_good ? 'approve' : 'reject' ) ) ); ?>" novalidate<?php echo $sxp_good ? '' : ' data-say-line="' . esc_attr( sxp_log_words( 'say' ) ) . '"'; ?>>
+        <input type="hidden" name="sxp_log" value="decide"><input type="hidden" name="what" value="<?php echo esc_attr( $sxp_what ); ?>"><input type="hidden" name="code" value="<?php echo esc_attr( wp_create_nonce( 'sxp_log_decide_' . $sxp_me . '_' . $sxp_who . '_' . $sxp_month ) ); ?>">
+<?php echo $sxp_whole; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>
+        <div class="field<?php echo $sxp_bad( 'comment' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" data-f="comment"><label for="tl-comment">Comment</label><textarea id="tl-comment" name="comment" rows="4" maxlength="<?php echo (int) sxp_log_limits()['say']; ?>"><?php echo esc_textarea( $sxp_typed ); ?></textarea><p class="f-hint"><?php echo esc_html( ( $sxp_good ? 'If there is anything to add. ' : 'What is wrong and what needs to change. ' ) . $sxp_fname . ' reads it.' ); ?></p><?php echo $sxp_err( 'comment' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+<?php echo '        ' . $sxp_files( 'Supporting Files', array(), sxp_log_file_kinds( true ), 'Up to 3, each a PDF, JPG, PNG, Word or Excel document of 8 MB or less.', 'a PDF, a JPG, a PNG, or a Word or Excel document' ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is put together. ?>
+        <div class="sheet-foot"><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_back ); ?>" data-close>Close</a><button class="btn btn-blue" type="submit" id="tl-save" data-busy="Saving"><?php echo esc_html( $sxp_word ); ?></button></div>
       </form>
   </div>
 </div>
 	<?php
 endif;
+if ( in_array( $sxp_form, array( 'line', 'decide' ), true ) ) {
+	echo '<noscript><style>#tl-pick{display:block;margin-top:12px}#tl-add,.as-files [data-drop]{display:none}</style></noscript>' . "\n";
+}
 get_footer( 'dash', array( 'after' => ob_get_clean() ) );

@@ -16,7 +16,17 @@
  * shows the numbers' endings only, and the whole numbers are sent only when the PDF is asked for.
  *
  * Who sees what: a person their own months; an administrator (a director too) everyone's, without changing them.
- * Nothing here is emailed. Not built yet: approving or rejecting a month, reminders, and proof uploads.
+ *
+ * Added on 19 Dec (owner's second message):
+ * - An administrator approves or rejects a submitted month, with a comment (needed to reject) and supporting files.
+ *   Every decision is kept. A rejected month is changed and submitted again; a month changed after it was approved
+ *   waits to be approved again.
+ * - Proof on a line as files, as well as a link. Proof and supporting files are kept locked (inc/files.php) in their
+ *   own folder and open only for the person and the administrators.
+ * - Emails: to us when a month is submitted; to the person when it is approved or rejected; reminders to everyone
+ *   who has not submitted, 5 days before, 2 days before and on the day the month is due (the 3rd), each once.
+ * - A demo review a Subject Advisor finishes adds its own line to their month (inc/demo-reviews.php calls
+ *   sxp_log_add_review()).
  * The page is the theme's (page-task-log.php, assets/js/task-log.js, assets/js/task-log-pdf.js).
  *
  * @package ScienceXperts
@@ -63,7 +73,50 @@ function sxp_log_limits() {
 		'link'  => 300,
 		'qty'   => 999,
 		'rate'  => 100000,
+		'files' => 3,
+		'say'   => 1000,
 	);
+}
+
+/**
+ * The folder the proof on lines and the administrators' supporting files are kept in, locked.
+ */
+function sxp_log_folder() {
+	return 'sxp-task-log';
+}
+
+/**
+ * The kinds of file a line's proof may be, and (wider: a spreadsheet too) a decision's supporting files.
+ */
+function sxp_log_file_kinds( $decision = false ) {
+	$kinds = sxp_file_kinds() + array( 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' );
+	return $decision ? $kinds + array( 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ) : $kinds;
+}
+
+/**
+ * The files a line or a decision holds, from what was kept.
+ */
+function sxp_log_files( $kept ) {
+	$files = array();
+	foreach ( is_array( $kept ) ? $kept : array() as $one ) {
+		$one = sxp_file_named( $one );
+		if ( $one && count( $files ) < sxp_log_limits()['files'] ) {
+			$files[] = $one;
+		}
+	}
+	return $files;
+}
+
+/**
+ * The address a line's proof or a decision's supporting file opens from: only for the person and the administrators.
+ *
+ * @param array  $sheet From sxp_log_read().
+ * @param string $part  l<line number> or d<decision's place, from 1>.
+ * @param int    $n     The file's place, from 1.
+ */
+function sxp_log_file_url( $sheet, $part, $n ) {
+	$me = get_current_user_id();
+	return sxp_page_url( 'tasklog', array_filter( array( 'who' => $me !== (int) $sheet['user'] ? (string) (int) $sheet['user'] : '' ) ) + array( 'month' => $sheet['month'], 'file' => $part . '-' . (int) $n ) );
 }
 
 /**
@@ -109,7 +162,7 @@ function sxp_log_kinds() {
 		'rate' => 'paper',
 		'hint' => 'How many sets: main, supplementary or sick, and both memos.',
 	);
-	$own     = 'How many, at the rate that was approved. Add the link to the approval.';
+	$own     = 'How many, at the rate that was approved. Add the approval as a link or a file.';
 	return array(
 		'tutor' => array(
 			'word'        => 'Tutor',
@@ -352,6 +405,25 @@ function sxp_log_line( $kept ) {
 		'edited'  => (int) ( $kept['edited'] ?? 0 ),
 		'late'    => ! empty( $kept['late'] ),
 		'removed' => (int) ( $kept['removed'] ?? 0 ),
+		'files'   => sxp_log_files( $kept['files'] ?? array() ),
+		'auto'    => is_string( $kept['auto'] ?? null ) ? $kept['auto'] : '',
+	);
+}
+
+/**
+ * One decision as the pages use it, from what was kept. Null when it is not one.
+ */
+function sxp_log_decision( $kept ) {
+	if ( ! is_array( $kept ) || ! in_array( $kept['what'] ?? '', array( 'approved', 'rejected' ), true ) || empty( $kept['at'] ) ) {
+		return null;
+	}
+	return array(
+		'what'    => $kept['what'],
+		'at'      => (int) $kept['at'],
+		'by'      => (int) ( $kept['by'] ?? 0 ),
+		'name'    => is_string( $kept['name'] ?? null ) ? $kept['name'] : '',
+		'comment' => is_string( $kept['comment'] ?? null ) ? $kept['comment'] : '',
+		'files'   => sxp_log_files( $kept['files'] ?? array() ),
 	);
 }
 
@@ -359,8 +431,10 @@ function sxp_log_line( $kept ) {
  * A person's month: the record when there is one, else an empty month of the kind the person keeps now.
  *
  * @return array id (0 when nothing is kept yet), user, month, kind, lines (by date), next (the next line's number),
- *               submitted and changed (moments, 0 for never), rates (the ones the month counts with) and signed
- *               (the name it was submitted under).
+ *               submitted and changed (moments, 0 for never), rates (the ones the month counts with), signed
+ *               (the name it was submitted under), again (it was submitted again after a rejection), decisions
+ *               (each time an administrator approved or rejected it, the oldest first) and refs (what the site
+ *               has added a line for by itself, so that it never adds one twice).
  */
 function sxp_log_read( $user_id, $month ) {
 	$user_id = (int) $user_id;
@@ -406,6 +480,13 @@ function sxp_log_sheet( $post, $user_id, $month ) {
 			return ( $a['date'] <=> $b['date'] ) ?: ( $a['id'] <=> $b['id'] );
 		}
 	);
+	$decisions = array();
+	foreach ( (array) ( $kept['decisions'] ?? array() ) as $one ) {
+		$one = sxp_log_decision( $one );
+		if ( $one ) {
+			$decisions[] = $one;
+		}
+	}
 	$submitted = (int) ( $kept['submitted'] ?? 0 );
 	$rates     = '' !== $kind ? sxp_log_rates( $user_id, $kind ) : array();
 	// A submitted month counts with the rates it was submitted with.
@@ -427,6 +508,9 @@ function sxp_log_sheet( $post, $user_id, $month ) {
 		'changed'   => (int) ( $kept['changed'] ?? 0 ),
 		'rates'     => $rates,
 		'signed'    => is_string( $kept['signed'] ?? null ) ? $kept['signed'] : '',
+		'again'     => ! empty( $kept['again'] ),
+		'decisions' => $decisions,
+		'refs'      => array_values( array_filter( (array) ( $kept['refs'] ?? array() ), 'is_string' ) ),
 	);
 }
 
@@ -475,6 +559,9 @@ function sxp_log_keep( $sheet ) {
 				'changed'   => (int) $sheet['changed'],
 				'rates'     => $sheet['submitted'] ? $sheet['rates'] : null,
 				'signed'    => (string) $sheet['signed'],
+				'again'     => ! empty( $sheet['again'] ),
+				'decisions' => array_values( $sheet['decisions'] ?? array() ),
+				'refs'      => array_values( $sheet['refs'] ?? array() ),
 			)
 		)
 	);
@@ -591,22 +678,36 @@ function sxp_log_line_sum( $kind, $line, $fee ) {
 }
 
 /**
- * What a line says about itself when it was changed: removed, edited, or added after the month was submitted.
+ * A moment as a sentence carries it: "today at 14:10", "on Friday 5 February at 10:02".
+ *
+ * @param int  $seconds The moment.
+ * @param bool $long    For the PDF: always the day in full, with its year.
+ */
+function sxp_log_on( $seconds, $long = false ) {
+	if ( $long ) {
+		return 'on ' . sxp_demo_when( $seconds );
+	}
+	$at = sxp_log_at( $seconds );
+	return 0 === strpos( $at, 'Today ' ) ? 'today ' . substr( $at, 6 ) : 'on ' . $at;
+}
+
+/**
+ * What a line says about itself: removed, edited, added after the month was submitted, or added by the site.
  *
  * @param array $line From sxp_log_read().
  * @param bool  $long For the PDF: the day in full, with its year.
  */
 function sxp_log_line_mark( $line, $long = false ) {
-	$say = function ( $seconds ) use ( $long ) {
-		return $long ? sxp_demo_when( $seconds ) : sxp_log_at( $seconds );
-	};
 	if ( $line['removed'] ) {
-		return 'Removed on ' . $say( $line['removed'] );
+		return 'Removed ' . sxp_log_on( $line['removed'], $long );
 	}
 	if ( $line['edited'] ) {
-		return 'Edited on ' . $say( $line['edited'] );
+		return 'Edited ' . sxp_log_on( $line['edited'], $long );
 	}
-	return $line['late'] ? 'Added after submitting, on ' . $say( $line['at'] ) : '';
+	if ( $line['late'] ) {
+		return 'Added after submitting, ' . sxp_log_on( $line['at'], $long );
+	}
+	return '' !== $line['auto'] ? 'Added from Demo Reviews ' . sxp_log_on( $line['at'], $long ) : '';
 }
 
 /**
@@ -623,25 +724,74 @@ function sxp_log_changed( $sheet, $details ) {
 }
 
 /**
+ * The newest decision on a month, or null.
+ */
+function sxp_log_last( $sheet ) {
+	return $sheet['decisions'] ? $sheet['decisions'][ count( $sheet['decisions'] ) - 1 ] : null;
+}
+
+/**
+ * Where a month stands: open (not submitted), wait (to be approved), approved or rejected. A decision counts for
+ * the submission it was made on, and a change after a month was approved puts it back to waiting.
+ */
+function sxp_log_state( $sheet, $details ) {
+	if ( ! $sheet['submitted'] ) {
+		return 'open';
+	}
+	$last = sxp_log_last( $sheet );
+	if ( ! $last || $last['at'] < $sheet['submitted'] ) {
+		return 'wait';
+	}
+	if ( 'rejected' === $last['what'] ) {
+		return 'rejected';
+	}
+	return sxp_log_changed( $sheet, $details ) > $last['at'] ? 'wait' : 'approved';
+}
+
+/**
+ * The day a month is due: the 3rd of the next month.
+ */
+function sxp_log_due( $month ) {
+	return sxp_log_month_start( sxp_log_month_step( $month, 1 ) )->modify( '+2 days' );
+}
+
+/**
  * Where a month stands, in a sentence.
  *
  * @param array $sheet   From sxp_log_read().
  * @param array $details From sxp_log_details().
  * @param bool  $long    For the PDF.
+ * @param bool  $own     The person reads it themselves (an administrator is not told how long is left).
  */
-function sxp_log_status( $sheet, $details, $long = false ) {
-	$say = function ( $seconds ) use ( $long ) {
-		return $long ? sxp_demo_when( $seconds ) : sxp_log_at( $seconds );
-	};
+function sxp_log_status( $sheet, $details, $long = false, $own = true ) {
 	if ( $sheet['submitted'] ) {
+		$state   = sxp_log_state( $sheet, $details );
+		$last    = sxp_log_last( $sheet );
 		$changed = sxp_log_changed( $sheet, $details );
-		return 'Submitted on ' . $say( $sheet['submitted'] ) . '.' . ( $changed ? ' Changed since, last on ' . $say( $changed ) . '.' : '' );
+		$say     = ( $sheet['again'] ? 'Submitted again ' : 'Submitted ' ) . sxp_log_on( $sheet['submitted'], $long ) . '.';
+		if ( 'approved' === $state || 'rejected' === $state ) {
+			$say .= ( 'approved' === $state ? ' Approved ' : ' Rejected ' ) . sxp_log_on( $last['at'], $long ) . ' by ' . $last['name'] . '.';
+		}
+		if ( $changed ) {
+			$say .= ' Changed since, last ' . sxp_log_on( $changed, $long ) . '.';
+		}
+		if ( 'wait' === $state && $last && 'approved' === $last['what'] && $last['at'] >= $sheet['submitted'] ) {
+			$say .= ' It waits to be approved again.';
+		}
+		return $say;
 	}
 	if ( $long ) {
 		return 'Pro forma: not submitted yet.';
 	}
-	$due = sxp_log_month_start( sxp_log_month_step( $sheet['month'], 1 ) )->modify( '+2 days' );
-	return 'Not submitted yet. ' . ( $due->format( 'Y-m-d' ) < sxp_now()->format( 'Y-m-d' ) ? 'It was due on ' . $due->format( 'l j F' ) . '.' : 'Submit it by ' . $due->format( 'l j F' ) . '.' );
+	$due   = sxp_log_due( $sheet['month'] );
+	$today = sxp_now()->format( 'Y-m-d' );
+	if ( $due->format( 'Y-m-d' ) < $today ) {
+		return 'Not submitted yet. It was due on ' . $due->format( 'l j F' ) . '.';
+	}
+	if ( $due->format( 'Y-m-d' ) === $today ) {
+		return 'Not submitted yet. ' . ( $own ? 'You have less than 24 hours left to submit.' : 'It is due today.' );
+	}
+	return 'Not submitted yet. Submit it by ' . $due->format( 'l j F' ) . '.';
 }
 
 // ---------- A person's invoice details ----------
@@ -774,7 +924,8 @@ function sxp_log_subject( $user_id, $kind ) {
  * Everyone's month, for the administrators: the tutors and Subject Advisors there are now, and anyone else who
  * logged a line for the month, by name.
  *
- * @return array[] Each: user, name, kind, title, subject, count, total (cents), submitted and changed (moments).
+ * @return array[] Each: user, name, kind, title, subject, count, total (cents), state (see sxp_log_state()) and
+ *                 words (where the month stands, in a sentence).
  */
 function sxp_log_list( $month ) {
 	$ids = array_merge(
@@ -814,8 +965,10 @@ function sxp_log_list( $month ) {
 		if ( '' === $sheet['kind'] || ( ! isset( $have[ $id ] ) && '' === sxp_log_kind( $user ) ) ) {
 			continue;
 		}
-		$work   = sxp_log_work( $sheet );
-		$rows[] = array(
+		$work    = sxp_log_work( $sheet );
+		$details = $sheet['submitted'] ? sxp_log_details( $id ) : array();
+		$state   = sxp_log_state( $sheet, $details );
+		$rows[]  = array(
 			'user'      => $id,
 			'name'      => (string) $user->display_name,
 			'kind'      => $sheet['kind'],
@@ -823,8 +976,8 @@ function sxp_log_list( $month ) {
 			'subject'   => sxp_log_subject( $id, $sheet['kind'] ),
 			'count'     => $work['count'],
 			'total'     => $work['total'],
-			'submitted' => $sheet['submitted'],
-			'changed'   => sxp_log_changed( $sheet, $sheet['submitted'] ? sxp_log_details( $id ) : array() ),
+			'state'     => $state,
+			'words'     => 'open' === $state ? ( $work['count'] ? 'Not submitted yet.' : 'Nothing logged yet.' ) : sxp_log_status( $sheet, $details ),
 		);
 	}
 	usort(
@@ -863,7 +1016,20 @@ function sxp_log_pdf( $user_id, $month ) {
 			'qty'         => null === $line['qty'] ? '' : sxp_log_num( $line['qty'] ),
 			'unit'        => $cat && ! $cat['own'] ? $cat['unit'] : '',
 			'fee'         => $line['removed'] || null === $fee ? '' : sxp_log_money( $fee ),
-			'evidence'    => $line['link'],
+			'evidence'    => implode(
+				"\n",
+				array_filter(
+					array_merge(
+						array( $line['link'] ),
+						array_map(
+							function ( $file ) {
+								return 'File: ' . $file['name'] . ' (' . strtoupper( $file['ext'] ) . ')';
+							},
+							$line['files']
+						)
+					)
+				)
+			),
 			'notes'       => $line['notes'],
 			'mark'        => sxp_log_line_mark( $line, true ),
 			'removed'     => (bool) $line['removed'],
@@ -985,7 +1151,12 @@ function sxp_log_words( $which ) {
 		'number'   => 'Enter how many.',
 		'rate'     => 'Enter the rate that was approved.',
 		'link'     => 'Enter a link that starts with https://',
-		'approval' => 'Add the link to the approval.',
+		'approval' => 'Add the approval: a link or a file.',
+		'files'    => 'Add up to ' . $limits['files'] . ' files.',
+		'say'      => 'Say what needs to change.',
+		'say_len'  => 'Keep the comment under ' . $limits['say'] . ' characters.',
+		'decided'  => 'That has been done already.',
+		'unsent'   => 'This task log has not been submitted.',
 		'cat'      => 'Choose a category.',
 		'many'     => 'A task log takes up to ' . $limits['lines'] . ' lines a month.',
 		'gone'     => 'That line is no longer there.',
@@ -1052,13 +1223,111 @@ function sxp_log_handle() {
 		);
 	}
 
+	// A line's proof or a decision's supporting file: only for the person and the administrators.
+	if ( '' !== sxp_asked( 'file' ) ) {
+		$owner = user_can( $me, 'manage_options' ) ? ( (int) sxp_asked( 'who' ) ?: $me ) : $me;
+		$month = sxp_asked( 'month' );
+		$found = null;
+		if ( sxp_log_may_see( $me, $owner ) && sxp_log_is_month( $month ) && 1 === preg_match( '/^([ld])(\d{1,4})-(\d)$/', sxp_asked( 'file' ), $part ) ) {
+			$sheet = sxp_log_read( $owner, $month );
+			$files = array();
+			if ( 'd' === $part[1] ) {
+				$files = $sheet['decisions'][ (int) $part[2] - 1 ]['files'] ?? array();
+			} else {
+				foreach ( $sheet['lines'] as $line ) {
+					if ( $line['id'] === (int) $part[2] ) {
+						$files = $line['files'];
+					}
+				}
+			}
+			$found = $files[ (int) $part[3] - 1 ] ?? null;
+		}
+		if ( ! $found ) {
+			wp_die( 'This file is no longer on the site.', '', array( 'response' => 404 ) );
+		}
+		sxp_file_send( $found, sxp_log_folder(), sanitize_title( $found['name'] ) ?: 'file', sxp_log_file_kinds( true ) );
+	}
+
 	$form = sxp_posted( 'sxp_log' );
-	if ( ! sxp_is_post() || ! in_array( $form, array( 'line', 'remove', 'details', 'submit' ), true ) ) {
+	if ( ! sxp_is_post() || ! in_array( $form, array( 'line', 'remove', 'details', 'submit', 'decide' ), true ) ) {
 		return;
 	}
+
+	// An administrator approves or rejects a submitted month: a comment (needed to reject) and supporting files.
+	if ( 'decide' === $form ) {
+		$owner = (int) sxp_asked( 'who' );
+		$month = sxp_asked( 'month' );
+		$what  = sxp_posted( 'what' );
+		if ( ! user_can( $me, 'manage_options' ) || ! $owner || ! sxp_log_is_month( $month ) || ! in_array( $what, array( 'approved', 'rejected' ), true ) ) {
+			return;
+		}
+		$values = array(
+			'what'    => $what,
+			'comment' => sxp_posted( 'comment', 'message' ),
+		);
+		$fail   = function ( $errors ) use ( $values ) {
+			sxp_log_try(
+				array(
+					'form'   => 'decide',
+					'errors' => $errors,
+					'values' => $values,
+				)
+			);
+		};
+		if ( ! wp_verify_nonce( sxp_posted( 'code' ), 'sxp_log_decide_' . $me . '_' . $owner . '_' . $month ) ) {
+			$fail( array( 'form' => sxp_log_words( 'again' ) ) );
+			return;
+		}
+		$sheet  = sxp_log_read( $owner, $month );
+		$state  = '' === $sheet['kind'] ? 'open' : sxp_log_state( $sheet, sxp_log_details( $owner ) );
+		$limits = sxp_log_limits();
+		$errors = array();
+		if ( 'open' === $state ) {
+			$errors['form'] = sxp_log_words( 'unsent' );
+		} elseif ( $state === $what ) {
+			$errors['form'] = sxp_log_words( 'decided' );
+		} elseif ( 'rejected' === $what && '' === $values['comment'] ) {
+			$errors['comment'] = sxp_log_words( 'say' );
+		} elseif ( sxp_plan_len( $values['comment'] ) > $limits['say'] ) {
+			$errors['comment'] = sxp_log_words( 'say_len' );
+		} elseif ( count( sxp_upload_list( 'proof' ) ) > $limits['files'] ) {
+			$errors['files'] = sxp_log_words( 'files' );
+		} elseif ( ! sxp_within_limit( 'task-log-' . $me, 240 ) ) {
+			$errors['form'] = sxp_log_words( 'often' );
+		}
+		if ( $errors ) {
+			$fail( $errors );
+			return;
+		}
+		$files = sxp_files_take( 'proof', sxp_log_file_kinds( true ), sxp_log_folder(), $limits['files'], 8, 'a PDF, a JPG, a PNG, or a Word or Excel document' );
+		if ( is_wp_error( $files ) ) {
+			$fail( array( 'files' => $files->get_error_message() ) );
+			return;
+		}
+		$user     = get_userdata( $me );
+		$decision = array(
+			'what'    => $what,
+			'at'      => sxp_now()->getTimestamp(),
+			'by'      => $me,
+			'name'    => $user ? (string) $user->display_name : '',
+			'comment' => $values['comment'],
+			'files'   => $files,
+		);
+		$sheet['decisions'][] = $decision;
+		if ( ! sxp_log_keep( $sheet ) ) {
+			sxp_file_remove( $files, sxp_log_folder() );
+			$fail( array( 'form' => sxp_log_words( 'keep' ) ) );
+			return;
+		}
+		sxp_log_mail_decided( $sheet, $decision );
+		nocache_headers();
+		wp_safe_redirect( sxp_page_url( 'tasklog', array( 'who' => (string) $owner, 'month' => $month, 'did' => $what ) ) );
+		exit;
+	}
+
 	$kind = sxp_log_kind( $me );
 	if ( '' === $kind ) {
-		return; // an administrator reads the task logs, and changes none
+		return; // an administrator reads the task logs, and changes no line
 	}
 	$month = sxp_log_asked_month( $me );
 	$fail  = function ( $errors, $values = null ) use ( $form ) {
@@ -1144,7 +1413,9 @@ function sxp_log_handle() {
 		$work    = sxp_log_work( $sheet );
 		$details = sxp_log_details( $me );
 		$errors  = array();
-		if ( $sheet['submitted'] ) {
+		// A month is submitted once, and once more each time it is rejected.
+		$again   = 'rejected' === sxp_log_state( $sheet, $details );
+		if ( $sheet['submitted'] && ! $again ) {
 			$errors['form'] = sxp_log_words( 'done' );
 		} elseif ( ! $work['count'] ) {
 			$errors['form'] = sxp_log_words( 'none' );
@@ -1162,11 +1433,15 @@ function sxp_log_handle() {
 		$sheet['submitted'] = $stamp;
 		$sheet['changed']   = 0;
 		$sheet['signed']    = $details['name'];
+		$sheet['again']     = $again;
+		// From here the month counts with the rates of this moment.
+		$sheet['rates']     = sxp_log_rates( $me, $sheet['kind'] );
 		if ( ! sxp_log_keep( $sheet ) ) {
 			$fail( array( 'form' => sxp_log_words( 'keep' ) ) );
 			return;
 		}
-		$back( 'submitted' );
+		sxp_log_mail_submitted( $sheet, $again );
+		$back( $again ? 'again' : 'submitted' );
 	}
 
 	// A line: added, changed or removed.
@@ -1195,12 +1470,14 @@ function sxp_log_handle() {
 			$sheet['lines'][ $index ]['removed'] = $stamp;
 			$sheet['changed']                    = $stamp;
 		} else {
+			$gone = $sheet['lines'][ $index ]['files'];
 			unset( $sheet['lines'][ $index ] );
 		}
 		if ( ! sxp_log_keep( $sheet ) ) {
 			$fail( array( 'form' => sxp_log_words( 'keep' ) ) );
 			return;
 		}
+		sxp_file_remove( $gone ?? array(), sxp_log_folder() );
 		$back( 'removed' );
 	}
 
@@ -1213,8 +1490,20 @@ function sxp_log_handle() {
 		'rate'  => trim( sxp_posted( 'rate' ) ),
 		'link'  => trim( sxp_posted( 'link' ) ),
 		'notes' => sxp_posted( 'notes', 'message' ),
+		'keep'  => array_map( 'strval', sxp_posted_list( 'keep' ) ),
 	);
 	$errors = array();
+	// The proof the line holds already stays when the form still names it; the files sent now are added.
+	$stay   = array();
+	$drop   = array();
+	foreach ( null === $index ? array() : $sheet['lines'][ $index ]['files'] as $file ) {
+		if ( in_array( $file['file'], $values['keep'], true ) ) {
+			$stay[] = $file;
+		} else {
+			$drop[] = $file;
+		}
+	}
+	$sent   = count( sxp_upload_list( 'proof' ) );
 	$cat    = sxp_log_cat( $kind, $values['cat'] );
 	$start  = sxp_log_month_start( $month );
 	$today  = sxp_now()->format( 'Y-m-d' );
@@ -1249,8 +1538,11 @@ function sxp_log_handle() {
 	$link = '' !== $values['link'] && strlen( $values['link'] ) <= $limits['link'] && 1 === preg_match( '#^https://[^\s/?\#]+\.[^\s]+$#', $values['link'] ) ? esc_url_raw( $values['link'], array( 'https' ) ) : '';
 	if ( '' !== $values['link'] && '' === $link ) {
 		$errors['link'] = sxp_log_words( 'link' );
-	} elseif ( '' === $values['link'] && $cat && $cat['own'] ) {
+	} elseif ( '' === $values['link'] && $cat && $cat['own'] && ! $stay && ! $sent ) {
 		$errors['link'] = sxp_log_words( 'approval' );
+	}
+	if ( count( $stay ) + $sent > $limits['files'] ) {
+		$errors['files'] = sxp_log_words( 'files' );
 	}
 	if ( sxp_plan_len( $values['notes'] ) > $limits['notes'] ) {
 		$errors['notes'] = sxp_log_words( 'notes' );
@@ -1265,6 +1557,11 @@ function sxp_log_handle() {
 		$fail( $errors, $values );
 		return;
 	}
+	$new = sxp_files_take( 'proof', sxp_log_file_kinds(), sxp_log_folder(), $limits['files'] - count( $stay ), 8, 'a PDF, a JPG, a PNG or a Word document' );
+	if ( is_wp_error( $new ) ) {
+		$fail( array( 'files' => $new->get_error_message() ), $values );
+		return;
+	}
 	$line = array(
 		'date'  => $values['date'],
 		'cat'   => $cat['c'],
@@ -1273,6 +1570,7 @@ function sxp_log_handle() {
 		'rate'  => $rate,
 		'link'  => $link,
 		'notes' => $values['notes'],
+		'files' => array_merge( $stay, $new ),
 	);
 	if ( null === $index ) {
 		$sheet['lines'][] = $line + array(
@@ -1281,6 +1579,7 @@ function sxp_log_handle() {
 			'edited'  => 0,
 			'late'    => (bool) $sheet['submitted'],
 			'removed' => 0,
+			'auto'    => '',
 		);
 		$sheet['next']    = (int) $sheet['next'] + 1;
 		$changed          = true;
@@ -1301,13 +1600,222 @@ function sxp_log_handle() {
 			$sheet['changed'] = $stamp;
 		}
 		if ( ! sxp_log_keep( $sheet ) ) {
+			sxp_file_remove( $new, sxp_log_folder() );
 			$fail( array( 'form' => sxp_log_words( 'keep' ) ), $values );
 			return;
 		}
+		sxp_file_remove( $drop, sxp_log_folder() );
 	}
 	$back( 'line' );
 }
 add_action( 'template_redirect', 'sxp_log_handle', 5 );
+
+// ---------- Emails ----------
+
+/**
+ * A month was submitted: we are told, with the link to read it and approve or reject it.
+ *
+ * @param array $sheet From sxp_log_read(), as it was just kept.
+ * @param bool  $again It was submitted again after a rejection.
+ */
+function sxp_log_mail_submitted( $sheet, $again = false ) {
+	$user = get_userdata( (int) $sheet['user'] );
+	$work = sxp_log_work( $sheet );
+	$name = $user ? (string) $user->display_name : 'Account ' . (int) $sheet['user'];
+	$when = sxp_log_month_name( $sheet['month'] );
+	$text = array(
+		$name . ' (' . sxp_log_title( $sheet['user'], $sheet['kind'] ) . ') submitted the task log for ' . $when . ( $again ? ' again, after it was rejected.' : '.' ),
+		'',
+		'Lines: ' . $work['count'],
+		'Total due: ' . sxp_log_money( $work['total'] ),
+		'',
+		'Read it, then approve or reject it here:',
+		sxp_page_url( 'tasklog', array( 'who' => (string) (int) $sheet['user'], 'month' => $sheet['month'] ) ),
+	);
+	wp_mail( sxp_setting( 'notify_email' ), 'Task log submitted' . ( $again ? ' again' : '' ) . ': ' . $name . ', ' . $when, implode( "\n", $text ) );
+}
+
+/**
+ * A month was approved or rejected: the person is told, with the comment. The supporting files stay on the site.
+ *
+ * @param array $sheet    From sxp_log_read().
+ * @param array $decision The decision that was just kept.
+ */
+function sxp_log_mail_decided( $sheet, $decision ) {
+	$user = get_userdata( (int) $sheet['user'] );
+	if ( ! $user || ! is_email( $user->user_email ) ) {
+		return;
+	}
+	$when  = sxp_log_month_name( $sheet['month'] );
+	$first = '' !== (string) $user->first_name ? (string) $user->first_name : (string) strtok( trim( (string) $user->display_name ), ' ' );
+	$good  = 'approved' === $decision['what'];
+	$files = count( $decision['files'] );
+	$text  = array(
+		'Hello ' . $first . ',',
+		'',
+		'Your task log for ' . $when . ' was ' . ( $good ? 'approved' : 'rejected' ) . ' by ' . $decision['name'] . '.',
+	);
+	if ( '' !== $decision['comment'] ) {
+		$text[] = '';
+		$text[] = $decision['comment'];
+	}
+	if ( $files ) {
+		$text[] = '';
+		$text[] = 1 === $files ? 'There is 1 supporting file with the comment, on the Task Log page.' : 'There are ' . $files . ' supporting files with the comment, on the Task Log page.';
+	}
+	$text[] = '';
+	$text[] = $good ? 'See it here:' : 'Make the changes, then submit it again here:';
+	$text[] = sxp_page_url( 'tasklog', array( 'month' => $sheet['month'] ) );
+	$text[] = '';
+	$text[] = 'ScienceXperts eTutoring';
+	wp_mail( $user->user_email, 'Your task log for ' . $when . ' was ' . ( $good ? 'approved' : 'rejected' ), implode( "\n", $text ) );
+}
+
+// ---------- Reminders to submit: 5 days before, 2 days before, and on the day the month is due ----------
+
+/**
+ * The reminder that goes out today, or null: the month it is about and how many days are left (5, 2 or 0).
+ */
+function sxp_log_reminder_today() {
+	$now = sxp_now();
+	// Sent in the daytime only.
+	if ( (int) $now->format( 'G' ) < 8 || (int) $now->format( 'G' ) >= 18 ) {
+		return null;
+	}
+	$today = $now->setTime( 0, 0 );
+	$here  = $now->format( 'Y-m' );
+	foreach ( array( $here, sxp_log_month_step( $here, -1 ) ) as $month ) {
+		$left = (int) round( ( sxp_log_due( $month )->getTimestamp() - $today->getTimestamp() ) / DAY_IN_SECONDS );
+		if ( in_array( $left, array( 5, 2, 0 ), true ) ) {
+			return array(
+				'month' => $month,
+				'left'  => $left,
+			);
+		}
+	}
+	return null;
+}
+
+/**
+ * Sends today's reminder to every tutor and Subject Advisor who has not submitted the month, each once.
+ *
+ * @return int How many were sent.
+ */
+function sxp_log_remind() {
+	$today = sxp_log_reminder_today();
+	if ( ! $today || get_transient( 'sxp_log_reminding' ) ) {
+		return 0;
+	}
+	set_transient( 'sxp_log_reminding', '1', 10 * MINUTE_IN_SECONDS );
+	$month = $today['month'];
+	$mark  = $month . ':' . $today['left'];
+	$due   = sxp_log_due( $month );
+	$when  = sxp_log_month_name( $month );
+	$sent  = 0;
+	$ids   = array_unique(
+		array_merge(
+			array_map( 'intval', (array) get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ) ),
+			array_map( 'intval', (array) get_users( array( 'capability' => 'edit_tutor_course', 'fields' => 'ID' ) ) )
+		)
+	);
+	foreach ( $ids as $id ) {
+		$user = get_userdata( $id );
+		// Someone whose account was made after the month ended is not reminded of it.
+		if ( ! $user || '' === sxp_log_kind( $user ) || ! is_email( $user->user_email ) || substr( (string) $user->user_registered, 0, 7 ) > $month || get_user_meta( $id, 'sxp_log_reminded', true ) === $mark ) {
+			continue;
+		}
+		$sheet = sxp_log_read( $id, $month );
+		if ( $sheet['submitted'] ) {
+			continue;
+		}
+		$work  = sxp_log_work( $sheet );
+		$first = '' !== (string) $user->first_name ? (string) $user->first_name : (string) strtok( trim( (string) $user->display_name ), ' ' );
+		$day   = $due->format( 'l j F' );
+		$text  = array(
+			'Hello ' . $first . ',',
+			'',
+			0 === $today['left']
+				? 'You have less than 24 hours left to submit your task log for ' . $when . '. It is due today, ' . $day . '.'
+				: 'Your task log for ' . $when . ' is due in ' . $today['left'] . ' days, on ' . $day . '.',
+			'',
+			$work['count']
+				? 'It has ' . $work['count'] . ( 1 === $work['count'] ? ' line' : ' lines' ) . ' so far, and a total due of ' . sxp_log_money( $work['total'] ) . '.'
+				: 'Nothing has been logged for the month yet.',
+			'',
+			'Add your lines and submit it here:',
+			sxp_page_url( 'tasklog', array( 'month' => $month ) ),
+			'',
+			'ScienceXperts eTutoring',
+		);
+		update_user_meta( $id, 'sxp_log_reminded', wp_slash( $mark ) );
+		wp_mail(
+			$user->user_email,
+			0 === $today['left'] ? 'Less than 24 hours left to submit your task log for ' . $when : 'Your task log for ' . $when . ' is due on ' . $day,
+			implode( "\n", $text )
+		);
+		++$sent;
+	}
+	delete_transient( 'sxp_log_reminding' );
+	return $sent;
+}
+add_action( 'sxp_log_remind_run', 'sxp_log_remind' );
+add_action(
+	'init',
+	function () {
+		if ( ! wp_next_scheduled( 'sxp_log_remind_run' ) ) {
+			wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'hourly', 'sxp_log_remind_run' );
+		}
+	}
+);
+
+// ---------- A finished demo review adds itself to the Subject Advisor's month ----------
+
+/**
+ * Adds a line for a demo video review to the reviewer's task log, on the day it was finished. Only a Subject
+ * Advisor keeps such a line; each review adds one, once.
+ *
+ * @param int   $user_id Who reviewed.
+ * @param array $record  The application, with its review.
+ */
+function sxp_log_add_review( $user_id, $record ) {
+	$user_id = (int) $user_id;
+	if ( 'sa' !== sxp_log_kind( $user_id ) ) {
+		return;
+	}
+	$review = sxp_application_part( $record, 'review' );
+	$at     = (int) ( $review['at'] ?? 0 ) ?: sxp_now()->getTimestamp();
+	$ref    = 'review-' . (int) $record['id'] . '-' . $at;
+	$day    = sxp_demo_moment( $at );
+	$sheet  = sxp_log_read( $user_id, $day->format( 'Y-m' ) );
+	$cat    = sxp_log_cat( $sheet['kind'], 'Recruitment (demo review)' );
+	$limits = sxp_log_limits();
+	if ( 'sa' !== $sheet['kind'] || ! $cat || in_array( $ref, $sheet['refs'], true ) || count( $sheet['lines'] ) >= $limits['lines'] ) {
+		return;
+	}
+	$desc             = 'Demo video review with written report, application ' . (int) $record['id'] . ': ' . (string) $record['job_title'];
+	$sheet['lines'][] = array(
+		'id'      => (int) $sheet['next'],
+		'date'    => $day->format( 'Y-m-d' ),
+		'cat'     => $cat['c'],
+		'desc'    => function_exists( 'mb_substr' ) ? mb_substr( $desc, 0, $limits['desc'] ) : substr( $desc, 0, $limits['desc'] ),
+		'qty'     => 1.0,
+		'rate'    => null,
+		'link'    => sxp_demo_page_url( $record['id'] ),
+		'notes'   => '',
+		'at'      => $at,
+		'edited'  => 0,
+		'late'    => (bool) $sheet['submitted'],
+		'removed' => 0,
+		'files'   => array(),
+		'auto'    => $ref,
+	);
+	$sheet['next']    = (int) $sheet['next'] + 1;
+	$sheet['refs'][]  = $ref;
+	if ( $sheet['submitted'] ) {
+		$sheet['changed'] = $at;
+	}
+	sxp_log_keep( $sheet );
+}
 
 // ---------- A person's rates, on their account's screen in WP Admin ----------
 

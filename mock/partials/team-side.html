@@ -1,6 +1,6 @@
 <!-- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director. tutor.html and
      class-plans.html belong to the tutor, who is an applicant until the dashboard is unlocked; the other pages take the role from
-     ?as=sa|admin|director, kept in the browser. task-log.html is everyone's (data-force-role="any"): there ?as=tutor shows the
+     ?as=sa|admin|director, kept in the browser. task-log.html and planner.html are everyone's (data-force-role="any"): there ?as=tutor shows the
      tutor's. Menu links carry data-team with the roles that see them. -->
 <script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','admin','director'];
 try{S=JSON.parse(localStorage.getItem('sxp-team-v1'))||{};}catch(e){}
@@ -21,6 +21,9 @@ b.setAttribute('data-role',r);})();</script>
     <a data-page="task-log" data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
     <a data-page="task-log" data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
     <a data-page="task-log" data-team="admin director" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Logs</a>
+    <a data-page="planner" data-team="tutor" href="planner.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
+    <a data-page="planner" data-team="sa" href="planner.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
+    <a data-page="planner" data-team="admin director" href="planner.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
   </nav>
   <div class="side-foot">
     <a href="#" data-team="tutor admin director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>

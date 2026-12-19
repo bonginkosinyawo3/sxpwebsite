@@ -197,6 +197,7 @@ Still open:
 - Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic, and hiding or unhiding a step, are in section 3c. On the live site since 18 Dec the tutor's pages link into Tutor LMS for this (section 4c, the team's portal).
 - View ATP (annual teaching plan) and request amendments.
 - **Submit hours and monthly task log + invoice.** Status: received → under review → rejected (with reason) → approved for processing. Reminders to submit hours. Pro-rata tasks. Upload proof for certain tasks (e.g. test papers).
+  - **Owner, 19 Dec (second message), to build next:** only administrators approve or reject a submitted month, on their dashboard, "with comments that also allow for attaching supporting proof aiding in rejection"; reminders to submit "5 days before, 2 days before, 24 hours left (you have less than 24 hours left to submit)"; uploading proof beside the link; an email to us when someone submits; a finished demo review adds itself to the Subject Advisor's log.
   - **Built 19 Dec as the Task Log** (owner's request of that day; `site/README.md`, "How the Task Log goes"; **Proposed**): lines logged month by month, the invoice worked out from them, submitting, a PDF of the task log and invoice (Pro Forma until submitted), and a mark with the day and time on every change. The same page serves a Subject Advisor, and administrators and directors see everyone's. Still to build from the line above: the statuses after a month is received, reminders, pro-rata tasks and proof uploads (a link is asked for now).
 - Current spreadsheet model (`assets/reference-docs/`): Session Log categories: Live lesson (per hour), Facilitated lesson (per session), Invigilation, Test paper set, Marking (tiered per exam: R125 base + R35 per extra learner, per the formula), Other approved task; evidence link and notes per row. Invoice auto-sums from the log; banking details; declaration.
 
@@ -242,7 +243,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 **Tasks, deadlines and notices**
 - The task shows on the SA's dashboard home and in a "Demo Reviews" list: To review, Draft saved, Submitted, Overdue.
 - Reminders before the deadline and an overdue flag that admin can see (Claude's proposal: a reminder on day 3 and on the morning of day 5).
-- A finished review can add itself to the SA's monthly task log under "Recruitment (demo video review)", which is already a paid category (Claude's proposal, owner to confirm). Not built: on the Task Log of 19 Dec the Subject Advisor adds the line by hand.
+- A finished review adds itself to the SA's monthly task log under "Recruitment (demo review)", which is already a paid category (owner, 19 Dec: "A finished demo review adding itself to the Subject Advisor's log"). Built 19 Dec (`site/README.md`, "How the Task Log goes").
 
 **Access**
 - The video and the review are visible to the assigned SA, admin and the directors only. Other tutors and other applicants never see them.
@@ -258,6 +259,18 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 - A subject with more than one SA: does one SA get the task, or do all of them review?
 - If the SA misses the deadline, should admin be able to reassign the review?
 - Video: is there a length or size limit, and should applicants be able to paste a link (YouTube, Google Drive) instead of uploading?
+
+## 4d. The year planner (owner, 19 Dec)
+The owner's words: "Build a year calendar/planner on all the teams dashboards, with Subject advisors and administrators being able to edit it by adding an event that can be an online meeting or event or other, include all visual aids and functionalities that a year calender / planner can offer - allow for viewing permits to 3 months to custom and the entire year, allow for adding descriptions, links, content like slides or whatever relevant or allow for tasks and assigning of tasks for a particular event - who is responsible for x event and what each person can do."
+
+**Built 19 Dec**, in the mock (`planner.html`) and on the live site. How it works, rule by rule: `site/README.md`, "How the Year Planner goes". The plan it was built from (Claude's, **Proposed** until the owner has seen the mock):
+- **Where:** a page called Year Planner, "Planner" in the menu of everyone on the team (a tutor, a Subject Advisor, an administrator, a director). Not for learners, parents or applicants.
+- **Who changes it:** a Subject Advisor and an administrator add events. An administrator changes or removes any event; a Subject Advisor the ones they added. A tutor reads, and ticks off their own tasks.
+- **An event:** a title; its kind (Online Meeting, Event, Deadline, Other), each with its own soft colour; a day or several days; all day or from a time to a time; a place; a meeting link, which gives a Join Meeting button; a description; links; files such as slides (kept locked, for the team only); who it is for (everyone on the team, or tutors, Subject Advisors, administrators); who is responsible; and tasks, each with what to do, who does it and by when.
+- **Tasks:** the person a task is given to ticks it off, and so can whoever may change the event. A person's open tasks show at the top of the planner, and they get an email when a task is given to them.
+- **Views:** Month, 3 Months, Year and Custom (as built: from a month to a month, 24 at most), with arrows and Today. The grids mark today, the days with events by their kind's colour, and the school's breaks from the timetable's Dates And Breaks. Under the grids, the same events as a list, month by month. The kinds are a key that also filters.
+- **Also:** an event repeated every week, two weeks or month is added as separate copies; Add To Calendar gives a file a phone's or laptop's calendar opens; the day a month's task log is due shows by itself.
+- **Not in the first build:** reminders the day before an event, an email to everyone when an event is added, dragging an event to another day, changing a whole repeat at once, and a PDF of the year.
 
 ## 4c. The team's pages: first mock (17 Dec)
 The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashboard, starting with the application timeline. Then the Subject Advisor dashboard with the demo video review, then the admin and director views. These start in the mock." Built in the mock the same day. **Everything below is Proposed**: it is Claude's reading of sections 4 and 4b, and the owner has not seen it yet. How the pages are put together: `mock/README.md`, "The team's pages".
