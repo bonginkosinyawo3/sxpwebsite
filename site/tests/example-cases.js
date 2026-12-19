@@ -173,6 +173,50 @@ expect(v.html.includes(LINK) && text(v.html).includes('Life Sciences'), 'the tut
 v = visit('dashboard', ['user=tutor2'], '2026-12-20T14:50');
 expect(!v.html.includes(LINK), 'another tutor has the Teams link');
 
+// ---------- what the rest of the team sees ----------
+// While the example is loaded every tutor and Subject Advisor sees its two courses (owner, 19 Dec: "so that it can be
+// seen by the entire team"). They look only: no Edit In Tutor LMS, no Edit Step, no eye, no class plan to post and no
+// Teams link. A Subject Advisor of another subject is one of them.
+const ask = (more, ...asks) => JSON.parse(visit('page', [...more, ...asks.map(a => `ask=${a}`)]).html.trim().replace(/^JSON /, ''));
+const TEAM_SITE = JSON.parse(JSON.stringify(AFTER_LEARNER));
+TEAM_SITE.usermeta[51] = { ...(TEAM_SITE.usermeta[51] || {}), sxp_advisor_subjects: ['Accounting'] };
+begin('the rest of the team', TEAM_SITE);
+for (const who of ['tutor2', 'advisor']) {
+  v = visit('dashboard', [`user=${who}`]);
+  t = text(v.html);
+  expect(/rendered dash-team\.php/.test(v.log) && t.includes('CAPS Grade 10 Mathematics') && t.includes('CAPS Grade 10 Life Sciences') && t.includes('Open Course') && !t.includes('Edit In Tutor LMS'), `Home for ${who}: ${t.slice(0, 500)}`);
+  v = visit('my-courses', [`user=${who}`]);
+  t = text(v.html);
+  expect(t.includes('CAPS Grade 10 Mathematics') && t.includes('CAPS Grade 10 Life Sciences') && t.includes('Next live lesson') && !t.includes('Edit In Tutor LMS'), `My Courses for ${who}: ${t.slice(0, 500)}`);
+  v = visit(`step:${L1.id}`, [`user=${who}`]);
+  t = text(v.html);
+  expect(t.includes('What Is A Number Pattern?') && t.includes('Quiz: Number Patterns') && t.includes('Assignment: Arithmetic Series') && !/Edit Step|Add Step|class="eye/.test(v.html) && !sentTo(v), `an example lesson for ${who}: ${t.slice(0, 400)}`);
+  v = visit(`step:${Q1.id}`, [`user=${who}`]);
+  expect(text(v.html).includes('Learners take it on the quiz page and see their mark at once.') && !sentTo(v), `an example quiz for ${who}`);
+  v = visit('timetable', [`user=${who}`]);
+  expect(/<caption>CAPS Grade 10 Timetable<\/caption>/.test(v.html) && text(v.html).includes('15:00'), `the timetable for ${who}`);
+  for (const [day, name] of [['2026-12-20T14:50', 'Mathematics'], ['2026-12-21T14:50', 'Life Sciences']]) {
+    v = visit('live-lessons', [`user=${who}`], day);
+    expect(text(v.html).includes(`CAPS Grade 10 ${name}`) && !v.html.includes('teams.microsoft.com') && !/Join On Teams|>Join</.test(v.html), `Upcoming Live Lessons for ${who} on ${day}`);
+    v = visit('dashboard', [`user=${who}`], day);
+    expect(!v.html.includes('teams.microsoft.com'), `${who} has a Teams link on Home on ${day}`);
+  }
+}
+v = visit('class-plans', ['user=tutor2']);
+expect(!/Add Plan|Edit Plan/.test(v.html), "another tutor may post an example lesson's class plan");
+same(ask(['user=staff'], 'sxp_team_may_edit:32,' + S.ma)[0], false, 'another tutor may change the example course');
+same(ask(['user=staff'], 'sxp_team_course_keys:32')[0], [MA, LS], "another tutor's courses while the example is loaded");
+same(ask(['user=staff'], 'sxp_team_course_keys:51')[0].filter(k => !/accounting/.test(k)), [MA, LS], "another subject's Subject Advisor's courses while the example is loaded");
+// a learner who is not enrolled and a parent are shown nothing more
+same(ask(['user=staff'], 'sxp_learner_course_ids:21')[0], [S.ma], "the learner's courses");
+// once it is removed, the two courses leave the dashboards of those who do not work with them
+remove();
+same(ask(['user=staff'], 'sxp_team_course_keys:32')[0], [], "another tutor's courses after the example is removed");
+same(ask(['user=staff'], 'sxp_team_course_keys:51')[0].filter(k => !/accounting/.test(k)), [], "another subject's Subject Advisor's courses after the example is removed");
+same(ask(['user=staff'], 'sxp_team_course_keys:31')[0], [LS], "the example's tutor keeps the course they were on before");
+t = text(visit('dashboard', ['user=tutor2']).html);
+expect(!t.includes('CAPS Grade 10'), `another tutor's Home after the example is removed: ${t.slice(0, 300)}`);
+
 // ---------- loading it a second time changes nothing ----------
 begin('loading twice', AFTER_LEARNER);
 v = load({ sxp_tutor: 32, sxp_link: LINK });

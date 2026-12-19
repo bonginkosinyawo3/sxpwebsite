@@ -66,7 +66,8 @@ function sxp_team_subject( $subject ) {
 /**
  * The year's courses a team member works with, as their keys, in the order of the year's list: every course for
  * an administrator, a tutor's own courses for a tutor, and for a Subject Advisor the courses of the subjects
- * ticked on their account (every course while none is ticked).
+ * ticked on their account (every course while none is ticked). While the example content is loaded
+ * (inc/examples.php), its two courses are added for everyone on the team.
  *
  * @param int|WP_User $user An account, or its number.
  * @return string[]
@@ -88,6 +89,12 @@ function sxp_team_course_keys( $user ) {
 				$mine[] = $key;
 			}
 		}
+	}
+	// While the example content is loaded, its two courses are every team member's to look at (owner, 19 Dec:
+	// "so that it can be seen by the entire team"). Looking only: who may change a course, post its class plan
+	// or join its lessons is decided as before (sxp_team_may_edit(), sxp_plan_may_edit(), sxp_team_may_join()).
+	if ( function_exists( 'sxp_example_shown_keys' ) ) {
+		$mine = array_merge( $mine, sxp_example_shown_keys() );
 	}
 	return array_values( array_intersect( array_keys( $known ), $mine ) );
 }
