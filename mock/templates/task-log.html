@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Log — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1 id="tl-h1">Task Log</h1>
+      <p class="sub" id="tl-sub" hidden></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">L</button></div>
+  </header>
+  <div class="tl" id="log"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+{{task-log-pdf}}
+<script>
+// The Task Log (owner, 19 Dec): a tutor and a Subject Advisor log each session or task as a line, month by month; the invoice
+// works itself out from the lines; at the end of the month they submit it. A line can be changed at any time, and says when it
+// was. Everyone can download the month as a PDF: the task log and the invoice. An administrator and a director see everyone's.
+// The categories, units, rates and wording follow the owner's two spreadsheets (assets/reference-docs). The rates here are the
+// spreadsheets' examples: on the live site an administrator sets each person's.
+(function(){
+  const esc=TEAM.esc, now=DASH.now, role=TEAM.role, box=document.getElementById('log'), T=SXP.taskLogs;
+  const admin=role==='admin'||role==='director';
+  const MARK={base:125,first:30,step:35,block:10};
+  const MARK_WORD='Marking (for each exam: R125 for 1 to 30 scripts, then R35 for every further 10)';
+  const CFG={
+    tutor:{ word:'Tutor', lines:'Sessions And Tasks', log:'Tutor Session And Task Log', invoice:'Tutor Invoice', prefix:'TUT', what:'Subject And Grades', own:'Other pre-approved task',
+      cats:[{c:'Live lesson',unit:'hours',rate:'live',hint:'Hours tutored, for example 1.5.'},{c:'Facilitated lesson (live)',unit:'sessions',rate:'facilitated',hint:'How many sessions.'},
+        {c:'Facilitated lesson (general)',unit:'sessions',rate:'facilitated',hint:'How many sessions.'},{c:'Invigilation',unit:'sessions',rate:'invigilation',hint:'How many exam sittings.'},
+        {c:'Test paper set',unit:'sets',rate:'paper',hint:'How many sets: main, supplementary or sick, and both memos.'},{c:'Marking',unit:'scripts',tier:true,hint:'How many scripts. One line for each exam.'},
+        {c:'Other approved task',unit:'',own:true,hint:'How many, at the rate that was approved. Add the link to the approval.'}],
+      rates:{live:['Live lesson (per hour)',70],facilitated:['Facilitated lesson (per session)',55],invigilation:['Invigilation (per sitting)',55],paper:['Test paper set (per set: main, supplementary or sick, and both memos)',180]},
+      services:[['Live lessons (hours tutored)',['Live lesson'],'live'],['Facilitated lessons',['Facilitated lesson (live)','Facilitated lesson (general)'],'facilitated'],
+        ['Invigilation (exam sittings)',['Invigilation'],'invigilation'],['Test paper sets (main, supplementary or sick, and both memos)',['Test paper set'],'paper']],
+      declaration:'I confirm that the sessions and tasks invoiced above were rendered as an independent contractor under the Tutor Contract; that the Session Log is accurate and evidence-linked; that the monthly Progress Report has been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+      notes:['Submit with your Session Log and Progress Report by the 3rd of the month.','Payment by EFT on or about the 7th, and no later than the 15th (contract clause 6.3); disputed amounts may be deferred per clause 6.4 while undisputed amounts are paid on time.','This is not a tax invoice; the Tutor is not registered for VAT.','Rates are governed by Annexure A of your contract; where this invoice and Annexure A differ, Annexure A prevails.','The Company will provide a payment breakdown on request (clause 6.6).'],
+      guide:'Category guide. Live lesson: your standard tutoring session, logged in hours. Facilitated lesson (live or general): the 1-hour facilitated slot, logged in sessions. Invigilation: exam sittings invigilated, logged in sessions. Test paper set: a full set delivered (main, supplementary or sick, and both memos), logged in sets. Marking: scripts marked, one line for each examination, since the fee applies per exam. Other approved task: pre-approved work, with the approval linked.' },
+    sa:{ word:'Subject Advisor', lines:'Tasks', log:'Subject Advisor Task Log', invoice:'Subject Advisor Invoice', prefix:'SA', what:'Subject And Grades', own:'Pre-approved additional work',
+      base:'Monthly base fee: Subject Advisor services for the period (meetings, observations, reviews, ATP and curriculum work, reports)',
+      cats:[{c:'Tutor meeting'},{c:'Management meeting'},{c:'Session observation'},{c:'Material QA'},{c:'Lesson plan review'},{c:'ATP / curriculum work'},{c:'Assessment'},
+        {c:'Marking',unit:'scripts',tier:true,hint:'How many scripts. One line for each exam.'},{c:'Test paper set',unit:'sets',rate:'paper',hint:'How many sets: main, supplementary or sick, and both memos.'},
+        {c:'Recruitment (demo review)',unit:'videos',rate:'review',hint:'How many videos reviewed, each with a written report.'},{c:'Parent communication'},{c:'Escalation'},{c:'Admin / other'},
+        {c:'Pre-approved additional work',unit:'',own:true,hint:'How many, at the rate that was approved. Add the link to the approval.'}],
+      rates:{base:['Monthly base fee',2184],paper:['Test paper set (per set: main, supplementary or sick, and both memos)',180],review:['Demo video review with written report (per video)',35]},
+      services:[['Term test paper sets (main, supplementary or sick, and memoranda)',['Test paper set'],'paper'],['Demo video reviews with written report',['Recruitment (demo review)'],'review']],
+      declaration:'I confirm that the services invoiced above were rendered as an independent contractor under the Subject Advisor Contract; that the Task Log is accurate and evidence-linked; that the monthly Progress Reports have been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+      notes:['Submit with your Task Log and Progress Reports by the 3rd of the month.','Payment by EFT on or about the 7th, and no later than the 15th; disputed amounts may be deferred while undisputed amounts are paid on time.','This is not a tax invoice; the Subject Advisor is not registered for VAT.','Rates are governed by Annexure A; where this invoice and Annexure A differ, Annexure A prevails.','Meetings, observations, reviews, ATP work and reports are covered by the monthly base fee and are not billed per item.'],
+      guide:'Category guide. Covered by your monthly base fee, logged for the record: Tutor meeting, Management meeting, Session observation, Material QA, Lesson plan review, ATP / curriculum work, Assessment, Parent communication, Escalation, Admin / other. With a fee: Test paper set (sets delivered: main, supplementary or sick, and both memos), Recruitment (demo review) (videos reviewed with a written report), Marking (scripts marked, one line for each examination, since the fee applies per exam). Pre-approved additional work: with the approval linked.' }
+  };
+  const COMPANY=['ScienceXperts (Pty) Ltd','Registration number 2026/599294/07','sciencexpertstutoring@gmail.com','129 Main Rd, Observatory, Cape Town, 7925'];
+  const DETAILS=[['name','Full Name'],['idno','ID Number'],['address','Address'],['phone','Phone'],['holder','Account Holder'],['bank','Bank'],['account','Account Number'],['branch','Branch Code'],['type','Account Type']];
+
+  // ----- small helpers -----
+  const pad=n=>String(n).padStart(2,'0'), ym=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+  const first=m=>new Date(+m.slice(0,4),+m.slice(5)-1,1), last=m=>new Date(+m.slice(0,4),+m.slice(5),0);
+  const step=(m,n)=>{ const d=first(m); d.setMonth(d.getMonth()+n); return ym(d); };
+  const monthName=m=>DASH.MONTHS_LONG[first(m).getMonth()]+' '+first(m).getFullYear();
+  const day=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8));
+  const money=c=>{ const p=(Math.round(c)/100).toFixed(2).split('.'); return 'R'+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'.'+p[1]; };
+  const num=q=>String(Math.round(q*100)/100);
+  const cents=r=>Math.round(r*100);
+  const full=ts=>{ const d=new Date(ts); return DASH.DAYS[d.getDay()]+' '+DASH.longDate(d)+' at '+DASH.time(d); };       // Friday 5 February 2027 at 10:02
+  const HERE=ym(now), T0=Date.now(), tick=()=>now.getTime()+(Date.now()-T0);       // the mock's clock: a stamp follows the mock's day
+  let kept=TEAM.store('logs')||{};
+  const person=id=>T.people.find(p=>p.id===+id);
+  const sheetOf=(p,m)=>JSON.parse(JSON.stringify(kept[p.id+'|'+m]||T.sheets[p.id+'|'+m]||{submitted:null,changed:null,lines:[]}));
+  const saveSheet=(p,m,sh)=>{ kept[p.id+'|'+m]=sh; TEAM.store('logs',kept); };
+  const detailsOf=p=>({...(p.details||{name:p.name}),...((kept.details||{})[p.id]||{})});
+  const complete=d=>DETAILS.every(f=>String(d[f[0]]||'').trim());
+  // when a submitted month was last changed: a line, or the person's invoice details saved after it was submitted
+  const changedOf=(p,sheet)=>{ if(!sheet.submitted)return 0; const at=+sheet.changed||0, then=+detailsOf(p).at||0; return then>sheet.submitted?Math.max(at,then):at; };
+  const cat=(kind,c)=>CFG[kind].cats.find(x=>x.c===c)||{c};
+  const title=p=>p.kind==='sa'?p.subject+' Subject Advisor':p.what+' Tutor';       // as the team's Home says it
+  const ratesOf=kind=>Object.fromEntries(Object.entries(CFG[kind].rates).map(([k,v])=>[k,v[1]]));
+
+  // ----- what a month comes to: each line's fee, and the invoice's rows -----
+  function work(kind,sheet){
+    const K=CFG[kind], R=ratesOf(kind), live=sheet.lines.filter(l=>!l.removed);
+    const fee=l=>{ const c=cat(kind,l.cat), q=+l.qty||0;
+      if(c.tier)return q>0?cents(MARK.base+MARK.step*Math.max(0,Math.floor((q-MARK.first)/MARK.block))):0;
+      if(c.own)return Math.round(q*cents(+l.rate||0));
+      if(c.rate)return Math.round(q*cents(R[c.rate]));
+      return null; };
+    const sum=cs=>live.filter(l=>cs.includes(l.cat)).reduce((n,l)=>n+(+l.qty||0),0);
+    const rows=[];
+    if(K.base)rows.push({d:K.base,qty:'1',rate:money(cents(R.base)),amount:cents(R.base)});
+    K.services.forEach(s=>{ const q=sum(s[1]); rows.push({d:s[0],qty:num(q),rate:money(cents(R[s[2]])),amount:Math.round(q*cents(R[s[2]]))}); });
+    const mk=live.filter(l=>l.cat==='Marking');
+    rows.push({d:MARK_WORD,qty:num(mk.reduce((n,l)=>n+(+l.qty||0),0))+' scripts',rate:'Tiered',amount:mk.reduce((n,l)=>n+fee(l),0)});
+    live.filter(l=>cat(kind,l.cat).own).forEach(l=>rows.push({d:K.own+': '+l.desc,qty:num(+l.qty||0),rate:money(cents(+l.rate||0)),amount:fee(l)}));
+    return {fee,rows,total:rows.reduce((n,r)=>n+r.amount,0),count:live.length};
+  }
+  // what a line says under its description: "1.5 hours, R105.00"
+  function meta(kind,l,W){
+    const c=cat(kind,l.cat), f=W.fee(l);
+    if(f===null)return 'Covered by the monthly base fee';
+    if(c.own)return num(+l.qty||0)+' at '+money(cents(+l.rate||0))+', '+money(f);
+    return num(+l.qty||0)+' '+(+l.qty===1?c.unit.replace(/s$/,''):c.unit)+', '+money(f);
+  }
+  const mark=(l,long)=>l.removed?'Removed on '+(long?full(l.removed):TEAM.at(new Date(l.removed))):l.edited?'Edited on '+(long?full(l.edited):TEAM.at(new Date(l.edited))):l.late?'Added after submitting, on '+(long?full(l.at):TEAM.at(new Date(l.at))):'';
+  function status(p,sheet,m){
+    if(sheet.submitted){ const changed=changedOf(p,sheet); return `<span class="state ok"><svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Submitted</span>
+      <span>Submitted on ${TEAM.at(new Date(sheet.submitted))}.${changed?` Changed since, last on ${TEAM.at(new Date(changed))}.`:''}</span>`; }
+    const due=new Date(first(step(m,1)).getFullYear(),first(step(m,1)).getMonth(),3);
+    return `<span>Not submitted yet. ${due<now?'It was due on '+TEAM.day(due)+'.':'Submit it by '+TEAM.day(due)+'.'}</span>`;
+  }
+
+  // ----- the PDF: every word and amount, ready to print -----
+  function pdfData(p,m,sheet){
+    const K=CFG[p.kind], W=work(p.kind,sheet), d=detailsOf(p), sub=sheet.submitted, changed=changedOf(p,sheet);
+    const rows=sheet.lines.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id).map(l=>{ const c=cat(p.kind,l.cat), f=W.fee(l), dd=day(l.date);
+      return {date:dd.getDate()+' '+DASH.MONTHS[dd.getMonth()],category:l.cat,description:l.desc,qty:l.qty===undefined||l.qty===''||l.qty===null?'':num(+l.qty),unit:c.own?'':(c.unit||''),
+        fee:l.removed||f===null?'':money(f),evidence:l.link||'',notes:l.notes||'',mark:mark(l,true),removed:!!l.removed}; });
+    const period=DASH.longDate(first(m))+' to '+DASH.longDate(last(m));
+    return {
+      file:`ScienceXperts-Task-Log-${p.name.replace(/[^A-Za-z]+/g,'-')}-${m}.pdf`,
+      footer:'Downloaded on '+DASH.longDate(now)+' from the ScienceXperts dashboard.',
+      log:{title:K.log,who:[K.word,p.name],what:[K.what,p.what],month:['Month',monthName(m)],heads:['Date','Category','Description','Qty','Unit','Fee','Evidence','Notes'],rows,none:'No lines were logged for '+monthName(m)+'.',guide:K.guide},
+      invoice:{title:sub?K.invoice:'Pro Forma '+K.invoice,draft:!sub,
+        status:sub?'Submitted on '+full(sub)+'.'+(changed?' Changed since, last on '+full(changed)+'.':''):'Pro forma: not submitted yet.',
+        facts:[['Invoice no.',K.prefix+'-'+m+'-'+String(p.id).padStart(3,'0')],['Invoice date',DASH.longDate(sub?new Date(sub):now)],['Service period',period]],
+        from_title:'From ('+K.word+')',to_title:'To',
+        from:[['Full name',d.name||p.name],['ID number',d.idno||''],['Address',d.address||''],['Email',p.email],['Phone',d.phone||'']],to:COMPANY,
+        services_title:'Services Rendered This Period',services_heads:['Description','Qty','Rate','Amount'],
+        services:W.rows.map(r=>({d:r.d,qty:r.qty,rate:r.rate,amount:money(r.amount)})),total:['Total Due',money(W.total)],
+        bank_title:'Banking Details For EFT',bank:[['Account holder',d.holder||''],['Bank',d.bank||''],['Account number',d.account||''],['Branch code',d.branch||''],['Account type',d.type||'']],
+        declaration_title:'Declaration',declaration:K.declaration,
+        signed:sub?'Confirmed on the ScienceXperts dashboard by '+(d.name||p.name)+' on '+full(sub)+'.':'Not confirmed yet: the declaration is confirmed when the task log is submitted.',
+        notes:K.notes}
+    };
+  }
+  const load=src=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.appendChild(s); });
+  let libs; const ready=()=>libs||(libs=Promise.all([window.jspdf?0:load('vendor/jspdf.umd.min.js'),window.SXP_LOGO?0:load('vendor/logo-print.js')]).catch(e=>{ libs=null; throw e; }));
+  async function download(btn,p,m){
+    if(btn.disabled)return; const label=btn.querySelector('span'); btn.disabled=true; label.textContent='Preparing';
+    const data=pdfData(p,m,sheetOf(p,m)); let blob=null;
+    try{ await ready(); blob=window.SXP_TASK_LOG_PDF(data); }catch(e){ DASH.toast('The PDF could not be made. Please try again.'); }
+    if(blob)await DASH.saveFile(blob,data.file,{saved:'Task log saved.',started:'Your task log is downloading.'});
+    btn.disabled=false; label.textContent='Download PDF';
+  }
+
+  // ----- the page -----
+  let view={month:HERE,who:null};       // who: the person an administrator is looking at
+  const arrow=(dir,m,off)=>`<button class="btn btn-ghost" type="button" data-month="${m}" aria-label="${dir<0?'Previous month':'Next month'}"${off?' aria-disabled="true" disabled':''}><svg viewBox="0 0 24 24"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg></button>`;
+  const tools=(m,pdf)=>`<div class="tt-tools tl-tools"><div class="tl-month">${arrow(-1,step(m,-1),m<=T.first)}<b>${monthName(m)}</b>${arrow(1,step(m,1),m>=HERE)}</div>
+    ${pdf?'<button class="btn btn-ghost" type="button" id="tl-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button>':''}</div>`;
+  const MOCK='<p class="mock-tools">Mock only. See this page as <a href="task-log.html?as=tutor">a tutor</a>, <a href="task-log.html?as=sa">a Subject Advisor</a> or <a href="task-log.html?as=admin">an administrator</a>. The rates are examples; on the live site an administrator sets each person\'s.</p>';
+
+  function drawSheet(p,m,readonly){
+    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet), d=detailsOf(p), ok=complete(d);
+    const lines=sheet.lines.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+    const rows=lines.map(l=>{ const dd=day(l.date), mk=mark(l);
+      return `<div class="lesson tl-line${l.removed?' gone':''}"><div class="when"><b>${dd.getDate()} ${DASH.MONTHS[dd.getMonth()]}</b><span>${DASH.DAYS[dd.getDay()]}</span></div>
+        <div><h3>${esc(l.cat)}</h3><p>${esc(l.desc)}</p><p class="meta">${esc(meta(p.kind,l,W))}${l.link?`<a href="${esc(l.link)}" target="_blank" rel="noopener noreferrer">Evidence</a>`:''}</p>${l.notes?`<p>${esc(l.notes)}</p>`:''}${mk?`<span class="state ${l.removed?'off':'wait'}">${mk}</span>`:''}</div>
+        ${readonly||l.removed?'':`<button class="btn btn-ghost" type="button" data-line="${l.id}">Edit</button>`}</div>`; }).join('');
+    const tail=String(d.account||'').replace(/\D/g,'').slice(-4), idtail=String(d.idno||'').replace(/\D/g,'').slice(-3);
+    const who=ok?`<p><b>From:</b> ${esc(d.name)}, ${esc(d.address)}. ${esc(d.phone)}. ${esc(p.email)}. ID number ending ${idtail}.</p><p><b>Pay to:</b> ${esc(d.holder)}, ${esc(d.bank)}, ${esc(d.type)} account ending ${tail}, branch code ${esc(d.branch)}.</p>`
+      :`<p>${readonly?esc(p.name)+' has not added invoice details yet.':'Add your invoice details before you submit: your ID number, address, phone and banking details.'}</p>`;
+    box.innerHTML=(readonly?'<a class="tl-back" href="#" data-all>All Task Logs</a>':'')+tools(m,true)+`<p class="tl-status">${status(p,sheet,m)}</p>
+      <section class="sec"><div class="sec-head"><h2>${K.lines}</h2>${readonly?'':'<button class="btn btn-blue" type="button" data-line="new">Add Line</button>'}</div>
+        <div class="card lessons">${rows||`<div class="empty">No lines yet for ${monthName(m)}.</div>`}</div></section>
+      <section class="sec"><div class="sec-head"><h2>Invoice</h2>${readonly?'':`<a href="#" data-details>${ok?'Edit Details':'Add Details'}</a>`}</div>
+        <div class="card tl-inv"><table class="tl-table"><thead><tr><th scope="col">Description</th><th scope="col">Qty</th><th scope="col" class="rate">Rate</th><th scope="col">Amount</th></tr></thead>
+          <tbody>${W.rows.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.qty)}</td><td class="rate">${esc(r.rate)}</td><td>${money(r.amount)}</td></tr>`).join('')}</tbody>
+          <tfoot><tr><td>Total Due</td><td></td><td class="rate"></td><td>${money(W.total)}</td></tr></tfoot></table>
+          <div class="tl-who">${who}</div></div></section>
+      ${readonly||sheet.submitted?'':`<div class="tl-send"><p>When the month's lines are all in, submit the task log. The invoice goes with it.</p><button class="btn btn-blue" type="button" data-send>Submit Task Log</button></div>`}`+MOCK;
+    document.getElementById('tl-pdf').addEventListener('click',e=>download(e.currentTarget,p,m));
+  }
+
+  function drawAll(m){
+    const row=p=>{ const sheet=sheetOf(p,m), W=work(p.kind,sheet), c=SXP.courses[p.subject]||{grad:'linear-gradient(150deg,#19578f,#2a6aa6)'};
+      const n=W.count, changed=changedOf(p,sheet), word=sheet.submitted?`Submitted on ${TEAM.at(new Date(sheet.submitted))}.${changed?` Changed since, last on ${TEAM.at(new Date(changed))}.`:''}`:(n?'Not submitted yet.':'Nothing logged yet.');
+      return {done:!!sheet.submitted,html:`<li class="as-row"><div class="ic" style="background:${c.grad}">${esc(p.name[0])}</div><div><h3>${esc(p.name)}</h3><p>${esc(title(p))}. ${n} ${n===1?'line':'lines'}. ${word}</p></div>
+        <div class="act"><span class="got">${money(W.total)}</span><button class="btn${sheet.submitted?'':' btn-ghost'}" type="button" data-who="${p.id}">View</button></div></li>`}; };
+    const rows=T.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(row), list=a=>a.length?`<ul class="card as-rows done">${a.map(r=>r.html).join('')}</ul>`:'';
+    const done=rows.filter(r=>r.done), open=rows.filter(r=>!r.done);
+    box.innerHTML=tools(m,false)+`<section class="sec"><div class="sec-head"><h2>Submitted</h2></div>${list(done)||`<div class="card ann-none">No task logs have been submitted for ${monthName(m)} yet.</div>`}</section>`
+      +(open.length?`<section class="sec"><div class="sec-head"><h2>Not Submitted Yet</h2></div>${list(open)}</section>`:'')+MOCK;
+  }
+
+  function draw(){
+    const h1=document.getElementById('tl-h1'), sub=document.getElementById('tl-sub');
+    if(admin&&!view.who){ h1.textContent='Task Logs'; sub.hidden=true; drawAll(view.month); return; }
+    const p=admin?person(view.who):T.people.find(x=>x.role===(role==='sa'?'sa':'tutor'));
+    h1.textContent='Task Log'; sub.hidden=!admin; sub.textContent=admin?p.name+', '+title(p):'';
+    drawSheet(p,view.month,admin);
+  }
+  const mine=()=>T.people.find(x=>x.role===(role==='sa'?'sa':'tutor'));
+
+  // ----- the forms, each in the sheet over the page -----
+  const field=(id,label,inner,hint)=>`<div class="field" data-f="${id}"><label for="tl-${id}">${label}</label>${inner}${hint?`<p class="f-hint"${hint===true?' hidden':''}>${hint===true?'':hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+  const bad=(b,id,line)=>{ const f=b.querySelector(`[data-f="${id}"]`), e=f.querySelector('.f-err'); f.classList.add('bad'); e.hidden=false; e.textContent=line; return f.querySelector('input,select,textarea'); };
+  const clear=b=>b.querySelectorAll('.field.bad').forEach(f=>{ f.classList.remove('bad'); f.querySelector('.f-err').hidden=true; });
+
+  function lineForm(p,m,id){
+    const K=CFG[p.kind], sheet=sheetOf(p,m), l=id==='new'?{}:sheet.lines.find(x=>x.id===+id)||{};
+    const lo=m+'-01', hi=m===HERE?HERE+'-'+pad(now.getDate()):m+'-'+pad(last(m).getDate());
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${id==='new'?'Add Line':'Edit Line'}</h2><p class="when">${monthName(m)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <div class="pair">${field('date','Date',`<input id="tl-date" type="date" min="${lo}" max="${hi}" value="${esc(l.date||(m===HERE?hi:''))}">`)}
+        ${field('cat','Category',`<select id="tl-cat">${K.cats.map(c=>`<option${c.c===l.cat?' selected':''}>${esc(c.c)}</option>`).join('')}</select>`)}</div>
+        ${field('desc','Description',`<input id="tl-desc" maxlength="200" value="${esc(l.desc||'')}">`,'The grade, the topic or exam name, and what was done.')}
+        <div class="pair">${field('qty','Qty',`<input id="tl-qty" inputmode="decimal" value="${l.qty===undefined?'':esc(l.qty)}">`,true)}
+        ${field('rate','Rate (R)',`<input id="tl-rate" inputmode="decimal" value="${l.rate===undefined?'':esc(l.rate)}">`)}</div>
+        ${field('link','Evidence Link',`<input id="tl-link" type="url" inputmode="url" placeholder="https://" value="${esc(l.link||'')}">`,'A link to the document, screenshot or approval. Not every line needs one.')}
+        ${field('notes','Notes',`<textarea id="tl-notes" rows="2" maxlength="500">${esc(l.notes||'')}</textarea>`)}
+        <div class="sheet-foot">${id==='new'?'':'<button class="quiet warn" type="button" data-remove>Remove Line</button>'}<button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Line</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, q=s=>b.querySelector(s), v=s=>q(s).value.trim();
+    const fit=()=>{ const c=cat(p.kind,q('#tl-cat').value), f=q('[data-f="qty"]'), h=f.querySelector('.f-hint');
+      f.hidden=!c.unit&&!c.own; q('[data-f="rate"]').hidden=!c.own; h.hidden=!c.hint; h.textContent=c.hint||''; f.querySelector('label').textContent=c.unit?c.unit[0].toUpperCase()+c.unit.slice(1):'Qty'; };
+    fit(); q('#tl-cat').addEventListener('change',fit); b.addEventListener('input',()=>clear(b));
+    q('form').addEventListener('submit',e=>{ e.preventDefault(); clear(b);
+      const c=cat(p.kind,v('#tl-cat')), date=v('#tl-date'), desc=v('#tl-desc'), qty=v('#tl-qty').replace(',','.'), rate=v('#tl-rate').replace(',','.'), link=v('#tl-link'); let at=null;
+      if(!date||date<lo||date>hi)at=at||bad(b,'date',m===HERE?'Choose a date in '+monthName(m)+', up to today.':'Choose a date in '+monthName(m)+'.');
+      if(!desc)at=at||bad(b,'desc','Say what was done.');
+      if(c.unit||c.own){ const n=+qty; if(!qty||!(n>0)||n>999||(c.unit!=='hours'&&!c.own&&n%1))at=at||bad(b,'qty',c.unit==='hours'?'Enter the hours, for example 1.5.':c.own?'Enter how many.':'Enter a whole number.'); }
+      if(c.own&&(!rate||!(+rate>0)))at=at||bad(b,'rate','Enter the rate that was approved.');
+      if(link&&!/^https:\/\/\S+\.\S+/.test(link))at=at||bad(b,'link','Enter a link that starts with https://');
+      if(c.own&&!link)at=at||bad(b,'link','Add the link to the approval.');
+      if(at){ at.focus(); return; }
+      const line={date,cat:c.c,desc}; if(c.unit||c.own)line.qty=+qty; if(c.own)line.rate=+rate; if(link)line.link=link; if(v('#tl-notes'))line.notes=v('#tl-notes');
+      const stamp=tick();
+      if(id==='new'){ line.id=sheet.lines.reduce((n,x)=>Math.max(n,x.id),0)+1; line.at=stamp; if(sheet.submitted)line.late=true; sheet.lines.push(line); }
+      else{ const i=sheet.lines.findIndex(x=>x.id===+id); sheet.lines[i]={...line,id:+id,at:sheet.lines[i].at,late:sheet.lines[i].late,edited:stamp}; }
+      if(sheet.submitted)sheet.changed=stamp;
+      saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Line saved.'); });
+    const rm=q('[data-remove]'); if(rm)rm.addEventListener('click',()=>{ const i=sheet.lines.findIndex(x=>x.id===+id), stamp=tick();
+      if(sheet.submitted){ sheet.lines[i].removed=stamp; sheet.changed=stamp; } else sheet.lines.splice(i,1);        // a submitted month keeps the line, struck through
+      saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Line removed.'); });
+  }
+
+  function detailsForm(p){
+    const d=detailsOf(p), inp=(k,more)=>`<input id="tl-${k}" value="${esc(d[k]||'')}" ${more||''}>`;
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Invoice Details</h2><p class="when">They go on every invoice, so you fill them in once.</p></div></div>
+      <form class="sheet-form" novalidate>
+        ${field('name','Full Name',inp('name','autocomplete="name"'))}
+        <div class="pair">${field('idno','ID Number',inp('idno','autocomplete="off"'))}${field('phone','Phone',inp('phone','inputmode="tel" autocomplete="tel"'))}</div>
+        ${field('address','Address',inp('address','autocomplete="street-address"'))}
+        <h3 class="tl-sub">Banking Details</h3>
+        <div class="pair">${field('holder','Account Holder',inp('holder'))}${field('bank','Bank',inp('bank'))}</div>
+        <div class="pair">${field('account','Account Number',inp('account','inputmode="numeric"'))}${field('branch','Branch Code',inp('branch','inputmode="numeric"'))}</div>
+        ${field('type','Account Type',`<select id="tl-type">${['Savings','Cheque','Transmission'].map(t=>`<option${t===d.type?' selected':''}>${t}</option>`).join('')}</select>`)}
+        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you and the ScienceXperts administrators see these details. They must match Annexure A of your contract. For an ID number, a passport number is fine.</span></p>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Details</button></div>
+      </form>`);
+    const b=TEAM.sheet.body; b.addEventListener('input',()=>clear(b));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault(); clear(b);
+      const got={}; let at=null; DETAILS.forEach(f=>{ got[f[0]]=b.querySelector('#tl-'+f[0]).value.trim(); });
+      const digits=s=>s.replace(/\D/g,'');
+      DETAILS.forEach(f=>{ if(!got[f[0]])at=at||bad(b,f[0],'Fill this in.'); });
+      if(got.idno&&!/^[A-Za-z0-9 ]{6,20}$/.test(got.idno))at=at||bad(b,'idno','Enter your ID or passport number.');
+      if(got.phone&&digits(got.phone).length<10)at=at||bad(b,'phone','Enter a phone number with at least 10 digits.');
+      if(got.account&&(digits(got.account).length<6||digits(got.account).length>16))at=at||bad(b,'account','Check the account number.');
+      if(got.branch&&digits(got.branch).length!==6)at=at||bad(b,'branch','A branch code has 6 digits.');
+      if(at){ at.focus(); return; }
+      // saved again as they were: nothing changed, so no month says it was
+      if(!(complete(d)&&DETAILS.every(f=>String(d[f[0]]||'')===got[f[0]]))){ got.at=tick(); kept.details=kept.details||{}; kept.details[p.id]=got; TEAM.store('logs',kept); }
+      TEAM.sheet.close(); draw(); DASH.toast('Details saved.'); });
+  }
+
+  function sendForm(p,m){
+    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet);
+    if(!W.count){ DASH.toast('Add a line first.'); return; }
+    if(!complete(detailsOf(p))){ DASH.toast('Add your invoice details first.'); detailsForm(p); return; }
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Submit Task Log</h2><p class="when">${monthName(m)}: ${W.count} ${W.count===1?'line':'lines'}, total due ${money(W.total)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <p class="tl-dec">${esc(K.declaration)}</p>
+        <div class="field" data-f="agree"><label class="tl-tick" for="tl-agree"><input type="checkbox" id="tl-agree"><span>I confirm this declaration.</span></label><small class="f-err" hidden></small></div>
+        ${m===HERE?`<p class="tl-dec">${monthName(m)} has not ended. A line you add after submitting is marked as added later.</p>`:''}
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Submit Task Log</button></div>
+      </form>`);
+    const b=TEAM.sheet.body;
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      if(!b.querySelector('#tl-agree').checked){ bad(b,'agree','Tick the box to confirm.').focus(); return; }
+      sheet.submitted=tick(); saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Task log submitted.'); });
+  }
+
+  box.addEventListener('click',e=>{
+    const t=e.target, mo=t.closest('[data-month]'), line=t.closest('[data-line]'), who=t.closest('[data-who]');
+    if(mo&&!mo.disabled){ view.month=mo.dataset.month; draw(); return; }
+    if(who){ view.who=+who.dataset.who; draw(); window.scrollTo(0,0); return; }
+    if(t.closest('[data-all]')){ e.preventDefault(); view.who=null; draw(); return; }
+    if(admin)return;
+    if(line){ lineForm(mine(),view.month,line.dataset.line); return; }
+    if(t.closest('[data-details]')){ e.preventDefault(); detailsForm(mine()); return; }
+    if(t.closest('[data-send]'))sendForm(mine(),view.month);
+  });
+  DASH.warmSave();
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -117,6 +117,7 @@ function sxp_dash_own_pages() {
 		'subscription'  => 'subscription',
 		'class-plans'   => 'plans',
 		'demo-reviews'  => 'reviews',
+		'task-log'      => 'tasklog',
 	);
 }
 
@@ -166,6 +167,14 @@ function sxp_dash_reviews() {
 }
 
 /**
+ * Does the person logged in have the Task Log? A tutor and a Subject Advisor keep one, and an administrator sees
+ * everyone's (the plugin's inc/task-log.php).
+ */
+function sxp_dash_tasklog() {
+	return sxp_dash_is_team() && function_exists( 'sxp_log_kind' ) && ( current_user_can( 'manage_options' ) || '' !== sxp_log_kind( get_current_user_id() ) );
+}
+
+/**
  * The dashboard's menu for a learner, in the mock's order, or for a parent.
  * Each: the page's name in the menu, its shorter name in the phone's bar ('' when it is not in the bar),
  * its address ('' until the page is built) and its icon.
@@ -183,12 +192,16 @@ function sxp_dash_menu() {
 		// Class Plans is there for those who post them: a tutor and an administrator (inc/plans.php).
 		// Demo Reviews is there for a Subject Advisor and an administrator. The phone's bar holds four pages: Demo
 		// Reviews is one of them for a Subject Advisor, and under More for an administrator, who has Class Plans there.
+		// The Task Log (owner, 19 Dec) is a tutor's and a Subject Advisor's own; an administrator has everyone's, as
+		// Task Logs. On a phone it is under More.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
 			'plans'         => array( 'Class Plans', 'Plans', sxp_url( 'plans' ), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' ),
 		) : array() ) + ( sxp_dash_reviews() ? array(
 			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
+		) : array() ) + ( sxp_dash_tasklog() ? array(
+			'tasklog'       => array( current_user_can( 'manage_options' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
 		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 		) + ( current_user_can( 'manage_options' ) ? array(
@@ -670,6 +683,11 @@ add_action(
 		}
 		// Demo Reviews is for a Subject Advisor and an administrator.
 		if ( 'reviews' === $own && ! sxp_dash_reviews() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// The Task Log is for a tutor, a Subject Advisor and an administrator.
+		if ( 'tasklog' === $own && ! sxp_dash_tasklog() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

@@ -1,0 +1,1366 @@
+<?php
+/**
+ * The Task Log (owner, 19 Dec): a tutor and a Subject Advisor log each session or task as a line, month by month.
+ * The invoice works itself out from the lines. At the end of the month they submit it, and the administrators see
+ * it. A line can be changed at any time, in any month, and says when it was. Everyone who may see a month can
+ * download it as a PDF: the task log and the invoice. The mock: mock/templates/task-log.html.
+ *
+ * The categories, units, rates, declaration and notes follow the owner's two spreadsheets
+ * (assets/reference-docs/tutor-session-log-and-invoice-example.xlsx and subject-advisor-task-log-and-invoice.xlsx).
+ * The rates in sxp_log_kinds() are those spreadsheets' examples: an administrator sets a person's own on that
+ * account's screen in WP Admin (Proposed), and a month keeps the rates it was submitted with.
+ *
+ * What is kept: one record for a person and a month, holding the lines (Proposed: calendar months). A person's
+ * invoice details (ID number, address, phone, banking details) are kept once, on their account, locked with the
+ * site's file key (sxp_secret_lock() in inc/subs.php): only the person and the administrators read them, the page
+ * shows the numbers' endings only, and the whole numbers are sent only when the PDF is asked for.
+ *
+ * Who sees what: a person their own months; an administrator (a director too) everyone's, without changing them.
+ * Nothing here is emailed. Not built yet: approving or rejecting a month, reminders, and proof uploads.
+ * The page is the theme's (page-task-log.php, assets/js/task-log.js, assets/js/task-log-pdf.js).
+ *
+ * @package ScienceXperts
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The name task logs are kept under.
+ */
+function sxp_log_type() {
+	return 'sxp_task_log';
+}
+
+add_action(
+	'init',
+	function () {
+		register_post_type(
+			sxp_log_type(),
+			array(
+				'labels'       => array(
+					'name'          => 'Task Logs',
+					'singular_name' => 'Task Log',
+				),
+				'public'       => false,
+				'show_ui'      => false,
+				'show_in_rest' => false,
+				'supports'     => array( 'title', 'author' ),
+				'rewrite'      => false,
+				'query_var'    => false,
+			)
+		);
+	}
+);
+
+/**
+ * How much a month and a line may hold.
+ */
+function sxp_log_limits() {
+	return array(
+		'lines' => 200,
+		'desc'  => 200,
+		'notes' => 500,
+		'link'  => 300,
+		'qty'   => 999,
+		'rate'  => 100000,
+	);
+}
+
+/**
+ * The marking fee, for each exam: R125 for 1 to 30 scripts, then R35 for every further 10 (the spreadsheets'
+ * =125+35*MAX(0,INT((Qty-30)/10))).
+ */
+function sxp_log_marking() {
+	return array(
+		'base'  => 125,
+		'first' => 30,
+		'step'  => 35,
+		'block' => 10,
+	);
+}
+
+/**
+ * The words of the marking row on the invoice.
+ */
+function sxp_log_marking_word() {
+	$m = sxp_log_marking();
+	return 'Marking (for each exam: R' . $m['base'] . ' for 1 to ' . $m['first'] . ' scripts, then R' . $m['step'] . ' for every further ' . $m['block'] . ')';
+}
+
+/**
+ * The two kinds of task log, as the owner's spreadsheets set them out.
+ *
+ * Each: word (what the person is), lines (the heading over the lines), log and invoice (the PDF's two titles), prefix
+ * (of the invoice number), own (how a pre-approved task reads on the invoice), base (the words of the monthly base
+ * fee, a Subject Advisor's), cats (the categories: c the name, unit, rate the key of its rate, tier for marking, own
+ * for a task with a rate of its own, hint), rates (key => its name and the spreadsheet's example), services (the
+ * invoice's rows: the words, the categories counted, the rate), declaration, notes and guide.
+ */
+function sxp_log_kinds() {
+	$marking = array(
+		'c'    => 'Marking',
+		'unit' => 'scripts',
+		'tier' => true,
+		'hint' => 'How many scripts. One line for each exam.',
+	);
+	$paper   = array(
+		'c'    => 'Test paper set',
+		'unit' => 'sets',
+		'rate' => 'paper',
+		'hint' => 'How many sets: main, supplementary or sick, and both memos.',
+	);
+	$own     = 'How many, at the rate that was approved. Add the link to the approval.';
+	return array(
+		'tutor' => array(
+			'word'        => 'Tutor',
+			'lines'       => 'Sessions And Tasks',
+			'log'         => 'Tutor Session And Task Log',
+			'invoice'     => 'Tutor Invoice',
+			'prefix'      => 'TUT',
+			'own'         => 'Other pre-approved task',
+			'base'        => '',
+			'cats'        => array(
+				array( 'c' => 'Live lesson', 'unit' => 'hours', 'rate' => 'live', 'hint' => 'Hours tutored, for example 1.5.' ),
+				array( 'c' => 'Facilitated lesson (live)', 'unit' => 'sessions', 'rate' => 'facilitated', 'hint' => 'How many sessions.' ),
+				array( 'c' => 'Facilitated lesson (general)', 'unit' => 'sessions', 'rate' => 'facilitated', 'hint' => 'How many sessions.' ),
+				array( 'c' => 'Invigilation', 'unit' => 'sessions', 'rate' => 'invigilation', 'hint' => 'How many exam sittings.' ),
+				$paper,
+				$marking,
+				array( 'c' => 'Other approved task', 'unit' => '', 'own' => true, 'hint' => $own ),
+			),
+			'rates'       => array(
+				'live'         => array( 'Live lesson (per hour)', 70 ),
+				'facilitated'  => array( 'Facilitated lesson (per session)', 55 ),
+				'invigilation' => array( 'Invigilation (per sitting)', 55 ),
+				'paper'        => array( 'Test paper set (per set)', 180 ),
+			),
+			'services'    => array(
+				array( 'Live lessons (hours tutored)', array( 'Live lesson' ), 'live' ),
+				array( 'Facilitated lessons', array( 'Facilitated lesson (live)', 'Facilitated lesson (general)' ), 'facilitated' ),
+				array( 'Invigilation (exam sittings)', array( 'Invigilation' ), 'invigilation' ),
+				array( 'Test paper sets (main, supplementary or sick, and both memos)', array( 'Test paper set' ), 'paper' ),
+			),
+			'declaration' => 'I confirm that the sessions and tasks invoiced above were rendered as an independent contractor under the Tutor Contract; that the Session Log is accurate and evidence-linked; that the monthly Progress Report has been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+			'notes'       => array(
+				'Submit with your Session Log and Progress Report by the 3rd of the month.',
+				'Payment by EFT on or about the 7th, and no later than the 15th (contract clause 6.3); disputed amounts may be deferred per clause 6.4 while undisputed amounts are paid on time.',
+				'This is not a tax invoice; the Tutor is not registered for VAT.',
+				'Rates are governed by Annexure A of your contract; where this invoice and Annexure A differ, Annexure A prevails.',
+				'The Company will provide a payment breakdown on request (clause 6.6).',
+			),
+			'guide'       => 'Category guide. Live lesson: your standard tutoring session, logged in hours. Facilitated lesson (live or general): the 1-hour facilitated slot, logged in sessions. Invigilation: exam sittings invigilated, logged in sessions. Test paper set: a full set delivered (main, supplementary or sick, and both memos), logged in sets. Marking: scripts marked, one line for each examination, since the fee applies per exam. Other approved task: pre-approved work, with the approval linked.',
+		),
+		'sa'    => array(
+			'word'        => 'Subject Advisor',
+			'lines'       => 'Tasks',
+			'log'         => 'Subject Advisor Task Log',
+			'invoice'     => 'Subject Advisor Invoice',
+			'prefix'      => 'SA',
+			'own'         => 'Pre-approved additional work',
+			'base'        => 'Monthly base fee: Subject Advisor services for the period (meetings, observations, reviews, ATP and curriculum work, reports)',
+			'cats'        => array(
+				array( 'c' => 'Tutor meeting' ),
+				array( 'c' => 'Management meeting' ),
+				array( 'c' => 'Session observation' ),
+				array( 'c' => 'Material QA' ),
+				array( 'c' => 'Lesson plan review' ),
+				array( 'c' => 'ATP / curriculum work' ),
+				array( 'c' => 'Assessment' ),
+				$marking,
+				$paper,
+				array( 'c' => 'Recruitment (demo review)', 'unit' => 'videos', 'rate' => 'review', 'hint' => 'How many videos reviewed, each with a written report.' ),
+				array( 'c' => 'Parent communication' ),
+				array( 'c' => 'Escalation' ),
+				array( 'c' => 'Admin / other' ),
+				array( 'c' => 'Pre-approved additional work', 'unit' => '', 'own' => true, 'hint' => $own ),
+			),
+			'rates'       => array(
+				'base'   => array( 'Monthly base fee', 2184 ),
+				'paper'  => array( 'Test paper set (per set)', 180 ),
+				'review' => array( 'Demo video review with written report (per video)', 35 ),
+			),
+			'services'    => array(
+				array( 'Term test paper sets (main, supplementary or sick, and memoranda)', array( 'Test paper set' ), 'paper' ),
+				array( 'Demo video reviews with written report', array( 'Recruitment (demo review)' ), 'review' ),
+			),
+			'declaration' => 'I confirm that the services invoiced above were rendered as an independent contractor under the Subject Advisor Contract; that the Task Log is accurate and evidence-linked; that the monthly Progress Reports have been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+			'notes'       => array(
+				'Submit with your Task Log and Progress Reports by the 3rd of the month.',
+				'Payment by EFT on or about the 7th, and no later than the 15th; disputed amounts may be deferred while undisputed amounts are paid on time.',
+				'This is not a tax invoice; the Subject Advisor is not registered for VAT.',
+				'Rates are governed by Annexure A; where this invoice and Annexure A differ, Annexure A prevails.',
+				'Meetings, observations, reviews, ATP work and reports are covered by the monthly base fee and are not billed per item.',
+			),
+			'guide'       => 'Category guide. Covered by your monthly base fee, logged for the record: Tutor meeting, Management meeting, Session observation, Material QA, Lesson plan review, ATP / curriculum work, Assessment, Parent communication, Escalation, Admin / other. With a fee: Test paper set (sets delivered: main, supplementary or sick, and both memos), Recruitment (demo review) (videos reviewed with a written report), Marking (scripts marked, one line for each examination, since the fee applies per exam). Pre-approved additional work: with the approval linked.',
+		),
+	);
+}
+
+/**
+ * Which task log an account keeps: 'sa' for a Subject Advisor, 'tutor' for a tutor, '' for anyone else (an
+ * administrator sees the logs and keeps none).
+ *
+ * @param int|WP_User $user An account, or its number.
+ */
+function sxp_log_kind( $user ) {
+	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
+	if ( ! $user || empty( $user->ID ) ) {
+		return '';
+	}
+	if ( sxp_is_advisor( $user ) ) {
+		return 'sa';
+	}
+	return sxp_is_tutor( $user ) ? 'tutor' : '';
+}
+
+/**
+ * One category of a kind of task log, or null when the kind has none by that name.
+ */
+function sxp_log_cat( $kind, $name ) {
+	foreach ( sxp_log_kinds()[ $kind ]['cats'] ?? array() as $cat ) {
+		if ( $cat['c'] === $name ) {
+			return $cat + array(
+				'unit' => '',
+				'rate' => '',
+				'tier' => false,
+				'own'  => false,
+				'hint' => '',
+			);
+		}
+	}
+	return null;
+}
+
+/**
+ * A person's rates: the spreadsheets' examples, with the ones an administrator set on the account over them.
+ *
+ * @return float[] The rate's key => rands.
+ */
+function sxp_log_rates( $user_id, $kind ) {
+	$rates = array();
+	$own   = get_user_meta( (int) $user_id, 'sxp_log_rates', true );
+	$own   = is_array( $own ) ? $own : array();
+	foreach ( sxp_log_kinds()[ $kind ]['rates'] ?? array() as $key => $rate ) {
+		$rates[ $key ] = isset( $own[ $key ] ) && is_numeric( $own[ $key ] ) && (float) $own[ $key ] > 0 ? round( (float) $own[ $key ], 2 ) : (float) $rate[1];
+	}
+	return $rates;
+}
+
+// ---------- Months, moments and amounts ----------
+
+/**
+ * Is this a month as the records name one: 2027-01?
+ */
+function sxp_log_is_month( $month ) {
+	return is_string( $month ) && 1 === preg_match( '/^20\d\d-(0[1-9]|1[0-2])$/', $month );
+}
+
+/**
+ * The first day of a month, in South African time.
+ */
+function sxp_log_month_start( $month ) {
+	return new DateTimeImmutable( $month . '-01 00:00:00', new DateTimeZone( 'Africa/Johannesburg' ) );
+}
+
+/**
+ * A month as people read it: January 2027.
+ */
+function sxp_log_month_name( $month ) {
+	return sxp_log_month_start( $month )->format( 'F Y' );
+}
+
+/**
+ * The month before or after one.
+ */
+function sxp_log_month_step( $month, $by ) {
+	return sxp_log_month_start( $month )->modify( ( $by < 0 ? '-' : '+' ) . abs( (int) $by ) . ' month' )->format( 'Y-m' );
+}
+
+/**
+ * The months a person's task log reaches: from the month before their account was made (a year back when that is
+ * not known) to this month. With no person: from the first month anyone logged a line for, for the administrators' list.
+ *
+ * @return string[] The first month and the last.
+ */
+function sxp_log_span( $user_id = 0 ) {
+	$last  = sxp_now()->format( 'Y-m' );
+	$first = $last;
+	if ( $user_id ) {
+		$user  = get_userdata( (int) $user_id );
+		$made  = $user && ! empty( $user->user_registered ) ? strtotime( $user->user_registered . ' UTC' ) : 0;
+		$first = $made ? sxp_log_month_step( sxp_demo_moment( $made )->format( 'Y-m' ), -1 ) : sxp_log_month_step( $last, -12 );
+	} else {
+		$kept  = (string) get_option( 'sxp_log_first', '' );
+		$first = sxp_log_is_month( $kept ) ? $kept : $last;
+	}
+	return array( min( $first, $last ), $last );
+}
+
+/**
+ * A moment as the page says it: Today at 14:10, Friday 5 February at 10:02 (with the year when it is another year's).
+ */
+function sxp_log_at( $seconds ) {
+	$at  = sxp_demo_moment( $seconds );
+	$now = sxp_now();
+	if ( $at->format( 'Y-m-d' ) === $now->format( 'Y-m-d' ) ) {
+		return 'Today at ' . $at->format( 'H:i' );
+	}
+	return $at->format( $at->format( 'Y' ) === $now->format( 'Y' ) ? 'l j F \a\t H:i' : 'l j F Y \a\t H:i' );
+}
+
+/**
+ * An amount in cents as the pages write it: R1 234.00.
+ */
+function sxp_log_money( $cents ) {
+	return 'R' . number_format( round( (float) $cents ) / 100, 2, '.', ' ' );
+}
+
+/**
+ * A quantity as the pages write it: 1.5, 42.
+ */
+function sxp_log_num( $qty ) {
+	$text = number_format( (float) $qty, 2, '.', '' );
+	return false === strpos( $text, '.' ) ? $text : rtrim( rtrim( $text, '0' ), '.' );
+}
+
+// ---------- A month's record ----------
+
+/**
+ * The name a person's month goes by in the records: 31-2027-01.
+ */
+function sxp_log_key( $user_id, $month ) {
+	return (int) $user_id . '-' . $month;
+}
+
+/**
+ * One line as the pages use it, from what was kept. Null when it is not a line.
+ */
+function sxp_log_line( $kept ) {
+	if ( ! is_array( $kept ) || empty( $kept['id'] ) || ! is_string( $kept['date'] ?? null ) || ! is_string( $kept['cat'] ?? null ) ) {
+		return null;
+	}
+	return array(
+		'id'      => (int) $kept['id'],
+		'date'    => $kept['date'],
+		'cat'     => $kept['cat'],
+		'desc'    => is_string( $kept['desc'] ?? null ) ? $kept['desc'] : '',
+		'qty'     => isset( $kept['qty'] ) && is_numeric( $kept['qty'] ) ? (float) $kept['qty'] : null,
+		'rate'    => isset( $kept['rate'] ) && is_numeric( $kept['rate'] ) ? (float) $kept['rate'] : null,
+		'link'    => is_string( $kept['link'] ?? null ) ? $kept['link'] : '',
+		'notes'   => is_string( $kept['notes'] ?? null ) ? $kept['notes'] : '',
+		'at'      => (int) ( $kept['at'] ?? 0 ),
+		'edited'  => (int) ( $kept['edited'] ?? 0 ),
+		'late'    => ! empty( $kept['late'] ),
+		'removed' => (int) ( $kept['removed'] ?? 0 ),
+	);
+}
+
+/**
+ * A person's month: the record when there is one, else an empty month of the kind the person keeps now.
+ *
+ * @return array id (0 when nothing is kept yet), user, month, kind, lines (by date), next (the next line's number),
+ *               submitted and changed (moments, 0 for never), rates (the ones the month counts with) and signed
+ *               (the name it was submitted under).
+ */
+function sxp_log_read( $user_id, $month ) {
+	$user_id = (int) $user_id;
+	$found   = get_posts(
+		array(
+			'post_type'        => sxp_log_type(),
+			'post_status'      => 'publish',
+			'posts_per_page'   => 1,
+			'orderby'          => 'ID',
+			'order'            => 'ASC',
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+			'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one record, asked once a page.
+				array(
+					'key'     => '_sxp_log_key',
+					'value'   => array( sxp_log_key( $user_id, $month ) ),
+					'compare' => 'IN',
+				),
+			),
+		)
+	);
+	return sxp_log_sheet( $found ? $found[0] : null, $user_id, $month );
+}
+
+/**
+ * A month as the pages use it, from its record (or from nothing).
+ */
+function sxp_log_sheet( $post, $user_id, $month ) {
+	$kept  = $post ? get_post_meta( $post->ID, '_sxp_log', true ) : array();
+	$kept  = is_array( $kept ) ? $kept : array();
+	$kinds = sxp_log_kinds();
+	$kind  = isset( $kinds[ $kept['kind'] ?? '' ] ) ? $kept['kind'] : sxp_log_kind( $user_id );
+	$lines = array();
+	foreach ( (array) ( $kept['lines'] ?? array() ) as $line ) {
+		$line = sxp_log_line( $line );
+		if ( $line ) {
+			$lines[] = $line;
+		}
+	}
+	usort(
+		$lines,
+		function ( $a, $b ) {
+			return ( $a['date'] <=> $b['date'] ) ?: ( $a['id'] <=> $b['id'] );
+		}
+	);
+	$submitted = (int) ( $kept['submitted'] ?? 0 );
+	$rates     = '' !== $kind ? sxp_log_rates( $user_id, $kind ) : array();
+	// A submitted month counts with the rates it was submitted with.
+	if ( $submitted && is_array( $kept['rates'] ?? null ) ) {
+		foreach ( $rates as $key => $rate ) {
+			if ( isset( $kept['rates'][ $key ] ) && is_numeric( $kept['rates'][ $key ] ) ) {
+				$rates[ $key ] = (float) $kept['rates'][ $key ];
+			}
+		}
+	}
+	return array(
+		'id'        => $post ? (int) $post->ID : 0,
+		'user'      => (int) $user_id,
+		'month'     => (string) $month,
+		'kind'      => (string) $kind,
+		'lines'     => $lines,
+		'next'      => max( (int) ( $kept['next'] ?? 1 ), $lines ? max( array_column( $lines, 'id' ) ) + 1 : 1 ),
+		'submitted' => $submitted,
+		'changed'   => (int) ( $kept['changed'] ?? 0 ),
+		'rates'     => $rates,
+		'signed'    => is_string( $kept['signed'] ?? null ) ? $kept['signed'] : '',
+	);
+}
+
+/**
+ * Keeps a month. The record is made with the month's first line.
+ *
+ * @param array $sheet From sxp_log_read(), changed.
+ * @return bool Was it kept?
+ */
+function sxp_log_keep( $sheet ) {
+	$id = (int) $sheet['id'];
+	if ( ! $id ) {
+		$user = get_userdata( (int) $sheet['user'] );
+		$id   = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'   => sxp_log_type(),
+					'post_status' => 'publish',
+					'post_title'  => ( $user ? $user->display_name : 'Account ' . (int) $sheet['user'] ) . ', ' . sxp_log_month_name( $sheet['month'] ),
+					'post_author' => (int) $sheet['user'],
+				)
+			),
+			true
+		);
+		if ( is_wp_error( $id ) || ! $id ) {
+			return false;
+		}
+		$id = (int) $id;
+		update_post_meta( $id, '_sxp_log_key', wp_slash( sxp_log_key( $sheet['user'], $sheet['month'] ) ) );
+		update_post_meta( $id, '_sxp_log_month', wp_slash( $sheet['month'] ) );
+		// The administrators' list reaches back to the first month anyone logged for.
+		$first = (string) get_option( 'sxp_log_first', '' );
+		if ( ! sxp_log_is_month( $first ) || $sheet['month'] < $first ) {
+			update_option( 'sxp_log_first', $sheet['month'], false );
+		}
+	}
+	update_post_meta(
+		$id,
+		'_sxp_log',
+		wp_slash(
+			array(
+				'kind'      => $sheet['kind'],
+				'lines'     => array_values( $sheet['lines'] ),
+				'next'      => (int) $sheet['next'],
+				'submitted' => (int) $sheet['submitted'],
+				'changed'   => (int) $sheet['changed'],
+				'rates'     => $sheet['submitted'] ? $sheet['rates'] : null,
+				'signed'    => (string) $sheet['signed'],
+			)
+		)
+	);
+	return true;
+}
+
+/**
+ * What a month comes to.
+ *
+ * @param array $sheet From sxp_log_read().
+ * @return array fees (line's number => cents, or null for a line the base fee covers), rows (the invoice's: d, qty,
+ *               rate, amount in cents), total (cents) and count (the lines that count).
+ */
+function sxp_log_work( $sheet ) {
+	$kinds = sxp_log_kinds();
+	$kind  = $kinds[ $sheet['kind'] ] ?? null;
+	$out   = array(
+		'fees'  => array(),
+		'rows'  => array(),
+		'total' => 0,
+		'count' => 0,
+	);
+	if ( ! $kind ) {
+		return $out;
+	}
+	$rates = $sheet['rates'];
+	$m     = sxp_log_marking();
+	$cents = function ( $rands ) {
+		return (int) round( (float) $rands * 100 );
+	};
+	$sums  = array(); // category => the quantity logged
+	$marks = array(
+		'qty' => 0,
+		'fee' => 0,
+	);
+	$own   = array();
+	foreach ( $sheet['lines'] as $line ) {
+		$cat = sxp_log_cat( $sheet['kind'], $line['cat'] );
+		$qty = (float) ( $line['qty'] ?? 0 );
+		$fee = null;
+		if ( $cat && $cat['tier'] ) {
+			$fee = $qty > 0 ? $cents( $m['base'] + $m['step'] * max( 0, (int) floor( ( $qty - $m['first'] ) / $m['block'] ) ) ) : 0;
+		} elseif ( $cat && $cat['own'] ) {
+			$fee = (int) round( $qty * $cents( $line['rate'] ?? 0 ) );
+		} elseif ( $cat && '' !== $cat['rate'] ) {
+			$fee = (int) round( $qty * $cents( $rates[ $cat['rate'] ] ?? 0 ) );
+		}
+		$out['fees'][ $line['id'] ] = $fee;
+		if ( $line['removed'] ) {
+			continue;
+		}
+		++$out['count'];
+		$sums[ $line['cat'] ] = ( $sums[ $line['cat'] ] ?? 0 ) + $qty;
+		if ( $cat && $cat['tier'] ) {
+			$marks['qty'] += $qty;
+			$marks['fee'] += $fee;
+		} elseif ( $cat && $cat['own'] ) {
+			$own[] = array(
+				'd'      => $kind['own'] . ': ' . $line['desc'],
+				'qty'    => sxp_log_num( $qty ),
+				'rate'   => sxp_log_money( $cents( $line['rate'] ?? 0 ) ),
+				'amount' => $fee,
+			);
+		}
+	}
+	if ( '' !== $kind['base'] ) {
+		$out['rows'][] = array(
+			'd'      => $kind['base'],
+			'qty'    => '1',
+			'rate'   => sxp_log_money( $cents( $rates['base'] ?? 0 ) ),
+			'amount' => $cents( $rates['base'] ?? 0 ),
+		);
+	}
+	foreach ( $kind['services'] as $service ) {
+		$qty = 0;
+		foreach ( $service[1] as $cat ) {
+			$qty += $sums[ $cat ] ?? 0;
+		}
+		$out['rows'][] = array(
+			'd'      => $service[0],
+			'qty'    => sxp_log_num( $qty ),
+			'rate'   => sxp_log_money( $cents( $rates[ $service[2] ] ?? 0 ) ),
+			'amount' => (int) round( $qty * $cents( $rates[ $service[2] ] ?? 0 ) ),
+		);
+	}
+	$out['rows'][] = array(
+		'd'      => sxp_log_marking_word(),
+		'qty'    => sxp_log_num( $marks['qty'] ) . ' scripts',
+		'rate'   => 'Tiered',
+		'amount' => (int) $marks['fee'],
+	);
+	$out['rows']   = array_merge( $out['rows'], $own );
+	$out['total']  = (int) array_sum( array_column( $out['rows'], 'amount' ) );
+	return $out;
+}
+
+/**
+ * What a line says under its description: "1.5 hours, R105.00", or that the base fee covers it.
+ *
+ * @param string   $kind The kind of task log.
+ * @param array    $line From sxp_log_read().
+ * @param int|null $fee  From sxp_log_work().
+ */
+function sxp_log_line_sum( $kind, $line, $fee ) {
+	$cat = sxp_log_cat( $kind, $line['cat'] );
+	$qty = (float) ( $line['qty'] ?? 0 );
+	if ( null === $fee || ! $cat ) {
+		return 'Covered by the monthly base fee';
+	}
+	if ( $cat['own'] ) {
+		return sxp_log_num( $qty ) . ' at ' . sxp_log_money( round( (float) $line['rate'] * 100 ) ) . ', ' . sxp_log_money( $fee );
+	}
+	return sxp_log_num( $qty ) . ' ' . ( 1.0 === $qty ? preg_replace( '/s$/', '', $cat['unit'] ) : $cat['unit'] ) . ', ' . sxp_log_money( $fee );
+}
+
+/**
+ * What a line says about itself when it was changed: removed, edited, or added after the month was submitted.
+ *
+ * @param array $line From sxp_log_read().
+ * @param bool  $long For the PDF: the day in full, with its year.
+ */
+function sxp_log_line_mark( $line, $long = false ) {
+	$say = function ( $seconds ) use ( $long ) {
+		return $long ? sxp_demo_when( $seconds ) : sxp_log_at( $seconds );
+	};
+	if ( $line['removed'] ) {
+		return 'Removed on ' . $say( $line['removed'] );
+	}
+	if ( $line['edited'] ) {
+		return 'Edited on ' . $say( $line['edited'] );
+	}
+	return $line['late'] ? 'Added after submitting, on ' . $say( $line['at'] ) : '';
+}
+
+/**
+ * When a submitted month was last changed: a line, or the person's invoice details. 0 when it was not.
+ */
+function sxp_log_changed( $sheet, $details ) {
+	if ( ! $sheet['submitted'] ) {
+		return 0;
+	}
+	// A line's change is only stamped once the month is submitted; the details count when they were saved after that.
+	$at   = (int) $sheet['changed'];
+	$then = (int) ( $details['at'] ?? 0 );
+	return $then > $sheet['submitted'] ? max( $at, $then ) : $at;
+}
+
+/**
+ * Where a month stands, in a sentence.
+ *
+ * @param array $sheet   From sxp_log_read().
+ * @param array $details From sxp_log_details().
+ * @param bool  $long    For the PDF.
+ */
+function sxp_log_status( $sheet, $details, $long = false ) {
+	$say = function ( $seconds ) use ( $long ) {
+		return $long ? sxp_demo_when( $seconds ) : sxp_log_at( $seconds );
+	};
+	if ( $sheet['submitted'] ) {
+		$changed = sxp_log_changed( $sheet, $details );
+		return 'Submitted on ' . $say( $sheet['submitted'] ) . '.' . ( $changed ? ' Changed since, last on ' . $say( $changed ) . '.' : '' );
+	}
+	if ( $long ) {
+		return 'Pro forma: not submitted yet.';
+	}
+	$due = sxp_log_month_start( sxp_log_month_step( $sheet['month'], 1 ) )->modify( '+2 days' );
+	return 'Not submitted yet. ' . ( $due->format( 'Y-m-d' ) < sxp_now()->format( 'Y-m-d' ) ? 'It was due on ' . $due->format( 'l j F' ) . '.' : 'Submit it by ' . $due->format( 'l j F' ) . '.' );
+}
+
+// ---------- A person's invoice details ----------
+
+/**
+ * The invoice details a person fills in once: the box's name => its label.
+ */
+function sxp_log_details_fields() {
+	return array(
+		'name'    => 'Full Name',
+		'idno'    => 'ID Number',
+		'address' => 'Address',
+		'phone'   => 'Phone',
+		'holder'  => 'Account Holder',
+		'bank'    => 'Bank',
+		'account' => 'Account Number',
+		'branch'  => 'Branch Code',
+		'type'    => 'Account Type',
+	);
+}
+
+/**
+ * The kinds of bank account the form offers.
+ */
+function sxp_log_account_types() {
+	return array( 'Savings', 'Cheque', 'Transmission' );
+}
+
+/**
+ * A person's invoice details, opened: each box of sxp_log_details_fields(), and at (when they were last saved; 0
+ * for never). Until they are saved, only the name is there, from the account.
+ */
+function sxp_log_details( $user_id ) {
+	$user = get_userdata( (int) $user_id );
+	$out  = array_fill_keys( array_keys( sxp_log_details_fields() ), '' ) + array( 'at' => 0 );
+	$kept = json_decode( sxp_secret_open( get_user_meta( (int) $user_id, 'sxp_log_details', true ) ), true );
+	if ( is_array( $kept ) ) {
+		foreach ( $out as $key => $none ) {
+			if ( isset( $kept[ $key ] ) && is_scalar( $kept[ $key ] ) ) {
+				$out[ $key ] = 'at' === $key ? (int) $kept[ $key ] : (string) $kept[ $key ];
+			}
+		}
+	}
+	if ( '' === $out['name'] && $user ) {
+		$out['name'] = (string) $user->display_name;
+	}
+	return $out;
+}
+
+/**
+ * Are a person's invoice details all there?
+ */
+function sxp_log_details_done( $details ) {
+	foreach ( array_keys( sxp_log_details_fields() ) as $key ) {
+		if ( '' === trim( (string) ( $details[ $key ] ?? '' ) ) ) {
+			return false;
+		}
+	}
+	return ! empty( $details['at'] );
+}
+
+/**
+ * The end of a number, for the page: the whole number is only in the PDF.
+ */
+function sxp_log_tail( $number, $digits ) {
+	return substr( preg_replace( '/\D/', '', (string) $number ), -1 * (int) $digits );
+}
+
+// ---------- Who sees what ----------
+
+/**
+ * May this person see that person's task log? Their own, and an administrator everyone's.
+ */
+function sxp_log_may_see( $viewer_id, $owner_id ) {
+	$viewer_id = (int) $viewer_id;
+	if ( ! $viewer_id || ! $owner_id ) {
+		return false;
+	}
+	return user_can( $viewer_id, 'manage_options' ) || ( $viewer_id === (int) $owner_id && '' !== sxp_log_kind( $viewer_id ) );
+}
+
+/**
+ * What a person is, for the administrators' list and the PDF: "CAPS Grade 11 Life Sciences Tutor", "Tutor",
+ * "Life Sciences Subject Advisor".
+ */
+function sxp_log_title( $user_id, $kind ) {
+	$title = sxp_team_title( (int) $user_id );
+	if ( 'tutor' === $kind ) {
+		return '' === $title || 'Tutor' === $title ? 'Tutor' : $title . ' Tutor';
+	}
+	return '' === $title || 'sa' !== sxp_log_kind( $user_id ) ? 'Subject Advisor' : $title;
+}
+
+/**
+ * The subject and grades a person works with, for the head of the PDF: a tutor's courses, or a Subject Advisor's
+ * subjects with "Grades 10 to 12".
+ */
+function sxp_log_what( $user_id, $kind ) {
+	$out = array();
+	if ( 'sa' === $kind ) {
+		foreach ( sxp_advisor_subjects( (int) $user_id ) as $subject ) {
+			$out[] = sxp_team_subject( $subject );
+		}
+	} else {
+		$known = sxp_courses_expected();
+		foreach ( sxp_tutor_course_keys( (int) $user_id ) as $key ) {
+			if ( isset( $known[ $key ] ) ) {
+				$out[] = $known[ $key ]['title'];
+			}
+		}
+	}
+	// A Subject Advisor works with every grade of their subjects.
+	return implode( ', ', $out ) . ( 'sa' === $kind && $out ? ', Grades 10 to 12' : '' );
+}
+
+/**
+ * A person's first subject, for the colour of their square in the administrators' list. '' when there is none.
+ */
+function sxp_log_subject( $user_id, $kind ) {
+	if ( 'sa' === $kind ) {
+		$subjects = sxp_advisor_subjects( (int) $user_id );
+		return $subjects ? sxp_team_subject( $subjects[0] ) : '';
+	}
+	$known = sxp_courses_expected();
+	$keys  = sxp_tutor_course_keys( (int) $user_id );
+	return $keys && isset( $known[ $keys[0] ] ) ? (string) $known[ $keys[0] ]['subject'] : '';
+}
+
+/**
+ * Everyone's month, for the administrators: the tutors and Subject Advisors there are now, and anyone else who
+ * logged a line for the month, by name.
+ *
+ * @return array[] Each: user, name, kind, title, subject, count, total (cents), submitted and changed (moments).
+ */
+function sxp_log_list( $month ) {
+	$ids = array_merge(
+		array_map( 'intval', (array) get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ) ),
+		array_map( 'intval', (array) get_users( array( 'capability' => 'edit_tutor_course', 'fields' => 'ID' ) ) )
+	);
+	$kept = get_posts(
+		array(
+			'post_type'        => sxp_log_type(),
+			'post_status'      => 'publish',
+			'posts_per_page'   => 500,
+			'orderby'          => 'ID',
+			'order'            => 'ASC',
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+			'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one month's records, for the administrators' list.
+				array(
+					'key'     => '_sxp_log_month',
+					'value'   => array( (string) $month ),
+					'compare' => 'IN',
+				),
+			),
+		)
+	);
+	$have = array();
+	foreach ( $kept as $post ) {
+		$have[ (int) $post->post_author ] = $post;
+	}
+	$rows = array();
+	foreach ( array_unique( array_merge( $ids, array_keys( $have ) ) ) as $id ) {
+		$user = get_userdata( $id );
+		if ( ! $user ) {
+			continue;
+		}
+		$sheet = sxp_log_sheet( $have[ $id ] ?? null, $id, $month );
+		// Someone on the team who keeps no task log (an administrator who also tutors) is not in the list.
+		if ( '' === $sheet['kind'] || ( ! isset( $have[ $id ] ) && '' === sxp_log_kind( $user ) ) ) {
+			continue;
+		}
+		$work   = sxp_log_work( $sheet );
+		$rows[] = array(
+			'user'      => $id,
+			'name'      => (string) $user->display_name,
+			'kind'      => $sheet['kind'],
+			'title'     => sxp_log_title( $id, $sheet['kind'] ),
+			'subject'   => sxp_log_subject( $id, $sheet['kind'] ),
+			'count'     => $work['count'],
+			'total'     => $work['total'],
+			'submitted' => $sheet['submitted'],
+			'changed'   => sxp_log_changed( $sheet, $sheet['submitted'] ? sxp_log_details( $id ) : array() ),
+		);
+	}
+	usort(
+		$rows,
+		function ( $a, $b ) {
+			return strcasecmp( $a['name'], $b['name'] ) ?: ( $a['user'] <=> $b['user'] );
+		}
+	);
+	return $rows;
+}
+
+// ---------- The PDF ----------
+
+/**
+ * Everything the PDF prints for a person's month, ready to print: the theme's assets/js/task-log-pdf.js lays it out.
+ * It holds the person's ID number and banking details in full, so it is only ever sent to someone who may see them.
+ */
+function sxp_log_pdf( $user_id, $month ) {
+	$user_id = (int) $user_id;
+	$user    = get_userdata( $user_id );
+	$sheet   = sxp_log_read( $user_id, $month );
+	$kind    = sxp_log_kinds()[ $sheet['kind'] ];
+	$work    = sxp_log_work( $sheet );
+	$details = sxp_log_details( $user_id );
+	$name    = '' !== $details['name'] ? $details['name'] : ( $user ? (string) $user->display_name : '' );
+	$start   = sxp_log_month_start( $month );
+	$now     = sxp_now();
+	$rows    = array();
+	foreach ( $sheet['lines'] as $line ) {
+		$cat    = sxp_log_cat( $sheet['kind'], $line['cat'] );
+		$fee    = $work['fees'][ $line['id'] ] ?? null;
+		$rows[] = array(
+			'date'        => DateTimeImmutable::createFromFormat( '!Y-m-d', $line['date'] )->format( 'j M' ),
+			'category'    => $line['cat'],
+			'description' => $line['desc'],
+			'qty'         => null === $line['qty'] ? '' : sxp_log_num( $line['qty'] ),
+			'unit'        => $cat && ! $cat['own'] ? $cat['unit'] : '',
+			'fee'         => $line['removed'] || null === $fee ? '' : sxp_log_money( $fee ),
+			'evidence'    => $line['link'],
+			'notes'       => $line['notes'],
+			'mark'        => sxp_log_line_mark( $line, true ),
+			'removed'     => (bool) $line['removed'],
+		);
+	}
+	$fact = function ( $key ) {
+		return function_exists( 'sxp_fact' ) ? (string) sxp_fact( $key ) : '';
+	};
+	$services = array();
+	foreach ( $work['rows'] as $row ) {
+		$services[] = array(
+			'd'      => $row['d'],
+			'qty'    => $row['qty'],
+			'rate'   => $row['rate'],
+			'amount' => sxp_log_money( $row['amount'] ),
+		);
+	}
+	return array(
+		'file'    => 'ScienceXperts-Task-Log-' . trim( preg_replace( '/[^A-Za-z]+/', '-', $name ), '-' ) . '-' . $month . '.pdf',
+		'footer'  => 'Downloaded on ' . $now->format( 'j F Y' ) . ' from the ScienceXperts dashboard.',
+		'log'     => array(
+			'title' => $kind['log'],
+			'who'   => array( $kind['word'], $name ),
+			'what'  => array( 'Subject And Grades', sxp_log_what( $user_id, $sheet['kind'] ) ),
+			'month' => array( 'Month', $start->format( 'F Y' ) ),
+			'heads' => array( 'Date', 'Category', 'Description', 'Qty', 'Unit', 'Fee', 'Evidence', 'Notes' ),
+			'rows'  => $rows,
+			'none'  => 'No lines were logged for ' . $start->format( 'F Y' ) . '.',
+			'guide' => $kind['guide'],
+		),
+		'invoice' => array(
+			'title'             => ( $sheet['submitted'] ? '' : 'Pro Forma ' ) . $kind['invoice'],
+			'draft'             => ! $sheet['submitted'],
+			'status'            => sxp_log_status( $sheet, $details, true ),
+			'facts'             => array(
+				array( 'Invoice no.', $kind['prefix'] . '-' . $month . '-' . str_pad( (string) $user_id, 3, '0', STR_PAD_LEFT ) ),
+				array( 'Invoice date', ( $sheet['submitted'] ? sxp_demo_moment( $sheet['submitted'] ) : $now )->format( 'j F Y' ) ),
+				array( 'Service period', $start->format( 'j F Y' ) . ' to ' . $start->modify( 'last day of this month' )->format( 'j F Y' ) ),
+			),
+			'from_title'        => 'From (' . $kind['word'] . ')',
+			'to_title'          => 'To',
+			'from'              => array(
+				array( 'Full name', $name ),
+				array( 'ID number', $details['idno'] ),
+				array( 'Address', $details['address'] ),
+				array( 'Email', $user ? (string) $user->user_email : '' ),
+				array( 'Phone', $details['phone'] ),
+			),
+			'to'                => array_values( array_filter( array( $fact( 'company' ), '' !== $fact( 'company_no' ) ? 'Registration number ' . $fact( 'company_no' ) : '', $fact( 'email' ), $fact( 'address' ) ) ) ),
+			'services_title'    => 'Services Rendered This Period',
+			'services_heads'    => array( 'Description', 'Qty', 'Rate', 'Amount' ),
+			'services'          => $services,
+			'total'             => array( 'Total Due', sxp_log_money( $work['total'] ) ),
+			'bank_title'        => 'Banking Details For EFT',
+			'bank'              => array(
+				array( 'Account holder', $details['holder'] ),
+				array( 'Bank', $details['bank'] ),
+				array( 'Account number', $details['account'] ),
+				array( 'Branch code', $details['branch'] ),
+				array( 'Account type', $details['type'] ),
+			),
+			'declaration_title' => 'Declaration',
+			'declaration'       => $kind['declaration'],
+			'signed'            => $sheet['submitted']
+				? 'Confirmed on the ScienceXperts dashboard by ' . ( '' !== $sheet['signed'] ? $sheet['signed'] : $name ) . ' on ' . sxp_demo_when( $sheet['submitted'] ) . '.'
+				: 'Not confirmed yet: the declaration is confirmed when the task log is submitted.',
+			'notes'             => $kind['notes'],
+		),
+	);
+}
+
+/**
+ * The one-time code the Download PDF button carries, for one viewer, one person and one month.
+ */
+function sxp_log_pdf_code( $viewer_id, $owner_id, $month ) {
+	return wp_create_nonce( 'sxp_log_pdf_' . (int) $viewer_id . '_' . (int) $owner_id . '_' . $month );
+}
+
+// ---------- What the forms send ----------
+
+/**
+ * What came of a form, for the page to show: which form (line, details or submit), errors (box => line; 'form' for
+ * the whole form) and values (what was typed, so it is not lost).
+ */
+function sxp_log_try( $set = null ) {
+	static $try = array(
+		'form'   => '',
+		'errors' => array(),
+		'values' => null,
+	);
+	if ( is_array( $set ) ) {
+		$try = $set + array(
+			'form'   => '',
+			'errors' => array(),
+			'values' => null,
+		);
+	}
+	return $try;
+}
+
+/**
+ * The one-time code a month's forms carry.
+ */
+function sxp_log_code( $user_id, $month ) {
+	return wp_create_nonce( 'sxp_log_' . (int) $user_id . '_' . $month );
+}
+
+/**
+ * The lines the forms show when something is not right.
+ */
+function sxp_log_words( $which ) {
+	$limits = sxp_log_limits();
+	$lines  = array(
+		'desc'     => 'Say what was done.',
+		'desc_len' => 'Keep the description under ' . $limits['desc'] . ' characters.',
+		'notes'    => 'Keep the notes under ' . $limits['notes'] . ' characters.',
+		'hours'    => 'Enter the hours, for example 1.5.',
+		'whole'    => 'Enter a whole number.',
+		'number'   => 'Enter how many.',
+		'rate'     => 'Enter the rate that was approved.',
+		'link'     => 'Enter a link that starts with https://',
+		'approval' => 'Add the link to the approval.',
+		'cat'      => 'Choose a category.',
+		'many'     => 'A task log takes up to ' . $limits['lines'] . ' lines a month.',
+		'gone'     => 'That line is no longer there.',
+		'again'    => 'Something went wrong while sending the form. Please try again.',
+		'often'    => 'Too many changes were saved from this connection. Please try again in an hour.',
+		'keep'     => 'We could not save this just now. Please try again in a few minutes.',
+		'fill'     => 'Fill this in.',
+		'idno'     => 'Enter your ID or passport number.',
+		'phone'    => 'Enter a phone number with at least 10 digits.',
+		'account'  => 'Check the account number.',
+		'branch'   => 'A branch code has 6 digits.',
+		'none'     => 'Add a line first.',
+		'details'  => 'Add your invoice details first.',
+		'agree'    => 'Tick the box to confirm.',
+		'done'     => 'This task log has been submitted already.',
+	);
+	return $lines[ $which ] ?? '';
+}
+
+/**
+ * The month a visit to the page is about: the one in the address when the person's task log reaches it, else this month.
+ */
+function sxp_log_asked_month( $user_id = 0 ) {
+	$span  = sxp_log_span( $user_id );
+	$month = sxp_asked( 'month' );
+	return sxp_log_is_month( $month ) && $month >= $span[0] && $month <= $span[1] ? $month : $span[1];
+}
+
+/**
+ * A number a form sent, with a comma or a point: null when it is not a number.
+ */
+function sxp_log_posted_number( $name ) {
+	$typed = str_replace( array( ',', ' ' ), array( '.', '' ), sxp_posted( $name ) );
+	return 1 === preg_match( '/^\d{1,7}(\.\d{1,2})?$/', $typed ) ? (float) $typed : null;
+}
+
+/**
+ * Answers the Task Log page's forms and its Download PDF button, before the page is drawn.
+ */
+function sxp_log_handle() {
+	if ( ! is_page( 'task-log' ) || ! is_user_logged_in() ) {
+		return;
+	}
+	$me = get_current_user_id();
+
+	// The PDF's words and amounts, asked for by the button's script.
+	if ( '' !== sxp_asked( 'pdf' ) ) {
+		$owner = user_can( $me, 'manage_options' ) ? (int) sxp_asked( 'who' ) : $me;
+		$month = sxp_asked( 'month' );
+		$span  = sxp_log_span( $owner );
+		nocache_headers();
+		if ( ! sxp_log_may_see( $me, $owner ) || ! sxp_log_is_month( $month ) || $month > $span[1] || ! wp_verify_nonce( sxp_asked( 'pdf' ), 'sxp_log_pdf_' . $me . '_' . $owner . '_' . $month ) ) {
+			wp_send_json( array( 'ok' => false ) );
+		}
+		$sheet = sxp_log_read( $owner, $month );
+		if ( '' === $sheet['kind'] ) {
+			wp_send_json( array( 'ok' => false ) );
+		}
+		wp_send_json(
+			array(
+				'ok'   => true,
+				'data' => sxp_log_pdf( $owner, $month ),
+			)
+		);
+	}
+
+	$form = sxp_posted( 'sxp_log' );
+	if ( ! sxp_is_post() || ! in_array( $form, array( 'line', 'remove', 'details', 'submit' ), true ) ) {
+		return;
+	}
+	$kind = sxp_log_kind( $me );
+	if ( '' === $kind ) {
+		return; // an administrator reads the task logs, and changes none
+	}
+	$month = sxp_log_asked_month( $me );
+	$fail  = function ( $errors, $values = null ) use ( $form ) {
+		sxp_log_try(
+			array(
+				'form'   => 'remove' === $form ? 'line' : $form,
+				'errors' => $errors,
+				'values' => $values,
+			)
+		);
+	};
+	if ( sxp_asked( 'month' ) !== $month || ! wp_verify_nonce( sxp_posted( 'code' ), 'sxp_log_' . $me . '_' . $month ) ) {
+		$fail( array( 'form' => sxp_log_words( 'again' ) ) );
+		return;
+	}
+	$stamp = sxp_now()->getTimestamp();
+	$back  = function ( $did ) use ( $month ) {
+		nocache_headers();
+		wp_safe_redirect( sxp_page_url( 'tasklog', array( 'month' => $month, 'did' => $did ) ) );
+		exit;
+	};
+
+	// The invoice details: kept once, on the account, locked.
+	if ( 'details' === $form ) {
+		$values = array();
+		$errors = array();
+		foreach ( array_keys( sxp_log_details_fields() ) as $key ) {
+			$values[ $key ] = trim( preg_replace( '/\s+/', ' ', sxp_posted( 'd_' . $key ) ) );
+			if ( '' === $values[ $key ] ) {
+				$errors[ $key ] = sxp_log_words( 'fill' );
+			} elseif ( sxp_plan_len( $values[ $key ] ) > 150 ) {
+				$errors[ $key ] = 'Keep this under 150 characters.';
+			}
+		}
+		$digits = function ( $text ) {
+			return strlen( preg_replace( '/\D/', '', (string) $text ) );
+		};
+		// A South African ID number has 13 digits; a passport number is shorter and may hold letters.
+		if ( empty( $errors['idno'] ) && 1 !== preg_match( '/^[A-Za-z0-9 ]{6,20}$/', $values['idno'] ) ) {
+			$errors['idno'] = sxp_log_words( 'idno' );
+		}
+		if ( empty( $errors['phone'] ) && ( $digits( $values['phone'] ) < 10 || $digits( $values['phone'] ) > 15 || 1 !== preg_match( '/^[0-9 +()-]+$/', $values['phone'] ) ) ) {
+			$errors['phone'] = sxp_log_words( 'phone' );
+		}
+		if ( empty( $errors['account'] ) && ( $digits( $values['account'] ) < 6 || $digits( $values['account'] ) > 16 || 1 !== preg_match( '/^[0-9 ]+$/', $values['account'] ) ) ) {
+			$errors['account'] = sxp_log_words( 'account' );
+		}
+		if ( empty( $errors['branch'] ) && ( 6 !== $digits( $values['branch'] ) || 1 !== preg_match( '/^[0-9 ]+$/', $values['branch'] ) ) ) {
+			$errors['branch'] = sxp_log_words( 'branch' );
+		}
+		if ( empty( $errors['type'] ) && ! in_array( $values['type'], sxp_log_account_types(), true ) ) {
+			$errors['type'] = sxp_log_words( 'fill' );
+		}
+		if ( ! $errors && ! sxp_within_limit( 'task-log-' . $me, 240 ) ) {
+			$errors['form'] = sxp_log_words( 'often' );
+		}
+		if ( $errors ) {
+			$fail( $errors, $values );
+			return;
+		}
+		$had  = sxp_log_details( $me );
+		$same = ! empty( $had['at'] );
+		foreach ( $values as $key => $value ) {
+			$same = $same && $had[ $key ] === $value;
+		}
+		if ( ! $same ) {
+			$locked = sxp_secret_lock( wp_json_encode( $values + array( 'at' => $stamp ) ) );
+			if ( '' === $locked ) {
+				$fail( array( 'form' => sxp_log_words( 'keep' ) ), $values );
+				return;
+			}
+			update_user_meta( $me, 'sxp_log_details', wp_slash( $locked ) );
+		}
+		$back( 'details' );
+	}
+
+	$sheet = sxp_log_read( $me, $month );
+	// A month keeps the kind it was started as: someone who was a tutor then logs that month as a tutor.
+	$kind  = $sheet['kind'];
+
+	// Submitting the month: at least one line, the invoice details, and the declaration confirmed.
+	if ( 'submit' === $form ) {
+		$work    = sxp_log_work( $sheet );
+		$details = sxp_log_details( $me );
+		$errors  = array();
+		if ( $sheet['submitted'] ) {
+			$errors['form'] = sxp_log_words( 'done' );
+		} elseif ( ! $work['count'] ) {
+			$errors['form'] = sxp_log_words( 'none' );
+		} elseif ( ! sxp_log_details_done( $details ) ) {
+			$errors['form'] = sxp_log_words( 'details' );
+		} elseif ( '1' !== sxp_posted( 'agree' ) ) {
+			$errors['agree'] = sxp_log_words( 'agree' );
+		} elseif ( ! sxp_within_limit( 'task-log-' . $me, 240 ) ) {
+			$errors['form'] = sxp_log_words( 'often' );
+		}
+		if ( $errors ) {
+			$fail( $errors );
+			return;
+		}
+		$sheet['submitted'] = $stamp;
+		$sheet['changed']   = 0;
+		$sheet['signed']    = $details['name'];
+		if ( ! sxp_log_keep( $sheet ) ) {
+			$fail( array( 'form' => sxp_log_words( 'keep' ) ) );
+			return;
+		}
+		$back( 'submitted' );
+	}
+
+	// A line: added, changed or removed.
+	$id    = sxp_posted( 'line' );
+	$index = null;
+	foreach ( $sheet['lines'] as $i => $line ) {
+		if ( (string) $line['id'] === $id && ! $line['removed'] ) {
+			$index = $i;
+		}
+	}
+	if ( 'new' !== $id && null === $index ) {
+		$fail( array( 'form' => sxp_log_words( 'gone' ) ) );
+		return;
+	}
+	if ( 'remove' === $form ) {
+		if ( null === $index ) {
+			$fail( array( 'form' => sxp_log_words( 'gone' ) ) );
+			return;
+		}
+		if ( ! sxp_within_limit( 'task-log-' . $me, 240 ) ) {
+			$fail( array( 'form' => sxp_log_words( 'often' ) ) );
+			return;
+		}
+		if ( $sheet['submitted'] ) {
+			// A submitted month keeps the line, crossed out, and says when it went.
+			$sheet['lines'][ $index ]['removed'] = $stamp;
+			$sheet['changed']                    = $stamp;
+		} else {
+			unset( $sheet['lines'][ $index ] );
+		}
+		if ( ! sxp_log_keep( $sheet ) ) {
+			$fail( array( 'form' => sxp_log_words( 'keep' ) ) );
+			return;
+		}
+		$back( 'removed' );
+	}
+
+	$limits = sxp_log_limits();
+	$values = array(
+		'date'  => sxp_posted( 'date' ),
+		'cat'   => sxp_posted( 'cat' ),
+		'desc'  => trim( preg_replace( '/\s+/', ' ', sxp_posted( 'desc' ) ) ),
+		'qty'   => trim( sxp_posted( 'qty' ) ),
+		'rate'  => trim( sxp_posted( 'rate' ) ),
+		'link'  => trim( sxp_posted( 'link' ) ),
+		'notes' => sxp_posted( 'notes', 'message' ),
+	);
+	$errors = array();
+	$cat    = sxp_log_cat( $kind, $values['cat'] );
+	$start  = sxp_log_month_start( $month );
+	$today  = sxp_now()->format( 'Y-m-d' );
+	$last   = min( $start->modify( 'last day of this month' )->format( 'Y-m-d' ), $today );
+	$date   = DateTimeImmutable::createFromFormat( '!Y-m-d', $values['date'] );
+	if ( ! $date || $date->format( 'Y-m-d' ) !== $values['date'] || $values['date'] < $start->format( 'Y-m-d' ) || $values['date'] > $last ) {
+		$errors['date'] = 'Choose a date in ' . $start->format( 'F Y' ) . ( $last === $today ? ', up to today.' : '.' );
+	}
+	if ( ! $cat ) {
+		$errors['cat'] = sxp_log_words( 'cat' );
+	}
+	if ( '' === $values['desc'] ) {
+		$errors['desc'] = sxp_log_words( 'desc' );
+	} elseif ( sxp_plan_len( $values['desc'] ) > $limits['desc'] ) {
+		$errors['desc'] = sxp_log_words( 'desc_len' );
+	}
+	$qty  = null;
+	$rate = null;
+	if ( $cat && ( '' !== $cat['unit'] || $cat['own'] ) ) {
+		$qty   = sxp_log_posted_number( 'qty' );
+		$parts = 'hours' === $cat['unit'] || $cat['own'];
+		if ( null === $qty || $qty <= 0 || $qty > $limits['qty'] || ( ! $parts && floor( $qty ) !== $qty ) ) {
+			$errors['qty'] = sxp_log_words( 'hours' === $cat['unit'] ? 'hours' : ( $cat['own'] ? 'number' : 'whole' ) );
+		}
+	}
+	if ( $cat && $cat['own'] ) {
+		$rate = sxp_log_posted_number( 'rate' );
+		if ( null === $rate || $rate <= 0 || $rate > $limits['rate'] ) {
+			$errors['rate'] = sxp_log_words( 'rate' );
+		}
+	}
+	$link = '' !== $values['link'] && strlen( $values['link'] ) <= $limits['link'] && 1 === preg_match( '#^https://[^\s/?\#]+\.[^\s]+$#', $values['link'] ) ? esc_url_raw( $values['link'], array( 'https' ) ) : '';
+	if ( '' !== $values['link'] && '' === $link ) {
+		$errors['link'] = sxp_log_words( 'link' );
+	} elseif ( '' === $values['link'] && $cat && $cat['own'] ) {
+		$errors['link'] = sxp_log_words( 'approval' );
+	}
+	if ( sxp_plan_len( $values['notes'] ) > $limits['notes'] ) {
+		$errors['notes'] = sxp_log_words( 'notes' );
+	}
+	if ( ! $errors && null === $index && count( $sheet['lines'] ) >= $limits['lines'] ) {
+		$errors['form'] = sxp_log_words( 'many' );
+	}
+	if ( ! $errors && ! sxp_within_limit( 'task-log-' . $me, 240 ) ) {
+		$errors['form'] = sxp_log_words( 'often' );
+	}
+	if ( $errors ) {
+		$fail( $errors, $values );
+		return;
+	}
+	$line = array(
+		'date'  => $values['date'],
+		'cat'   => $cat['c'],
+		'desc'  => $values['desc'],
+		'qty'   => $qty,
+		'rate'  => $rate,
+		'link'  => $link,
+		'notes' => $values['notes'],
+	);
+	if ( null === $index ) {
+		$sheet['lines'][] = $line + array(
+			'id'      => (int) $sheet['next'],
+			'at'      => $stamp,
+			'edited'  => 0,
+			'late'    => (bool) $sheet['submitted'],
+			'removed' => 0,
+		);
+		$sheet['next']    = (int) $sheet['next'] + 1;
+		$changed          = true;
+	} else {
+		$had     = $sheet['lines'][ $index ];
+		$changed = false;
+		foreach ( $line as $key => $value ) {
+			// A number is the same number however it was kept: 1.5 and "1.5".
+			$changed = $changed || ( in_array( $key, array( 'qty', 'rate' ), true ) ? ( null === $value ) !== ( null === $had[ $key ] ) || ( null !== $value && abs( (float) $value - (float) $had[ $key ] ) > 0.0001 ) : $had[ $key ] !== $value );
+		}
+		// A line that was saved as it stood says nothing new about itself.
+		if ( $changed ) {
+			$sheet['lines'][ $index ] = $line + array( 'edited' => $stamp ) + $had;
+		}
+	}
+	if ( $changed ) {
+		if ( $sheet['submitted'] ) {
+			$sheet['changed'] = $stamp;
+		}
+		if ( ! sxp_log_keep( $sheet ) ) {
+			$fail( array( 'form' => sxp_log_words( 'keep' ) ), $values );
+			return;
+		}
+	}
+	$back( 'line' );
+}
+add_action( 'template_redirect', 'sxp_log_handle', 5 );
+
+// ---------- A person's rates, on their account's screen in WP Admin ----------
+
+/**
+ * The rates of a tutor or a Subject Advisor, for an administrator to set (Proposed). An empty box keeps the
+ * spreadsheet's example, which the box shows in grey.
+ */
+function sxp_log_profile_box( $user ) {
+	if ( ! is_object( $user ) || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$kind = sxp_log_kind( $user );
+	if ( '' === $kind ) {
+		return;
+	}
+	$own = get_user_meta( $user->ID, 'sxp_log_rates', true );
+	$own = is_array( $own ) ? $own : array();
+	wp_nonce_field( 'sxp_log_rates_' . (int) $user->ID, 'sxp_log_rates_nonce' );
+	echo '<h2>Task Log Rates</h2><p class="description">The rates this person\'s invoice counts with, in rands, from Annexure A of their contract. Leave a box empty to keep the standard rate. A month that was submitted keeps the rates it was submitted with.</p><table class="form-table" role="presentation">';
+	foreach ( sxp_log_kinds()[ $kind ]['rates'] as $key => $rate ) {
+		$has = isset( $own[ $key ] ) && is_numeric( $own[ $key ] ) ? sxp_log_num( $own[ $key ] ) : '';
+		echo '<tr><th scope="row"><label for="sxp-rate-' . esc_attr( $key ) . '">' . esc_html( $rate[0] ) . '</label></th><td><input type="text" inputmode="decimal" class="small-text" style="width:8em" id="sxp-rate-' . esc_attr( $key ) . '" name="sxp_log_rate_' . esc_attr( $key ) . '" value="' . esc_attr( $has ) . '" placeholder="' . esc_attr( sxp_log_num( $rate[1] ) ) . '"></td></tr>';
+	}
+	echo '</table>';
+}
+add_action( 'show_user_profile', 'sxp_log_profile_box' );
+add_action( 'edit_user_profile', 'sxp_log_profile_box' );
+
+/**
+ * Saves the rates set on an account's screen.
+ */
+function sxp_log_profile_save( $user_id ) {
+	$user_id = (int) $user_id;
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['sxp_log_rates_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_log_rates_nonce'] ) ), 'sxp_log_rates_' . $user_id ) ) {
+		return;
+	}
+	$kind = sxp_log_kind( $user_id );
+	if ( '' === $kind ) {
+		return;
+	}
+	$limits = sxp_log_limits();
+	$own    = array();
+	foreach ( array_keys( sxp_log_kinds()[ $kind ]['rates'] ) as $key ) {
+		$rate = sxp_log_posted_number( 'sxp_log_rate_' . $key );
+		if ( null !== $rate && $rate > 0 && $rate <= $limits['rate'] ) {
+			$own[ $key ] = $rate;
+		}
+	}
+	if ( $own ) {
+		update_user_meta( $user_id, 'sxp_log_rates', $own );
+	} else {
+		delete_user_meta( $user_id, 'sxp_log_rates' );
+	}
+}
+add_action( 'personal_options_update', 'sxp_log_profile_save' );
+add_action( 'edit_user_profile_update', 'sxp_log_profile_save' );

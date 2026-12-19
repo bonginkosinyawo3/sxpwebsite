@@ -102,7 +102,7 @@ const PLAN = { topic: 'Body plans and symmetry', about: 'An overview of the six 
 let M = school();
 begin('who gets Class Plans', M.site);
 let v = visit('class-plans', ['user=tutor']);
-same(menu(v.html), 'home,plans,courses,timetable,announcements,resources', "a tutor's menu");
+same(menu(v.html), 'home,plans,tasklog,courses,timetable,announcements,resources', "a tutor's menu");
 expect(/<h1>Class Plans<\/h1>/.test(v.html) && /Learners see the plan in Class Details before the lesson\./.test(v.html) && /<a data-key="plans" href="\/class-plans\/"[^>]*class="[^"]*active/.test(v.html.replace(/class="([^"]*)" (data-key="plans" href="\/class-plans\/")/, '$2 class="$1"')) , "a tutor's Class Plans page and its place in the menu");
 v = visit('class-plans', ['user=staff']);
 expect(menu(v.html).startsWith('home,plans,') && /<h1>Class Plans<\/h1>/.test(v.html), `an administrator's menu: ${menu(v.html)}`);

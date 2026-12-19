@@ -82,6 +82,12 @@ def tour_js():
     return '/* ' + NOTE.format(src='mock/partials/dash-tour.html') + ' */\n' + body + '\n'
 
 
+def task_log_pdf_js():
+    html = read(os.path.join(MOCK, 'partials', 'task-log-pdf.html'))
+    body = re.sub(r'^\s*<script>\s*\n?|\s*</script>\s*$', '', html)
+    return '/* ' + NOTE.format(src='mock/partials/task-log-pdf.html') + ' */\n' + body + '\n'
+
+
 def viewer_js():
     html = read(os.path.join(MOCK, 'partials', 'dash-viewer.html'))
     found = re.search(r'<script>\s*\n(.*?)\n</script>', html, re.S)
@@ -101,6 +107,7 @@ def main():
         os.path.join(ASSETS, 'js', 'site.js'): site_js(),
         os.path.join(ASSETS, 'js', 'tour.js'): tour_js(),
         os.path.join(ASSETS, 'js', 'viewer.js'): viewer_js(),
+        os.path.join(ASSETS, 'js', 'task-log-pdf.js'): task_log_pdf_js(),
     }
     for path, text in texts.items():
         same = os.path.exists(path) and read(path) == text

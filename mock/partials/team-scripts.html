@@ -78,7 +78,9 @@ window.TEAM=(function(){
     if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
     if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
   });
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,
+  // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
+  const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,store,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

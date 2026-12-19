@@ -128,7 +128,16 @@
 #      the class plans; what a learner and the tutor then see, a quiz taken and marked; loading twice; removing it
 #      with everything else left as it was; who may press the buttons; and what happens when the files cannot be
 #      copied, a lesson is already there, the courses are not made or Tutor LMS is off (example-cases.js)
-# Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
+#  32. the Task Log (owner, 19 Dec): who gets the page and its place in the menu, a tutor's and a Subject Advisor's
+#      month with every category and what the lines and the invoice come to, every refusal, a line changed and
+#      removed before and after the month is submitted with its mark, the invoice details kept locked and shown by
+#      their endings, submitting, the months a person reaches, the administrators' list and view, a person's own
+#      rates, the words the PDF is made from, and that nobody reads or changes another's (task-log-cases.js); the
+#      page, its forms and the administrators' list match the mock's task-log.html, the PDF reads as the mock's
+#      word for word, and all of it works with JavaScript off, at five screen sizes (compare-task-log.js, which
+#      serves the pages itself on a spare port)
+# Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's PDF.
+# Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -190,6 +199,7 @@ node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
 node "$HERE/review-cases.js" "$THEME" "$OUT/review-cases" || true
 node "$HERE/example-cases.js" "$THEME" "$OUT/example-cases" || true
+node "$HERE/task-log-cases.js" "$THEME" "$OUT/task-log-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
@@ -222,6 +232,7 @@ node "$HERE/compare-applicant.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-plans.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-eye.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-reviews.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-task-log.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
 pkill -f "http.server 8771" || true

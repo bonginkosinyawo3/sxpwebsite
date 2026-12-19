@@ -86,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -120,6 +120,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/review.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/review.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// The Task Log: its forms over the page, and the PDF of a month (page-task-log.php).
+		if ( is_page( 'task-log' ) ) {
+			wp_enqueue_script(
+				'sxp-task-log',
+				get_theme_file_uri( 'assets/js/task-log.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/task-log.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

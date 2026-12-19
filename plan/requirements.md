@@ -197,6 +197,7 @@ Still open:
 - Edit own module: details, links, classes (live lessons), resources. The kinds of step a tutor can add to a topic, and hiding or unhiding a step, are in section 3c. On the live site since 18 Dec the tutor's pages link into Tutor LMS for this (section 4c, the team's portal).
 - View ATP (annual teaching plan) and request amendments.
 - **Submit hours and monthly task log + invoice.** Status: received → under review → rejected (with reason) → approved for processing. Reminders to submit hours. Pro-rata tasks. Upload proof for certain tasks (e.g. test papers).
+  - **Built 19 Dec as the Task Log** (owner's request of that day; `site/README.md`, "How the Task Log goes"; **Proposed**): lines logged month by month, the invoice worked out from them, submitting, a PDF of the task log and invoice (Pro Forma until submitted), and a mark with the day and time on every change. The same page serves a Subject Advisor, and administrators and directors see everyone's. Still to build from the line above: the statuses after a month is received, reminders, pro-rata tasks and proof uploads (a link is asked for now).
 - Current spreadsheet model (`assets/reference-docs/`): Session Log categories: Live lesson (per hour), Facilitated lesson (per session), Invigilation, Test paper set, Marking (tiered per exam: R125 base + R35 per extra learner, per the formula), Other approved task; evidence link and notes per row. Invoice auto-sums from the log; banking details; declaration.
 
 ## 4b. Tutor selection: demo video review (owner, 2026-12-08)
@@ -241,7 +242,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 **Tasks, deadlines and notices**
 - The task shows on the SA's dashboard home and in a "Demo Reviews" list: To review, Draft saved, Submitted, Overdue.
 - Reminders before the deadline and an overdue flag that admin can see (Claude's proposal: a reminder on day 3 and on the morning of day 5).
-- A finished review can add itself to the SA's monthly task log under "Recruitment (demo video review)", which is already a paid category (Claude's proposal, owner to confirm).
+- A finished review can add itself to the SA's monthly task log under "Recruitment (demo video review)", which is already a paid category (Claude's proposal, owner to confirm). Not built: on the Task Log of 19 Dec the Subject Advisor adds the line by hand.
 
 **Access**
 - The video and the review are visible to the assigned SA, admin and the directors only. Other tutors and other applicants never see them.
@@ -307,8 +308,8 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - In the mock the same links show on the tutor's Home, the team's Home and the tutor's view of a course, and say where they lead on the live site.
 
 **Not in the mock yet** (sections 4 to 7 list them)
-- Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps on our own pages (today a link opens Tutor LMS for it), the ATP, hours with the monthly task log and invoice, posting announcements (today an administrator posts them).
-- Subject Advisor: creating ATPs, the task log, reminders before a review is due.
+- Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps on our own pages (today a link opens Tutor LMS for it), the ATP, posting announcements (today an administrator posts them). Hours with the monthly task log and invoice are in the mock since 19 Dec (`task-log.html`).
+- Subject Advisor: creating ATPs, reminders before a review is due. The task log is in the mock since 19 Dec.
 - Administrator and director: shortlisting applications in the dashboard (today in WP Admin, Tutor Applications), editing the timetable on our own page (today a link opens it in WP Admin), the global overview, document banks, the finance overview, analytics, reassigning a late review.
 - Notices: the emails at each step are on the live site (18 Dec). Notices inside the dashboards are not.
 
@@ -327,7 +328,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 ## 5. Subject Advisor dashboard
 - Same as tutor, plus creating ATPs.
 - **Demo video reviews** for tutor applicants in their own subject: notification, a task with a 5 day deadline, and a review page with the video, ratings and comments (see 4b).
-- Task log categories: Session observation, Test paper set, Recruitment (demo video review), Marking, pre-approved additional work. Monthly base fee plus per-item rates.
+- Task log categories: Session observation, Test paper set, Recruitment (demo video review), Marking, pre-approved additional work. Monthly base fee plus per-item rates. Built 19 Dec with the tutor's (section 4, "Built 19 Dec as the Task Log"), with every category of the Subject Advisor's spreadsheet.
 
 ## 6. Admin dashboard
 - Access to everything except adding/removing courses and finance summaries/records. Limited high-end control. No analytics.

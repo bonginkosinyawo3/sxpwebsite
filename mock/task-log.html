@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Log — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+<!-- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director. tutor.html and
+     class-plans.html belong to the tutor, who is an applicant until the dashboard is unlocked; the other pages take the role from
+     ?as=sa|admin|director, kept in the browser. task-log.html is everyone's (data-force-role="any"): there ?as=tutor shows the
+     tutor's. Menu links carry data-team with the roles that see them. -->
+<script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','admin','director'];
+try{S=JSON.parse(localStorage.getItem('sxp-team-v1'))||{};}catch(e){}
+var q=null;try{q=new URLSearchParams(location.search).get('as');}catch(e){}
+if(f==='tutor')r=S.apps&&S.apps[101]&&S.apps[101].unlocked?'tutor':'applicant';
+else if(f==='any'&&q==='tutor')r='tutor';
+else{try{if(own.indexOf(q)>=0)localStorage.setItem('sxp-team-role',q);r=localStorage.getItem('sxp-team-role');}catch(e){}if(own.indexOf(r)<0)r='sa';}
+b.setAttribute('data-role',r);})();</script>
+<aside class="side">
+  <button class="side-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <a href="tutor.html" data-team="applicant tutor" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+  <a href="team.html" data-team="sa admin director" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+  <nav aria-label="Dashboard">
+    <a data-team="applicant tutor" href="tutor.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-team="tutor" href="class-plans.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Class Plans</a>
+    <a data-team="sa admin director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-team="sa admin director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Demo Reviews</a>
+    <a class="active" data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
+    <a class="active" data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
+    <a class="active" data-team="admin director" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Logs</a>
+  </nav>
+  <div class="side-foot">
+    <a href="#" data-team="tutor admin director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>
+    <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
+  </div>
+</aside>
+
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1 id="tl-h1">Task Log</h1>
+      <p class="sub" id="tl-sub" hidden></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">L</button></div>
+  </header>
+  <div class="tl" id="log"></div>
+</main>
+</div>
+<nav class="tabbar team-bar" aria-label="Dashboard">
+  <a data-team="tutor" href="tutor.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+  <a data-team="tutor" href="class-plans.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Class Plans</span></a>
+  <a data-team="sa admin director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+  <a data-team="sa admin director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Demo Reviews</span></a>
+  <a class="active" data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
+  <a class="active" data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
+  <a class="active" data-team="admin director" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Logs</span></a>
+</nav>
+
+<script src="data.js"></script>
+<script>
+// Shared helpers for the dashboard mock
+// Buttons marked aria-disabled (Join before the lesson opens) do nothing
+document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
+window.DASH = (function(){
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTHS_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now=SXP.now;
+  const JOIN_MIN=15; // joining opens this many minutes before a lesson when the timetable gives no joining time
+  const at=(date,t)=>{const [h,m]=t.split(':').map(Number); const d=new Date(date); d.setHours(h,m,0,0); return d;};
+  // One lesson on a date, from a timetable slot: start, end, and when joining opens
+  // A class plan the tutor saved on class-plans.html (kept in the browser in the mock) takes the place of the sample one.
+  const plans=(function(){ try{ return (JSON.parse(localStorage.getItem('sxp-team-v1'))||{}).plans||{}; }catch(e){ return {}; } })();
+  function lessonOn(s,date){
+    const start=at(date,s.start), end=s.end?at(date,s.end):new Date(start.getTime()+(SXP.lessonMins||90)*60000), raw=plans[s.subject+'|'+s.day+'|'+s.start];
+    const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));      // the tutor's words are text, never markup
+    const mine=raw&&{topic:safe(raw.topic||''),...(raw.about?{about:safe(raw.about)}:{}),...(raw.outline?{outline:raw.outline.map(safe)}:{}),...(raw.prep?{prep:safe(raw.prep)}:{}),materials:(raw.materials||[]).map(m=>({t:safe(m.t),n:safe(m.n)}))};
+    return {...s,...(mine?{plan:mine}:{}),start,end,opens:s.join?at(date,s.join):new Date(start.getTime()-JOIN_MIN*60000)};
+  }
+  // Next 7 days of live lessons from the weekly timetable, for the learner's subjects
+  function upcoming(days){
+    const out=[];
+    for(let d=0;d<(days||7);d++){
+      const date=new Date(now); date.setDate(now.getDate()+d);
+      SXP.timetable.filter(s=>SXP.learner.subjects.includes(s.subject)&&s.day===date.getDay()).forEach(s=>{
+        const l=lessonOn(s,date); if(l.end>=now) out.push(l);
+      });
+    }
+    return out.sort((a,b)=>a.start-b.start);
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  const time=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+  function dayLabel(d){
+    const a=new Date(now);a.setHours(0,0,0,0); const b=new Date(d);b.setHours(0,0,0,0);
+    const diff=Math.round((b-a)/86400000);
+    if(diff===0)return 'Today'; if(diff===1)return 'Tomorrow';
+    return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+  }
+  function relative(d,end){
+    const mins=Math.round((d-now)/60000);
+    if(mins<=0&&now<(end||new Date(d.getTime()+90*60000)))return 'Happening now';
+    if(mins<60)return 'in '+mins+' min';
+    if(mins<60*24){const h=Math.round(mins/60);return 'in '+h+(h===1?' hour':' hours');}
+    const days=Math.round(mins/1440);return 'in '+days+(days===1?' day':' days');
+  }
+  const opens=l=>l.opens||new Date(l.start.getTime()-JOIN_MIN*60000);
+  const joinable=l=>now>=opens(l)&&now<l.end;
+  function until(d){ // '35 min', '1 h 35 min', '2 days'
+    const mins=Math.max(0,Math.round((d-now)/60000));
+    if(mins<60)return mins+' min';
+    if(mins<60*24){const h=Math.floor(mins/60),m=mins%60;return h+' h'+(m?' '+m+' min':'');}
+    const days=Math.round(mins/1440);return days+(days===1?' day':' days');
+  }
+  // One step of a topic's list, in one shape whatever the tutor made it (the kinds are listed in data.js):
+  // kind 'page' has parts, 'file' has src, 'quiz' and 'assignment' have the id of their entry in SXP.assessments.
+  function step(l){
+    if(typeof l==='string')return {title:l,kind:'page',icon:'video',parts:[{video:'1 h 28 min'},
+      {text:[{h:'About This Lesson'},'Work through the recording, then try the practice questions in the worksheet. Bring any questions to the next live lesson, or post them in the course Q&A.']},
+      {files:[{t:'PDF',n:'Lesson notes: '+l},{t:'PDF',n:'Worksheet with memo'},{t:'LINK',n:'Textbook chapter (Everything Maths / Siyavula)'}]}]};
+    if(l.assess){const a=SXP.assessments[l.assess]; return {title:a.title,kind:a.kind,icon:a.kind,assess:l.assess};}
+    if(l.file)return {title:l.t,kind:'file',icon:'file',src:l.file};
+    return {title:l.t,kind:'page',icon:l.parts.some(p=>p.video)?'video':'text',parts:l.parts};
+  }
+  // Steps a tutor has hidden from learners and parents (owner, 9 Dec). Kept in the browser in the mock; on the real site it is saved with the course.
+  const hidden=(function(){
+    const KEY='sxp-hidden-v1'; let h={}; try{ h=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const of=s=>h[s]||(h[s]={});
+    return { has:(s,i)=>!!of(s)[i],
+      toggle(s,i){ const o=of(s); if(o[i])delete o[i]; else o[i]=1; try{ localStorage.setItem(KEY,JSON.stringify(h)); }catch(e){} return !!o[i]; } };
+  })();
+  // Flat list of a course's steps with status. li counts the lessons in a topic; a quiz or assignment has no number.
+  // Learners and parents do not get the hidden steps. all: the tutor's view, which has every step, the hidden ones marked.
+  // i is the step's place in the whole course, hidden or not, so a link to a step stays the same.
+  function courseLessons(subject,all){
+    const c=SXP.courses[subject]; const done=SXP.progress[subject]||0; const list=[]; let i=0;
+    c.topics.forEach((t,ti)=>{let li=0; t.lessons.forEach(l=>{const s=step(l), test=!!s.assess, hid=hidden.has(subject,i);
+      if(all||!hid){list.push({...s,topic:t.t,ti,li:test?-1:li,i,hidden:hid,status:i<done?'done':i===done?'current':'todo'}); if(!test)li++;} i++;});});
+    if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
+    return list;
+  }
+  // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
+  const assess=(function(){
+    const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(got)); }catch(e){} };
+    const stamp=ms=>{ const d=new Date(ms), a=new Date(now), b=new Date(d); a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+      return (a-b===0?'today':'on '+DAYS[d.getDay()]+' '+dayMonth(d))+' at '+time(d); };                   // today at 14:10, on Friday 12 February at 18:00
+    // What was handed in: on this device, or before the mock's "now" (done, in data.js). mine: only the first kind, which the mock can clear.
+    const get=id=>got[id]||(SXP.assessments[id]&&SXP.assessments[id].done)||null;
+    const score=id=>{ const a=SXP.assessments[id], r=get(id); return r&&a.questions?a.questions.filter((q,n)=>r.picks[n]===q.answer).length:0; };
+    // Every quiz and assignment in the learner's courses, in course order. A step the tutor has hidden is left out.
+    const list=()=>{ const out=[]; SXP.learner.subjects.forEach(s=>courseLessons(s).forEach(l=>{ if(l.assess)out.push({id:l.assess,a:SXP.assessments[l.assess],r:get(l.assess),step:l}); })); return out; };
+    // The result in a few words: '4 out of 5' for a quiz, '33 out of 40' for a marked assignment, nothing while it waits for a mark
+    const mark=id=>{ const a=SXP.assessments[id], r=get(id); return !r?'':a.questions?score(id)+' out of '+a.questions.length:r.mark!=null?r.mark+' out of '+a.marks:''; };
+    return { get, mine:id=>!!got[id], set(id,v){ got[id]=v; keep(); }, clear(id){ delete got[id]; keep(); }, stamp, score, list, mark,
+      link:(id,from)=>'assessment.html?id='+encodeURIComponent(id)+(from?'&from='+from:'') };
+  })();
+  const money=n=>n==null?'price to be confirmed':'R'+n;
+  const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
+  const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
+  const role=document.body.dataset.role==='parent'?'parent':'learner';
+  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, an administrator or a director
+  const me=team||(role==='parent'?SXP.parent:SXP.learner);
+  // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
+  function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
+  // small message at the bottom of the screen
+  let toastTimer;
+  function toast(msg){
+    let t=document.getElementById('toast');
+    if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+    t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+  }
+  // Saving a file to the device. Inside the Claude preview a page cannot start a download itself, so the preview's own save is used there.
+  let saver; const warmSave=()=>saver||(saver=(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use('downloads')).catch(()=>null):Promise.resolve(null));
+  async function saveFile(blob,name,say){
+    say=say||{};
+    try{
+      const inPreview=!!(window.claude&&typeof window.claude.use==='function');
+      const save=await Promise.race([warmSave(),new Promise(r=>setTimeout(()=>r(null),inPreview?6000:0))]);
+      if(save){ await save.save({filename:name,data:blob}); toast(say.saved||'File saved.'); }
+      else if(inPreview){ toast('This preview cannot save files right now. Please try again.'); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast(say.started||'Your file is downloading.'); }
+    }catch(e){
+      const c=e&&e.code;
+      if(c==='declined'){}                                   // the viewer said no: say nothing
+      else if(c==='host_unavailable')toast('This app cannot save files. Open the page in a browser to save the file.');
+      else toast('The file could not be saved. Please try again.');
+    }
+  }
+  // One row of a Materials or Resources list: {t:'PDF', n:'Practice questions', src, edit}. With src the file opens in the viewer.
+  const fileRow=m=>`<li><a href="#"${m.src?` data-file="${m.src}"${m.edit?' data-edit':''}`:m.t==='LINK'?'':' data-nofile'} data-name="${String(m.n).replace(/"/g,'&quot;')}"><span class="ft">${m.t}</span>${m.n}</a></li>`;
+  const MOCK_PICK='<p class="mock-tools">Mock only. <button type="button" data-pick-file>Open a file from your device</button> to try the viewer with it. The file stays on your device.</p>';
+  // Announcements: the ones this person may read, newest first. Nothing on the page marks one as new; the only sign is the number
+  // beside Announcements in the menu. It counts the ones posted since this person last opened the Announcements page (kept in the
+  // browser, per role). A change sends the 'sxp:ann' event so the number redraws.
+  const ann=(function(){
+    const KEY='sxp-ann-v1'; let seen={}; try{ seen=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+    const mine=()=>seen[role]||(seen[role]={});
+    const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(seen)); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); };
+    const isNew=a=>!a.read&&!mine()[a.id];
+    const list=()=>(SXP.announcements||[]).filter(a=>a.to.includes(role)&&(!a.subject||SXP.learner.subjects.includes(a.subject))).sort((a,b)=>b.at-a.at);
+    const day=d=>DAYS[d.getDay()]+' '+dayMonth(d);                                          // Sunday 7 February
+    // today at 11:40, yesterday, then the date: Sunday 7 February (short: Sun 7 Feb, for phones)
+    function when(a,short){ const a0=new Date(now), a1=new Date(a.at); a0.setHours(0,0,0,0); a1.setHours(0,0,0,0); const ago=Math.round((a0-a1)/86400000);
+      return ago===0?'today at '+time(a.at):ago===1?'yesterday':short?DAYS[a.at.getDay()].slice(0,3)+' '+a.at.getDate()+' '+MONTHS[a.at.getMonth()]:day(a.at); }
+    const from=a=>a.by==='admin'?'The ScienceXperts team':a.by==='sa'?a.subject+' Subject Advisor':role==='parent'?SXP.learner.first+"'s "+a.subject+' tutor':'Your '+a.subject+' tutor';
+    return { list, when, from, unread:()=>list().filter(isNew),
+      readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
+      reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
+  })();
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,team:!!team,face,toast,ann,assess,hidden};
+})();
+
+// Role: the parent sees the same pages with their own menu and wording
+(function(){
+  const parent=DASH.role==='parent', L=SXP.learner;
+  if(parent){
+    document.querySelectorAll('[data-home]').forEach(a=>a.href='parent.html');
+    document.querySelectorAll('[data-parent]').forEach(el=>el.textContent=el.dataset.parent.replace('{first}',L.first));
+  }
+  // How many announcements are new: a number beside Announcements in the menu, and nowhere else
+  function news(){
+    const n=DASH.ann.unread().length;
+    document.querySelectorAll('[data-ann-count]').forEach(el=>{el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',n+' new');});
+  }
+  news(); document.addEventListener('sxp:ann',news);
+  // Profile circle: opens the account menu (settings, subscription, log out)
+  DASH.face();
+  const IC={
+    user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
+    out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
+  };
+  document.querySelectorAll('.avatar').forEach(btn=>{
+    btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
+    const wrap=btn.parentElement; wrap.classList.add('has-acct');
+    const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
+    menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
+      ${DASH.team?'':`<a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>`}
+      <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
+    wrap.appendChild(menu);
+    const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};
+    btn.addEventListener('click',e=>{e.stopPropagation();set(menu.hidden);});
+    document.addEventListener('click',e=>{if(!menu.contains(e.target))set(false);});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+  });
+})();
+</script>
+
+<div class="sheet-bg" id="team-bg" hidden></div>
+<div class="sheet team-sheet" id="team-sheet" role="dialog" aria-modal="true" aria-labelledby="team-title" hidden>
+  <button class="sheet-close" type="button" id="team-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="team-body"></div>
+</div>
+<script>
+// Shared by the team's pages. What is done here (a demo video sent, a review, an outcome, a class plan) is kept in the browser
+// under sxp-team-v1, so one step can be followed from the applicant to the Subject Advisor to admin. On the real site it is saved.
+window.TEAM=(function(){
+  const KEY='sxp-team-v1', F=SXP.reviewForm, now=DASH.now, role=document.body.dataset.role;
+  let s={}; try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
+  const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} };
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const date=v=>v==null?null:new Date(v);
+  const day=d=>DASH.DAYS[d.getDay()]+' '+DASH.dayMonth(d);                      // Friday 12 February
+  const stamp=d=>DASH.assess.stamp(d.getTime());                                // today at 14:10, on Friday 12 February at 18:00
+  const at=d=>{ const t=stamp(d).replace(/^on /,''); return t[0].toUpperCase()+t.slice(1); };   // Today at 14:10, Friday 12 February at 18:00
+  // One application, with what was done in this browser laid over the sample.
+  function app(id){
+    const a=SXP.applications.find(x=>x.id===+id); if(!a)return null;
+    const o={...a,...((s.apps||{})[a.id]||{})};
+    o.video=date(o.video); o.signed=date(o.signed); o.asked=date(o.asked);
+    if(o.review)o.review={...o.review,at:date(o.review.at)};
+    if(o.outcome)o.outcome={...o.outcome,at:date(o.outcome.at)};
+    o.due=o.video?new Date(o.video.getTime()+F.days*86400000):null;            // the review is due this many days after the video came in
+    o.late=!!(o.due&&!o.review&&o.due<now);
+    o.state=!o.video?'waiting':!o.review?'review':!o.outcome?'reviewed':'decided';
+    o.course=o.position.replace(/ Tutor$/,'');
+    return o;
+  }
+  const set=(id,v)=>{ s.apps=s.apps||{}; s.apps[id]={...(s.apps[id]||{}),...v}; keep(); };
+  const all=()=>SXP.applications.map(a=>app(a.id));
+  const mine=()=>all().filter(a=>role!=='sa'||a.subject===SXP.team.sa.subject);   // a Subject Advisor sees their own subject
+  const total=r=>r.ratings.reduce((n,x)=>n+x,0);
+  const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
+  const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
+  // The tutor's own live lessons in the days ahead, and each one's class plan. A Subject Advisor's are their subject's, and
+  // an administrator's and a director's are every course's (the owner, 19 Dec: administrators "see and access everything").
+  const every=role==='admin'||role==='director';
+  const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
+  function lessons(days){ const out=[], own=role==='sa'?[SXP.team.sa.subject]:SXP.team.tutor.subjects;
+    for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
+      SXP.timetable.filter(x=>(every||own.includes(x.subject))&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
+    return out.sort((a,b)=>a.start-b.start); }
+  const plan=l=>(s.plans||{})[key(l)]||l.plan||null;
+  const savePlan=(l,p)=>{ s.plans=s.plans||{}; s.plans[key(l)]=p; keep(); };
+  const course=subject=>`${SXP.learner.curric} Grade ${SXP.learner.grade} ${subject}`;
+  // The next live lesson with Join On Teams, at the top of a tutor's and a Subject Advisor's Home (owner, 18 Dec), and of an
+  // administrator's and a director's, where View All leads to every lesson of the next two weeks (owner, 19 Dec)
+  function nextLesson(next){
+    let top;
+    if(next){
+      const live=DASH.joinable(next), started=DASH.now>=next.start, open=DASH.opens(next), lab=DASH.dayLabel(next.start);
+      const lead=started?`Live now, until ${DASH.time(next.end)}`:`${every?'The':'Your'} next live lesson is ${lab==='Today'||lab==='Tomorrow'?lab.toLowerCase():'on '+lab}, ${DASH.time(next.start)} to ${DASH.time(next.end)}`;
+      top=`<section class="next"><div><h2>${course(next.subject)}</h2><p>${lead}<br>${live?'You can join now':`Start joining from ${DASH.time(open)}, in ${DASH.until(open)}`}</p></div>
+        <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Join On Teams</a></section>`;
+    } else top='<section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>';
+    return `<div class="sec-head"><h2>Upcoming Live Lessons</h2>${every?'<a href="live.html">View All</a>':''}</div>${top}`;
+  }
+  // The sheet: one form over the page
+  const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
+  function open(html){ body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
+  function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow=''; }
+  bg.addEventListener('click',close); document.getElementById('team-close').addEventListener('click',close);
+  sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
+  // "Mock only": look at the pages as someone else, or start again
+  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="admin">Admin</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  // The shortcuts on Home (owner, 18 Dec): the Tutor LMS and WP Admin screens each role uses most. On the live site each
+  // opens already logged in, and only the ones a person can open are shown. Demo Reviews is a page of the mock.
+  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],
+    admin:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications','WP Admin']};
+  const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||SHORT.admin).map(w=>w==='Demo Reviews'?'<a class="btn btn-ghost" href="reviews.html">Demo Reviews</a>':`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
+  document.addEventListener('click',e=>{
+    const lms=e.target.closest('[data-lms]');
+    if(lms){ e.preventDefault(); DASH.toast(/Tutor LMS|Quiz/.test(lms.textContent)?'On the live site this opens Tutor LMS, already logged in.':'On the live site this opens the screen in WP Admin, already logged in.'); return; }
+    const as=e.target.closest('[data-as]'), reset=e.target.closest('[data-team-reset]');
+    if(as)location.href=as.dataset.as==='tutor'?'tutor.html':'team.html?as='+as.dataset.as;
+    if(reset){ try{ localStorage.removeItem(KEY); }catch(x){} location.reload(); }
+  });
+  // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
+  const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,store,
+    wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
+})();
+DASH.face();
+</script>
+
+<script>
+// The Task Log's PDF (owner, 19 Dec): a task log on a wide page and an invoice on an upright one, after the owner's two
+// spreadsheets (assets/reference-docs). The page hands over every word and amount, ready to print; nothing is worked out here.
+// Needs jsPDF (vendor/jspdf.umd.min.js); the logo (vendor/logo-print.js) is printed when it is there. Returns the file.
+window.SXP_TASK_LOG_PDF=function(data){
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:'landscape',compress:true});
+  const ink=[55,57,81], muted=[95,97,122], deep=[25,87,143], rule=[214,223,236], pale=[242,247,255], head=[226,236,248], amber=[143,95,10], grey=[150,157,176];
+  const M=44, lg=window.SXP_LOGO;
+  const size=()=>[doc.internal.pageSize.getWidth(),doc.internal.pageSize.getHeight()];
+  const font=(bold,pt,c)=>{ doc.setFont('helvetica',bold?'bold':'normal'); doc.setFontSize(pt); c=c||ink; doc.setTextColor(c[0],c[1],c[2]); };
+  const fill=c=>doc.setFillColor(c[0],c[1],c[2]);
+  const wrap=(t,w)=>doc.splitTextToSize(String(t==null?'':t),w);
+  let page=0;
+  function top(){ const [W]=size(); page++; font(false,10.5); doc.text('ScienceXperts eTutoring',M,56);
+    if(lg){ const lh=48, lw=lh*lg.w/lg.h; doc.addImage(lg.data,'PNG',W-M-lw,24,lw,lh,undefined,'FAST'); } }
+  function band(title,y){ const [W]=size(); fill(deep); doc.rect(M,y,W-2*M,38,'F'); font(true,13.5,[255,255,255]); doc.text(title,W/2,y+24,{align:'center'}); return y+38; }
+  function foot(){ const [W,H]=size(); font(false,8.5,muted); doc.text(data.footer,M,H-24); doc.text('Page '+page,W-M,H-24,{align:'right'}); }
+
+  // ----- the task log -----
+  const L=data.log, cols=[62,104,212,40,52,62,104,118], PAD=6, LH=11.5;
+  let W=size()[0], H=size()[1], TW=W-2*M, y;
+  function logTop(more){
+    top(); y=band(L.title+(more?' (continued)':''),86);
+    if(!more){
+      fill(pale); doc.rect(M,y,TW,24,'F');
+      font(true,10); doc.text(L.who[0]+':',M+10,y+16); let w=doc.getTextWidth(L.who[0]+': '); font(false,10); doc.text(L.who[1],M+10+w,y+16);
+      font(false,10); doc.text(L.month[1],M+TW-10,y+16,{align:'right'}); w=doc.getTextWidth(L.month[1]+' '); font(true,10); doc.text(L.month[0]+':',M+TW-10-w,y+16,{align:'right'});
+      y+=24;
+      const what=wrap(L.what[1],TW-20-doc.getTextWidth(L.what[0]+': ')).slice(0,2);
+      fill(pale); doc.rect(M,y,TW,8+what.length*12,'F'); font(true,10); doc.text(L.what[0]+':',M+10,y+10); w=doc.getTextWidth(L.what[0]+': ');
+      font(false,10); what.forEach((t,i)=>doc.text(t,M+10+w,y+10+i*12)); y+=8+what.length*12+6;
+    }
+    fill(head); doc.rect(M,y,TW,22,'F'); font(true,9.5); let x=M;
+    L.heads.forEach((t,i)=>{ doc.text(t,x+PAD,y+14.5); x+=cols[i]; }); y+=22;
+  }
+  logTop(false);
+  doc.setDrawColor(rule[0],rule[1],rule[2]); doc.setLineWidth(.6);
+  if(!L.rows.length){ font(false,10,grey); doc.text(L.none,M+TW/2,y+22,{align:'center'}); doc.rect(M,y,TW,36,'S'); y+=36; }
+  L.rows.forEach(r=>{
+    font(false,9); const cells=[r.date,r.category,r.description,r.qty,r.unit,r.fee,r.evidence,r.notes].map((t,i)=>wrap(t,cols[i]-2*PAD));
+    font(false,8.5); const mark=r.mark?wrap(r.mark,cols[2]-2*PAD):[];
+    const lines=Math.max(1,...cells.map((c,i)=>c.length+(i===2?mark.length:0))), h=lines*LH+10;
+    if(y+h>H-44){ foot(); doc.addPage('a4','landscape'); logTop(true); doc.setDrawColor(rule[0],rule[1],rule[2]); doc.setLineWidth(.6); }
+    let x=M;
+    cells.forEach((c,i)=>{
+      font(false,9,r.removed?grey:(i===6&&r.evidence?deep:ink));
+      c.forEach((t,n)=>doc.text(t,i===3||i===5?x+cols[i]-PAD:x+PAD,y+13+n*LH,i===3||i===5?{align:'right'}:{}));
+      if(i===2&&mark.length){ font(false,8.5,r.removed?grey:amber); mark.forEach((t,n)=>doc.text(t,x+PAD,y+13+(c.length+n)*LH)); }
+      doc.rect(x,y,cols[i],h,'S'); x+=cols[i];
+    });
+    y+=h;
+  });
+  if(L.guide){
+    const g=wrap(L.guide,TW);
+    if(y+18+g.length*10.5>H-44){ foot(); doc.addPage('a4','landscape'); top(); y=86; }
+    font(false,8.5,muted); y+=18; g.forEach(t=>{ doc.text(t,M,y); y+=10.5; });
+  }
+  foot();
+
+  // ----- the invoice -----
+  const I=data.invoice;
+  doc.addPage('a4','portrait'); W=size()[0]; H=size()[1]; TW=W-2*M; top(); y=band(I.title,86)+20;
+  const need=h=>{ if(y+h>H-44){ foot(); doc.addPage('a4','portrait'); top(); y=92; } };
+  const title=(t,more)=>{ need(34+(more||0)); font(true,10.5,deep); doc.text(t,M,y); y+=6; doc.setDrawColor(rule[0],rule[1],rule[2]); doc.setLineWidth(.6); doc.line(M,y,M+TW,y); y+=15; };
+  // number, date and period on the right; where the invoice stands on the left
+  I.facts.forEach((f,i)=>{ font(false,10); doc.text(f[1],M+TW,y+i*14,{align:'right'}); const w=doc.getTextWidth(f[1]+' '); font(true,10); doc.text(f[0]+':',M+TW-w,y+i*14,{align:'right'}); });
+  let sy=y; String(I.status).split(/(?<=\.) /).forEach((part,i)=>{ font(i===0,10,I.draft?amber:ink); wrap(part,TW/2-10).forEach(t=>{ doc.text(t,M,sy); sy+=14; }); });       // the first sentence in bold
+  y=Math.max(y+I.facts.length*14,sy)+12;
+  // from and to
+  const half=TW/2-12, start=y; let left=y, right=y;
+  font(true,10.5,deep); doc.text(I.from_title,M,left); doc.text(I.to_title,M+TW/2+12,right); left+=16; right+=16;
+  I.from.forEach(f=>{ font(true,9.5); doc.text(f[0]+':',M,left); const w=doc.getTextWidth(f[0]+': '); font(false,9.5); const t=wrap(f[1],half-w); t.forEach((s,n)=>doc.text(s,M+w,left+n*12.5)); left+=t.length*12.5+2; });
+  I.to.forEach(s=>{ font(false,9.5); const t=wrap(s,half); t.forEach((u,n)=>doc.text(u,M+TW/2+12,right+n*12.5)); right+=t.length*12.5+2; });
+  y=Math.max(left,right,start)+12;
+  // the rates
+  if(I.rates&&I.rates.length){ title(I.rates_title,14);
+    I.rates.forEach(r=>{ need(14); font(false,9.5); doc.text(r[0],M,y); doc.text(r[1],M+TW,y,{align:'right'}); y+=14; });
+    y+=12; }
+  // what was done
+  title(I.services_title,50);
+  const sc=[TW-240,70,80,90];
+  fill(head); doc.rect(M,y-11,TW,20,'F'); font(true,9.5); let sx=M;
+  I.services_heads.forEach((t,i)=>{ doc.text(t,i?sx+sc[i]-PAD:sx+PAD,y+2.5,i?{align:'right'}:{}); sx+=sc[i]; }); y+=20;
+  I.services.forEach(s=>{
+    font(false,9.5); const d=wrap(s.d,sc[0]-2*PAD), h=d.length*12+8; need(h); font(false,9.5);
+    d.forEach((t,n)=>doc.text(t,M+PAD,y+2+n*12));
+    doc.text(s.qty,M+sc[0]+sc[1]-PAD,y+2,{align:'right'}); doc.text(s.rate,M+sc[0]+sc[1]+sc[2]-PAD,y+2,{align:'right'}); doc.text(s.amount,M+TW-PAD,y+2,{align:'right'});
+    doc.setDrawColor(rule[0],rule[1],rule[2]); doc.line(M,y+h-8,M+TW,y+h-8); y+=h;
+  });
+  need(30); fill(pale); doc.rect(M,y-8,TW,24,'F'); font(true,11,deep); doc.text(I.total[0],M+sc[0]+sc[1]+sc[2]-PAD,y+8,{align:'right'}); doc.text(I.total[1],M+TW-PAD,y+8,{align:'right'}); y+=32;
+  // banking details
+  title(I.bank_title,I.bank.length*13);
+  I.bank.forEach(f=>{ need(13); font(true,9.5); doc.text(f[0]+':',M,y); font(false,9.5); doc.text(f[1],M+110,y); y+=13; });
+  y+=8;
+  // the declaration, and who confirmed it
+  font(false,9.5); const dec=wrap(I.declaration,TW); font(true,9.5); const sign=wrap(I.signed,TW);
+  title(I.declaration_title,(dec.length+sign.length)*12+8);
+  font(false,9.5); dec.forEach(t=>{ doc.text(t,M,y); y+=12; });
+  y+=8; sign.forEach(t=>{ font(true,9.5,I.draft?amber:ink); doc.text(t,M,y); y+=12; });
+  y+=12;
+  // the notes
+  font(false,8.5,muted);
+  I.notes.forEach((n,i)=>{ const t=wrap('('+(i+1)+') '+n,TW); need(t.length*10.5+3); font(false,8.5,muted); t.forEach(s=>{ doc.text(s,M,y); y+=10.5; }); y+=3; });
+  foot();
+  return doc.output('blob');
+};
+</script>
+
+<script>
+// The Task Log (owner, 19 Dec): a tutor and a Subject Advisor log each session or task as a line, month by month; the invoice
+// works itself out from the lines; at the end of the month they submit it. A line can be changed at any time, and says when it
+// was. Everyone can download the month as a PDF: the task log and the invoice. An administrator and a director see everyone's.
+// The categories, units, rates and wording follow the owner's two spreadsheets (assets/reference-docs). The rates here are the
+// spreadsheets' examples: on the live site an administrator sets each person's.
+(function(){
+  const esc=TEAM.esc, now=DASH.now, role=TEAM.role, box=document.getElementById('log'), T=SXP.taskLogs;
+  const admin=role==='admin'||role==='director';
+  const MARK={base:125,first:30,step:35,block:10};
+  const MARK_WORD='Marking (for each exam: R125 for 1 to 30 scripts, then R35 for every further 10)';
+  const CFG={
+    tutor:{ word:'Tutor', lines:'Sessions And Tasks', log:'Tutor Session And Task Log', invoice:'Tutor Invoice', prefix:'TUT', what:'Subject And Grades', own:'Other pre-approved task',
+      cats:[{c:'Live lesson',unit:'hours',rate:'live',hint:'Hours tutored, for example 1.5.'},{c:'Facilitated lesson (live)',unit:'sessions',rate:'facilitated',hint:'How many sessions.'},
+        {c:'Facilitated lesson (general)',unit:'sessions',rate:'facilitated',hint:'How many sessions.'},{c:'Invigilation',unit:'sessions',rate:'invigilation',hint:'How many exam sittings.'},
+        {c:'Test paper set',unit:'sets',rate:'paper',hint:'How many sets: main, supplementary or sick, and both memos.'},{c:'Marking',unit:'scripts',tier:true,hint:'How many scripts. One line for each exam.'},
+        {c:'Other approved task',unit:'',own:true,hint:'How many, at the rate that was approved. Add the link to the approval.'}],
+      rates:{live:['Live lesson (per hour)',70],facilitated:['Facilitated lesson (per session)',55],invigilation:['Invigilation (per sitting)',55],paper:['Test paper set (per set: main, supplementary or sick, and both memos)',180]},
+      services:[['Live lessons (hours tutored)',['Live lesson'],'live'],['Facilitated lessons',['Facilitated lesson (live)','Facilitated lesson (general)'],'facilitated'],
+        ['Invigilation (exam sittings)',['Invigilation'],'invigilation'],['Test paper sets (main, supplementary or sick, and both memos)',['Test paper set'],'paper']],
+      declaration:'I confirm that the sessions and tasks invoiced above were rendered as an independent contractor under the Tutor Contract; that the Session Log is accurate and evidence-linked; that the monthly Progress Report has been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+      notes:['Submit with your Session Log and Progress Report by the 3rd of the month.','Payment by EFT on or about the 7th, and no later than the 15th (contract clause 6.3); disputed amounts may be deferred per clause 6.4 while undisputed amounts are paid on time.','This is not a tax invoice; the Tutor is not registered for VAT.','Rates are governed by Annexure A of your contract; where this invoice and Annexure A differ, Annexure A prevails.','The Company will provide a payment breakdown on request (clause 6.6).'],
+      guide:'Category guide. Live lesson: your standard tutoring session, logged in hours. Facilitated lesson (live or general): the 1-hour facilitated slot, logged in sessions. Invigilation: exam sittings invigilated, logged in sessions. Test paper set: a full set delivered (main, supplementary or sick, and both memos), logged in sets. Marking: scripts marked, one line for each examination, since the fee applies per exam. Other approved task: pre-approved work, with the approval linked.' },
+    sa:{ word:'Subject Advisor', lines:'Tasks', log:'Subject Advisor Task Log', invoice:'Subject Advisor Invoice', prefix:'SA', what:'Subject And Grades', own:'Pre-approved additional work',
+      base:'Monthly base fee: Subject Advisor services for the period (meetings, observations, reviews, ATP and curriculum work, reports)',
+      cats:[{c:'Tutor meeting'},{c:'Management meeting'},{c:'Session observation'},{c:'Material QA'},{c:'Lesson plan review'},{c:'ATP / curriculum work'},{c:'Assessment'},
+        {c:'Marking',unit:'scripts',tier:true,hint:'How many scripts. One line for each exam.'},{c:'Test paper set',unit:'sets',rate:'paper',hint:'How many sets: main, supplementary or sick, and both memos.'},
+        {c:'Recruitment (demo review)',unit:'videos',rate:'review',hint:'How many videos reviewed, each with a written report.'},{c:'Parent communication'},{c:'Escalation'},{c:'Admin / other'},
+        {c:'Pre-approved additional work',unit:'',own:true,hint:'How many, at the rate that was approved. Add the link to the approval.'}],
+      rates:{base:['Monthly base fee',2184],paper:['Test paper set (per set: main, supplementary or sick, and both memos)',180],review:['Demo video review with written report (per video)',35]},
+      services:[['Term test paper sets (main, supplementary or sick, and memoranda)',['Test paper set'],'paper'],['Demo video reviews with written report',['Recruitment (demo review)'],'review']],
+      declaration:'I confirm that the services invoiced above were rendered as an independent contractor under the Subject Advisor Contract; that the Task Log is accurate and evidence-linked; that the monthly Progress Reports have been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+      notes:['Submit with your Task Log and Progress Reports by the 3rd of the month.','Payment by EFT on or about the 7th, and no later than the 15th; disputed amounts may be deferred while undisputed amounts are paid on time.','This is not a tax invoice; the Subject Advisor is not registered for VAT.','Rates are governed by Annexure A; where this invoice and Annexure A differ, Annexure A prevails.','Meetings, observations, reviews, ATP work and reports are covered by the monthly base fee and are not billed per item.'],
+      guide:'Category guide. Covered by your monthly base fee, logged for the record: Tutor meeting, Management meeting, Session observation, Material QA, Lesson plan review, ATP / curriculum work, Assessment, Parent communication, Escalation, Admin / other. With a fee: Test paper set (sets delivered: main, supplementary or sick, and both memos), Recruitment (demo review) (videos reviewed with a written report), Marking (scripts marked, one line for each examination, since the fee applies per exam). Pre-approved additional work: with the approval linked.' }
+  };
+  const COMPANY=['ScienceXperts (Pty) Ltd','Registration number 2026/599294/07','sciencexpertstutoring@gmail.com','129 Main Rd, Observatory, Cape Town, 7925'];
+  const DETAILS=[['name','Full Name'],['idno','ID Number'],['address','Address'],['phone','Phone'],['holder','Account Holder'],['bank','Bank'],['account','Account Number'],['branch','Branch Code'],['type','Account Type']];
+
+  // ----- small helpers -----
+  const pad=n=>String(n).padStart(2,'0'), ym=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+  const first=m=>new Date(+m.slice(0,4),+m.slice(5)-1,1), last=m=>new Date(+m.slice(0,4),+m.slice(5),0);
+  const step=(m,n)=>{ const d=first(m); d.setMonth(d.getMonth()+n); return ym(d); };
+  const monthName=m=>DASH.MONTHS_LONG[first(m).getMonth()]+' '+first(m).getFullYear();
+  const day=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8));
+  const money=c=>{ const p=(Math.round(c)/100).toFixed(2).split('.'); return 'R'+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'.'+p[1]; };
+  const num=q=>String(Math.round(q*100)/100);
+  const cents=r=>Math.round(r*100);
+  const full=ts=>{ const d=new Date(ts); return DASH.DAYS[d.getDay()]+' '+DASH.longDate(d)+' at '+DASH.time(d); };       // Friday 5 February 2027 at 10:02
+  const HERE=ym(now), T0=Date.now(), tick=()=>now.getTime()+(Date.now()-T0);       // the mock's clock: a stamp follows the mock's day
+  let kept=TEAM.store('logs')||{};
+  const person=id=>T.people.find(p=>p.id===+id);
+  const sheetOf=(p,m)=>JSON.parse(JSON.stringify(kept[p.id+'|'+m]||T.sheets[p.id+'|'+m]||{submitted:null,changed:null,lines:[]}));
+  const saveSheet=(p,m,sh)=>{ kept[p.id+'|'+m]=sh; TEAM.store('logs',kept); };
+  const detailsOf=p=>({...(p.details||{name:p.name}),...((kept.details||{})[p.id]||{})});
+  const complete=d=>DETAILS.every(f=>String(d[f[0]]||'').trim());
+  // when a submitted month was last changed: a line, or the person's invoice details saved after it was submitted
+  const changedOf=(p,sheet)=>{ if(!sheet.submitted)return 0; const at=+sheet.changed||0, then=+detailsOf(p).at||0; return then>sheet.submitted?Math.max(at,then):at; };
+  const cat=(kind,c)=>CFG[kind].cats.find(x=>x.c===c)||{c};
+  const title=p=>p.kind==='sa'?p.subject+' Subject Advisor':p.what+' Tutor';       // as the team's Home says it
+  const ratesOf=kind=>Object.fromEntries(Object.entries(CFG[kind].rates).map(([k,v])=>[k,v[1]]));
+
+  // ----- what a month comes to: each line's fee, and the invoice's rows -----
+  function work(kind,sheet){
+    const K=CFG[kind], R=ratesOf(kind), live=sheet.lines.filter(l=>!l.removed);
+    const fee=l=>{ const c=cat(kind,l.cat), q=+l.qty||0;
+      if(c.tier)return q>0?cents(MARK.base+MARK.step*Math.max(0,Math.floor((q-MARK.first)/MARK.block))):0;
+      if(c.own)return Math.round(q*cents(+l.rate||0));
+      if(c.rate)return Math.round(q*cents(R[c.rate]));
+      return null; };
+    const sum=cs=>live.filter(l=>cs.includes(l.cat)).reduce((n,l)=>n+(+l.qty||0),0);
+    const rows=[];
+    if(K.base)rows.push({d:K.base,qty:'1',rate:money(cents(R.base)),amount:cents(R.base)});
+    K.services.forEach(s=>{ const q=sum(s[1]); rows.push({d:s[0],qty:num(q),rate:money(cents(R[s[2]])),amount:Math.round(q*cents(R[s[2]]))}); });
+    const mk=live.filter(l=>l.cat==='Marking');
+    rows.push({d:MARK_WORD,qty:num(mk.reduce((n,l)=>n+(+l.qty||0),0))+' scripts',rate:'Tiered',amount:mk.reduce((n,l)=>n+fee(l),0)});
+    live.filter(l=>cat(kind,l.cat).own).forEach(l=>rows.push({d:K.own+': '+l.desc,qty:num(+l.qty||0),rate:money(cents(+l.rate||0)),amount:fee(l)}));
+    return {fee,rows,total:rows.reduce((n,r)=>n+r.amount,0),count:live.length};
+  }
+  // what a line says under its description: "1.5 hours, R105.00"
+  function meta(kind,l,W){
+    const c=cat(kind,l.cat), f=W.fee(l);
+    if(f===null)return 'Covered by the monthly base fee';
+    if(c.own)return num(+l.qty||0)+' at '+money(cents(+l.rate||0))+', '+money(f);
+    return num(+l.qty||0)+' '+(+l.qty===1?c.unit.replace(/s$/,''):c.unit)+', '+money(f);
+  }
+  const mark=(l,long)=>l.removed?'Removed on '+(long?full(l.removed):TEAM.at(new Date(l.removed))):l.edited?'Edited on '+(long?full(l.edited):TEAM.at(new Date(l.edited))):l.late?'Added after submitting, on '+(long?full(l.at):TEAM.at(new Date(l.at))):'';
+  function status(p,sheet,m){
+    if(sheet.submitted){ const changed=changedOf(p,sheet); return `<span class="state ok"><svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Submitted</span>
+      <span>Submitted on ${TEAM.at(new Date(sheet.submitted))}.${changed?` Changed since, last on ${TEAM.at(new Date(changed))}.`:''}</span>`; }
+    const due=new Date(first(step(m,1)).getFullYear(),first(step(m,1)).getMonth(),3);
+    return `<span>Not submitted yet. ${due<now?'It was due on '+TEAM.day(due)+'.':'Submit it by '+TEAM.day(due)+'.'}</span>`;
+  }
+
+  // ----- the PDF: every word and amount, ready to print -----
+  function pdfData(p,m,sheet){
+    const K=CFG[p.kind], W=work(p.kind,sheet), d=detailsOf(p), sub=sheet.submitted, changed=changedOf(p,sheet);
+    const rows=sheet.lines.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id).map(l=>{ const c=cat(p.kind,l.cat), f=W.fee(l), dd=day(l.date);
+      return {date:dd.getDate()+' '+DASH.MONTHS[dd.getMonth()],category:l.cat,description:l.desc,qty:l.qty===undefined||l.qty===''||l.qty===null?'':num(+l.qty),unit:c.own?'':(c.unit||''),
+        fee:l.removed||f===null?'':money(f),evidence:l.link||'',notes:l.notes||'',mark:mark(l,true),removed:!!l.removed}; });
+    const period=DASH.longDate(first(m))+' to '+DASH.longDate(last(m));
+    return {
+      file:`ScienceXperts-Task-Log-${p.name.replace(/[^A-Za-z]+/g,'-')}-${m}.pdf`,
+      footer:'Downloaded on '+DASH.longDate(now)+' from the ScienceXperts dashboard.',
+      log:{title:K.log,who:[K.word,p.name],what:[K.what,p.what],month:['Month',monthName(m)],heads:['Date','Category','Description','Qty','Unit','Fee','Evidence','Notes'],rows,none:'No lines were logged for '+monthName(m)+'.',guide:K.guide},
+      invoice:{title:sub?K.invoice:'Pro Forma '+K.invoice,draft:!sub,
+        status:sub?'Submitted on '+full(sub)+'.'+(changed?' Changed since, last on '+full(changed)+'.':''):'Pro forma: not submitted yet.',
+        facts:[['Invoice no.',K.prefix+'-'+m+'-'+String(p.id).padStart(3,'0')],['Invoice date',DASH.longDate(sub?new Date(sub):now)],['Service period',period]],
+        from_title:'From ('+K.word+')',to_title:'To',
+        from:[['Full name',d.name||p.name],['ID number',d.idno||''],['Address',d.address||''],['Email',p.email],['Phone',d.phone||'']],to:COMPANY,
+        services_title:'Services Rendered This Period',services_heads:['Description','Qty','Rate','Amount'],
+        services:W.rows.map(r=>({d:r.d,qty:r.qty,rate:r.rate,amount:money(r.amount)})),total:['Total Due',money(W.total)],
+        bank_title:'Banking Details For EFT',bank:[['Account holder',d.holder||''],['Bank',d.bank||''],['Account number',d.account||''],['Branch code',d.branch||''],['Account type',d.type||'']],
+        declaration_title:'Declaration',declaration:K.declaration,
+        signed:sub?'Confirmed on the ScienceXperts dashboard by '+(d.name||p.name)+' on '+full(sub)+'.':'Not confirmed yet: the declaration is confirmed when the task log is submitted.',
+        notes:K.notes}
+    };
+  }
+  const load=src=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.appendChild(s); });
+  let libs; const ready=()=>libs||(libs=Promise.all([window.jspdf?0:load('vendor/jspdf.umd.min.js'),window.SXP_LOGO?0:load('vendor/logo-print.js')]).catch(e=>{ libs=null; throw e; }));
+  async function download(btn,p,m){
+    if(btn.disabled)return; const label=btn.querySelector('span'); btn.disabled=true; label.textContent='Preparing';
+    const data=pdfData(p,m,sheetOf(p,m)); let blob=null;
+    try{ await ready(); blob=window.SXP_TASK_LOG_PDF(data); }catch(e){ DASH.toast('The PDF could not be made. Please try again.'); }
+    if(blob)await DASH.saveFile(blob,data.file,{saved:'Task log saved.',started:'Your task log is downloading.'});
+    btn.disabled=false; label.textContent='Download PDF';
+  }
+
+  // ----- the page -----
+  let view={month:HERE,who:null};       // who: the person an administrator is looking at
+  const arrow=(dir,m,off)=>`<button class="btn btn-ghost" type="button" data-month="${m}" aria-label="${dir<0?'Previous month':'Next month'}"${off?' aria-disabled="true" disabled':''}><svg viewBox="0 0 24 24"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg></button>`;
+  const tools=(m,pdf)=>`<div class="tt-tools tl-tools"><div class="tl-month">${arrow(-1,step(m,-1),m<=T.first)}<b>${monthName(m)}</b>${arrow(1,step(m,1),m>=HERE)}</div>
+    ${pdf?'<button class="btn btn-ghost" type="button" id="tl-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button>':''}</div>`;
+  const MOCK='<p class="mock-tools">Mock only. See this page as <a href="task-log.html?as=tutor">a tutor</a>, <a href="task-log.html?as=sa">a Subject Advisor</a> or <a href="task-log.html?as=admin">an administrator</a>. The rates are examples; on the live site an administrator sets each person\'s.</p>';
+
+  function drawSheet(p,m,readonly){
+    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet), d=detailsOf(p), ok=complete(d);
+    const lines=sheet.lines.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+    const rows=lines.map(l=>{ const dd=day(l.date), mk=mark(l);
+      return `<div class="lesson tl-line${l.removed?' gone':''}"><div class="when"><b>${dd.getDate()} ${DASH.MONTHS[dd.getMonth()]}</b><span>${DASH.DAYS[dd.getDay()]}</span></div>
+        <div><h3>${esc(l.cat)}</h3><p>${esc(l.desc)}</p><p class="meta">${esc(meta(p.kind,l,W))}${l.link?`<a href="${esc(l.link)}" target="_blank" rel="noopener noreferrer">Evidence</a>`:''}</p>${l.notes?`<p>${esc(l.notes)}</p>`:''}${mk?`<span class="state ${l.removed?'off':'wait'}">${mk}</span>`:''}</div>
+        ${readonly||l.removed?'':`<button class="btn btn-ghost" type="button" data-line="${l.id}">Edit</button>`}</div>`; }).join('');
+    const tail=String(d.account||'').replace(/\D/g,'').slice(-4), idtail=String(d.idno||'').replace(/\D/g,'').slice(-3);
+    const who=ok?`<p><b>From:</b> ${esc(d.name)}, ${esc(d.address)}. ${esc(d.phone)}. ${esc(p.email)}. ID number ending ${idtail}.</p><p><b>Pay to:</b> ${esc(d.holder)}, ${esc(d.bank)}, ${esc(d.type)} account ending ${tail}, branch code ${esc(d.branch)}.</p>`
+      :`<p>${readonly?esc(p.name)+' has not added invoice details yet.':'Add your invoice details before you submit: your ID number, address, phone and banking details.'}</p>`;
+    box.innerHTML=(readonly?'<a class="tl-back" href="#" data-all>All Task Logs</a>':'')+tools(m,true)+`<p class="tl-status">${status(p,sheet,m)}</p>
+      <section class="sec"><div class="sec-head"><h2>${K.lines}</h2>${readonly?'':'<button class="btn btn-blue" type="button" data-line="new">Add Line</button>'}</div>
+        <div class="card lessons">${rows||`<div class="empty">No lines yet for ${monthName(m)}.</div>`}</div></section>
+      <section class="sec"><div class="sec-head"><h2>Invoice</h2>${readonly?'':`<a href="#" data-details>${ok?'Edit Details':'Add Details'}</a>`}</div>
+        <div class="card tl-inv"><table class="tl-table"><thead><tr><th scope="col">Description</th><th scope="col">Qty</th><th scope="col" class="rate">Rate</th><th scope="col">Amount</th></tr></thead>
+          <tbody>${W.rows.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.qty)}</td><td class="rate">${esc(r.rate)}</td><td>${money(r.amount)}</td></tr>`).join('')}</tbody>
+          <tfoot><tr><td>Total Due</td><td></td><td class="rate"></td><td>${money(W.total)}</td></tr></tfoot></table>
+          <div class="tl-who">${who}</div></div></section>
+      ${readonly||sheet.submitted?'':`<div class="tl-send"><p>When the month's lines are all in, submit the task log. The invoice goes with it.</p><button class="btn btn-blue" type="button" data-send>Submit Task Log</button></div>`}`+MOCK;
+    document.getElementById('tl-pdf').addEventListener('click',e=>download(e.currentTarget,p,m));
+  }
+
+  function drawAll(m){
+    const row=p=>{ const sheet=sheetOf(p,m), W=work(p.kind,sheet), c=SXP.courses[p.subject]||{grad:'linear-gradient(150deg,#19578f,#2a6aa6)'};
+      const n=W.count, changed=changedOf(p,sheet), word=sheet.submitted?`Submitted on ${TEAM.at(new Date(sheet.submitted))}.${changed?` Changed since, last on ${TEAM.at(new Date(changed))}.`:''}`:(n?'Not submitted yet.':'Nothing logged yet.');
+      return {done:!!sheet.submitted,html:`<li class="as-row"><div class="ic" style="background:${c.grad}">${esc(p.name[0])}</div><div><h3>${esc(p.name)}</h3><p>${esc(title(p))}. ${n} ${n===1?'line':'lines'}. ${word}</p></div>
+        <div class="act"><span class="got">${money(W.total)}</span><button class="btn${sheet.submitted?'':' btn-ghost'}" type="button" data-who="${p.id}">View</button></div></li>`}; };
+    const rows=T.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(row), list=a=>a.length?`<ul class="card as-rows done">${a.map(r=>r.html).join('')}</ul>`:'';
+    const done=rows.filter(r=>r.done), open=rows.filter(r=>!r.done);
+    box.innerHTML=tools(m,false)+`<section class="sec"><div class="sec-head"><h2>Submitted</h2></div>${list(done)||`<div class="card ann-none">No task logs have been submitted for ${monthName(m)} yet.</div>`}</section>`
+      +(open.length?`<section class="sec"><div class="sec-head"><h2>Not Submitted Yet</h2></div>${list(open)}</section>`:'')+MOCK;
+  }
+
+  function draw(){
+    const h1=document.getElementById('tl-h1'), sub=document.getElementById('tl-sub');
+    if(admin&&!view.who){ h1.textContent='Task Logs'; sub.hidden=true; drawAll(view.month); return; }
+    const p=admin?person(view.who):T.people.find(x=>x.role===(role==='sa'?'sa':'tutor'));
+    h1.textContent='Task Log'; sub.hidden=!admin; sub.textContent=admin?p.name+', '+title(p):'';
+    drawSheet(p,view.month,admin);
+  }
+  const mine=()=>T.people.find(x=>x.role===(role==='sa'?'sa':'tutor'));
+
+  // ----- the forms, each in the sheet over the page -----
+  const field=(id,label,inner,hint)=>`<div class="field" data-f="${id}"><label for="tl-${id}">${label}</label>${inner}${hint?`<p class="f-hint"${hint===true?' hidden':''}>${hint===true?'':hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+  const bad=(b,id,line)=>{ const f=b.querySelector(`[data-f="${id}"]`), e=f.querySelector('.f-err'); f.classList.add('bad'); e.hidden=false; e.textContent=line; return f.querySelector('input,select,textarea'); };
+  const clear=b=>b.querySelectorAll('.field.bad').forEach(f=>{ f.classList.remove('bad'); f.querySelector('.f-err').hidden=true; });
+
+  function lineForm(p,m,id){
+    const K=CFG[p.kind], sheet=sheetOf(p,m), l=id==='new'?{}:sheet.lines.find(x=>x.id===+id)||{};
+    const lo=m+'-01', hi=m===HERE?HERE+'-'+pad(now.getDate()):m+'-'+pad(last(m).getDate());
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${id==='new'?'Add Line':'Edit Line'}</h2><p class="when">${monthName(m)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <div class="pair">${field('date','Date',`<input id="tl-date" type="date" min="${lo}" max="${hi}" value="${esc(l.date||(m===HERE?hi:''))}">`)}
+        ${field('cat','Category',`<select id="tl-cat">${K.cats.map(c=>`<option${c.c===l.cat?' selected':''}>${esc(c.c)}</option>`).join('')}</select>`)}</div>
+        ${field('desc','Description',`<input id="tl-desc" maxlength="200" value="${esc(l.desc||'')}">`,'The grade, the topic or exam name, and what was done.')}
+        <div class="pair">${field('qty','Qty',`<input id="tl-qty" inputmode="decimal" value="${l.qty===undefined?'':esc(l.qty)}">`,true)}
+        ${field('rate','Rate (R)',`<input id="tl-rate" inputmode="decimal" value="${l.rate===undefined?'':esc(l.rate)}">`)}</div>
+        ${field('link','Evidence Link',`<input id="tl-link" type="url" inputmode="url" placeholder="https://" value="${esc(l.link||'')}">`,'A link to the document, screenshot or approval. Not every line needs one.')}
+        ${field('notes','Notes',`<textarea id="tl-notes" rows="2" maxlength="500">${esc(l.notes||'')}</textarea>`)}
+        <div class="sheet-foot">${id==='new'?'':'<button class="quiet warn" type="button" data-remove>Remove Line</button>'}<button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Line</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, q=s=>b.querySelector(s), v=s=>q(s).value.trim();
+    const fit=()=>{ const c=cat(p.kind,q('#tl-cat').value), f=q('[data-f="qty"]'), h=f.querySelector('.f-hint');
+      f.hidden=!c.unit&&!c.own; q('[data-f="rate"]').hidden=!c.own; h.hidden=!c.hint; h.textContent=c.hint||''; f.querySelector('label').textContent=c.unit?c.unit[0].toUpperCase()+c.unit.slice(1):'Qty'; };
+    fit(); q('#tl-cat').addEventListener('change',fit); b.addEventListener('input',()=>clear(b));
+    q('form').addEventListener('submit',e=>{ e.preventDefault(); clear(b);
+      const c=cat(p.kind,v('#tl-cat')), date=v('#tl-date'), desc=v('#tl-desc'), qty=v('#tl-qty').replace(',','.'), rate=v('#tl-rate').replace(',','.'), link=v('#tl-link'); let at=null;
+      if(!date||date<lo||date>hi)at=at||bad(b,'date',m===HERE?'Choose a date in '+monthName(m)+', up to today.':'Choose a date in '+monthName(m)+'.');
+      if(!desc)at=at||bad(b,'desc','Say what was done.');
+      if(c.unit||c.own){ const n=+qty; if(!qty||!(n>0)||n>999||(c.unit!=='hours'&&!c.own&&n%1))at=at||bad(b,'qty',c.unit==='hours'?'Enter the hours, for example 1.5.':c.own?'Enter how many.':'Enter a whole number.'); }
+      if(c.own&&(!rate||!(+rate>0)))at=at||bad(b,'rate','Enter the rate that was approved.');
+      if(link&&!/^https:\/\/\S+\.\S+/.test(link))at=at||bad(b,'link','Enter a link that starts with https://');
+      if(c.own&&!link)at=at||bad(b,'link','Add the link to the approval.');
+      if(at){ at.focus(); return; }
+      const line={date,cat:c.c,desc}; if(c.unit||c.own)line.qty=+qty; if(c.own)line.rate=+rate; if(link)line.link=link; if(v('#tl-notes'))line.notes=v('#tl-notes');
+      const stamp=tick();
+      if(id==='new'){ line.id=sheet.lines.reduce((n,x)=>Math.max(n,x.id),0)+1; line.at=stamp; if(sheet.submitted)line.late=true; sheet.lines.push(line); }
+      else{ const i=sheet.lines.findIndex(x=>x.id===+id); sheet.lines[i]={...line,id:+id,at:sheet.lines[i].at,late:sheet.lines[i].late,edited:stamp}; }
+      if(sheet.submitted)sheet.changed=stamp;
+      saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Line saved.'); });
+    const rm=q('[data-remove]'); if(rm)rm.addEventListener('click',()=>{ const i=sheet.lines.findIndex(x=>x.id===+id), stamp=tick();
+      if(sheet.submitted){ sheet.lines[i].removed=stamp; sheet.changed=stamp; } else sheet.lines.splice(i,1);        // a submitted month keeps the line, struck through
+      saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Line removed.'); });
+  }
+
+  function detailsForm(p){
+    const d=detailsOf(p), inp=(k,more)=>`<input id="tl-${k}" value="${esc(d[k]||'')}" ${more||''}>`;
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Invoice Details</h2><p class="when">They go on every invoice, so you fill them in once.</p></div></div>
+      <form class="sheet-form" novalidate>
+        ${field('name','Full Name',inp('name','autocomplete="name"'))}
+        <div class="pair">${field('idno','ID Number',inp('idno','autocomplete="off"'))}${field('phone','Phone',inp('phone','inputmode="tel" autocomplete="tel"'))}</div>
+        ${field('address','Address',inp('address','autocomplete="street-address"'))}
+        <h3 class="tl-sub">Banking Details</h3>
+        <div class="pair">${field('holder','Account Holder',inp('holder'))}${field('bank','Bank',inp('bank'))}</div>
+        <div class="pair">${field('account','Account Number',inp('account','inputmode="numeric"'))}${field('branch','Branch Code',inp('branch','inputmode="numeric"'))}</div>
+        ${field('type','Account Type',`<select id="tl-type">${['Savings','Cheque','Transmission'].map(t=>`<option${t===d.type?' selected':''}>${t}</option>`).join('')}</select>`)}
+        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you and the ScienceXperts administrators see these details. They must match Annexure A of your contract. For an ID number, a passport number is fine.</span></p>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Details</button></div>
+      </form>`);
+    const b=TEAM.sheet.body; b.addEventListener('input',()=>clear(b));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault(); clear(b);
+      const got={}; let at=null; DETAILS.forEach(f=>{ got[f[0]]=b.querySelector('#tl-'+f[0]).value.trim(); });
+      const digits=s=>s.replace(/\D/g,'');
+      DETAILS.forEach(f=>{ if(!got[f[0]])at=at||bad(b,f[0],'Fill this in.'); });
+      if(got.idno&&!/^[A-Za-z0-9 ]{6,20}$/.test(got.idno))at=at||bad(b,'idno','Enter your ID or passport number.');
+      if(got.phone&&digits(got.phone).length<10)at=at||bad(b,'phone','Enter a phone number with at least 10 digits.');
+      if(got.account&&(digits(got.account).length<6||digits(got.account).length>16))at=at||bad(b,'account','Check the account number.');
+      if(got.branch&&digits(got.branch).length!==6)at=at||bad(b,'branch','A branch code has 6 digits.');
+      if(at){ at.focus(); return; }
+      // saved again as they were: nothing changed, so no month says it was
+      if(!(complete(d)&&DETAILS.every(f=>String(d[f[0]]||'')===got[f[0]]))){ got.at=tick(); kept.details=kept.details||{}; kept.details[p.id]=got; TEAM.store('logs',kept); }
+      TEAM.sheet.close(); draw(); DASH.toast('Details saved.'); });
+  }
+
+  function sendForm(p,m){
+    const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet);
+    if(!W.count){ DASH.toast('Add a line first.'); return; }
+    if(!complete(detailsOf(p))){ DASH.toast('Add your invoice details first.'); detailsForm(p); return; }
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Submit Task Log</h2><p class="when">${monthName(m)}: ${W.count} ${W.count===1?'line':'lines'}, total due ${money(W.total)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <p class="tl-dec">${esc(K.declaration)}</p>
+        <div class="field" data-f="agree"><label class="tl-tick" for="tl-agree"><input type="checkbox" id="tl-agree"><span>I confirm this declaration.</span></label><small class="f-err" hidden></small></div>
+        ${m===HERE?`<p class="tl-dec">${monthName(m)} has not ended. A line you add after submitting is marked as added later.</p>`:''}
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Submit Task Log</button></div>
+      </form>`);
+    const b=TEAM.sheet.body;
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      if(!b.querySelector('#tl-agree').checked){ bad(b,'agree','Tick the box to confirm.').focus(); return; }
+      sheet.submitted=tick(); saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast('Task log submitted.'); });
+  }
+
+  box.addEventListener('click',e=>{
+    const t=e.target, mo=t.closest('[data-month]'), line=t.closest('[data-line]'), who=t.closest('[data-who]');
+    if(mo&&!mo.disabled){ view.month=mo.dataset.month; draw(); return; }
+    if(who){ view.who=+who.dataset.who; draw(); window.scrollTo(0,0); return; }
+    if(t.closest('[data-all]')){ e.preventDefault(); view.who=null; draw(); return; }
+    if(admin)return;
+    if(line){ lineForm(mine(),view.month,line.dataset.line); return; }
+    if(t.closest('[data-details]')){ e.preventDefault(); detailsForm(mine()); return; }
+    if(t.closest('[data-send]'))sendForm(mine(),view.month);
+  });
+  DASH.warmSave();
+  draw();
+})();
+</script>
+</body>
+</html>

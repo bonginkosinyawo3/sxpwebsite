@@ -24,6 +24,10 @@ function sxp_fact( $key ) {
 			'whatsapp_link' => 'https://wa.me/27638818244',
 			'email'         => 'sciencexpertstutoring@gmail.com',
 			'location'      => 'Observatory, Cape Town',
+			// The company an invoice is made out to, as on the owner's invoice sheets (the Task Log's PDF).
+			'company'       => 'ScienceXperts (Pty) Ltd',
+			'company_no'    => '2026/599294/07',
+			'address'       => '129 Main Rd, Observatory, Cape Town, 7925',
 			'instagram'     => 'https://www.instagram.com/sciencexperts/',
 			'youtube'       => 'https://www.youtube.com/@ScienceXperts',
 			'tiktok'        => 'https://www.tiktok.com/@sciencexperts',

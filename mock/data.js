@@ -450,3 +450,56 @@ SXP.reviewForm = {
   recs:['Recommend candidate','Recommend with support or conditions','Do not recommend'],
   outcomes:['Approved','Not Approved','Resubmit Video']
 };
+
+// ----- The Task Log (owner, 19 Dec): the lines a tutor and a Subject Advisor log each month, and the invoice made from them. -----
+// Everyone and every number here is made up. at(): the moment a line was logged; edited, removed, late: what happened to it later.
+// The page is task-log.html; the rates and the wording are in its own script, after the owner's two spreadsheets (assets/reference-docs).
+(function(){
+  const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime();
+  SXP.taskLogs = {
+    first:'2027-01',
+    people:[
+      { id:31, kind:'tutor', role:'tutor', name:'Lerato Khumalo', email:'lerato@example.com', what:'CAPS Grade 11 Life Sciences', subject:'Life Sciences',
+        details:{ name:'Lerato Khumalo', idno:'900214 0412 08 5', address:'14 Protea Road, Rondebosch, Cape Town, 7700', phone:'076 555 0142', holder:'Ms L Khumalo', bank:'Capitec', account:'1000 200 030', branch:'470010', type:'Savings' } },
+      { id:51, kind:'sa', role:'sa', name:'Palesa Mokoena', email:'palesa@example.com', what:'Life Sciences, Grades 10 to 12', subject:'Life Sciences',
+        details:{ name:'Palesa Mokoena', idno:'880903 0155 08 2', address:'7 Aloe Street, Observatory, Cape Town, 7925', phone:'082 555 0177', holder:'Mrs P Mokoena', bank:'FNB', account:'6200 300 040', branch:'250655', type:'Cheque' } },
+      { id:32, kind:'tutor', name:'Thandiwe Sibiya', email:'thandiwe@example.com', what:'CAPS Grade 12 Mathematics', subject:'Mathematics',
+        details:{ name:'Thandiwe Sibiya', idno:'950611 0230 08 9', address:'22 Kloof Road, Mowbray, Cape Town, 7700', phone:'071 555 0119', holder:'Miss T Sibiya', bank:'Standard Bank', account:'0700 400 050', branch:'051001', type:'Savings' } },
+      { id:33, kind:'tutor', name:'Ayanda Mkhize', email:'ayanda@example.com', what:'IEB Grade 12 Physical Sciences', subject:'Physical Sciences', details:null }
+    ],
+    sheets:{
+      '31|2027-01':{ submitted:t(2027,2,1,18,20), changed:t(2027,2,5,10,2), lines:[
+        { id:1, date:'2027-01-05', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of plants', qty:1.5, at:t(2027,1,5,20,10) },
+        { id:2, date:'2027-01-07', cat:'Live lesson', desc:'Gr 11 Life Sciences, Reproduction in plants', qty:1.5, at:t(2027,1,7,20,5) },
+        { id:3, date:'2027-01-12', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of animals', qty:1.5, at:t(2027,1,12,20,15), notes:'Learners need one more lesson on body plans before the test.' },
+        { id:4, date:'2027-01-14', cat:'Facilitated lesson (live)', desc:'Gr 11 Life Sciences, practice questions on body plans', qty:1, at:t(2027,1,14,19,40) },
+        { id:5, date:'2027-01-19', cat:'Test paper set', desc:'Gr 11 Life Sciences Term 1 Test 1: main, supplementary and both memos', qty:1, link:'https://drive.google.com/file/d/example-test-1', at:t(2027,1,19,16,30) },
+        { id:6, date:'2027-01-23', cat:'Invigilation', desc:'Gr 11 Life Sciences Term 1 Test 1 (1.5 hour paper)', qty:1, link:'https://drive.google.com/file/d/example-attendance', at:t(2027,1,23,12,5) },
+        { id:7, date:'2027-01-27', cat:'Marking', desc:'Gr 11 Life Sciences Term 1 Test 1', qty:42, at:t(2027,1,27,21,0), edited:t(2027,2,5,10,2), notes:'Marked questions 1 to 7. Finished in three days.' },
+        { id:8, date:'2027-01-29', cat:'Other approved task', desc:'Grade 11 parents\' evening', qty:1, rate:150, link:'https://drive.google.com/file/d/example-approval', at:t(2027,1,29,20,45) } ] },
+      '31|2027-02':{ submitted:null, changed:null, lines:[
+        { id:1, date:'2027-02-02', cat:'Live lesson', desc:'Gr 11 Life Sciences, Human impact on the environment', qty:1.5, at:t(2027,2,2,20,10) },
+        { id:2, date:'2027-02-04', cat:'Live lesson', desc:'Gr 11 Life Sciences, Photosynthesis', qty:1.5, at:t(2027,2,4,20,5) },
+        { id:3, date:'2027-02-06', cat:'Facilitated lesson (general)', desc:'Gr 11 Life Sciences, questions from the week', qty:1, at:t(2027,2,6,12,30) } ] },
+      '51|2027-01':{ submitted:t(2027,2,2,9,5), changed:null, lines:[
+        { id:1, date:'2027-01-06', cat:'Tutor meeting', desc:'Term 1 planning with the Life Sciences tutors', at:t(2027,1,6,17,0) },
+        { id:2, date:'2027-01-13', cat:'Session observation', desc:'Observed the Gr 11 Life Sciences live lesson for 20 minutes; slides and pacing reviewed', at:t(2027,1,13,20,30), notes:'To suggest diagrams on the slides at the next meeting.' },
+        { id:3, date:'2027-01-20', cat:'Test paper set', desc:'Gr 12 Life Sciences Term 1 Test 1: main, supplementary and both memos', qty:1, link:'https://drive.google.com/file/d/example-test-12', at:t(2027,1,20,15,10) },
+        { id:4, date:'2027-01-26', cat:'Recruitment (demo review)', desc:'Demo videos of two Life Sciences applicants, with written reports', qty:2, at:t(2027,1,26,18,0) },
+        { id:5, date:'2027-01-28', cat:'Lesson plan review', desc:'Reviewed the Gr 10 Life Sciences plans for February', at:t(2027,1,28,16,20) } ] },
+      '51|2027-02':{ submitted:null, changed:null, lines:[
+        { id:1, date:'2027-02-03', cat:'Management meeting', desc:'Monthly meeting with admin and the directors', at:t(2027,2,3,18,0) },
+        { id:2, date:'2027-02-04', cat:'Recruitment (demo review)', desc:'Demo video of one Life Sciences applicant, with a written report', qty:1, at:t(2027,2,4,19,15) } ] },
+      '32|2027-01':{ submitted:t(2027,1,31,20,15), changed:null, lines:[
+        { id:1, date:'2027-01-06', cat:'Live lesson', desc:'Gr 12 Mathematics, Sequences and series', qty:2, at:t(2027,1,6,21,0) },
+        { id:2, date:'2027-01-13', cat:'Live lesson', desc:'Gr 12 Mathematics, Functions and inverses', qty:2, at:t(2027,1,13,21,0) },
+        { id:3, date:'2027-01-20', cat:'Live lesson', desc:'Gr 12 Mathematics, Exponential and logarithmic functions', qty:2, at:t(2027,1,20,21,0) },
+        { id:4, date:'2027-01-27', cat:'Live lesson', desc:'Gr 12 Mathematics, Finance', qty:2, at:t(2027,1,27,21,0) } ] },
+      '32|2027-02':{ submitted:null, changed:null, lines:[
+        { id:1, date:'2027-02-03', cat:'Live lesson', desc:'Gr 12 Mathematics, Trigonometry', qty:2, at:t(2027,2,3,21,0) } ] },
+      '33|2027-01':{ submitted:null, changed:null, lines:[
+        { id:1, date:'2027-01-11', cat:'Live lesson', desc:'Gr 12 Physical Sciences, Momentum and impulse', qty:1.5, at:t(2027,1,11,20,0) },
+        { id:2, date:'2027-01-18', cat:'Live lesson', desc:'Gr 12 Physical Sciences, Vertical projectile motion', qty:1.5, at:t(2027,1,18,20,0) } ] }
+    }
+  };
+})();

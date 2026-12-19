@@ -55,4 +55,5 @@ require SXP_PLUGIN_DIR . '/inc/applicants.php';
 require SXP_PLUGIN_DIR . '/inc/demo-reviews.php';
 require SXP_PLUGIN_DIR . '/inc/portal.php';
 require SXP_PLUGIN_DIR . '/inc/class-plans.php';
+require SXP_PLUGIN_DIR . '/inc/task-log.php';
 require SXP_PLUGIN_DIR . '/inc/examples.php';
