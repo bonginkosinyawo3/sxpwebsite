@@ -16,6 +16,8 @@ $sxp_state = sxp_login_state();
 $sxp_roles = sxp_login_roles();
 $sxp_here  = sxp_url( 'login' );
 $sxp_as    = array( 'as' => $sxp_state['role'] );
+// What the site's login protection adds to the form: read before anything is drawn (inc/login.php).
+$sxp_guard = 'login' === $sxp_state['step'] ? sxp_login_guard() : array( 'hidden' => array(), 'sum' => '' );
 
 // The small pictures on the Parent, Learner and Tutor switch (fixed drawings, not anyone's input).
 $sxp_icons = array(
@@ -53,6 +55,12 @@ get_header( 'auth' );
         <p class="note<?php echo ( '' === $sxp_state['error'] && '' !== $sxp_note ) ? '' : ' bad'; ?>" id="note" role="alert"<?php echo '' !== $sxp_note ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_note ); ?></p>
         <div class="field"><label for="email">Email</label><input id="email" name="log" type="email" placeholder="name@example.com" autocomplete="email" required value="<?php echo esc_attr( $sxp_state['email'] ); ?>"></div>
         <div class="field"><label for="pw">Password</label><div class="pw"><input id="pw" name="pwd" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye">Show</button></div></div>
+<?php foreach ( $sxp_guard['hidden'] as $sxp_name => $sxp_value ) : ?>
+        <input type="hidden" name="<?php echo esc_attr( $sxp_name ); ?>" value="<?php echo esc_attr( $sxp_value ); ?>">
+<?php endforeach; ?>
+<?php if ( '' !== $sxp_guard['sum'] ) : ?>
+        <div class="field"><label for="sum">Quick Check: What Is <?php echo esc_html( $sxp_guard['sum'] ); ?>?</label><input id="sum" name="jetpack_protect_num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Your answer" required></div>
+<?php endif; ?>
         <div class="row"><label class="check"><input type="checkbox" name="rememberme" value="forever" checked>Keep Me Logged In</label><a class="link" href="<?php echo esc_url( add_query_arg( $sxp_as + array( 'step' => 'forgot' ), $sxp_here ) ); ?>" data-go="forgot">Forgot Password?</a></div>
         <div class="actions"><button class="btn btn-blue" id="go" type="submit">Log In<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button></div>
         <p class="alt">New to ScienceXperts? <a href="<?php sxp_link( 'register' ); ?>">Register</a></p>

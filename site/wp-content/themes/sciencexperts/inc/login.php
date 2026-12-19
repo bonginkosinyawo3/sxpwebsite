@@ -9,6 +9,10 @@
  *   check_password_reset_key()  tells whether a link's key is right, unused and less than 24 hours old
  *   reset_password()            saves the new password (WordPress then logs the person out everywhere)
  *
+ * A login protection on the site (Jetpack's, on WordPress.com) may ask a short sum before it lets a log in through,
+ * and adds its fields to any log in form that fires WordPress's login_form. Ours does (sxp_login_guard()), so the
+ * sum is answered on our page, once, together with the email and password (owner, 19 Dec).
+ *
  * The forms carry no hidden one-time code (nonce), like WordPress's own log in form. Such a code runs out,
  * and a saved copy of the page would then refuse every log in. The page is also never saved as a copy.
  */
@@ -64,6 +68,78 @@ function sxp_login_input( $name, $kind = 'text' ) {
 	}
 	// phpcs:enable
 	return 'url' === $kind ? esc_url_raw( trim( $value ) ) : trim( sanitize_text_field( $value ) );
+}
+
+/**
+ * What a login protection adds to a log in form: Jetpack's, which WordPress.com runs. When it does not trust the
+ * visitor's address, or cannot reach its own service, it asks a short sum ("3 + 7"), and it only lets a log in
+ * through when the answer comes with the email and password. Its fields are printed on WordPress's login_form,
+ * which our form fires here, before any of the page is drawn. From what comes back we keep only Jetpack's own
+ * fields: the hidden ones as they are, and the two numbers of the sum, which the page then asks in its own words.
+ * Anything else a plugin prints there (a "Log in with WordPress.com" button) is left out.
+ *
+ * Returns the hidden fields (name => value) and the sum to ask ('' when there is none).
+ */
+function sxp_login_guard() {
+	static $guard = null;
+	if ( null !== $guard ) {
+		return $guard;
+	}
+	$guard = array(
+		'hidden' => array(),
+		'sum'    => '',
+	);
+	ob_start();
+	do_action( 'login_form' );
+	$html = (string) ob_get_clean();
+	if ( false === strpos( $html, 'jetpack_protect_' ) ) {
+		return $guard;
+	}
+	if ( preg_match_all( '/<input\b[^>]*>/i', $html, $tags ) ) {
+		foreach ( $tags[0] as $tag ) {
+			if ( preg_match( '/\btype=["\']hidden["\']/i', $tag ) && preg_match( '/\bname=["\'](jetpack_protect_[a-z_]+)["\']/', $tag, $name ) && preg_match( '/\bvalue=["\']([A-Za-z0-9_-]+)["\']/', $tag, $value ) ) {
+				$guard['hidden'][ $name[1] ] = $value[1];
+			}
+		}
+	}
+	// The sum, from the label of Jetpack's answer box: "3 &nbsp; + &nbsp; 7 &nbsp; = &nbsp;".
+	if ( false !== strpos( $html, 'name="jetpack_protect_num"' ) && isset( $guard['hidden']['jetpack_protect_answer'] ) && preg_match( '/<label\b[^>]*\bfor=["\']jetpack_protect_answer["\'][^>]*>(.*?)<\/label>/is', $html, $label ) ) {
+		$text = str_replace( array( '&amp;nbsp;', '&nbsp;', "\xc2\xa0" ), ' ', $label[1] );
+		if ( preg_match( '/(\d{1,3})\s*\+\s*(\d{1,3})/', wp_strip_all_tags( $text ), $sum ) ) {
+			$guard['sum'] = $sum[1] . ' + ' . $sum[2];
+		}
+	}
+	return $guard;
+}
+
+/**
+ * Called when something stops the log in with a page of its own (wp_die) while wp_signon() runs. Jetpack does so
+ * when it wants its sum answered and the form did not carry an answer, or the answer was wrong or came too late
+ * (an answer is good for two to four minutes). Its own page would then lead on to WordPress's log in screen. We
+ * draw our Log In page again in its place, with a fresh sum and a line that says what to do.
+ * Returns, leaving the stop to whoever made it, when it is about something else or we have no sum to ask.
+ */
+function sxp_login_stopped( $message, $args ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- see the note at the top of this file; only whether an answer came.
+	$typed = isset( $_POST['jetpack_protect_num'] ) && is_string( $_POST['jetpack_protect_num'] ) && '' !== trim( $_POST['jetpack_protect_num'] );
+	$asks  = is_string( $message ) && false !== strpos( $message, 'jetpack_protect_num' );
+	$code  = ( is_array( $args ) && isset( $args['response'] ) ) ? (int) $args['response'] : 0;
+	if ( ! $asks && ! ( $typed && 401 === $code ) ) {
+		return;
+	}
+	$guard = sxp_login_guard();
+	if ( '' === $guard['sum'] ) {
+		return;
+	}
+	sxp_login_state(
+		array(
+			'error' => $typed
+				? 'That answer was not right, or the page was open too long. Please answer the new question and log in again.'
+				: 'Please answer the question below, then log in.',
+		)
+	);
+	require get_theme_file_path( 'page-log-in.php' );
+	exit;
 }
 
 /**
@@ -159,8 +235,23 @@ function sxp_login_handle() {
 			sxp_login_state( array( 'error' => 'Enter your email and your password.' ) );
 			return;
 		}
+		// An answer to the sum only comes when the form asked it, and it asks only when the day-long pass Jetpack's own
+		// page gives has run out. Jetpack reads the pass first, so a pass that has run out is set aside for the answer.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- see the note at the top of this file.
+		if ( isset( $_POST['jetpack_protect_num'], $_COOKIE['jpp_math_pass'] ) ) {
+			unset( $_COOKIE['jpp_math_pass'] );
+		}
+		// If the login protection stops the log in with a page of its own, ours is drawn in its place (sxp_login_stopped()).
+		$stopped = static function ( $handler ) {
+			return static function ( $message, $title = '', $args = array() ) use ( $handler ) {
+				sxp_login_stopped( $message, $args );
+				call_user_func( $handler, $message, $title, $args );
+			};
+		};
+		add_filter( 'wp_die_handler', $stopped, 99 );
 		// wp_signon() reads the email (log), password (pwd) and "Keep Me Logged In" (rememberme) itself, as WordPress's own form does.
 		$user = wp_signon();
+		remove_filter( 'wp_die_handler', $stopped, 99 );
 		if ( is_wp_error( $user ) ) {
 			$wrong = array( 'invalid_username', 'invalid_email', 'incorrect_password', 'empty_username', 'empty_password', 'authentication_failed' );
 			sxp_login_state(

@@ -61,6 +61,45 @@ check('wrong password', login('thabo@example.com', 'nope', ['post=as:parent']), 
 check('unknown email, same words as a wrong password', login('nobody@example.com', 'correct-horse'), stays('login', WRONG));
 check('no password', ['post=sxp_form:login', 'post=log:thabo@example.com', 'post=pwd:'], stays('login', 'Enter your email and your password.'));
 check('refused by a login protection', login('blocked@example.com', 'x'), stays('login', 'We could not log you in just now. Please try again in a few minutes.'));
+
+// The login protection WordPress.com runs (Jetpack's) may ask a short sum. Our form carries its fields, so the sum is
+// answered once, with the email and password, and its own page and WordPress's log in screen are not seen (owner, 19 Dec).
+const md5 = text => require('crypto').createHash('md5').update(text).digest('hex');
+const SUM = /<label for="sum">Quick Check: What Is 3 \+ 7\?<\/label><input id="sum" name="jetpack_protect_num"[^>]*required>/;
+const HASH = `<input type="hidden" name="jetpack_protect_answer" value="${md5('shim-sum-10')}">`;
+const TOKEN = `<input type="hidden" name="jetpack_protect_login_attempt" value="${md5('shim-token')}">`;
+const asks = (v, yes = true) => (SUM.test(v.html) !== yes ? (yes ? 'the sum is not asked' : 'the sum is asked')
+  : (yes && !v.html.includes(HASH)) ? 'the hidden half of the sum is missing'
+  : /Something Else|other_plugin|some-other-plugin|Prove your humanity|for="other"/.test(v.html) ? 'something else from login_form is on the page' : '');
+const inPlace = v => (/a page drawn in place of the stop, notices: 0/.test(v.log) ? '' : `our page was not drawn in place of the stop (${v.log.trim()})`);
+const answer = n => [`post=jetpack_protect_num:${n}`, `post=jetpack_protect_answer:${md5('shim-sum-10')}`];
+const ASK = 'Please answer the question below, then log in.';
+const AGAIN = 'That answer was not right, or the page was open too long. Please answer the new question and log in again.';
+check('no login protection: nothing added', [], v => (/jetpack_protect|Quick Check/.test(v.html) ? 'the form has fields of a login protection' : ''));
+check('the sum is asked on our form', ['guard=sum'], v => stays('login', '')(v) || asks(v)
+  || (v.html.indexOf('name="pwd"') < v.html.indexOf('id="sum"') && v.html.indexOf('id="sum"') < v.html.indexOf('name="rememberme"') ? '' : 'the sum is not between the password and Keep Me Logged In'));
+check('the sum is not on the forgot step', ['guard=sum', 'get=step:forgot'], v => stays('forgot', '')(v) || asks(v, false));
+check('right answer, right password: straight in', [...login('thabo@example.com', 'correct-horse', answer(10)), 'guard=sum', 'tutor'], goes('/dashboard/'));
+check('right answer, wrong password', [...login('thabo@example.com', 'nope', answer(10)), 'guard=sum'], v => stays('login', WRONG)(v) || asks(v));
+check('wrong answer', [...login('thabo@example.com', 'correct-horse', [...answer(11), 'post=as:parent']), 'guard=sum', 'tutor'], v => stays('login', AGAIN)(v) || asks(v) || inPlace(v)
+  || (/name="log"[^>]*value="thabo@example.com"/.test(v.html) ? '' : 'the email is not kept in the box')
+  || (/correct-horse/.test(v.html) ? 'the password is printed back' : '')
+  || (/<h1 id="dash-name">Parent Dashboard</.test(v.html) ? '' : 'the chosen role is lost')
+  || (/<!DOCTYPE html>/i.test(v.html) && /<\/html>/.test(v.html) ? '' : 'the page is not whole'));
+check('no answer typed', [...login('thabo@example.com', 'correct-horse', ['post=jetpack_protect_num:', `post=jetpack_protect_answer:${md5('shim-sum-10')}`]), 'guard=sum', 'tutor'], v => stays('login', ASK)(v) || asks(v) || inPlace(v));
+check('a form from before the sum was wanted', [...login('thabo@example.com', 'correct-horse'), 'guard=sum', 'tutor'], v => stays('login', ASK)(v) || asks(v) || inPlace(v));
+check('trusted: a hidden token, no sum', ['guard=token'], v => stays('login', '')(v) || asks(v, false) || (v.html.includes(TOKEN) ? '' : 'the token is not in the form'));
+check('trusted: in with the token', [...login('thabo@example.com', 'correct-horse', [`post=jetpack_protect_login_attempt:${md5('shim-token')}`]), 'guard=token', 'tutor'], goes('/dashboard/'));
+check('trusted no longer: the sum is asked on our page', [...login('thabo@example.com', 'correct-horse'), 'guard=token', 'tutor'], v => stays('login', ASK)(v) || asks(v) || inPlace(v));
+check('a pass from its own page: nothing asked', ['guard=pass', 'cookie=jpp_math_pass:good'], v => stays('login', '')(v) || asks(v, false));
+check('a pass from its own page: straight in', [...login('thabo@example.com', 'correct-horse'), 'guard=pass', 'cookie=jpp_math_pass:good', 'tutor'], goes('/dashboard/'));
+check('a pass that has run out: the sum is asked', ['guard=pass', 'cookie=jpp_math_pass:old'], v => stays('login', '')(v) || asks(v));
+check('a pass that has run out, right answer: straight in', [...login('thabo@example.com', 'correct-horse', answer(10)), 'guard=pass', 'cookie=jpp_math_pass:old', 'tutor'], goes('/dashboard/'));
+check('a pass that has run out, wrong answer', [...login('thabo@example.com', 'correct-horse', answer(4)), 'guard=pass', 'cookie=jpp_math_pass:old', 'tutor'], v => stays('login', AGAIN)(v) || asks(v) || inPlace(v));
+// a stop that is not about the sum is left to whoever made it
+check('another stop is left alone', [...login('stopped@example.com', 'x', [`post=jetpack_protect_login_attempt:${md5('shim-token')}`]), 'guard=token'], v => (/^DIED Login blocked\./.test(v.html) ? '' : `expected the stop's own page, got: ${v.html.trim().slice(0, 80)}`));
+check('another stop, with an answer, is left alone', [...login('stopped@example.com', 'x', answer(10)), 'guard=sum'], v => (/^DIED Login blocked\./.test(v.html) ? '' : `expected the stop's own page, got: ${v.html.trim().slice(0, 80)}`));
+check('another stop, no login protection', login('stopped@example.com', 'x'), v => (/^DIED Login blocked\./.test(v.html) ? '' : `expected the stop's own page, got: ${v.html.trim().slice(0, 80)}`));
 check('script typed as the email', login('"><script>alert(1)</script>', 'x'), v => (/<script>alert/.test(v.html) ? 'the typed text is printed as code' : ''));
 
 // already logged in

@@ -74,6 +74,7 @@
  *   bank                the banking details are filled in under Registrations, Settings
  *   cron=sxp_recheck_fee:101  run a scheduled check in place of drawing a page
  *   cookie=name:value   a cookie the browser sends back
+ *   guard=sum|token|pass   a stand-in for Jetpack's login protection on the Log In page (see shim_guard_fields())
  *   password-rule       a plugin that asks for stronger passwords is on: a new password needs a number in it
  * The stand-in knows two accounts, both with the password "correct-horse": thabo@example.com (a learner)
  * and owner@example.com (staff). blocked@example.com is refused as a login protection plugin would;
@@ -185,6 +186,9 @@ foreach ( $argv as $shim_arg ) {
 		if ( file_exists( $shim['dbfile'] ) ) {
 			$shim['db'] = json_decode( file_get_contents( $shim['dbfile'] ), true );
 		}
+	}
+	if ( 0 === strpos( $shim_arg, 'guard=' ) ) {
+		$shim['guard'] = substr( $shim_arg, 6 );
 	}
 	if ( 0 === strpos( $shim_arg, 'paystack=' ) ) {
 		$shim['paystack'] = substr( $shim_arg, 9 );
@@ -683,9 +687,66 @@ function get_query_var( $name, $default = '' ) {
 function current_user_can( $what, ...$args ) {
 	return user_can( wp_get_current_user(), $what, ...$args );
 }
+// A stand-in for the login protection WordPress.com runs (Jetpack's), switched on with guard=:
+//   guard=sum     it asks its sum (3 + 7) on any log in form that fires login_form, and stops a log in without the right answer
+//   guard=token   it trusts the visitor: the form gets a hidden token, and a log in without it is stopped to ask the sum
+//   guard=pass    the browser holds the day-long pass its own page gives (cookie jpp_math_pass): nothing is added or asked;
+//                 with any other value in that cookie the pass has run out, and it stops the log in whatever was answered
+// It stops a log in as Jetpack does: wp_die() with its own page (the sum in a form) or a line that the answer was wrong.
+function shim_guard_fields() {
+	global $shim;
+	$mode = $shim['guard'] ?? '';
+	echo '<div id="some-other-plugin"><label for="other">Other</label><a class="button" href="/wp-login.php?action=other">Log in with Something Else</a><input type="hidden" name="other_plugin" value="1"></div>';
+	if ( 'token' === $mode ) {
+		echo '<input type="hidden" name="jetpack_protect_login_attempt" value="' . md5( 'shim-token' ) . '" />';
+	}
+	if ( 'sum' === $mode || ( 'pass' === $mode && 'good' !== ( $_COOKIE['jpp_math_pass'] ?? '' ) ) || ! empty( $shim['guard_asks'] ) ) {
+		echo '<div style="margin: 5px 0 20px;"><p style="font-size: 14px;">Prove your humanity</p><br/>'
+			. '<label for="jetpack_protect_answer" style="vertical-align:super;">3 &nbsp; + &nbsp; 7 &nbsp; = &nbsp;</label>'
+			. '<input type="number" id="jetpack_protect_answer" name="jetpack_protect_num" value="" size="2" class="input" />'
+			. '<input type="hidden" name="jetpack_protect_answer" value="' . md5( 'shim-sum-10' ) . '" /></div>';
+	}
+}
+function shim_guard_check() {
+	global $shim;
+	$mode = $shim['guard'] ?? '';
+	if ( '' === $mode ) {
+		return;
+	}
+	$page = '<h2>Please solve this math problem to prove that you are not a bot. Once you solve it, you will need to enter your password again.</h2><form action="/wp-login.php" method="post"><input type="number" name="jetpack_protect_num" /><input type="hidden" name="jetpack_protect_process_math_form" value="1" /></form>';
+	if ( 'token' === $mode ) {
+		if ( md5( 'shim-token' ) === ( $_POST['jetpack_protect_login_attempt'] ?? '' ) ) {
+			return;
+		}
+		$shim['guard_asks'] = true; // from here on it wants its sum
+	}
+	if ( isset( $_COOKIE['jpp_math_pass'] ) ) {
+		if ( 'good' !== $_COOKIE['jpp_math_pass'] ) {
+			wp_die( $page, '', array( 'response' => 401 ) );
+		}
+		return;
+	}
+	if ( 'pass' === $mode ) {
+		$shim['guard_asks'] = true;
+	}
+	$answer = isset( $_POST['jetpack_protect_num'] ) ? (int) $_POST['jetpack_protect_num'] : 0;
+	if ( ! $answer || empty( $_POST['jetpack_protect_answer'] ) ) {
+		wp_die( $page, '', array( 'response' => 401 ) );
+	}
+	if ( md5( 'shim-sum-' . $answer ) !== $_POST['jetpack_protect_answer'] ) {
+		wp_die( '<strong>You failed to correctly answer the math problem.</strong> Please use your browser\'s back button to return to the login form.', '', array( 'response' => 401 ) );
+	}
+}
+if ( ! empty( $shim['guard'] ) ) {
+	add_action( 'login_form', 'shim_guard_fields' );
+}
 function wp_signon() {
+	shim_guard_check();
 	if ( empty( $_POST['log'] ) || empty( $_POST['pwd'] ) ) {
 		return new WP_Error( empty( $_POST['log'] ) ? 'empty_username' : 'empty_password' );
+	}
+	if ( 'stopped@example.com' === $_POST['log'] ) {
+		wp_die( 'Login blocked.', 'Blocked', array( 'response' => 403 ) ); // a stop that is not about the sum
 	}
 	if ( 'blocked@example.com' === $_POST['log'] ) {
 		return new WP_Error( 'too_many_tries' ); // stands for a refusal by a login protection plugin.
@@ -1805,8 +1866,30 @@ function check_admin_referer( $action ) {
 	}
 	return 1;
 }
-function wp_die( $message = '' ) {
+function wp_die( $message = '', $title = '', $args = array() ) {
 	global $shim;
+	// As in WordPress, whoever answers the stop can be changed (wp_die_handler); the stand-in's own answer follows.
+	static $inside = false;
+	if ( ! $inside && ! empty( $shim['filters']['wp_die_handler'] ) ) {
+		$inside  = true;
+		$handler = 'wp_die';
+		foreach ( $shim['filters']['wp_die_handler'] as $fn ) {
+			$handler = $fn( $handler );
+		}
+		// A handler may draw a page of its own and stop there: that page is then the answer.
+		ob_start(
+			function ( $drawn, $phase ) {
+				global $shim;
+				if ( ! ( $phase & PHP_OUTPUT_HANDLER_CLEAN ) && '' !== $drawn ) {
+					file_put_contents( $shim['out'], $drawn );
+					fwrite( STDERR, 'a page drawn in place of the stop, notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+				}
+				return '';
+			}
+		);
+		$handler( $message, $title, $args );
+		ob_end_clean();
+	}
 	$shim['died'] = true;
 	file_put_contents( $shim['out'], 'DIED ' . $message . "\n" );
 	fwrite( STDERR, 'stopped: ' . $message . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
