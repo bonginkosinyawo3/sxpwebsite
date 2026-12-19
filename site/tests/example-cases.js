@@ -171,12 +171,13 @@ expect(v.html.includes(LINK), 'the tutor has no Teams link at 14:50 on Sunday');
 v = visit('dashboard', ['user=tutor'], '2026-12-21T14:50');
 expect(v.html.includes(LINK) && text(v.html).includes('Life Sciences'), 'the tutor has no Teams link at 14:50 on Monday');
 v = visit('dashboard', ['user=tutor2'], '2026-12-20T14:50');
-expect(!v.html.includes(LINK), 'another tutor has the Teams link');
+expect(v.html.includes(LINK), 'another tutor has no Teams link for the example lesson (owner, 19 Dec: the whole team joins them)');
 
 // ---------- what the rest of the team sees ----------
 // While the example is loaded every tutor and Subject Advisor sees its two courses (owner, 19 Dec: "so that it can be
-// seen by the entire team"). They look only: no Edit In Tutor LMS, no Edit Step, no eye, no class plan to post and no
-// Teams link. A Subject Advisor of another subject is one of them.
+// seen by the entire team"). They look only: no Edit In Tutor LMS, no Edit Step, no eye and no class plan to post.
+// They may join the example's two live lessons (owner, 19 Dec: "The whole team should be able to join them too"),
+// while joining is open, and no other lesson of the two courses. A Subject Advisor of another subject is one of them.
 const ask = (more, ...asks) => JSON.parse(visit('page', [...more, ...asks.map(a => `ask=${a}`)]).html.trim().replace(/^JSON /, ''));
 const TEAM_SITE = JSON.parse(JSON.stringify(AFTER_LEARNER));
 TEAM_SITE.usermeta[51] = { ...(TEAM_SITE.usermeta[51] || {}), sxp_advisor_subjects: ['Accounting'] };
@@ -197,11 +198,18 @@ for (const who of ['tutor2', 'advisor']) {
   expect(/<caption>CAPS Grade 10 Timetable<\/caption>/.test(v.html) && text(v.html).includes('15:00'), `the timetable for ${who}`);
   for (const [day, name] of [['2026-12-20T14:50', 'Mathematics'], ['2026-12-21T14:50', 'Life Sciences']]) {
     v = visit('live-lessons', [`user=${who}`], day);
-    expect(text(v.html).includes(`CAPS Grade 10 ${name}`) && !v.html.includes('teams.microsoft.com') && !/Join On Teams|>Join</.test(v.html), `Upcoming Live Lessons for ${who} on ${day}`);
+    expect(text(v.html).includes(`CAPS Grade 10 ${name}`) && v.html.includes(`href="${LINK}"`) && !v.html.includes('meetup-join/own'), `Upcoming Live Lessons for ${who} on ${day}`);
     v = visit('dashboard', [`user=${who}`], day);
-    expect(!v.html.includes('teams.microsoft.com'), `${who} has a Teams link on Home on ${day}`);
+    expect(v.html.includes(`href="${LINK}"`) && text(v.html).includes(`CAPS Grade 10 ${name}`) && text(v.html).includes('Join On Teams'), `${who} has no Teams link on Home on ${day}`);
   }
+  // before joining opens the link is on no page, as for everyone
+  for (const page of ['dashboard', 'live-lessons', 'my-courses']) expect(!visit(page, [`user=${who}`]).html.includes('teams.microsoft.com'), `${who} has a Teams link on ${page} before joining opens`);
+  // the course's own lesson, on Wednesday at 17:00, is not the example's: they see it and are given no link
+  v = visit('live-lessons', [`user=${who}`], '2026-12-23T16:50');
+  expect(text(v.html).includes('CAPS Grade 10 Mathematics') && !v.html.includes('teams.microsoft.com'), `${who} is given the link of a lesson that is not the example's`);
 }
+// a parent is still given none
+expect(!visit('dashboard', ['user=parent'], '2026-12-20T14:50').html.includes('teams.microsoft.com'), 'a parent has a Teams link');
 v = visit('class-plans', ['user=tutor2']);
 expect(!/Add Plan|Edit Plan/.test(v.html), "another tutor may post an example lesson's class plan");
 same(ask(['user=staff'], 'sxp_team_may_edit:32,' + S.ma)[0], false, 'another tutor may change the example course');

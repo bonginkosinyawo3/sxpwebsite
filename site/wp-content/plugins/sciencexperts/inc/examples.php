@@ -261,6 +261,26 @@ function sxp_example_shown_keys() {
 }
 
 /**
+ * Is this live lesson one of the example's two, as the example added them to the timetable? The whole team may
+ * join those (owner, 19 Dec: "The whole team should be able to join them too"): sxp_team_may_join() in
+ * inc/portal.php asks. A lesson staff moved to another day or time since is no longer one of them.
+ *
+ * @param array $lesson From sxp_lesson_on().
+ */
+function sxp_example_lesson( $lesson ) {
+	$state = sxp_example_state();
+	if ( ! $state || ! is_array( $lesson ) || empty( $lesson['course'] ) || empty( $lesson['start'] ) || ! ( $lesson['start'] instanceof DateTimeInterface ) ) {
+		return false;
+	}
+	foreach ( (array) ( $state['slots'] ?? array() ) as $slot ) {
+		if ( is_array( $slot ) && ( $slot['course'] ?? '' ) === $lesson['course'] && (int) ( $slot['day'] ?? 0 ) === (int) $lesson['start']->format( 'N' ) && ( $slot['start'] ?? '' ) === $lesson['start']->format( 'H:i' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * The accounts that can be the example's tutor: tutors (not administrators), by name.
  *
  * @return WP_User[]
@@ -770,7 +790,7 @@ function sxp_example_section() {
 		</ul>
 		<p style="max-width:720px">
 			<?php echo esc_html( $tutor ? 'Tutor: ' . $tutor->display_name . '. Log in as this tutor to see the lessons, Join On Teams and Class Plans.' : 'No tutor was chosen. To try it as a tutor, remove the example and load it again with a tutor.' ); ?>
-			Everyone on the team sees both courses on their dashboard while the example is loaded: every tutor, Subject Advisor and administrator. Only this tutor and an administrator can change them.
+			Everyone on the team sees both courses on their dashboard while the example is loaded, and can join the two live lessons: every tutor, Subject Advisor and administrator. Only this tutor and an administrator can change the courses.
 			To see it as a learner, the learner must be enrolled in <?php echo esc_html( $known[ sxp_example_courses()['maths'] ]['title'] ); ?>.
 			<?php echo esc_html( empty( $state['slots'][0]['link'] ) ? 'No Teams link was given: add one for each lesson under Registrations, Timetable.' : '' ); ?>
 		</p>
@@ -808,7 +828,7 @@ function sxp_example_section() {
 								<option value="<?php echo esc_attr( (string) $tutor->ID ); ?>"><?php echo esc_html( $tutor->display_name . ' (' . $tutor->user_email . ')' ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description">The tutor is listed on both courses, so can change them, post their class plans and join their live lessons. The rest of the team sees both courses without changing them. An administrator is not a tutor: choose a tutor's account.</p>
+						<p class="description">The tutor is listed on both courses, so can change them, post their class plans and join their live lessons. The rest of the team sees both courses without changing them, and can join the two live lessons. An administrator is not a tutor: choose a tutor's account.</p>
 					</td>
 				</tr>
 				<tr>

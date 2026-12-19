@@ -91,8 +91,9 @@ function sxp_team_course_keys( $user ) {
 		}
 	}
 	// While the example content is loaded, its two courses are every team member's to look at (owner, 19 Dec:
-	// "so that it can be seen by the entire team"). Looking only: who may change a course, post its class plan
-	// or join its lessons is decided as before (sxp_team_may_edit(), sxp_plan_may_edit(), sxp_team_may_join()).
+	// "so that it can be seen by the entire team"). Looking only: who may change a course or post its class plan
+	// is decided as before (sxp_team_may_edit(), sxp_plan_may_edit()). Joining the example's two live lessons
+	// is everyone's on the team (sxp_team_may_join()).
 	if ( function_exists( 'sxp_example_shown_keys' ) ) {
 		$mine = array_merge( $mine, sxp_example_shown_keys() );
 	}
@@ -174,7 +175,8 @@ function sxp_team_advises( $user, $course_key ) {
  * (owner, 18 Dec: "Tutors should get join on teams"), and a Subject Advisor for a lesson of a course of one of
  * the subjects ticked on their account (owner, 18 Dec: "they should as well"). An administrator may join every
  * lesson, a director among them (owner, 19 Dec: administrators "see and access everything, so courses, meeting
- * links, timetables, everything"). When the link shows is the same for everyone: from when joining opens until
+ * links, timetables, everything"). Everyone on the team may join the example content's two lessons while it is
+ * loaded (owner, 19 Dec: "The whole team should be able to join them too"). When the link shows is the same for everyone: from when joining opens until
  * the lesson ends (sxp_lesson_join_link() in inc/timetable.php).
  *
  * @param int|WP_User $user   An account, or its number.
@@ -186,6 +188,10 @@ function sxp_team_may_join( $user, $lesson ) {
 	}
 	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
 	if ( $user && ! empty( $user->ID ) && user_can( $user, 'manage_options' ) ) {
+		return true;
+	}
+	// The example's two live lessons are the whole team's to join (owner, 19 Dec; inc/examples.php).
+	if ( $user && sxp_is_team( $user ) && function_exists( 'sxp_example_lesson' ) && sxp_example_lesson( $lesson ) ) {
 		return true;
 	}
 	return sxp_team_teaches( $user, (string) $lesson['course'] ) || sxp_team_advises( $user, (string) $lesson['course'] );
