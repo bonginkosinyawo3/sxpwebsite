@@ -165,9 +165,10 @@ function sxp_team_advises( $user, $course_key ) {
 /**
  * May this person join this live lesson on Microsoft Teams? A tutor may, for a lesson of a course of their own
  * (owner, 18 Dec: "Tutors should get join on teams"), and a Subject Advisor for a lesson of a course of one of
- * the subjects ticked on their account (owner, 18 Dec: "they should as well"). An administrator may not
- * (Proposed: the owner answered for tutors and Subject Advisors). When the link shows is the same for everyone:
- * from when joining opens until the lesson ends (sxp_lesson_join_link() in inc/timetable.php).
+ * the subjects ticked on their account (owner, 18 Dec: "they should as well"). An administrator may join every
+ * lesson, a director among them (owner, 19 Dec: administrators "see and access everything, so courses, meeting
+ * links, timetables, everything"). When the link shows is the same for everyone: from when joining opens until
+ * the lesson ends (sxp_lesson_join_link() in inc/timetable.php).
  *
  * @param int|WP_User $user   An account, or its number.
  * @param array       $lesson From sxp_lesson_on().
@@ -175,6 +176,10 @@ function sxp_team_advises( $user, $course_key ) {
 function sxp_team_may_join( $user, $lesson ) {
 	if ( ! is_array( $lesson ) || empty( $lesson['course'] ) ) {
 		return false;
+	}
+	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
+	if ( $user && ! empty( $user->ID ) && user_can( $user, 'manage_options' ) ) {
+		return true;
 	}
 	return sxp_team_teaches( $user, (string) $lesson['course'] ) || sxp_team_advises( $user, (string) $lesson['course'] );
 }

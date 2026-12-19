@@ -9,7 +9,8 @@
  * A tutor's Home starts with their next live lesson and Join On Teams, as the mock's tutor Home does (owner,
  * 18 Dec: "Tutors should get join on teams"), then the class plans of their next three lessons, and is as wide as
  * the mock's. A Subject Advisor's Home starts with the next live lesson of their subjects and Join On Teams too
- * (owner, 18 Dec: "they should as well").
+ * (owner, 18 Dec: "they should as well"), and an administrator's with the next live lesson of any course, with
+ * View All leading to every lesson of the next two weeks (owner, 19 Dec: "see and access everything").
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -22,8 +23,10 @@ $sxp_waiting = sxp_team_waiting( $sxp_me );
 $sxp_courses = sxp_team_courses( $sxp_me );
 $sxp_links   = sxp_team_shortcuts();
 $sxp_tutor   = sxp_is_tutor( $sxp_me );
-// The lessons ahead that the person may join: a tutor's own, and a Subject Advisor's subjects' (owner, 18 Dec).
-$sxp_joins   = $sxp_tutor || sxp_is_advisor( $sxp_me );
+// The lessons ahead that the person may join: a tutor's own, a Subject Advisor's subjects' (owner, 18 Dec), and
+// every course's for an administrator (owner, 19 Dec).
+$sxp_admin   = current_user_can( 'manage_options' );
+$sxp_joins   = $sxp_tutor || $sxp_admin || sxp_is_advisor( $sxp_me );
 $sxp_ahead   = $sxp_joins ? array_values(
 	array_filter(
 		sxp_live_lessons( 7 ),
@@ -55,13 +58,13 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 ?>
   <div<?php echo $sxp_tutor ? '' : ' class="narrow"'; ?> id="home">
 <?php if ( $sxp_joins ) : ?>
-    <div class="sec-head"><h2>Upcoming Live Lessons</h2></div>
+    <div class="sec-head"><h2>Upcoming Live Lessons</h2><?php echo $sxp_admin ? '<a href="' . esc_url( sxp_url( 'live' ) ) . '">View All</a>' : ''; ?></div>
 	<?php
 	if ( $sxp_next ) :
 		sxp_live_drawn( $sxp_next );
 		$sxp_state = sxp_live_state( $sxp_next );
 		$sxp_times = $sxp_next['start']->format( 'H:i' ) . ' to ' . $sxp_next['end']->format( 'H:i' );
-		$sxp_lead  = $sxp_state['started'] ? 'Live now, until ' . $sxp_next['end']->format( 'H:i' ) : 'Your next live lesson is ' . sxp_live_day_in_words( $sxp_next['start'] ) . ', ' . $sxp_times;
+		$sxp_lead  = $sxp_state['started'] ? 'Live now, until ' . $sxp_next['end']->format( 'H:i' ) : ( $sxp_admin ? 'The' : 'Your' ) . ' next live lesson is ' . sxp_live_day_in_words( $sxp_next['start'] ) . ', ' . $sxp_times;
 		list( $sxp_status, $sxp_count ) = sxp_live_status( $sxp_next, false );
 		?>
     <section class="next"><div><h2><?php echo esc_html( $sxp_next['title'] ); ?></h2>

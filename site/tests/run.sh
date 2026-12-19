@@ -100,7 +100,8 @@
 #      Courses, Shortcuts, Go To Tutor LMS in the menu), the course page as they see it (Add Step, Edit Step, no
 #      progress, a quiz only described), the links on Announcements, Resources and Timetable and who gets each, a
 #      tutor kept out of WP Admin, that a learner and a parent are shown none of it, that the team cannot do a
-#      learner's work, and that only a tutor is given the Microsoft Teams link, for their own lessons (team-cases.js)
+#      learner's work, and who is given the Microsoft Teams link: a tutor for their own lessons, a Subject Advisor
+#      for their subjects', an administrator for every course's, with Live Lessons in their menu (team-cases.js)
 #  28. class plans (owner, 18 Dec): who gets Class Plans, the list of the next seven days, the form and whose lessons
 #      it opens for, a plan saved, changed and read by the learner, the parent and the team, every refusal with its
 #      words, the files (kinds, sizes, how many, kept and taken off), and that nobody else can post one

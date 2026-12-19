@@ -56,8 +56,8 @@ function sxp_dash_is_team() {
 /**
  * Does the person only look at this live lesson, with no Join? A parent does, as in the mock. So does the team,
  * but for a tutor on a lesson of their own course and a Subject Advisor on a lesson of their subjects (owner,
- * 18 Dec: "Tutors should get join on teams", then "they should as well"; the plugin's sxp_team_may_join()). An
- * administrator is not given the link (Proposed).
+ * 18 Dec: "Tutors should get join on teams", then "they should as well"; the plugin's sxp_team_may_join()), and
+ * for an administrator on every lesson (owner, 19 Dec: "see and access everything").
  *
  * @param array|null $lesson The lesson, from the plugin's sxp_lesson_on(). Without one, the team never joins.
  */
@@ -177,7 +177,9 @@ function sxp_dash_menu() {
 		);
 	}
 	if ( sxp_dash_is_team() ) {
-		// The team's menu: the pages that show their courses. Live Lessons, Assessments and Help are a learner's.
+		// The team's menu: the pages that show their courses. Assessments and Help are a learner's, and so is Live
+		// Lessons, but for an administrator: every course's lessons of the next two weeks, each with Join (owner,
+		// 19 Dec: administrators "see and access everything, so courses, meeting links, timetables, everything").
 		// Class Plans is there for those who post them: a tutor and an administrator (inc/plans.php).
 		// Demo Reviews is there for a Subject Advisor and an administrator. The phone's bar holds four pages: Demo
 		// Reviews is one of them for a Subject Advisor, and under More for an administrator, who has Class Plans there.
@@ -189,6 +191,9 @@ function sxp_dash_menu() {
 			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
 		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
+		) + ( current_user_can( 'manage_options' ) ? array(
+			'live'          => array( 'Live Lessons', '', sxp_url( 'live' ), '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
+		) : array() ) + array(
 			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
 			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
 			'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),

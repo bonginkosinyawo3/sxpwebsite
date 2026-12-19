@@ -1,7 +1,7 @@
 // What the dashboard says about live lessons, checked with the WordPress stand-in (shim.php). No browser is needed.
 // One evening on Home, minute by minute around a lesson: what the box, the list and Class Details say, and from
-// when to when the Microsoft Teams link is on the page at all. Then who gets the link (only a learner enrolled in
-// the lesson's course), a lesson with no link saved, Upcoming Live Lessons, My Courses, the course page, and the
+// when to when the Microsoft Teams link is on the page at all. Then who gets the link (a learner enrolled in the
+// lesson's course, and an administrator; a tutor's and a Subject Advisor's own are in team-cases.js), a lesson with no link saved, Upcoming Live Lessons, My Courses, the course page, and the
 // counting words at their edges ("59 min", "1 h", "1 h 1 min", "1 day").
 // The lessons are the mock's own timetable (dash-data.js). The look is compared with the mock in compare-live.js.
 // Usage: node site/tests/live-cases.js <theme folder> <folder for the output>
@@ -143,10 +143,11 @@ for (const [what, how] of [['not enrolled in the second course', { enrolled: fal
 begin('who gets the link: staff, tutors and people not logged in', family({}));
 for (const who of ['staff', 'tutor']) {
   h = visit('live-lessons', '2027-02-09T17:50', [`user=${who}`]);
-  // the team sees the lessons of the courses they work with, and is never given the link (Proposed; owner, 18 Dec):
-  // an administrator works with every published course, a tutor listed on none has no lessons
+  // the team sees the lessons of the courses they work with. An administrator works with every published course and
+  // is given the link of each (owner, 19 Dec: "see and access everything, so courses, meeting links, timetables,
+  // everything"); a tutor listed on no course has no lessons and no link
   const lessons = (h.match(/<div class="lesson[ "]/g) || []).length;
-  expect(links(h).length === 0 && !/teams\.microsoft\.com|Join On Teams|>Join</.test(h) && (who === 'staff' ? lessons > 0 : lessons === 0 && /<div class="card empty">No Live Lessons In The Next Two Weeks<\/div>/.test(h) && !clock(h)), `${who} on Upcoming Live Lessons: ${lessons} lessons, ${links(h).length} links`);
+  expect(who === 'staff' ? lessons > 0 && [...new Set(links(h))].sort().join() === [MATHS, LIFE].sort().join() && clock(h) : links(h).length === 0 && !/teams\.microsoft\.com|Join On Teams|>Join</.test(h) && lessons === 0 && /<div class="card empty">No Live Lessons In The Next Two Weeks<\/div>/.test(h) && !clock(h), `${who} on Upcoming Live Lessons: ${lessons} lessons, ${links(h).length} links`);
 }
 h = visit('live-lessons', '2027-02-09T17:50', []);
 expect(/^REDIRECT \/log-in\/\?redirect_to=%2Flive-lessons%2F$/m.test(h), `someone not logged in is sent to "${h.slice(0, 80)}"`);

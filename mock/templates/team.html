@@ -29,6 +29,7 @@
 // their subject to review, each due five calendar days after it came in. A director has the finished reviews to decide on, alone
 // (the owner, 18 Dec). An administrator sees the same reviews, as waiting for a director. Both see which reviews are running late.
 // A Subject Advisor's Home starts with the next live lesson of their subject and Join On Teams (the owner, 18 Dec: "they should as well").
+// An administrator's and a director's start with the next live lesson of any course (the owner, 19 Dec: "see and access everything").
 (function(){
   const me=TEAM.me, sa=TEAM.role==='sa', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
   document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
@@ -46,7 +47,7 @@
   } else {
     const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
     const dir=TEAM.role==='director';
-    html=`<section class="sec"><div class="sec-head"><h2>${dir?'Awaiting Your Action':'Waiting For A Director'}</h2><a href="reviews.html">View All</a></div>
+    html=`${TEAM.nextLesson(TEAM.lessons(7)[0])}<section class="sec"><div class="sec-head"><h2>${dir?'Awaiting Your Action':'Waiting For A Director'}</h2><a href="reviews.html">View All</a></div>
       ${todo.length||dir?list(todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. ${dir?'Decide the final outcome.':'A director decides the final outcome.'}`,'View Review',!dir))):'<div class="card ann-none">No reviews are waiting for an outcome.</div>'}</section>`
       +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');

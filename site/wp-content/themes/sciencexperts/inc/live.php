@@ -246,7 +246,7 @@ function sxp_live_rows( $lessons, $kind ) {
 			echo '        <div><h3>' . esc_html( $lesson['subject'] ) . '</h3><p' . ( 'Happening now' === $words ? '' : sxp_live_count( 'relative', $lesson['start'], $say ) ) . '>' . esc_html( str_replace( '{}', $words, $say ) ) . '</p><span class="details">Class Details</span></div>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sxp_live_count() escapes what it prints.
 		} else {
 			echo '<div class="when"><b>' . esc_html( $start ) . '</b><span>to ' . esc_html( $end ) . '</span></div>' . "\n";
-			echo '        <div><h3>' . esc_html( $lesson['title'] ) . '</h3><p>' . esc_html( sxp_live_plan( $lesson )['topic'] ?? 'Topic to be posted by your tutor' ) . '</p><span class="details">Class Details</span></div>' . "\n";
+			echo '        <div><h3>' . esc_html( $lesson['title'] ) . '</h3><p>' . esc_html( sxp_live_plan( $lesson )['topic'] ?? ( sxp_dash_is_team() ? 'Topic to be posted by the tutor' : 'Topic to be posted by your tutor' ) ) . '</p><span class="details">Class Details</span></div>' . "\n";
 		}
 		// A parent looks and the learner joins: no Join on a parent's rows (Proposed: the mock's rows show it).
 		if ( ! sxp_dash_no_join( $lesson ) ) {

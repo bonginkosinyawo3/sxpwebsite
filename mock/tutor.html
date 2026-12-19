@@ -278,25 +278,28 @@ window.TEAM=(function(){
   const total=r=>r.ratings.reduce((n,x)=>n+x,0);
   const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
   const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
-  // The tutor's own live lessons in the days ahead, and each one's class plan. A Subject Advisor's are their subject's.
+  // The tutor's own live lessons in the days ahead, and each one's class plan. A Subject Advisor's are their subject's, and
+  // an administrator's and a director's are every course's (the owner, 19 Dec: administrators "see and access everything").
+  const every=role==='admin'||role==='director';
   const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
   function lessons(days){ const out=[], own=role==='sa'?[SXP.team.sa.subject]:SXP.team.tutor.subjects;
     for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
-      SXP.timetable.filter(x=>own.includes(x.subject)&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
+      SXP.timetable.filter(x=>(every||own.includes(x.subject))&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
     return out.sort((a,b)=>a.start-b.start); }
   const plan=l=>(s.plans||{})[key(l)]||l.plan||null;
   const savePlan=(l,p)=>{ s.plans=s.plans||{}; s.plans[key(l)]=p; keep(); };
   const course=subject=>`${SXP.learner.curric} Grade ${SXP.learner.grade} ${subject}`;
-  // The next live lesson with Join On Teams, at the top of a tutor's and a Subject Advisor's Home (owner, 18 Dec)
+  // The next live lesson with Join On Teams, at the top of a tutor's and a Subject Advisor's Home (owner, 18 Dec), and of an
+  // administrator's and a director's, where View All leads to every lesson of the next two weeks (owner, 19 Dec)
   function nextLesson(next){
     let top;
     if(next){
       const live=DASH.joinable(next), started=DASH.now>=next.start, open=DASH.opens(next), lab=DASH.dayLabel(next.start);
-      const lead=started?`Live now, until ${DASH.time(next.end)}`:`Your next live lesson is ${lab==='Today'||lab==='Tomorrow'?lab.toLowerCase():'on '+lab}, ${DASH.time(next.start)} to ${DASH.time(next.end)}`;
+      const lead=started?`Live now, until ${DASH.time(next.end)}`:`${every?'The':'Your'} next live lesson is ${lab==='Today'||lab==='Tomorrow'?lab.toLowerCase():'on '+lab}, ${DASH.time(next.start)} to ${DASH.time(next.end)}`;
       top=`<section class="next"><div><h2>${course(next.subject)}</h2><p>${lead}<br>${live?'You can join now':`Start joining from ${DASH.time(open)}, in ${DASH.until(open)}`}</p></div>
         <a class="btn" href="#" ${live?'':'aria-disabled="true"'} title="Opens in Microsoft Teams"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Join On Teams</a></section>`;
     } else top='<section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>';
-    return `<div class="sec-head"><h2>Upcoming Live Lessons</h2></div>${top}`;
+    return `<div class="sec-head"><h2>Upcoming Live Lessons</h2>${every?'<a href="live.html">View All</a>':''}</div>${top}`;
   }
   // The sheet: one form over the page
   const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
