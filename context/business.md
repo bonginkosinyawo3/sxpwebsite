@@ -4,6 +4,7 @@ Source: the live site, read 2026-12-04. From 10 Dec 2026 the live site answers a
 
 - **Name:** ScienceXperts eTutoring
 - **Location:** Observatory, Cape Town, 7925, South Africa
+- **Address on invoices:** 129 Main Rd, Observatory, Cape Town, 7925, as on the owner's own invoice spreadsheets (`assets/reference-docs/`). It is printed only on the Task Log's PDF invoice, under "To" (19 Dec); the public pages keep "Observatory, Cape Town". **To confirm** with the owner that this is the address tutors should invoice.
 - **Email:** sciencexpertstutoring@gmail.com (shown on the new Contact Us page since 10 Dec; **TBD:** an address on sciencexperts.co.za instead?)
 - **Phone / WhatsApp:** 063 881 8244 (the one number shown everywhere on the new site, footer included, from 2026-12-06). The old site also listed 067 248 6493; the owner retired it on 18 Dec ("change to the new number throughout the site"), and the four legal pages now give 063 881 8244 too.
 - **Domain:** www.sciencexpertstutoring.com (currently on Wix). **TBD:** where that domain is registered.
