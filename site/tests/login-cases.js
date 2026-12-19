@@ -79,7 +79,6 @@ check('reset link, email could not be sent', ['post=sxp_form:forgot', 'post=sxp_
 const COOKIE = 'sxp-resetpass-shimhash';
 const kept = v => (v.log.match(new RegExp(`^cookie ${COOKIE}: (.*)$`, 'm')) || [])[1];
 const EXPIRED = 'This link has expired or was already used. Enter your email to get a new one.';
-const SAVED = 'Your new password is saved. Log in with it now.';
 const link = (login = 'thabo', key = 'GoodKey123') => [`cookie=${COOKIE}:${login}:${key}`];
 const choose = (password, key = 'GoodKey123', more = []) => ['post=sxp_form:reset', `post=sxp_key:${key}`, `post=sxp_new:${password}`, ...more];
 const notice = html => (html.match(/<p class="note" id="note" role="alert">([^<]*)</) || [])[1] || '';
@@ -121,13 +120,11 @@ check('a plugin that asks for stronger passwords', [...choose('no-digits-here'),
 check('a form whose key is not the cookie\'s', [...choose('new-horse-77', 'Other111'), ...link(), `db=${DB}`], v => stays('forgot', EXPIRED)(v) || (setTo(v) ? 'it was saved' : ''));
 check('a form with no key', [...choose('new-horse-77', ''), ...link(), `db=${DB}`], v => stays('forgot', EXPIRED)(v) || (setTo(v) ? 'it was saved' : ''));
 check('a form sent with no cookie', [...choose('new-horse-77'), `db=${DB}`], v => stays('forgot', EXPIRED)(v) || (setTo(v) ? 'it was saved' : ''));
-check('saved', [...choose('new "horse" \\77'), ...link(), `db=${DB}`], v => stays('login', '')(v)
-  || (notice(v.html) === SAVED ? '' : `the log in form says "${notice(v.html)}"`)
+// saved: the person is logged in at once and lands on their dashboard (owner, 19 Dec), with no second form
+check('saved', [...choose('new "horse" \\77'), ...link(), 'tutor', `db=${DB}`], v => goes('/dashboard/')(v)
   || (setTo(v) === '21 new "horse" \\77' ? '' : `saved "${setTo(v)}", as it was sent`)
   || (kept(v) === '(removed)' ? '' : 'the cookie is left')
-  || (/name="log"[^>]*value="thabo@example\.com"/.test(v.html) ? '' : 'the email is not filled in')
-  || (/new "horse"|new &quot;horse/.test(v.html) ? 'the password is printed back' : '')
-  || (/is_user_logged_in|logged in as/.test(v.log) ? 'the person was logged in' : ''));
+  || (/^logged in as 21$/m.test(v.log) ? '' : 'the person was not logged in, or was to be remembered'));
 check('the day it changed is noted', ['ask=get_user_meta:21,sxp_password_changed', `db=${DB}`], v => (/^JSON \[\d{9,}\]$/.test(v.html.trim()) ? '' : `noted: ${v.html.trim()}`));
 check('logging in with the new password', [...login('thabo@example.com', 'new "horse" \\77'), 'tutor', `db=${DB}`], goes('/dashboard/'));
 check('the old password no longer works', [...login('thabo@example.com', 'correct-horse'), 'tutor', `db=${DB}`], stays('login', WRONG));

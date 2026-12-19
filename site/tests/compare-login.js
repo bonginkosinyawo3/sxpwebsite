@@ -152,17 +152,14 @@ const step = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filt
     await r.close(); await f.close();
     for (const [file, want, words, colour] of [
       ['log-in-reset-short.html', 'reset', 'Use at least 8 characters.', 'rgb(184, 67, 58)'],
-      ['log-in-saved.html', 'login', 'Your new password is saved. Log in with it now.', null],
       ['log-in-expired.html', 'forgot', 'This link has expired or was already used. Enter your email to get a new one.', 'rgb(184, 67, 58)'],
     ]) {
       const q = await ctx.newPage(); watch(q, file); await q.goto(THEME + file); await settle(q);
       const got = await q.evaluate(() => { const n = [...document.querySelectorAll('.fstep:not([hidden]) .note')].find(x => !x.hidden); return n ? [n.textContent, getComputedStyle(n).color, (document.getElementById('email') || {}).value] : ['no line']; });
       const muted = await q.evaluate(() => getComputedStyle(document.querySelector('.auth-head .sub') || document.body).color);
       if (await step(q) !== want || got[0] !== words || got[1] !== (colour || muted)) errors.push(`${w} ${file}: step ${await step(q)}, line ${got.slice(0, 2)}`);
-      if (file === 'log-in-saved.html' && got[2] !== EMAIL) errors.push(`${w} after saving, the email box holds "${got[2]}"`);
       if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push(`${w} ${file} overflows sideways`);
       if (w >= 1024 && await q.evaluate(() => document.documentElement.scrollHeight > innerHeight)) errors.push(`${w} ${file} does not fit one screen`);
-      if (w === 390 && file === 'log-in-saved.html') await q.screenshot({ path: `${out}/login-saved-${w}.png`, fullPage: true });
       await q.close();
     }
 
@@ -177,7 +174,7 @@ const step = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filt
 
   // 8. JavaScript off: the address alone decides which step shows
   const plain = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
-  for (const [file, want] of [['log-in.html', 'login'], ['log-in-forgot.html', 'forgot'], ['log-in-sent.html', 'sent'], ['log-in-reset.html', 'reset'], ['log-in-saved.html', 'login']]) {
+  for (const [file, want] of [['log-in.html', 'login'], ['log-in-forgot.html', 'forgot'], ['log-in-sent.html', 'sent'], ['log-in-reset.html', 'reset']]) {
     const q = await plain.newPage(); await q.goto(THEME + file);
     const vis = [];
     for (const name of ['login', 'forgot', 'sent', 'reset']) if (await q.locator(`.fstep[data-step="${name}"]`).isVisible()) vis.push(name);

@@ -739,6 +739,18 @@ function reset_password( $user, $new_pass ) {
 	do_action( 'after_password_reset', $user, $new_pass );
 	fwrite( STDERR, 'password set for ' . $user->ID . ': ' . $new_pass . "\n" );
 }
+// Logging someone in without the form, as after a new password is saved: written to the log.
+function wp_set_current_user( $user_id ) {
+	global $shim;
+	foreach ( shim_people() as $id => $person ) {
+		if ( (int) $id === (int) $user_id ) {
+			$shim['user'] = $person['role'];
+		}
+	}
+}
+function wp_set_auth_cookie( $user_id, $remember = false ) {
+	fwrite( STDERR, 'logged in as ' . (int) $user_id . ( $remember ? ', remembered' : '' ) . "\n" );
+}
 // The theme's cookie for a link to set a password: written to the log in place of being sent.
 function sxp_login_reset_cookie( $value ) {
 	fwrite( STDERR, 'cookie ' . sxp_login_reset_cookie_name() . ': ' . ( '' === $value ? '(removed)' : $value ) . "\n" );

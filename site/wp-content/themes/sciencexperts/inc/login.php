@@ -301,13 +301,14 @@ function sxp_login_reset( $sent ) {
 	}
 	reset_password( $user, $typed );
 	sxp_login_reset_cookie( '' );
-	sxp_login_state(
-		array(
-			'step'   => 'login',
-			'key'    => '',
-			'notice' => 'Your new password is saved. Log in with it now.',
-		)
-	);
+	// The person is logged in at once and lands on their dashboard (owner, 19 Dec): the link in the email has
+	// already shown that the account is theirs, so a second form asking for the password they just typed adds nothing.
+	wp_set_current_user( (int) $user->ID );
+	wp_set_auth_cookie( (int) $user->ID, false );
+	do_action( 'wp_login', $user->user_login, $user );
+	nocache_headers();
+	wp_safe_redirect( sxp_after_login_url( $user ) );
+	exit;
 }
 
 /**
