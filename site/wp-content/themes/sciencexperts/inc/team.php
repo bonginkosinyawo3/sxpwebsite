@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * under Join Our Team ("A Bit About the Programme").
  */
 function sxp_story() {
-	return 'We are an online tutoring business in South Africa, founded by Provincial Top Achievers across different provinces in South Africa who currently study MBChB (Medicine) at the University of Cape Town (UCT). We offer affordable online tutoring services to cater for all needs of the student. We have a variety of packages, those in group tutoring and 1-on-1 private tutoring. We tutor grades 10, 11 and 12. We currently tutor on weekends but we can tutor on weekdays depending on the needs of the student. We are committed to providing quality and affordable tutoring services. The business was founded in 2023.';
+	return 'We are an online tutoring business in South Africa, founded by Provincial Top Achievers across different provinces in South Africa who currently study MBChB (Medicine) at the University of Cape Town (UCT). We offer affordable online tutoring services to cater for all needs of the student. We have a variety of packages, those in group tutoring and 1-on-1 private tutoring. We tutor grades 10, 11 and 12, seven days a week. We are committed to providing quality and affordable tutoring services. The business was founded in 2023.';
 }
 
 /**

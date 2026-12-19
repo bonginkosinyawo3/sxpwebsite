@@ -59,6 +59,5 @@ Payment: **Paystack**, recurring monthly by card (owner, 9 Dec 2026: the Paystac
 - Whether IEB has a 4-subject package (IEB prices for 2 and 3 subjects were confirmed on 10 Dec 2026).
 - **1-on-1 private tutoring:** mentioned on the About page, but no package or price is listed.
 - **Subjects offered** per curriculum. Tutor bios mention Mathematics, Physical Sciences, Life Sciences, Accounting, Business Studies, Geography and English FAL.
-- **Schedule:** the About page says "we currently tutor on weekends"; the home and packages pages say classes run "throughout the week". Which is current?
 - Discounts, sibling pricing, trial class.
 - Should the new checkout take the registration fee and the first month in one payment?
