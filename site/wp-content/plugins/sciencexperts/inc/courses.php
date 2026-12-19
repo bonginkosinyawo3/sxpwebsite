@@ -276,6 +276,11 @@ function sxp_courses_page() {
 				</tbody>
 			</table>
 		<?php endif; ?>
+		<?php
+		if ( function_exists( 'sxp_example_section' ) ) {
+			sxp_example_section();
+		}
+		?>
 	</div>
 	<?php
 }

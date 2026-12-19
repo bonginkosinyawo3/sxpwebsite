@@ -55,7 +55,7 @@ expect(!/No Longer Offered/.test(v.html), 'No Longer Offered shows with nothing 
 expect(v.site.mail.length === 0, 'making courses sent an email');
 v = screen(['tutor', 'get=sxp_made:22']);
 r = rows(v.html);
-expect(/22 courses were made, as drafts\./.test(v.html) && /All 22 courses are made\./.test(v.html) && !/<button/.test(v.html), 'after making them the screen should say so, with no button');
+expect(/22 courses were made, as drafts\./.test(v.html) && /All 22 courses are made\./.test(v.html) && !/sxp_create_courses|Create the/.test(v.html), 'after making them the screen should say so, with no button to make more');
 expect(r.length === 22 && r.every(x => x[1] === 'Draft' && /^\/wp-admin\/admin\.php\?page=create-course&(amp;)?course_id=\d+$/.test(x[2])), `the rows after making: ${JSON.stringify(r[0])}`);
 // pressed again (an old tab): nothing is made twice
 v = press();

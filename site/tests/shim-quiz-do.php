@@ -2,7 +2,7 @@
 /**
  * Part of the stand-in for WordPress (shim.php): Tutor LMS starting an attempt at a quiz and marking it, as
  * Tutor LMS 4.2.4 does (classes/Quiz.php: quiz_attempt() and manage_attempt_answers()). Only what a quiz of
- * single-choice and true-or-false questions needs is here.
+ * single-choice, true-or-false and multiple-choice questions needs is here.
  *
  * It reads the db's quiz_paper (a quiz's questions, each with its answers) and writes attempts and
  * attempt_answers: each with attempt_answer_id, user_id, quiz_id, question_id, quiz_attempt_id, given_answer,
@@ -69,9 +69,24 @@ class Quiz {
 				$question = $paper[ (int) $question_id ];
 				$given    = $quiz_answers[ $question_id ] ?? '';
 				$right    = false;
-				foreach ( $question['answers'] as $answer ) {
-					if ( (int) $answer['answer_id'] === (int) $given && ! empty( $answer['is_correct'] ) ) {
-						$right = true;
+				if ( 'multiple_choice' === ( $question['question_type'] ?? '' ) ) {
+					// As Tutor LMS: the answers ticked, as a list, must be exactly the right ones; the list is kept serialised.
+					$given = array_values( array_filter( (array) $given, fn ( $id ) => is_numeric( $id ) && (int) $id > 0 ) );
+					$wants = array();
+					foreach ( $question['answers'] as $answer ) {
+						if ( ! empty( $answer['is_correct'] ) ) {
+							$wants[] = (int) $answer['answer_id'];
+						}
+					}
+					$right = 0 === count( array_diff( $wants, array_map( 'intval', $given ) ) ) && count( $wants ) === count( $given );
+					$given = serialize( $given );
+				} elseif ( is_array( $given ) ) {
+					$given = ''; // a list where one answer's number is expected counts for nothing
+				} else {
+					foreach ( $question['answers'] as $answer ) {
+						if ( (int) $answer['answer_id'] === (int) $given && ! empty( $answer['is_correct'] ) ) {
+							$right = true;
+						}
 					}
 				}
 				$mark    = (float) ( $question['question_mark'] ?? 1 );

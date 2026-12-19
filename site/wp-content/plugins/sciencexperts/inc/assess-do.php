@@ -8,6 +8,9 @@
  * page does (Quiz::quiz_attempt() and Quiz::manage_attempt_answers(), read in Tutor LMS 4.2.4). Our page shows a
  * quiz only when every question is one to pick a single answer from (single choice, or true or false), every
  * answer is text, and the quiz has no time limit. Any other quiz stays on Tutor LMS's own page.
+ * Tutor LMS's builder keeps a new single choice question as "multiple_choice" with its "several right answers"
+ * setting off (19 Dec, read in its assets/src/js/v3/shared/utils/quiz.ts): that counts as single choice here, and
+ * its answer is handed to Tutor LMS as a list of one, which is how Tutor LMS marks that kind.
  * On our page every question shows, in the tutor's order, and a quiz is taken once (Proposed).
  *
  * An assignment is handed in as files: photos, a PDF or a Word document (Proposed: up to 10 files, 8 MB each).
@@ -83,7 +86,7 @@ function sxp_assess_url( $step_id, $from = '' ) {
  * A quiz's questions as our page shows them, or null when the quiz is not one our page can show.
  * Asked once for each quiz while a page is drawn.
  *
- * @return array[]|null Each: id, text, more (extra text under the question, HTML), why (the line shown with the
+ * @return array[]|null Each: id, type (as Tutor LMS names the kind of question), text, more (extra text under the question, HTML), why (the line shown with the
  *                      answers afterwards, HTML), options (each: id, text, right).
  */
 function sxp_quiz_paper( $quiz_id ) {
@@ -111,8 +114,17 @@ function sxp_quiz_paper( $quiz_id ) {
 	}
 	$paper = array();
 	foreach ( $questions as $question ) {
-		if ( ! is_object( $question ) || ! in_array( (string) ( $question->question_type ?? '' ), array( 'single_choice', 'true_false' ), true ) ) {
+		$type = is_object( $question ) ? (string) ( $question->question_type ?? '' ) : '';
+		if ( ! in_array( $type, array( 'single_choice', 'true_false', 'multiple_choice' ), true ) ) {
 			return null;
+		}
+		// A question to tick several answers on is not one our page shows.
+		if ( 'multiple_choice' === $type ) {
+			$settings = maybe_unserialize( $question->question_settings ?? '' );
+			$several  = is_array( $settings ) ? ( $settings['has_multiple_correct_answer'] ?? '' ) : '';
+			if ( in_array( $several, array( true, 1, '1', 'true', 'yes', 'on' ), true ) ) {
+				return null;
+			}
 		}
 		$options = array();
 		$right   = 0;
@@ -137,6 +149,7 @@ function sxp_quiz_paper( $quiz_id ) {
 		}
 		$paper[] = array(
 			'id'      => (int) $question->question_id,
+			'type'    => $type,
 			'text'    => trim( wp_strip_all_tags( (string) ( $question->question_title ?? '' ) ) ),
 			'more'    => trim( wp_kses_post( (string) ( $question->question_description ?? '' ) ) ),
 			'why'     => trim( wp_kses_post( (string) ( $question->answer_explanation ?? '' ) ) ),
@@ -173,8 +186,13 @@ function sxp_quiz_picks( $quiz_id, $user_id ) {
 	}
 	$picks = array();
 	foreach ( (array) call_user_func( $read, (int) $graded->attempt_id ) as $row ) {
-		if ( is_object( $row ) && ! empty( $row->question_id ) && is_numeric( $row->given_answer ?? null ) ) {
-			$picks[ (int) $row->question_id ] = (int) $row->given_answer;
+		// One answer's number; for a "multiple_choice" question Tutor LMS keeps a list, here of one.
+		$given = is_object( $row ) ? maybe_unserialize( $row->given_answer ?? null ) : null;
+		if ( is_array( $given ) && 1 === count( $given ) ) {
+			$given = reset( $given );
+		}
+		if ( is_object( $row ) && ! empty( $row->question_id ) && is_numeric( $given ) ) {
+			$picks[ (int) $row->question_id ] = (int) $given;
 		}
 	}
 	return $picks;
@@ -202,7 +220,7 @@ function sxp_quiz_hand_in( $quiz_id, $user_id, $picks ) {
 		if ( ! in_array( $pick, array_column( $question['options'], 'id' ), true ) ) {
 			return new WP_Error( 'sxp_open', 'Please answer question ' . ( $at + 1 ) . ' first.', $at );
 		}
-		$answers[ $question['id'] ] = $pick;
+		$answers[ $question['id'] ] = 'multiple_choice' === $question['type'] ? array( $pick ) : $pick;
 	}
 	$course_id = (int) sxp_step_course_id( $quiz_id );
 	$tools     = tutor_utils();

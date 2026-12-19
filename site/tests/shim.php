@@ -526,6 +526,9 @@ function get_users( $args ) {
 		if ( isset( $args['role'] ) && ! in_array( $args['role'], $person['roles'], true ) ) {
 			continue;
 		}
+		if ( isset( $args['capability'] ) && ! user_can( (int) $id, $args['capability'] ) ) {
+			continue;
+		}
 		if ( isset( $args['meta_key'] ) && (string) get_user_meta( $id, $args['meta_key'], true ) !== (string) ( $args['meta_value'] ?? '' ) ) {
 			continue;
 		}
@@ -545,9 +548,31 @@ function update_user_meta( $id, $key, $value ) {
 	return true;
 }
 // A person by number.
-function delete_user_meta( $id, $key ) {
+function delete_user_meta( $id, $key, $value = '' ) {
 	global $shim;
+	// With a value, only that one of several kept under the name goes (the courses a tutor is listed on).
+	if ( '' !== $value && is_array( $shim['db']['usermeta'][ $id ][ $key ] ?? null ) ) {
+		$shim['db']['usermeta'][ $id ][ $key ] = array_values( array_filter( $shim['db']['usermeta'][ $id ][ $key ], fn ( $kept ) => (string) $kept !== (string) $value ) );
+		return true;
+	}
 	unset( $shim['db']['usermeta'][ $id ][ $key ] );
+	return true;
+}
+// One more value under a name that keeps several (the stand-in keeps those as a list).
+function add_user_meta( $id, $key, $value ) {
+	global $shim;
+	$had = $shim['db']['usermeta'][ $id ][ $key ] ?? array();
+	$shim['db']['usermeta'][ $id ][ $key ] = array_merge( is_array( $had ) ? $had : ( '' === $had ? array() : array( $had ) ), array( (string) $value ) );
+	return true;
+}
+// A note taken off every account at once (a learner's tick on a lesson that is deleted).
+function delete_metadata( $kind, $id, $key, $value = '', $all = false ) {
+	global $shim;
+	if ( 'user' === $kind && $all ) {
+		foreach ( array_keys( $shim['db']['usermeta'] ?? array() ) as $user ) {
+			unset( $shim['db']['usermeta'][ $user ][ $key ] );
+		}
+	}
 	return true;
 }
 function get_userdata( $id ) {
@@ -1248,6 +1273,13 @@ function wp_insert_post( $post ) {
 		if ( '' !== (string) ( $post['post_content'] ?? '' ) ) {
 			$shim['db']['posts'][ $id ]['content'] = $post['post_content'];
 		}
+		// what it belongs to and its place among the others, when given (a topic of a course, a step of a topic)
+		if ( ! empty( $post['post_parent'] ) ) {
+			$shim['db']['posts'][ $id ]['parent'] = (int) $post['post_parent'];
+		}
+		if ( isset( $post['menu_order'] ) ) {
+			$shim['db']['posts'][ $id ]['order'] = (int) $post['menu_order'];
+		}
 		return $id;
 	}
 	$shim['made'][] = $post['post_name'] . ' "' . $post['post_title'] . '" ' . $post['post_status'];
@@ -1390,7 +1422,74 @@ function get_post_meta( $id, $key, $single = false ) {
 // holds a given value (sxp_claim() in inc/billing.php). As MySQL does, it changes nothing and answers 0 when the
 // detail was never saved, holds something else, or already holds the new value.
 class Shim_Wpdb {
-	public $postmeta = 'wp_postmeta';
+	public $postmeta  = 'wp_postmeta';
+	public $prefix    = 'wp_';
+	public $insert_id = 0;
+	// Tutor LMS's two tables of quiz questions and their answers are the db's quiz_paper: each quiz's questions,
+	// each with its answers. A question's or an answer's number is the biggest so far plus one.
+	public function insert( $table, $data ) {
+		global $shim;
+		$shim['db']['quiz_paper'] = $shim['db']['quiz_paper'] ?? array();
+		$top                      = 5000;
+		foreach ( $shim['db']['quiz_paper'] as $questions ) {
+			foreach ( $questions as $question ) {
+				$top = max( $top, (int) $question['question_id'], ...array_map( 'intval', array_column( $question['answers'] ?? array(), 'answer_id' ) ) );
+			}
+		}
+		if ( 'wp_tutor_quiz_questions' === $table && ! empty( $data['quiz_id'] ) ) {
+			$this->insert_id = $top + 1;
+			$shim['db']['quiz_paper'][ (int) $data['quiz_id'] ][] = array( 'question_id' => $this->insert_id ) + array_diff_key( $data, array( 'quiz_id' => 1 ) ) + array( 'answers' => array() );
+			return 1;
+		}
+		if ( 'wp_tutor_quiz_question_answers' === $table ) {
+			foreach ( $shim['db']['quiz_paper'] as $quiz => $questions ) {
+				foreach ( $questions as $at => $question ) {
+					if ( (int) $question['question_id'] === (int) ( $data['belongs_question_id'] ?? 0 ) ) {
+						$this->insert_id = $top + 1;
+						$shim['db']['quiz_paper'][ $quiz ][ $at ]['answers'][] = array( 'answer_id' => $this->insert_id ) + $data;
+						return 1;
+					}
+				}
+			}
+		}
+		trigger_error( 'the stand-in only knows $wpdb->insert() on the two quiz tables' );
+		return false;
+	}
+	public function prepare( $query, ...$args ) {
+		return vsprintf( str_replace( '%d', '%u', $query ), array_map( 'intval', $args ) );
+	}
+	public function get_col( $query ) {
+		global $shim;
+		if ( preg_match( '/^SELECT question_id FROM wp_tutor_quiz_questions WHERE quiz_id = (\d+)$/', $query, $m ) ) {
+			return array_column( $shim['db']['quiz_paper'][ (int) $m[1] ] ?? array(), 'question_id' );
+		}
+		trigger_error( 'the stand-in does not know this $wpdb->get_col()' );
+		return array();
+	}
+	public function delete( $table, $where ) {
+		global $shim;
+		if ( 'wp_tutor_quiz_questions' === $table && isset( $where['quiz_id'] ) ) {
+			unset( $shim['db']['quiz_paper'][ (int) $where['quiz_id'] ] );
+			return 1;
+		}
+		if ( 'wp_tutor_quiz_question_answers' === $table && isset( $where['belongs_question_id'] ) ) {
+			foreach ( $shim['db']['quiz_paper'] ?? array() as $quiz => $questions ) {
+				foreach ( $questions as $at => $question ) {
+					if ( (int) $question['question_id'] === (int) $where['belongs_question_id'] ) {
+						$shim['db']['quiz_paper'][ $quiz ][ $at ]['answers'] = array();
+					}
+				}
+			}
+			return 1;
+		}
+		if ( in_array( $table, array( 'wp_tutor_quiz_attempts', 'wp_tutor_quiz_attempt_answers' ), true ) && isset( $where['quiz_id'] ) ) {
+			$name = 'wp_tutor_quiz_attempts' === $table ? 'attempts' : 'attempt_answers';
+			$shim['db'][ $name ] = array_values( array_filter( $shim['db'][ $name ] ?? array(), fn ( $row ) => (int) $row['quiz_id'] !== (int) $where['quiz_id'] ) );
+			return 1;
+		}
+		trigger_error( 'the stand-in does not know this $wpdb->delete()' );
+		return false;
+	}
 	public function update( $table, $data, $where ) {
 		global $shim;
 		if ( $table !== $this->postmeta || array( 'meta_value' ) !== array_keys( $data ) || array( 'post_id', 'meta_key', 'meta_value' ) !== array_keys( $where ) ) {
@@ -1555,6 +1654,30 @@ function media_handle_upload( $box, $parent, $data = array(), $overrides = array
 	);
 	return $id;
 }
+// A temporary file, and a file from the server's own disk taken into the Media Library (the example's files).
+// A name with "unlucky" in it is refused, as media_handle_upload() does here. nomedia: every file is refused.
+function wp_tempnam( $name = '' ) {
+	return tempnam( sys_get_temp_dir(), 'shim' );
+}
+function media_handle_sideload( $file, $parent = 0, $desc = null, $data = array() ) {
+	global $shim;
+	if ( ! is_file( $file['tmp_name'] ) || in_array( 'nomedia', $GLOBALS['argv'], true ) || false !== strpos( $file['name'], 'unlucky' ) ) {
+		return new WP_Error( 'upload_error', 'The uploaded file could not be moved.' );
+	}
+	$bytes = filesize( $file['tmp_name'] );
+	unlink( $file['tmp_name'] ); // WordPress moves the temporary file into its uploads
+	$id                         = max( array_merge( array( 100 ), array_map( 'intval', array_keys( $shim['db']['posts'] ) ) ) ) + 1;
+	$shim['db']['posts'][ $id ] = array(
+		'type'   => 'attachment',
+		'status' => 'inherit',
+		'title'  => (string) ( $data['post_title'] ?? pathinfo( $file['name'], PATHINFO_FILENAME ) ),
+		'parent' => (int) $parent,
+		'author' => get_current_user_id(),
+		'url'    => '/wp-content/uploads/2027/02/' . sanitize_file_name( $file['name'] ),
+		'bytes'  => (int) $bytes,
+	);
+	return $id;
+}
 function wp_delete_attachment( $id, $force = false ) {
 	global $shim;
 	if ( 'attachment' !== ( $shim['db']['posts'][ $id ]['type'] ?? '' ) ) {
@@ -1572,7 +1695,15 @@ function wp_get_attachment_url( $id ) {
 	$post = $shim['db']['posts'][ $id ] ?? null;
 	return ( $post && 'attachment' === $post['type'] ) ? $post['url'] : false;
 }
+function maybe_serialize( $value ) {
+	return ( is_array( $value ) || is_object( $value ) ) ? serialize( $value ) : $value;
+}
 function maybe_unserialize( $value ) {
+	// As WordPress: text that is a saved list is read back into the list; anything else stays as it is.
+	if ( is_string( $value ) && preg_match( '/^a:\d+:\{.*\}$/s', trim( $value ) ) ) {
+		$read = @unserialize( trim( $value ), array( 'allowed_classes' => false ) ); // phpcs:ignore
+		return false === $read ? $value : $read;
+	}
 	return $value;
 }
 // WordPress's steps for making a post's text ready. The lessons the tests use are saved as finished HTML, so

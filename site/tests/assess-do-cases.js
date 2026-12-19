@@ -181,6 +181,11 @@ const KINDS = [
   ['Single choice and true or false', { paper: [one, { q: 'True?', type: 'true_false', options: ['True', 'False'], answer: 1, why: '' }] }, true],
   ['With a time limit', { paper: [one], time: 20 }, false],
   ['With a tick-several question', { paper: [one, { q: 'Several?', type: 'multiple_choice', options: ['A', 'B', 'C'], right: [0, 1], why: '' }] }, false],
+  // Tutor LMS's builder now keeps a single choice question as multiple_choice with "several right answers" off
+  ['Single choice as the builder keeps it now', { paper: [one, { q: 'Pick one?', type: 'multiple_choice', settings: { question_type: 'multiple_choice', has_multiple_correct_answer: '' }, options: ['A', 'B', 'C'], answer: 2, why: '' }] }, true],
+  ['Single choice as the builder keeps it, its settings as saved text', { paper: [{ q: 'Pick one?', type: 'multiple_choice', settings: 'a:1:{s:27:"has_multiple_correct_answer";b:0;}', options: ['A', 'B'], answer: 0, why: '' }] }, true],
+  ['Tick several, with one right answer for now', { paper: [{ q: 'Several?', type: 'multiple_choice', settings: { has_multiple_correct_answer: '1' }, options: ['A', 'B', 'C'], answer: 1, why: '' }] }, false],
+  ['Tick several, its settings as saved text', { paper: [{ q: 'Several?', type: 'multiple_choice', settings: 'a:1:{s:27:"has_multiple_correct_answer";b:1;}', options: ['A', 'B'], answer: 1, why: '' }] }, false],
   ['With a written answer', { paper: [one, { q: 'Explain.', type: 'open_ended', options: [], why: '' }] }, false],
   ['With two right answers', { paper: [{ q: 'Two?', options: ['A', 'B', 'C'], right: [0, 2], why: '' }] }, false],
   ['With no right answer', { paper: [{ q: 'None?', options: ['A', 'B'], right: [], why: '' }] }, false],
@@ -214,6 +219,18 @@ expect(notes(v.html)[0] === '2 multiple choice questions. Your mark shows as soo
 v = visit('assessment', ['user=learner', ...sendQuiz(KQ, [0, 1])]);
 expect(goes(v) === `/assessment/?id=${KQ}&did=quiz`, `the two-question quiz: "${goes(v)}"`);
 expect(result(visit('assessment', ['user=learner', `get=id:${KQ}`]).html) === 'You Got 2 Out Of 2 | Submitted today at 14:10.', 'the two-question quiz was not marked 2 out of 2');
+// the builder's single choice is taken on our page too: its answer goes to Tutor LMS as a list of one, and is read back
+const BQ = idOf(kinds, 'Single choice as the builder keeps it now');
+v = visit('assessment', ['user=learner', ...sendQuiz(BQ, [0, 2])]);
+expect(goes(v) === `/assessment/?id=${BQ}&did=quiz`, `the builder's single choice: "${goes(v)}"`);
+expect(result(visit('assessment', ['user=learner', `get=id:${BQ}`]).html) === 'You Got 2 Out Of 2 | Submitted today at 14:10.', 'the builder\'s single choice was not marked 2 out of 2');
+const BA = site().attempt_answers.filter(a => a.quiz_id === BQ).map(a => String(a.given_answer));
+expect(BA.length === 2 && /^\d+$/.test(BA[0]) && /^a:1:\{i:0;i:\d+;\}$/.test(BA[1]), `the answers as kept: ${JSON.stringify(BA)}`);
+const BW = idOf(kinds, 'Single choice as the builder keeps it, its settings as saved text');
+v = visit('assessment', ['user=learner', ...sendQuiz(BW, [1])]);
+expect(goes(v) === `/assessment/?id=${BW}&did=quiz`, `the builder's single choice, a wrong answer: "${goes(v)}"`);
+v = visit('assessment', ['user=learner', `get=id:${BW}`]);
+expect(result(v.html) === 'You Got 0 Out Of 1 | Submitted today at 14:10.', `a wrong answer on the builder's single choice: "${result(v.html)}"`);
 // one question says "1 multiple choice question"
 const single = empty(), nextS = { id: 200 };
 addCourse(single, nextS, { curric: 'CAPS', grade: 11, subject: 'Mathematics', topics: [{ t: 'One', steps: [{ title: 'One question', kind: 'tutor_quiz', paper: [one] }] }] });

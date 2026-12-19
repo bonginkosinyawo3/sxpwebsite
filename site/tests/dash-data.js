@@ -50,7 +50,7 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
       if (step.kind === 'tutor_quiz' && step.paper) {
         site.quiz_paper[sid] = step.paper.map((q, qi) => {
           const qid = sid * 100 + qi + 1;
-          return { question_id: qid, question_title: q.q, question_description: q.more || '', answer_explanation: q.why ? `<p>${esc(q.why)}</p>` : '', question_type: q.type || 'single_choice', question_mark: q.mark == null ? '1.00' : Number(q.mark).toFixed(2),
+          return { question_id: qid, question_title: q.q, question_description: q.more || '', answer_explanation: q.why ? `<p>${esc(q.why)}</p>` : '', question_type: q.type || 'single_choice', question_settings: q.settings === undefined ? '' : q.settings, question_mark: q.mark == null ? '1.00' : Number(q.mark).toFixed(2),
             answers: q.options.map((o, oi) => ({ answer_id: qid * 10 + oi + 1, answer_title: o, is_correct: (q.right ? q.right.includes(oi) : oi === q.answer) ? '1' : '0', answer_view_format: q.format || 'text' })) };
         });
         (site.meta[sid] = site.meta[sid] || {}).tutor_quiz_option = { time_limit: { time_value: step.time || 0, time_type: 'minutes' }, attempts_allowed: 10, passing_grade: 80, max_questions_for_answer: 10, questions_order: 'rand' };

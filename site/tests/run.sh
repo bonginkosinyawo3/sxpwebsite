@@ -122,6 +122,11 @@
 #      the mock's reviews.html, review.html and admin.html, a draft is saved in place, the form is checked before it
 #      is sent, and all of it works with JavaScript off, at five screen sizes (compare-reviews.js, which serves the
 #      pages itself on a spare port)
+#  31. the example content (owner, 19 Dec): the part of Course Set-Up that offers it, the two topics with every kind
+#      of step as Tutor LMS keeps them, the questions, the files, the two live lessons, the tutor on both courses and
+#      the class plans; what a learner and the tutor then see, a quiz taken and marked; loading twice; removing it
+#      with everything else left as it was; who may press the buttons; and what happens when the files cannot be
+#      copied, a lesson is already there, the courses are not made or Tutor LMS is off (example-cases.js)
 # Needs php, python3 and node with Playwright. Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -183,6 +188,7 @@ node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
 node "$HERE/review-cases.js" "$THEME" "$OUT/review-cases" || true
+node "$HERE/example-cases.js" "$THEME" "$OUT/example-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)
