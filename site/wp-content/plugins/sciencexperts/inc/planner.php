@@ -6,8 +6,8 @@
  * given to people, each ticked off by the person it was given to. The mock: mock/templates/planner.html.
  *
  * What is kept: one record for an event. A repeated event is saved as its own copies when it is added, so each can be
- * changed by itself. Files are kept locked (inc/files.php) in their own folder and open only for those who see the
- * event.
+ * changed by itself; the copies share a series, so the whole repeat can be changed or removed at once too. Files are
+ * kept locked (inc/files.php) in their own folder and open only for those who see the event.
  *
  * Who sees what: an event is seen by those it is for (everyone, tutors, Subject Advisors or administrators), by
  * whoever added it or is responsible for it, by anyone with a task in it, and by administrators (a director too).
@@ -18,7 +18,12 @@
  * the school breaks (the timetable's Dates And Breaks, inc/timetable.php).
  *
  * Emails: to a person when a task is given to them, and when they are made responsible for an event (never to the
- * person who is saving the event). The page is the theme's (page-planner.php, assets/js/planner.js).
+ * person who is saving the event); to everyone an event is for when it is added, if the form says so; and the
+ * reminder before an event, on the morning of the day chosen. No email carries the meeting link or a file.
+ *
+ * Added on 20 Dec (owner: "You can add all these"): the reminder, the email when an event is added, an event moved
+ * to another day by dragging it, the whole repeat changed or removed at once, and the year's words for its PDF.
+ * The page is the theme's (page-planner.php, assets/js/planner.js, assets/js/planner-pdf.js).
  *
  * @package ScienceXperts
  */
@@ -133,6 +138,61 @@ function sxp_planner_repeats() {
 		'two'   => 'Every 2 Weeks',
 		'month' => 'Every Month',
 	);
+}
+
+/**
+ * When an event's reminder can go: how many days before => its name. '' is no reminder.
+ */
+function sxp_planner_reminders() {
+	return array(
+		''  => 'No Reminder',
+		'0' => 'On The Day',
+		'1' => 'The Day Before',
+		'2' => '2 Days Before',
+		'7' => 'A Week Before',
+	);
+}
+
+/**
+ * A reminder in words, for the event's own page.
+ */
+function sxp_planner_remind_says( $remind ) {
+	$says = array(
+		'0' => 'By email, on the day',
+		'1' => 'By email, the day before',
+		'2' => 'By email, 2 days before',
+		'7' => 'By email, a week before',
+	);
+	return $says[ $remind ] ?? '';
+}
+
+/**
+ * How a repeat is said on an event's own page.
+ */
+function sxp_planner_repeat_says( $repeat ) {
+	$says = array(
+		'week'  => 'Every week',
+		'two'   => 'Every 2 weeks',
+		'month' => 'Every month',
+	);
+	return $says[ $repeat ] ?? '';
+}
+
+/**
+ * A day some days on (or back).
+ */
+function sxp_planner_add_days( $day, $by ) {
+	$at = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $day );
+	return $at ? $at->modify( ( $by >= 0 ? '+' : '' ) . (int) $by . ' days' )->format( 'Y-m-d' ) : (string) $day;
+}
+
+/**
+ * How many days lie from one day to another (less than 0 when the second is the earlier).
+ */
+function sxp_planner_days_between( $from, $to ) {
+	$a = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $from );
+	$b = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $to );
+	return $a && $b ? (int) $a->diff( $b )->format( '%r%a' ) : 0;
 }
 
 /**
@@ -280,8 +340,10 @@ function sxp_planner_when( $event ) {
  * @param array $kept What the record holds.
  * @param int   $id   The record's number, or 0 for one that is not kept yet.
  * @return array id, auto (''), title, kind, date, end ('' for one day), allday, start, finish, place, link, desc, for,
- *               by, lead, links (each name, url), files, tasks (each id, what, who, due, done: the moment or 0) and
- *               next (the number the next task gets).
+ *               by, lead, links (each name, url), files, tasks (each id, what, who, due, done: the moment or 0),
+ *               next (the number the next task gets), remind (days before, or '' for none; an event kept before
+ *               reminders came counts as the day before), reminded (the day and reminder a reminder went for),
+ *               series (shared by the events of one repeat, or '') and repeat (how that repeat goes).
  */
 function sxp_planner_event( $kept, $id = 0 ) {
 	$kept   = is_array( $kept ) ? $kept : array();
@@ -323,9 +385,15 @@ function sxp_planner_event( $kept, $id = 0 ) {
 			$next    = max( $next, (int) $task['id'] + 1 );
 		}
 	}
+	$remind = array_key_exists( 'remind', $kept ) ? ( is_string( $kept['remind'] ) && isset( sxp_planner_reminders()[ $kept['remind'] ] ) ? $kept['remind'] : '' ) : '1';
+	$series = 1 === preg_match( '/^[A-Za-z0-9-]{1,40}$/', $text( 'series' ) ) ? $text( 'series' ) : '';
 	return array(
-		'id'     => (int) $id,
-		'auto'   => '',
+		'id'       => (int) $id,
+		'auto'     => '',
+		'remind'   => $remind,
+		'reminded' => $text( 'reminded' ),
+		'series'   => $series,
+		'repeat'   => '' !== $series && '' !== sxp_planner_repeat_says( $text( 'repeat' ) ) ? $text( 'repeat' ) : '',
 		'title'  => $text( 'title' ),
 		'kind'   => isset( sxp_planner_kinds()[ $text( 'kind' ) ] ) ? $text( 'kind' ) : 'other',
 		'date'   => $date,
@@ -363,7 +431,8 @@ function sxp_planner_get( $id ) {
 
 /**
  * Keeps an event: a new record, or the one it has. Beside the event itself the record notes the month it starts in,
- * whether it runs over more than one day, and whether a task in it is still open, so that the pages find it quickly.
+ * whether it runs over more than one day, whether a task in it is still open, the day its reminder is due (while
+ * that has not gone) and the repeat it belongs to, so that the pages and the reminders find it quickly.
  *
  * @param array $event From sxp_planner_event(), changed.
  * @return int The record's number, or 0 when it could not be kept.
@@ -414,7 +483,93 @@ function sxp_planner_keep( $event ) {
 	} else {
 		delete_post_meta( $id, '_sxp_event_open' );
 	}
+	$due = sxp_planner_remind_day( $event );
+	if ( '' !== $due && $event['reminded'] !== sxp_planner_remind_mark( $event ) ) {
+		update_post_meta( $id, '_sxp_event_remind', wp_slash( $due ) );
+	} else {
+		delete_post_meta( $id, '_sxp_event_remind' );
+	}
+	if ( '' !== $event['series'] ) {
+		update_post_meta( $id, '_sxp_event_series', wp_slash( $event['series'] ) );
+	} else {
+		delete_post_meta( $id, '_sxp_event_series' );
+	}
 	return $id;
+}
+
+/**
+ * The day an event's reminder goes, or '' when it has none.
+ */
+function sxp_planner_remind_day( $event ) {
+	return '' === $event['remind'] ? '' : sxp_planner_add_days( $event['date'], -(int) $event['remind'] );
+}
+
+/**
+ * What an event notes when its reminder has gone: the day and the reminder it went for. A new day or another
+ * reminder makes it due again.
+ */
+function sxp_planner_remind_mark( $event ) {
+	return $event['date'] . ':' . $event['remind'];
+}
+
+/**
+ * An event that is added, moved or given another reminder on the day that reminder would go, or later, gets none:
+ * the reminder goes in the morning of its own day only. Anything else about an event leaves its reminder as it is.
+ *
+ * @param array      $event The event as it will be kept.
+ * @param array|null $old   The event as it was, or null for a new one.
+ */
+function sxp_planner_remind_settle( $event, $old ) {
+	if ( '' === $event['remind'] || ( $old && sxp_planner_remind_mark( $old ) === sxp_planner_remind_mark( $event ) ) ) {
+		return $event;
+	}
+	if ( sxp_planner_remind_day( $event ) <= sxp_now()->format( 'Y-m-d' ) ) {
+		$event['reminded'] = sxp_planner_remind_mark( $event );
+	}
+	return $event;
+}
+
+/**
+ * The events of one repeat, in order.
+ *
+ * @return array[] From sxp_planner_event().
+ */
+function sxp_planner_series( $series ) {
+	if ( '' === (string) $series ) {
+		return array();
+	}
+	$list = array_values( sxp_planner_marked( '_sxp_event_series', array( (string) $series ) ) );
+	usort( $list, 'sxp_planner_order' );
+	return $list;
+}
+
+/**
+ * An event some days on (or back): its last day and its tasks' days go with it.
+ */
+function sxp_planner_shift( $event, $by ) {
+	$event['date'] = sxp_planner_add_days( $event['date'], $by );
+	if ( '' !== $event['end'] ) {
+		$event['end'] = sxp_planner_add_days( $event['end'], $by );
+	}
+	foreach ( $event['tasks'] as $n => $task ) {
+		if ( '' !== $task['due'] ) {
+			$event['tasks'][ $n ]['due'] = sxp_planner_add_days( $task['due'], $by );
+		}
+	}
+	return $event;
+}
+
+/**
+ * The people an event is for: everyone on the team, or one group of it. Account numbers, by name.
+ */
+function sxp_planner_audience( $event ) {
+	$ids = array();
+	foreach ( array_keys( sxp_planner_people() ) as $id ) {
+		if ( 'all' === $event['for'] || sxp_planner_group( $id ) === $event['for'] ) {
+			$ids[] = (int) $id;
+		}
+	}
+	return $ids;
 }
 
 /**
@@ -714,6 +869,8 @@ function sxp_planner_words( $which ) {
 		'tasks_due' => 'Check the dates of the tasks.',
 		'tasks_len' => 'Keep each task under ' . $limits['task'] . ' characters.',
 		'until'     => 'Choose the last day it repeats, after the date.',
+		'remind'    => 'Choose when the reminder goes.',
+		'tell'      => 'Too many of these emails went out in the last hour. Untick this, or try again in an hour.',
 		'again'     => 'Something went wrong while sending the form. Please try again.',
 		'often'     => 'Too many changes were saved from this connection. Please try again in an hour.',
 		'keep'      => 'We could not save this just now. Please try again in a few minutes.',
@@ -835,11 +992,50 @@ function sxp_planner_handle() {
 		sxp_file_send( $found, sxp_planner_folder(), sanitize_title( $found['name'] ) ?: 'file', sxp_planner_file_kinds() );
 	}
 
+	// The year's words for its PDF, asked for by the button's script.
+	if ( '' !== sxp_asked( 'pdf' ) ) {
+		nocache_headers();
+		if ( 1 !== preg_match( '/^20[2-9]\d$/', sxp_asked( 'year' ) ) || ! wp_verify_nonce( sxp_asked( 'pdf' ), 'sxp_planner_pdf_' . $me ) ) {
+			wp_send_json( array( 'ok' => false ) );
+		}
+		wp_send_json(
+			array(
+				'ok'   => true,
+				'data' => sxp_planner_pdf( $me, sxp_asked( 'year' ), $view['off'] ),
+			)
+		);
+	}
+
 	$form = sxp_posted( 'sxp_planner' );
-	if ( ! sxp_is_post() || ! in_array( $form, array( 'save', 'remove', 'tick' ), true ) ) {
+	if ( ! sxp_is_post() || ! in_array( $form, array( 'save', 'remove', 'tick', 'move' ), true ) ) {
 		return;
 	}
 	$asked = sxp_posted( 'event' );
+
+	// An event is dragged to another day: it moves by as many days as it was dragged.
+	if ( 'move' === $form ) {
+		$event = ctype_digit( $asked ) ? sxp_planner_find( $me, $asked ) : null;
+		$from  = sxp_posted( 'from' );
+		$to    = sxp_posted( 'to' );
+		if ( ! $event || ! sxp_planner_may_change( $me, $event ) || ! sxp_is_date( $from ) || ! sxp_is_date( $to ) || ! wp_verify_nonce( sxp_posted( 'code' ), 'sxp_planner_move_' . $me ) ) {
+			return;
+		}
+		// The day it was picked up on is one of the event's own, and the drag stays within what a month's page shows.
+		$by = sxp_planner_days_between( $from, $to );
+		if ( $from < $event['date'] || $from > ( '' !== $event['end'] ? $event['end'] : $event['date'] ) || 0 === $by || abs( $by ) > 45 ) {
+			return;
+		}
+		$moved = sxp_planner_shift( $event, $by );
+		if ( $moved['date'] < '2020-01-01' || $moved['date'] > '2099-12-31' || ! sxp_within_limit( 'planner-' . $me, 240 ) ) {
+			return;
+		}
+		if ( ! sxp_planner_keep( sxp_planner_remind_settle( $moved, $event ) ) ) {
+			return;
+		}
+		nocache_headers();
+		wp_safe_redirect( sxp_planner_url( $view, array( 'did' => 'moved', 'moved' => $moved['date'] ) ) );
+		exit;
+	}
 
 	// A task is ticked, or its tick is taken off: by the person it was given to, or by whoever may change the event.
 	if ( 'tick' === $form ) {
@@ -869,15 +1065,27 @@ function sxp_planner_handle() {
 		return;
 	}
 
-	// An event is removed, with its files.
+	// The whole repeat, when the form says so: the other events of it that this person may change.
+	$rest = array();
+	if ( ! $new && 'all' === sxp_posted( 'scope' ) ) {
+		foreach ( sxp_planner_series( $event['series'] ) as $one ) {
+			if ( $one['id'] !== $event['id'] && sxp_planner_may_change( $me, $one ) ) {
+				$rest[] = $one;
+			}
+		}
+	}
+
+	// An event is removed, with its files; or every event of its repeat.
 	if ( 'remove' === $form ) {
-		if ( $new || ! wp_verify_nonce( sxp_posted( 'code' ), 'sxp_planner_' . $me . '_' . $asked ) ) {
+		if ( $new || ! wp_verify_nonce( sxp_posted( 'code' ), 'sxp_planner_' . $me . '_' . $asked ) || ! sxp_within_limit( 'planner-' . $me, 240 ) ) {
 			return;
 		}
-		wp_delete_post( (int) $event['id'], true );
-		sxp_file_remove( $event['files'], sxp_planner_folder() );
+		foreach ( array_merge( array( $event ), $rest ) as $gone ) {
+			wp_delete_post( (int) $gone['id'], true );
+			sxp_file_remove( $gone['files'], sxp_planner_folder() );
+		}
 		nocache_headers();
-		wp_safe_redirect( sxp_planner_url( $view, array( 'did' => 'removed' ) ) );
+		wp_safe_redirect( sxp_planner_url( $view, array( 'did' => 'removed' ) + ( $rest ? array( 'n' => (string) ( 1 + count( $rest ) ) ) : array() ) ) );
 		exit;
 	}
 
@@ -902,11 +1110,14 @@ function sxp_planner_handle() {
 		'link'   => sxp_planner_posted_link( 'link' ),
 		'desc'   => sxp_posted( 'desc', 'message' ),
 		'lead'   => sxp_posted( 'lead' ),
+		'remind' => sxp_posted( 'remind' ),
 		'links'  => array(),
 		'tasks'  => array(),
 		'keep'   => sxp_posted_list( 'keep' ),
 		'repeat' => sxp_posted( 'repeat' ),
 		'until'  => sxp_posted( 'until' ),
+		'tell'   => '' !== sxp_posted( 'tell' ),
+		'scope'  => 'all' === sxp_posted( 'scope' ) ? 'all' : 'one',
 	);
 	for ( $i = 0; $i < $limits['links']; $i++ ) {
 		$url = sxp_planner_posted_link( 'link_url', $i );
@@ -986,6 +1197,9 @@ function sxp_planner_handle() {
 	if ( $lead && ! isset( $people[ $lead ] ) && ( ! $event || $lead !== $event['lead'] ) ) {
 		$errors['lead'] = sxp_planner_words( 'lead' );
 	}
+	if ( ! isset( sxp_planner_reminders()[ $values['remind'] ] ) ) {
+		$errors['remind'] = sxp_planner_words( 'remind' );
+	}
 	$links = array();
 	foreach ( $values['links'] as $one ) {
 		$url = sxp_planner_link( $one['url'] );
@@ -1049,6 +1263,11 @@ function sxp_planner_handle() {
 	if ( ! $errors && ! sxp_within_limit( 'planner-' . $me, 240 ) ) {
 		$errors['form'] = sxp_planner_words( 'often' );
 	}
+	// The email to everyone an event is for goes to many people at once, so it has a limit of its own.
+	$tell = $new && $values['tell'];
+	if ( ! $errors && $tell && ! sxp_within_limit( 'planner-tell-' . $me, 30 ) ) {
+		$errors['tell'] = sxp_planner_words( 'tell' );
+	}
 	if ( $errors ) {
 		$fail( $errors );
 		return;
@@ -1076,22 +1295,60 @@ function sxp_planner_handle() {
 		'files'  => array_merge( $stay, $files ),
 		'tasks'  => $tasks,
 		'next'   => $next,
+		'remind' => $values['remind'],
 	);
 
 	if ( ! $new ) {
-		$made = sxp_planner_event( $made, (int) $event['id'] );
+		$made = sxp_planner_remind_settle( sxp_planner_event( $made + array( 'reminded' => $event['reminded'], 'series' => $event['series'], 'repeat' => $event['repeat'] ), (int) $event['id'] ), $event );
 		if ( ! sxp_planner_keep( $made ) ) {
 			sxp_file_remove( $files, sxp_planner_folder() );
 			$fail( array( 'form' => sxp_planner_words( 'keep' ) ) );
 			return;
 		}
 		sxp_file_remove( $drop, sxp_planner_folder() );
-		sxp_planner_mail_tasks( $made, $told, $me, 1 );
+		// The whole repeat: every other event of it takes what was typed. Its day moves by as many days as this one's
+		// did, its tasks' days go with it, and a tick stays where the task is still the same one with the same person.
+		// Files stay with the event they were added to.
+		$moved = sxp_planner_days_between( $event['date'], $made['date'] );
+		$long  = '' !== $made['end'] ? sxp_planner_days_between( $made['date'], $made['end'] ) : 0;
+		$was   = array();
+		$saved = 1;
+		foreach ( $event['tasks'] as $task ) {
+			$was[ $task['id'] ] = $task;
+		}
+		foreach ( $rest as $one ) {
+			$next_one = $one;
+			foreach ( array( 'title', 'kind', 'for', 'allday', 'start', 'finish', 'place', 'link', 'desc', 'lead', 'remind', 'links' ) as $key ) {
+				$next_one[ $key ] = $made[ $key ];
+			}
+			$next_one['date'] = sxp_planner_add_days( $one['date'], $moved );
+			$next_one['end']  = $long ? sxp_planner_add_days( $next_one['date'], $long ) : '';
+			$mine             = array();
+			foreach ( $one['tasks'] as $task ) {
+				$mine[ $task['id'] ] = $task;
+			}
+			$next_one['tasks'] = array();
+			foreach ( $made['tasks'] as $task ) {
+				$same                = isset( $mine[ $task['id'] ], $was[ $task['id'] ] ) && $mine[ $task['id'] ]['who'] === $task['who'] && $mine[ $task['id'] ]['what'] === $was[ $task['id'] ]['what'];
+				$next_one['tasks'][] = array(
+					'id'   => $task['id'],
+					'what' => $task['what'],
+					'who'  => $task['who'],
+					'due'  => '' !== $task['due'] ? sxp_planner_add_days( $next_one['date'], sxp_planner_days_between( $made['date'], $task['due'] ) ) : '',
+					'done' => $same ? $mine[ $task['id'] ]['done'] : 0,
+				);
+			}
+			$next_one['next'] = max( (int) $one['next'], (int) $made['next'] );
+			if ( sxp_planner_keep( sxp_planner_remind_settle( sxp_planner_event( $next_one, (int) $one['id'] ), $one ) ) ) {
+				++$saved;
+			}
+		}
+		sxp_planner_mail_tasks( $made, $told, $me, $saved );
 		if ( $lead && $lead !== $me && $lead !== (int) $event['lead'] ) {
-			sxp_planner_mail_lead( $made, $me, 1 );
+			sxp_planner_mail_lead( $made, $me, $saved );
 		}
 		nocache_headers();
-		wp_safe_redirect( sxp_planner_url( $view, array( 'did' => 'saved' ) ) );
+		wp_safe_redirect( sxp_planner_url( $view, array( 'did' => 'saved' ) + ( $saved > 1 ? array( 'n' => (string) $saved ) : array() ) ) );
 		exit;
 	}
 
@@ -1105,16 +1362,19 @@ function sxp_planner_handle() {
 		$by = (int) $first->diff( DateTimeImmutable::createFromFormat( '!Y-m-d', $to ) )->format( '%r%a' );
 		return DateTimeImmutable::createFromFormat( '!Y-m-d', $day )->modify( ( $by >= 0 ? '+' : '' ) . $by . ' days' )->format( 'Y-m-d' );
 	};
-	$kept = array();
+	$kept   = array();
+	$series = count( $days ) > 1 ? bin2hex( random_bytes( 6 ) ) : '';
 	foreach ( $days as $n => $day ) {
-		$copy          = $made;
-		$copy['date']  = $day;
-		$copy['end']   = $shift( $end, $day );
-		$copy['files'] = 0 === $n ? $made['files'] : array();
+		$copy           = $made;
+		$copy['date']   = $day;
+		$copy['end']    = $shift( $end, $day );
+		$copy['files']  = 0 === $n ? $made['files'] : array();
+		$copy['series'] = $series;
+		$copy['repeat'] = '' !== $series ? $repeat : '';
 		foreach ( $copy['tasks'] as $t => $task ) {
 			$copy['tasks'][ $t ]['due'] = $shift( $task['due'], $day );
 		}
-		$copy = sxp_planner_event( $copy );
+		$copy = sxp_planner_remind_settle( sxp_planner_event( $copy ), null );
 		$id   = sxp_planner_keep( $copy );
 		if ( ! $id ) {
 			// What was kept so far goes again, so that half a series is never left behind.
@@ -1130,6 +1390,15 @@ function sxp_planner_handle() {
 	sxp_planner_mail_tasks( $kept[0], $told, $me, count( $kept ) );
 	if ( $lead && $lead !== $me ) {
 		sxp_planner_mail_lead( $kept[0], $me, count( $kept ) );
+	}
+	// Everyone the event is for hears of it, when the form says so: not the person saving, and not those who have
+	// just had an email of their own about a task or about being responsible.
+	if ( $tell ) {
+		$heard = array( $me => true ) + ( $lead ? array( $lead => true ) : array() );
+		foreach ( $told as $task ) {
+			$heard[ (int) $task['who'] ] = true;
+		}
+		sxp_planner_mail_added( $kept[0], $me, count( $kept ), array_keys( $heard ) );
 	}
 	// The page goes to where the event is, when that is not what is on show.
 	$month = substr( $values['date'], 0, 7 );
@@ -1211,4 +1480,258 @@ function sxp_planner_mail_lead( $event, $by, $copies ) {
 	$text[] = '';
 	$text[] = 'ScienceXperts eTutoring';
 	wp_mail( $user->user_email, 'You are responsible for ' . $event['title'], implode( "\n", $text ) );
+}
+
+/**
+ * The email everyone an event is for gets when it is added.
+ *
+ * @param array $event  The event, kept (the first, for an event that repeats).
+ * @param int   $by     Who added it.
+ * @param int   $copies How many events were made.
+ * @param int[] $not    Who does not get it: the person saving, and those who had an email of their own.
+ * @return int How many were sent.
+ */
+function sxp_planner_mail_added( $event, $by, $copies, $not ) {
+	$sent = 0;
+	foreach ( array_diff( sxp_planner_audience( $event ), array_map( 'intval', $not ) ) as $who ) {
+		$user = get_userdata( $who );
+		if ( ! $user || ! is_email( $user->user_email ) ) {
+			continue;
+		}
+		$first = '' !== (string) $user->first_name ? (string) $user->first_name : (string) strtok( trim( (string) $user->display_name ), ' ' );
+		$text  = array(
+			'Hello ' . $first . ',',
+			'',
+			sxp_planner_name( $by ) . ' added ' . $event['title'] . ' to the Year Planner: ' . sxp_planner_when( $event ) . ( '' !== $event['place'] ? ', ' . $event['place'] : '' ) . '.',
+		);
+		if ( $copies > 1 ) {
+			$text[] = '';
+			$text[] = 'The event repeats: this is the first of its ' . $copies . ' dates.';
+		}
+		$text[] = '';
+		$text[] = 'See it on the Year Planner:';
+		$text[] = sxp_page_url( 'planner', array( 'event' => (string) $event['id'] ) );
+		$text[] = '';
+		$text[] = 'ScienceXperts eTutoring';
+		wp_mail( $user->user_email, 'New on the Year Planner: ' . $event['title'], implode( "\n", $text ) );
+		++$sent;
+	}
+	return $sent;
+}
+
+// ---------- The reminder before an event ----------
+
+/**
+ * The reminder for one event: to everyone it is for, to whoever is responsible for it and to anyone with a task in
+ * it that is not done, each once, with their own open tasks named.
+ *
+ * @return int How many were sent.
+ */
+function sxp_planner_mail_remind( $event ) {
+	$left = sxp_planner_days_between( sxp_now()->format( 'Y-m-d' ), $event['date'] );
+	$soon = 0 === $left ? 'today' : ( 1 === $left ? 'tomorrow' : 'in ' . $left . ' days' );
+	$who  = sxp_planner_audience( $event );
+	if ( $event['lead'] ) {
+		$who[] = (int) $event['lead'];
+	}
+	$open = array();
+	foreach ( $event['tasks'] as $task ) {
+		if ( ! $task['done'] ) {
+			$open[ (int) $task['who'] ][] = $task;
+			$who[]                        = (int) $task['who'];
+		}
+	}
+	$sent = 0;
+	foreach ( array_unique( $who ) as $id ) {
+		$user = get_userdata( $id );
+		if ( ! $user || '' === sxp_planner_group( $id ) || ! is_email( $user->user_email ) ) {
+			continue;
+		}
+		$first = '' !== (string) $user->first_name ? (string) $user->first_name : (string) strtok( trim( (string) $user->display_name ), ' ' );
+		$mine  = $open[ $id ] ?? array();
+		$text  = array(
+			'Hello ' . $first . ',',
+			'',
+			$event['title'] . ( '' !== $event['end'] ? ' starts ' : ' is ' ) . $soon . ': ' . sxp_planner_when( $event ) . ( '' !== $event['place'] ? ', ' . $event['place'] : '' ) . '.',
+		);
+		if ( (int) $event['lead'] === $id ) {
+			$text[] = '';
+			$text[] = 'You are responsible for it.';
+		}
+		if ( $mine ) {
+			$text[] = '';
+			$text[] = 1 === count( $mine ) ? 'Your task for it:' : 'Your tasks for it:';
+			foreach ( $mine as $task ) {
+				$text[] = '- ' . $task['what'] . ( '' !== $task['due'] ? ' (by ' . sxp_planner_long( $task['due'] ) . ')' : '' );
+			}
+		}
+		$text[] = '';
+		$text[] = 'See it on the Year Planner:';
+		$text[] = sxp_page_url( 'planner', array( 'event' => (string) $event['id'] ) );
+		$text[] = '';
+		$text[] = 'ScienceXperts eTutoring';
+		wp_mail( $user->user_email, ucfirst( $soon ) . ': ' . $event['title'], implode( "\n", $text ) );
+		++$sent;
+	}
+	return $sent;
+}
+
+/**
+ * Sends the reminders that are due: once an hour in the daytime, for the events whose reminder day is today (or was
+ * in the last week, when a run was missed). Each event is marked before its emails go, so nobody is reminded twice;
+ * an event that has already passed is marked and nothing is sent.
+ *
+ * @return int How many emails were sent.
+ */
+function sxp_planner_remind() {
+	$now = sxp_now();
+	if ( (int) $now->format( 'G' ) < 8 || (int) $now->format( 'G' ) >= 18 || get_transient( 'sxp_planner_reminding' ) ) {
+		return 0;
+	}
+	set_transient( 'sxp_planner_reminding', '1', 10 * MINUTE_IN_SECONDS );
+	// Once: the events kept before reminders came are kept again, so that each notes the day its reminder is due.
+	if ( '1' !== get_option( 'sxp_planner_reminders_noted' ) ) {
+		$all = get_posts(
+			array(
+				'post_type'        => sxp_planner_type(),
+				'post_status'      => 'publish',
+				'posts_per_page'   => 1000,
+				'fields'           => 'ids',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+		foreach ( $all as $id ) {
+			$event = sxp_planner_get( (int) $id );
+			if ( $event ) {
+				sxp_planner_keep( $event );
+			}
+		}
+		update_option( 'sxp_planner_reminders_noted', '1', false );
+	}
+	$today = $now->format( 'Y-m-d' );
+	$days  = array();
+	for ( $back = 0; $back <= 7; $back++ ) {
+		$days[] = sxp_planner_add_days( $today, -$back );
+	}
+	$sent = 0;
+	foreach ( sxp_planner_marked( '_sxp_event_remind', $days ) as $event ) {
+		$event['reminded'] = sxp_planner_remind_mark( $event );
+		if ( ! sxp_planner_keep( $event ) || '' === $event['remind'] || $event['date'] < $today ) {
+			continue;
+		}
+		$sent += sxp_planner_mail_remind( $event );
+	}
+	delete_transient( 'sxp_planner_reminding' );
+	return $sent;
+}
+add_action( 'sxp_planner_remind_run', 'sxp_planner_remind' );
+add_action(
+	'init',
+	function () {
+		if ( ! wp_next_scheduled( 'sxp_planner_remind_run' ) ) {
+			wp_schedule_event( time() + 15 * MINUTE_IN_SECONDS, 'hourly', 'sxp_planner_remind_run' );
+		}
+	}
+);
+
+// ---------- The year as a PDF ----------
+
+/**
+ * The one-time code the Download PDF button carries.
+ */
+function sxp_planner_pdf_code( $user_id ) {
+	return wp_create_nonce( 'sxp_planner_pdf_' . (int) $user_id );
+}
+
+/**
+ * Every word of a year's PDF, as one person sees the year: twelve months with what each day holds, and the year's
+ * events month by month. The layout is the theme's (assets/js/planner-pdf.js, from the mock).
+ *
+ * @param int      $user_id Whose planner.
+ * @param string   $year    Like 2027.
+ * @param string[] $off     The kinds that are switched off on the page.
+ */
+function sxp_planner_pdf( $user_id, $year, $off ) {
+	$year  = (string) $year;
+	$from  = $year . '-01-01';
+	$to    = $year . '-12-31';
+	$kinds = array_keys( sxp_planner_kinds() );
+	$full  = function ( $day ) use ( $year ) {
+		$at = DateTimeImmutable::createFromFormat( '!Y-m-d', $day );
+		return $at ? $at->format( 'l j F' ) . ( substr( $day, 0, 4 ) === $year ? '' : ' ' . substr( $day, 0, 4 ) ) : '';
+	};
+	$list  = array();
+	$on    = array();
+	foreach ( sxp_planner_list( $user_id, $from, $to ) as $event ) {
+		if ( in_array( $event['kind'], $off, true ) ) {
+			continue;
+		}
+		$list[] = $event;
+		$last   = min( '' !== $event['end'] ? $event['end'] : $event['date'], $to );
+		for ( $day = max( $event['date'], $from ), $n = 0; $day <= $last && $n < 400; $day = sxp_planner_add_days( $day, 1 ), $n++ ) {
+			$on[ $day ][ $event['kind'] ] = true;
+		}
+	}
+	$months = array();
+	for ( $m = 1; $m <= 12; $m++ ) {
+		$month = sprintf( '%s-%02d', $year, $m );
+		$first = DateTimeImmutable::createFromFormat( '!Y-m-d', $month . '-01' );
+		$days  = array();
+		for ( $d = 1; $d <= (int) $first->format( 't' ); $d++ ) {
+			$here   = $on[ sprintf( '%s-%02d', $month, $d ) ] ?? array();
+			$days[] = array(
+				'k' => array_values(
+					array_filter(
+						$kinds,
+						function ( $kind ) use ( $here ) {
+							return isset( $here[ $kind ] );
+						}
+					)
+				),
+				'b' => isset( $here['break'] ) ? 1 : 0,
+			);
+		}
+		$rows = array();
+		foreach ( $list as $event ) {
+			// An event is listed once, where it starts; one that started before the year, in January.
+			if ( substr( $event['date'], 0, 7 ) === $month || ( 1 === $m && $event['date'] < $from ) ) {
+				$rows[] = array(
+					'date'  => $full( $event['date'] ) . ( '' !== $event['end'] ? ' to ' . $full( $event['end'] ) : '' ),
+					'title' => $event['title'],
+					'k'     => $event['kind'],
+					'kind'  => sxp_planner_kind_name( $event['kind'] ),
+					'time'  => $event['allday'] || '' === $event['start'] ? 'All day' : $event['start'] . ( '' !== $event['finish'] ? ' to ' . $event['finish'] : '' ),
+					'place' => $event['place'],
+					'who'   => $event['lead'] ? sxp_planner_name( $event['lead'] ) : '',
+				);
+			}
+		}
+		$months[] = array(
+			'name' => $first->format( 'F' ),
+			'skip' => (int) $first->format( 'N' ) - 1,
+			'days' => $days,
+			'rows' => $rows,
+		);
+	}
+	$keys = array();
+	foreach ( array_merge( $kinds, array( 'break' ) ) as $kind ) {
+		if ( ! in_array( $kind, $off, true ) ) {
+			$keys[] = array(
+				'k'    => $kind,
+				'name' => sxp_planner_kind_name( $kind ),
+			);
+		}
+	}
+	return array(
+		'file'   => 'ScienceXperts-Year-Planner-' . $year . '.pdf',
+		'title'  => 'Year Planner ' . $year,
+		'list'   => 'Events In ' . $year,
+		'none'   => $off ? 'Nothing to show for the kinds chosen.' : 'Nothing is planned for ' . $year . ' yet.',
+		'footer' => 'Downloaded by ' . sxp_planner_name( $user_id ) . ' on ' . sxp_now()->format( 'j F Y' ) . ' from the ScienceXperts dashboard.',
+		'heads'  => array( 'Date', 'Event', 'Kind', 'Time', 'Place', 'Responsible' ),
+		'week'   => array( 'M', 'T', 'W', 'T', 'F', 'S', 'S' ),
+		'keys'   => $keys,
+		'months' => $months,
+	);
 }

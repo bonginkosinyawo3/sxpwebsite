@@ -10,6 +10,11 @@
  * (?sheet=add, or ?event=<number>&sheet=edit), which comes back with what was typed when something in it was not
  * right. The plugin keeps everything (inc/planner.php). assets/js/planner.js looks after the form. Who gets this
  * page is decided in inc/dash.php.
+ *
+ * Added on 20 Dec: Download PDF (the year on show; the script asks the plugin for its words and lays them out with
+ * assets/js/planner-pdf.js), an event's name dragged to another day in the month view (the script sends the small
+ * form at the foot of the page), the reminder and the email when an event is added (two boxes of the form), and
+ * Apply To, for an event that is one of a repeat.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -29,8 +34,9 @@ $sxp_try    = sxp_planner_try();
 $sxp_count  = max( 1, min( $sxp_limits['copies'], (int) sxp_asked( 'n' ) ) );
 $sxp_lines  = array(
 	'added'    => $sxp_count > 1 ? $sxp_count . ' events added.' : 'Event added.',
-	'saved'    => 'Event saved.',
-	'removed'  => 'Event removed.',
+	'saved'    => $sxp_count > 1 ? $sxp_count . ' events saved.' : 'Event saved.',
+	'removed'  => $sxp_count > 1 ? $sxp_count . ' events removed.' : 'Event removed.',
+	'moved'    => sxp_is_date( sxp_asked( 'moved' ) ) ? 'Event moved to ' . sxp_planner_long( sxp_asked( 'moved' ) ) . '.' : '',
 	'ticked'   => 'Task done.',
 	'unticked' => 'Task not done.',
 );
@@ -65,7 +71,7 @@ $sxp_dot    = function ( $kind ) {
 
 // ----- The pieces the page and its sheets share -----
 // One month as a grid, weeks from Monday. Big: each day's events by name (dots on a phone). Small: a dot for each kind.
-$sxp_grid = function ( $month, $big ) use ( $sxp_on_day, $sxp_today, $sxp_can, $sxp_kinds, $sxp_dot, $sxp_to ) {
+$sxp_grid = function ( $month, $big ) use ( $sxp_on_day, $sxp_today, $sxp_can, $sxp_kinds, $sxp_dot, $sxp_to, $sxp_me ) {
 	$first = DateTimeImmutable::createFromFormat( '!Y-m-d', $month . '-01' );
 	$cells = str_repeat( '<span class="pl-cell out"></span>', ( (int) $first->format( 'N' ) - 1 ) );
 	for ( $d = 1; $d <= (int) $first->format( 't' ); $d++ ) {
@@ -82,7 +88,8 @@ $sxp_grid = function ( $month, $big ) use ( $sxp_on_day, $sxp_today, $sxp_can, $
 		}
 		$chips = '';
 		foreach ( $big ? array_slice( $real, 0, 3 ) : array() as $event ) {
-			$chips .= '<span class="pl-chip k-' . esc_attr( $event['kind'] ) . '">' . esc_html( ( $event['allday'] || '' === $event['start'] || $event['date'] !== $day ? '' : $event['start'] . ' ' ) . $event['title'] ) . '</span>';
+			// Those who may change an event can drag its name to another day (assets/js/planner.js).
+			$chips .= '<span class="pl-chip k-' . esc_attr( $event['kind'] ) . '"' . ( sxp_planner_may_change( $sxp_me, $event ) ? ' draggable="true" data-move="' . (int) $event['id'] . '"' : '' ) . '>' . esc_html( ( $event['allday'] || '' === $event['start'] || $event['date'] !== $day ? '' : $event['start'] . ' ' ) . $event['title'] ) . '</span>';
 		}
 		if ( $big && count( $real ) > 3 ) {
 			$chips .= '<span class="pl-more">' . ( count( $real ) - 3 ) . ' more</span>';
@@ -111,7 +118,7 @@ $sxp_grid = function ( $month, $big ) use ( $sxp_on_day, $sxp_today, $sxp_can, $
 			$link = $sxp_to( array( 'day' => $day ) );
 		}
 		$cells .= '' !== $link
-			? '<a class="' . $class . '" href="' . esc_url( $link ) . '" aria-label="' . esc_attr( $label ) . '">' . $inner . '</a>'
+			? '<a class="' . $class . '" href="' . esc_url( $link ) . '" draggable="false" data-day="' . esc_attr( $day ) . '" aria-label="' . esc_attr( $label ) . '">' . $inner . '</a>'
 			: '<span class="' . $class . '">' . $inner . '</span>';
 	}
 	$heads = '';
@@ -199,7 +206,15 @@ sxp_dash_topbar( 'Year Planner' );
 		}
 		echo '<a href="' . esc_url( $sxp_to( array(), $sxp_next ) ) . '"' . ( (string) $sxp_kind === $sxp_view['kind'] ? ' aria-current="true"' : '' ) . '>' . esc_html( $sxp_word ) . '</a>';
 	}
-	?></div><?php echo $sxp_can ? '<a class="btn btn-blue" href="' . esc_url( $sxp_to( array( 'sheet' => 'add' ) ) ) . '">Add Event</a>' : ''; ?></div>
+	// Download PDF: the year of the first month on show, with the kinds that are switched on.
+	$sxp_libs = array( get_theme_file_uri( 'assets/js/vendor/jspdf.umd.min.js' ), get_theme_file_uri( 'assets/js/vendor/logo-print.js' ), add_query_arg( 'ver', sxp_asset_version( 'assets/js/planner-pdf.js' ), get_theme_file_uri( 'assets/js/planner-pdf.js' ) ) );
+	$sxp_src  = $sxp_to(
+		array(
+			'pdf'  => sxp_planner_pdf_code( $sxp_me ),
+			'year' => substr( $sxp_view['a'], 0, 4 ),
+		)
+	);
+	?></div><div class="pl-acts"><button class="btn btn-ghost" type="button" id="pl-pdf" data-src="<?php echo esc_url( $sxp_src ); ?>" data-libs="<?php echo esc_attr( implode( '|', $sxp_libs ) ); ?>"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button><?php echo $sxp_can ? '<a class="btn btn-blue" href="' . esc_url( $sxp_to( array( 'sheet' => 'add' ) ) ) . '">Add Event</a>' : ''; ?></div></div>
 <?php if ( 'custom' === $sxp_view['kind'] ) : ?>
     <form class="pl-custom" method="get" action="<?php echo esc_url( sxp_url( 'planner' ) ); ?>"><input type="hidden" name="view" value="custom"><?php echo $sxp_view['off'] ? '<input type="hidden" name="off" value="' . esc_attr( implode( ',', $sxp_view['off'] ) ) . '">' : ''; ?><div class="field"><label for="pl-from">From</label><input id="pl-from" name="from" type="month" value="<?php echo esc_attr( $sxp_view['from'] ); ?>"></div><div class="field"><label for="pl-to">To</label><input id="pl-to" name="to" type="month" value="<?php echo esc_attr( $sxp_view['to'] ); ?>"></div><button class="btn btn-ghost" type="submit">Show</button></form>
 <?php endif; ?>
@@ -260,7 +275,10 @@ if ( $sxp_mine ) {
 	}
 	?></section>
   </div>
-<noscript><div class="toast show" role="status"<?php echo '' !== $sxp_said ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_said ); ?></div></noscript>
+<?php if ( $sxp_can && 'month' === $sxp_view['kind'] ) : ?>
+<form id="pl-move" method="post" action="<?php echo esc_url( $sxp_to() ); ?>" hidden><input type="hidden" name="sxp_planner" value="move"><input type="hidden" name="code" value="<?php echo esc_attr( wp_create_nonce( 'sxp_planner_move_' . $sxp_me ) ); ?>"><input type="hidden" name="event" value=""><input type="hidden" name="from" value=""><input type="hidden" name="to" value=""></form>
+<?php endif; ?>
+<noscript><div class="toast show" role="status"<?php echo '' !== $sxp_said ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_said ); ?></div><style>#pl-pdf{display:none}</style></noscript>
 <?php
 // ----- The sheet that is open over the page -----
 ob_start();
@@ -289,7 +307,14 @@ if ( 'event' === $sxp_open ) :
 		echo '      <p class="pl-desc">' . esc_html( $sxp_e['desc'] ) . "</p>\n";
 	}
 	if ( ! $sxp_e['auto'] ) {
-		echo '      <dl class="pl-facts"><div><dt>For</dt><dd>' . esc_html( sxp_planner_for()[ $sxp_e['for'] ] ) . '</dd></div>' . ( $sxp_e['lead'] ? '<div><dt>Responsible</dt><dd>' . esc_html( sxp_planner_name( $sxp_e['lead'] ) ) . '</dd></div>' : '' ) . '<div><dt>Added By</dt><dd>' . esc_html( sxp_planner_name( $sxp_e['by'] ) ) . "</dd></div></dl>\n";
+		// How many events of its repeat this person sees, when it is one of a repeat.
+		$sxp_sib = 0;
+		foreach ( sxp_planner_series( $sxp_e['series'] ) as $sxp_one ) {
+			$sxp_sib += sxp_planner_sees( $sxp_me, $sxp_one ) ? 1 : 0;
+		}
+		echo '      <dl class="pl-facts"><div><dt>For</dt><dd>' . esc_html( sxp_planner_for()[ $sxp_e['for'] ] ) . '</dd></div>' . ( $sxp_e['lead'] ? '<div><dt>Responsible</dt><dd>' . esc_html( sxp_planner_name( $sxp_e['lead'] ) ) . '</dd></div>' : '' ) . '<div><dt>Added By</dt><dd>' . esc_html( sxp_planner_name( $sxp_e['by'] ) ) . '</dd></div>'
+			. ( $sxp_sib > 1 ? '<div><dt>Repeats</dt><dd>' . esc_html( sxp_planner_repeat_says( $sxp_e['repeat'] ) . ', ' . $sxp_sib . ' events' ) . '</dd></div>' : '' )
+			. ( '' !== $sxp_e['remind'] ? '<div><dt>Reminder</dt><dd>' . esc_html( sxp_planner_remind_says( $sxp_e['remind'] ) ) . '</dd></div>' : '' ) . "</dl>\n";
 	}
 	if ( $sxp_e['links'] ) {
 		echo '      <h3 class="tl-sub">Links</h3><ul class="tl-files">';
@@ -353,6 +378,8 @@ elseif ( 'form' === $sxp_open ) :
 		'keep'   => array_column( $sxp_event['files'], 'file' ),
 		'repeat' => '',
 		'until'  => '',
+		'tell'   => false,
+		'scope'  => 'one',
 	) + $sxp_event : array(
 		'title'  => '',
 		'kind'   => 'meeting',
@@ -366,12 +393,21 @@ elseif ( 'form' === $sxp_open ) :
 		'link'   => '',
 		'desc'   => '',
 		'lead'   => (string) $sxp_me,
+		'remind' => '1',
 		'links'  => array(),
 		'tasks'  => array(),
 		'keep'   => array(),
 		'repeat' => '',
 		'until'  => '',
+		'tell'   => true,
+		'scope'  => 'one',
 	) );
+	// How many events the repeat has that this person may change, when this event is one of a repeat.
+	$sxp_many = 0;
+	foreach ( $sxp_event ? sxp_planner_series( $sxp_event['series'] ) : array() as $sxp_one ) {
+		$sxp_many += sxp_planner_may_change( $sxp_me, $sxp_one ) ? 1 : 0;
+	}
+	$sxp_many = $sxp_many > 1 ? $sxp_many : 0;
 	$sxp_people = sxp_planner_people();
 	$sxp_err    = function ( $box ) use ( $sxp_errors ) {
 		return '<small class="f-err"' . ( empty( $sxp_errors[ $box ] ) ? ' hidden' : ' role="alert"' ) . '>' . esc_html( (string) ( $sxp_errors[ $box ] ?? '' ) ) . '</small>';
@@ -432,7 +468,7 @@ elseif ( 'form' === $sxp_open ) :
 	echo '        ' . $sxp_field( 'place', 'Place', '<input id="pl-place" name="place" maxlength="' . (int) $sxp_limits['place'] . '" value="' . esc_attr( $sxp_v['place'] ) . '">', 'For example Microsoft Teams, or an address.' ) . "\n";
 	echo '        ' . $sxp_field( 'link', 'Meeting Link', '<input id="pl-link" name="link" type="url" inputmode="url" placeholder="https://" value="' . esc_attr( $sxp_v['link'] ) . '">', 'The event gets a Join Meeting button.' ) . "\n";
 	echo '        ' . $sxp_field( 'desc', 'Description', '<textarea id="pl-desc" name="desc" rows="4" maxlength="' . (int) $sxp_limits['desc'] . '">' . esc_textarea( $sxp_v['desc'] ) . '</textarea>' ) . "\n";
-	echo '        ' . $sxp_field( 'lead', 'Responsible', '<select id="pl-lead" name="lead"><option value="">Nobody yet</option>' . $sxp_who( $sxp_v['lead'] ) . '</select>', 'The person who sees that the event happens.' ) . "\n";
+	echo '        <div class="pair">' . $sxp_field( 'lead', 'Responsible', '<select id="pl-lead" name="lead"><option value="">Nobody yet</option>' . $sxp_who( $sxp_v['lead'] ) . '</select>', 'The person who sees that the event happens.' ) . $sxp_field( 'remind', 'Reminder', '<select id="pl-remind" name="remind">' . $sxp_opts( sxp_planner_reminders(), $sxp_v['remind'] ) . '</select>', 'An email that morning to everyone the event is for.' ) . "</div>\n";
 
 	// Links and tasks: the rows there are, then empty ones up to the limit, which stay out of sight until Add is pressed.
 	$sxp_rows = '';
@@ -462,11 +498,26 @@ elseif ( 'form' === $sxp_open ) :
 
 	if ( $sxp_new ) {
 		echo '        <div class="pair">' . $sxp_field( 'repeat', 'Repeat', '<select id="pl-repeat" name="repeat">' . $sxp_opts( sxp_planner_repeats(), $sxp_v['repeat'] ) . '</select>', 'Each one is saved as its own event. Files go with the first.' ) . $sxp_field( 'until', 'Until', '<input id="pl-until" name="until" type="date" value="' . esc_attr( $sxp_v['until'] ) . '">' ) . "</div>\n";
+		echo '        <div class="field' . $sxp_bad( 'tell' ) . '" data-f="tell"><label class="tl-tick" for="pl-tell"><input type="checkbox" id="pl-tell" name="tell" value="1"' . ( $sxp_v['tell'] ? ' checked' : '' ) . '><span>Email everyone it is for</span></label>' . ( empty( $sxp_errors['tell'] ) ? '' : $sxp_err( 'tell' ) ) . "</div>\n";
 	}
-	echo '        <div class="sheet-foot">' . ( $sxp_new ? '' : '<button class="quiet warn" type="submit" form="pl-remove">Remove Event</button>' ) . '<a class="btn btn-ghost" href="' . esc_url( $sxp_back ) . '" data-close>Close</a><button class="btn btn-blue" type="submit" id="pl-save" data-busy="Saving">Save Event</button></div>' . "\n";
+	if ( $sxp_many ) {
+		echo '        ' . $sxp_field(
+			'scope',
+			'Apply To',
+			'<select id="pl-scope" name="scope">' . $sxp_opts(
+				array(
+					'one' => 'This Event Only',
+					'all' => 'All ' . $sxp_many . ' Events Of The Repeat',
+				),
+				$sxp_v['scope']
+			) . '</select>',
+			'For all of them, a change to the date moves each one by the same number of days. Files stay with this event.'
+		) . "\n";
+	}
+	echo '        <div class="sheet-foot">' . ( $sxp_new ? '' : '<button class="quiet warn" type="submit" form="pl-remove"' . ( $sxp_many ? ' id="pl-remove-btn" data-one="Remove Event" data-all="Remove All ' . $sxp_many . ' Events"' : '' ) . '>Remove Event</button>' ) . '<a class="btn btn-ghost" href="' . esc_url( $sxp_back ) . '" data-close>Close</a><button class="btn btn-blue" type="submit" id="pl-save" data-busy="Saving">Save Event</button></div>' . "\n";
 	echo "      </form>\n";
 	if ( ! $sxp_new ) {
-		echo '      <form id="pl-remove" method="post" action="' . esc_url( $sxp_to() ) . '"><input type="hidden" name="sxp_planner" value="remove"><input type="hidden" name="event" value="' . esc_attr( $sxp_id ) . '"><input type="hidden" name="code" value="' . esc_attr( sxp_planner_code( $sxp_me, $sxp_id ) ) . '"></form>' . "\n";
+		echo '      <form id="pl-remove" method="post" action="' . esc_url( $sxp_to() ) . '"><input type="hidden" name="sxp_planner" value="remove"><input type="hidden" name="event" value="' . esc_attr( $sxp_id ) . '"><input type="hidden" name="code" value="' . esc_attr( sxp_planner_code( $sxp_me, $sxp_id ) ) . '">' . ( $sxp_many ? '<input type="hidden" name="scope" value="one">' : '' ) . '</form>' . "\n";
 	}
 	echo "  </div>\n</div>\n";
 	// Without JavaScript: the plain file box, every row for a link and a task, and nothing that needs the script.

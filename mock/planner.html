@@ -345,11 +345,83 @@ DASH.face();
 </script>
 
 <script>
+// The Year Planner's PDF (owner, 20 Dec): the year on one wide page, twelve months with a dot for each kind of event on a day,
+// then the year's events as a list, month by month. The page hands over every word, ready to print; nothing is worked out here.
+// Needs jsPDF (vendor/jspdf.umd.min.js); the logo (vendor/logo-print.js) is printed when it is there. Returns the file.
+window.SXP_PLANNER_PDF=function(data){
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:'landscape',compress:true});
+  const ink=[55,57,81], muted=[95,97,122], deep=[25,87,143], rule=[214,223,236], pale=[242,247,255], head=[226,236,248], grey=[150,157,176], rest=[236,240,246];
+  const KIND={meeting:deep,event:[31,154,166],deadline:[224,129,58],other:[143,151,173]};
+  const M=44, lg=window.SXP_LOGO, W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), TW=W-2*M;
+  const font=(bold,pt,c)=>{ doc.setFont('helvetica',bold?'bold':'normal'); doc.setFontSize(pt); c=c||ink; doc.setTextColor(c[0],c[1],c[2]); };
+  const fill=c=>doc.setFillColor(c[0],c[1],c[2]);
+  const wrap=(t,w)=>doc.splitTextToSize(String(t==null?'':t),w);
+  const dot=(k,x,y,r)=>{ if(k==='break'){ fill(rest); doc.setDrawColor(207,215,228); doc.setLineWidth(.5); doc.rect(x-r-1,y-r-1,2*r+2,2*r+2,'FD'); } else { fill(KIND[k]||grey); doc.circle(x,y,r,'F'); } };
+  let page=0;
+  function top(){ page++; font(false,10.5); doc.text('ScienceXperts eTutoring',M,56);
+    if(lg){ const lh=48, lw=lh*lg.w/lg.h; doc.addImage(lg.data,'PNG',W-M-lw,24,lw,lh,undefined,'FAST'); } }
+  function band(title,y){ fill(deep); doc.rect(M,y,TW,38,'F'); font(true,13.5,[255,255,255]); doc.text(title,W/2,y+24,{align:'center'}); return y+38; }
+  function foot(){ font(false,8.5,muted); doc.text(data.footer,M,H-24); doc.text('Page '+page,W-M,H-24,{align:'right'}); }
+
+  // ----- the year on one page -----
+  top(); let y=band(data.title,86);
+  // the key: what each dot means
+  fill(pale); doc.rect(M,y,TW,24,'F'); font(false,9.5);
+  let kx=M+14; data.keys.forEach(k=>{ dot(k.k,kx,y+12.5,k.k==='break'?3.2:3); kx+=9; font(false,9.5); doc.text(k.name,kx,y+15.5); kx+=doc.getTextWidth(k.name)+20; });
+  y+=24+16;
+  const GAP=22, MW=(TW-3*GAP)/4, CW=MW/7, RH=14.6, MH=(H-44-y-2*12)/3;
+  data.months.forEach((m,i)=>{
+    const x=M+(i%4)*(MW+GAP), my=y+Math.floor(i/4)*(MH+12);
+    font(true,11,deep); doc.text(m.name,x+3,my+9);
+    font(true,7.5,grey); data.week.forEach((w,n)=>doc.text(w,x+n*CW+CW/2,my+23,{align:'center'}));
+    m.days.forEach((d,n)=>{
+      const at=m.skip+n, cx=x+(at%7)*CW, cy=my+28+Math.floor(at/7)*RH;
+      if(d.b){ fill(rest); doc.rect(cx+.6,cy+.6,CW-1.2,RH-1.2,'F'); }
+      font(d.k.length>0,8.5,d.k.length?deep:ink); doc.text(String(n+1),cx+CW/2,cy+8.4,{align:'center'});
+      const w=(d.k.length-1)*4.2; d.k.forEach((k,j)=>dot(k,cx+CW/2-w/2+j*4.2,cy+11.6,1.35));
+    });
+  });
+  foot();
+
+  // ----- the year's events, month by month -----
+  const cols=[128,226,92,88,120,TW-654], PAD=6, LH=11.5;       // the last column takes what is left of the page's width
+  function listTop(more){ doc.addPage('a4','landscape'); top(); y=band(data.list+(more?' (continued)':''),86);
+    fill(head); doc.rect(M,y,TW,22,'F'); font(true,9.5); let x=M;
+    data.heads.forEach((t,i)=>{ doc.text(t,x+PAD,y+14.5); x+=cols[i]; }); y+=22;
+    doc.setDrawColor(rule[0],rule[1],rule[2]); doc.setLineWidth(.6); }
+  listTop(false);
+  const some=data.months.filter(m=>m.rows.length);
+  if(!some.length){ font(false,10,grey); doc.text(data.none,M+TW/2,y+22,{align:'center'}); doc.rect(M,y,TW,36,'S'); }
+  some.forEach(m=>{
+    let named=false;
+    m.rows.forEach(r=>{
+      const cells=[r.date,r.title,r.kind,r.time,r.place,r.who].map((t,i)=>{ font(i===1,9); return wrap(t,cols[i]-2*PAD-(i===2?10:0)); });
+      const h=Math.max(1,...cells.map(c=>c.length))*LH+10;
+      if(y+h+(named?0:22)>H-44){ foot(); listTop(true); named=false; }
+      if(!named){ fill(pale); doc.rect(M,y,TW,22,'F'); doc.rect(M,y,TW,22,'S'); font(true,10,deep); doc.text(m.name,M+PAD,y+14.5); y+=22; named=true; }
+      let x=M;
+      cells.forEach((c,i)=>{
+        font(i===1,9); c.forEach((t,n)=>doc.text(t,x+PAD+(i===2?10:0),y+13+n*LH));
+        if(i===2){ dot(r.k,x+PAD+3.2,y+10,r.k==='break'?2.6:2.5); doc.setDrawColor(rule[0],rule[1],rule[2]); doc.setLineWidth(.6); }
+        doc.rect(x,y,cols[i],h,'S'); x+=cols[i];
+      });
+      y+=h;
+    });
+  });
+  foot();
+  return doc.output('blob');
+};
+</script>
+
+<script>
 // The Year Planner (owner, 19 Dec): one calendar for the whole team, on every team dashboard. Subject Advisors and administrators
 // add events (an online meeting, an event, a deadline or something else); everyone on the team reads them. An event can carry a
 // description, a meeting link, links, files such as slides, who is responsible, and tasks given to people, each ticked off by the
 // person it was given to. Views: a month, 3 months, the whole year, or any months from and to. The day the task logs are due and
 // the school breaks show by themselves. What is done here is kept in the browser; on the live site it is saved.
+// Added on 20 Dec (owner: "You can add all these"): a reminder by email before an event, an email to everyone an event is for
+// when it is added, dragging an event to another day in the month view, changing or removing a whole repeat at once, and the
+// year as a PDF (partials/planner-pdf.html lays it out, for the mock and the live site alike).
 (function(){
   const esc=TEAM.esc, now=DASH.now, role=TEAM.role, box=document.getElementById('planner'), P=SXP.planner;
   const pad=n=>String(n).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()), ym=d=>iso(d).slice(0,7);
@@ -361,7 +433,14 @@ DASH.face();
   const KINDS={meeting:'Online Meeting',event:'Event',deadline:'Deadline',other:'Other'}, kindName=k=>k==='break'?'School Break':KINDS[k];
   const FOR={all:'Everyone On The Team',tutors:'Tutors',sas:'Subject Advisors',admins:'Administrators'};
   const REPEAT={'':'Does Not Repeat',week:'Every Week',two:'Every 2 Weeks',month:'Every Month'};
+  // the reminder: an email in the morning, so many days before. An event kept before reminders came counts as the day before.
+  const REMIND=[['','No Reminder'],['0','On The Day'],['1','The Day Before'],['2','2 Days Before'],['7','A Week Before']];
+  const REMINDS={'0':'By email, on the day','1':'By email, the day before','2':'By email, 2 days before','7':'By email, a week before'};
+  const REPEATS={week:'Every week',two:'Every 2 weeks',month:'Every month'};
+  const remindOf=e=>e.remind===undefined?'1':String(e.remind);
   const LIMIT={links:5,files:5,tasks:12};
+  const addDays=(s,n)=>{ if(!s)return s; const d=day(s); d.setDate(d.getDate()+n); return iso(d); };
+  const between=(a,b)=>Math.round((day(b)-day(a))/864e5);
   const admin=role==='admin'||role==='director', canAdd=admin||role==='sa';
   const me=P.people.find(p=>p.role===(admin?role:role==='sa'?'sa':'tutor'));
   const person=id=>P.people.find(p=>p.id===+id)||{name:'Someone who has left',id:0};
@@ -389,6 +468,8 @@ DASH.face();
   const onDay=(list,d)=>list.filter(e=>e.date<=d&&(e.end||e.date)>=d);
   const when=e=>(e.end&&e.end!==e.date?long(e.date)+' to '+long(e.end):long(e.date))+(e.allday||!e.start?'':', '+e.start+(e.finish?' to '+e.finish:''));
   const done=e=>(e.tasks||[]).filter(t=>t.done).length;
+  // the events of one repeat: they were added together and share a series
+  const siblings=e=>e.series?own().filter(x=>x.series===e.series).sort(order):[];
 
   // ----- what is on show -----
   let view={kind:'month',at:HERE,from:HERE,to:step(HERE,5),off:[]};
@@ -405,11 +486,11 @@ DASH.face();
     for(let i=0;i<lead;i++)cells+='<span class="pl-cell out"></span>';
     for(let d=1;d<=n;d++){ const s=m+'-'+pad(d), evs=onDay(list,s), brk=evs.some(e=>e.kind==='break'), real=evs.filter(e=>e.kind!=='break');
       const kinds=Object.keys(KINDS).filter(k=>real.some(e=>e.kind===k));
-      const chips=big?real.slice(0,3).map(e=>`<span class="pl-chip k-${e.kind}">${e.allday||!e.start||e.date!==s?'':e.start+' '}${esc(e.title)}</span>`).join('')+(real.length>3?`<span class="pl-more">${real.length-3} more</span>`:''):'';
+      const chips=big?real.slice(0,3).map(e=>`<span class="pl-chip k-${e.kind}"${mayChange(e)?` draggable="true" data-move="${e.id}"`:''}>${e.allday||!e.start||e.date!==s?'':e.start+' '}${esc(e.title)}</span>`).join('')+(real.length>3?`<span class="pl-more">${real.length-3} more</span>`:''):'';
       const inner=`<b>${d}</b>${chips}<span class="pl-dots">${kinds.map(dot).join('')}</span>`;
       const label=long(s)+(real.length?', '+real.length+(real.length===1?' event':' events'):'')+(brk?', school break':'');
       const cls=`pl-cell${s===TODAY?' today':''}${brk?' brk':''}${real.length?' has':''}`;
-      cells+=(evs.length||canAdd)?`<a class="${cls}" href="#" data-day="${s}" aria-label="${esc(label)}">${inner}</a>`:`<span class="${cls}">${inner}</span>`; }
+      cells+=(evs.length||canAdd)?`<a class="${cls}" href="#" draggable="false" data-day="${s}" aria-label="${esc(label)}">${inner}</a>`:`<span class="${cls}">${inner}</span>`; }
     const heads=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(h=>`<span class="pl-head"><span>${h[0]}</span><span>${h.slice(1)}</span></span>`).join('');
     return `<div class="card pl-month${big?' big':''}">${big?'':`<h3><a href="#" data-goto="${m}">${monthName(m)}</a></h3>`}<div class="pl-grid">${heads}${cells}</div></div>`;
   }
@@ -435,14 +516,15 @@ DASH.face();
     const groups=ms.map(m=>({m,rows:list.filter(e=>e.date.slice(0,7)===m||(e.date<m+'-01'&&m===ms[0]))})).filter(g=>g.rows.length);
     const none=view.off.length?'Nothing to show for the kinds chosen.':'Nothing is planned for '+(ms.length>1&&view.kind!=='year'?'these months':title())+' yet.';
     const events=groups.length?groups.map(g=>(ms.length>1?`<h3 class="pl-sub">${monthName(g.m)}</h3>`:'')+`<div class="card lessons">${g.rows.map(row).join('')}</div>`).join(''):`<div class="card ann-none">${none}</div>`;
-    box.innerHTML=`<div class="pl-tools"><div class="pl-seg" role="group" aria-label="View">${seg}</div>${canAdd?'<a class="btn btn-blue" href="#" data-add>Add Event</a>':''}</div>
+    const pdf='<button class="btn btn-ghost" type="button" id="pl-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button>';
+    box.innerHTML=`<div class="pl-tools"><div class="pl-seg" role="group" aria-label="View">${seg}</div><div class="pl-acts">${pdf}${canAdd?'<a class="btn btn-blue" href="#" data-add>Add Event</a>':''}</div></div>
       ${custom}
       <div class="pl-nav">${view.kind==='custom'?'':arrow(-1)}<b>${title()}</b>${view.kind==='custom'?'':arrow(1)}${view.kind!=='custom'&&!(HERE>=a&&HERE<=b)?'<a class="pl-today" href="#" data-today>Today</a>':''}</div>
       <div class="pl-months${ms.length===1?' one':ms.length>3?' many':''}">${ms.map(m=>grid(m,list,view.kind==='month')).join('')}</div>
       <div class="pl-keys" role="group" aria-label="Show">${key}</div>
       ${tasks}
       <section class="sec"><div class="sec-head"><h2>Events</h2></div>${events}</section>
-      <p class="mock-tools">Mock only. See this page as <a href="planner.html?as=tutor">a tutor</a>, <a href="planner.html?as=sa">a Subject Advisor</a> or <a href="planner.html?as=admin">an administrator</a>. The school breaks here are examples: on the live site they come from the timetable's Dates And Breaks. On the live site an email goes to a person when a task is given to them or they are made responsible for an event.</p>`;
+      <p class="mock-tools">Mock only. See this page as <a href="planner.html?as=tutor">a tutor</a>, <a href="planner.html?as=sa">a Subject Advisor</a> or <a href="planner.html?as=admin">an administrator</a>. The school breaks here are examples: on the live site they come from the timetable's Dates And Breaks. On the live site an email goes to a person when a task is given to them or they are made responsible for an event, to everyone an event is for when it is added, and as the reminder before it. Download PDF gives the year on show.</p>`;
   }
 
   // ----- an event, read -----
@@ -451,13 +533,14 @@ DASH.face();
   const T0=Date.now();
   function show(id){
     const e=find(id); if(!e)return;
+    const sib=siblings(e).filter(sees).length, rem=remindOf(e);
     const tasks=(e.tasks||[]).map(t=>`<div class="pl-task${t.done?' is-done':''}">${tick(e,t,t.who===me.id||mayChange(e))}<div><b>${esc(t.what)}</b><p>${esc(person(t.who).name)}${t.due?', by '+long(t.due):''}.${t.done?' Done '+TEAM.stamp(new Date(t.done))+'.':''}</p></div></div>`).join('');
     TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${esc(e.title)}</h2><p class="when">${when(e)}</p></div></div>
       <div class="pl-view">
         <p class="pl-kind">${dot(e.kind)}${kindName(e.kind)}${e.place?', '+esc(e.place):''}</p>
         ${e.link?`<a class="btn btn-blue pl-join" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">Join Meeting</a>`:''}
         ${e.desc?`<p class="pl-desc">${esc(e.desc)}</p>`:''}
-        ${e.auto?'':`<dl class="pl-facts"><div><dt>For</dt><dd>${FOR[e.for]}</dd></div>${e.lead?`<div><dt>Responsible</dt><dd>${esc(person(e.lead).name)}</dd></div>`:''}<div><dt>Added By</dt><dd>${esc(person(e.by).name)}</dd></div></dl>`}
+        ${e.auto?'':`<dl class="pl-facts"><div><dt>For</dt><dd>${FOR[e.for]}</dd></div>${e.lead?`<div><dt>Responsible</dt><dd>${esc(person(e.lead).name)}</dd></div>`:''}<div><dt>Added By</dt><dd>${esc(person(e.by).name)}</dd></div>${sib>1?`<div><dt>Repeats</dt><dd>${REPEATS[e.repeat]}, ${sib} events</dd></div>`:''}${rem?`<div><dt>Reminder</dt><dd>${REMINDS[rem]}</dd></div>`:''}</dl>`}
         ${(e.links||[]).length?`<h3 class="tl-sub">Links</h3><ul class="tl-files">${e.links.map(l=>`<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name||l.url)}</a></li>`).join('')}</ul>`:''}
         ${(e.files||[]).length?`<h3 class="tl-sub">Files</h3><ul class="tl-files">${e.files.map(f=>`<li><a href="#" data-proof>${esc(f.n)}</a> <span>${esc(f.t)}</span></li>`).join('')}</ul>`:''}
         ${tasks?`<h3 class="tl-sub">Tasks</h3><div class="pl-tasks">${tasks}</div>`:''}
@@ -500,7 +583,8 @@ DASH.face();
   const clear=b=>b.querySelectorAll('.field.bad').forEach(f=>{ f.classList.remove('bad'); f.querySelector('.f-err').hidden=true; });
   const kindOf=n=>{ const e=(n.split('.').pop()||'').toUpperCase(); return e==='JPEG'?'JPG':e.slice(0,4); };
   function form(id,date){
-    const e=id==='new'?{kind:'meeting',date:date||TODAY,allday:false,start:'',finish:'',for:'all',lead:me.id,links:[],files:[],tasks:[]}:find(id); if(!e)return;
+    const e=id==='new'?{kind:'meeting',date:date||TODAY,allday:false,start:'',finish:'',for:'all',lead:me.id,remind:'1',links:[],files:[],tasks:[]}:find(id); if(!e)return;
+    const sib=id==='new'?[]:siblings(e), many=sib.length>1?sib.length:0;       // many: how many events the repeat has, when this is one of them
     let links=(e.links||[]).map(l=>({...l})), files=(e.files||[]).slice(), tasks=(e.tasks||[]).map(t=>({...t}));
     const opt=(o,v)=>Object.entries(o).map(([k,w])=>`<option value="${k}"${k===String(v)?' selected':''}>${w}</option>`).join('');
     const who=v=>PEOPLE.map(p=>`<option value="${p.id}"${p.id===+v?' selected':''}>${esc(p.name)}</option>`).join('');
@@ -514,33 +598,36 @@ DASH.face();
         ${field('place','Place',`<input id="pl-place" maxlength="120" value="${esc(e.place||'')}">`,'For example Microsoft Teams, or an address.')}
         ${field('link','Meeting Link',`<input id="pl-link" type="url" inputmode="url" placeholder="https://" value="${esc(e.link||'')}">`,'The event gets a Join Meeting button.')}
         ${field('desc','Description',`<textarea id="pl-desc" rows="4" maxlength="2000">${esc(e.desc||'')}</textarea>`)}
-        ${field('lead','Responsible',`<select id="pl-lead"><option value="">Nobody yet</option>${who(e.lead)}</select>`,'The person who sees that the event happens.')}
+        <div class="pair">${field('lead','Responsible',`<select id="pl-lead"><option value="">Nobody yet</option>${who(e.lead)}</select>`,'The person who sees that the event happens.')}${field('remind','Reminder',`<select id="pl-remind">${REMIND.map(r=>`<option value="${r[0]}"${r[0]===remindOf(e)?' selected':''}>${r[1]}</option>`).join('')}</select>`,'An email that morning to everyone the event is for.')}</div>
         <div class="field" data-f="links"><label>Links</label><div class="pl-lines" id="pl-links"></div><button class="btn btn-ghost" type="button" id="pl-link-add">Add Link</button><small class="f-err" hidden></small></div>
         <div class="field" data-f="files"><label for="pl-add">Files</label><ul class="as-files" id="pl-files"></ul><input type="file" id="pl-pick" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.pptx,.xlsx"><button class="btn btn-ghost" type="button" id="pl-add">Add Files</button><p class="f-hint">Slides, an agenda or anything else: up to 5, each a PDF, JPG, PNG, Word, PowerPoint or Excel file of 20 MB or less. Only the team can open them.</p><small class="f-err" hidden></small></div>
         <div class="field" data-f="tasks"><label>Tasks</label><div class="pl-lines" id="pl-tasks"></div><button class="btn btn-ghost" type="button" id="pl-task-add">Add Task</button><p class="f-hint">What needs doing for this event, who does it and by when. Each person ticks off their own.</p><small class="f-err" hidden></small></div>
-        ${id==='new'?`<div class="pair">${field('repeat','Repeat',`<select id="pl-repeat">${opt(REPEAT,'')}</select>`,'Each one is saved as its own event. Files go with the first.')}${field('until','Until',`<input id="pl-until" type="date">`)}</div>`:''}
+        ${id==='new'?`<div class="pair">${field('repeat','Repeat',`<select id="pl-repeat">${opt(REPEAT,'')}</select>`,'Each one is saved as its own event. Files go with the first.')}${field('until','Until',`<input id="pl-until" type="date">`)}</div>
+        <div class="field" data-f="tell"><label class="tl-tick" for="pl-tell"><input type="checkbox" id="pl-tell" checked><span>Email everyone it is for</span></label></div>`:''}
+        ${many?field('scope','Apply To',`<select id="pl-scope"><option value="one">This Event Only</option><option value="all">All ${many} Events Of The Repeat</option></select>`,'For all of them, a change to the date moves each one by the same number of days. Files stay with this event.'):''}
         <div class="sheet-foot">${id==='new'?'':'<button class="quiet warn" type="button" data-remove>Remove Event</button>'}<a class="btn btn-ghost" href="#" data-close>Close</a><button class="btn btn-blue" type="submit">Save Event</button></div>
       </form>`);
     const b=TEAM.sheet.body, q=s=>b.querySelector(s), v=s=>q(s).value.trim();
     const drawLinks=()=>{ q('#pl-links').innerHTML=links.map((l,i)=>`<div class="pl-line"><input aria-label="Link ${i+1}, its name" placeholder="Name" maxlength="80" data-l="${i}" data-k="name" value="${esc(l.name||'')}"><input aria-label="Link ${i+1}, its address" type="url" inputmode="url" placeholder="https://" data-l="${i}" data-k="url" value="${esc(l.url||'')}"><button class="quiet warn" type="button" data-unlink="${i}">Remove</button></div>`).join(''); q('#pl-link-add').hidden=links.length>=LIMIT.links; };
     const drawTasks=()=>{ q('#pl-tasks').innerHTML=tasks.map((t,i)=>`<div class="pl-line task"><input aria-label="Task ${i+1}" placeholder="What needs doing" maxlength="160" data-t="${i}" data-k="what" value="${esc(t.what||'')}"><select aria-label="Task ${i+1}, who does it" data-t="${i}" data-k="who">${who(t.who)}</select><input aria-label="Task ${i+1}, by when" type="date" data-t="${i}" data-k="due" value="${esc(t.due||'')}"><button class="quiet warn" type="button" data-untask="${i}">Remove</button></div>`).join(''); q('#pl-task-add').hidden=tasks.length>=LIMIT.tasks; };
     const list=q('#pl-files'), pick=q('#pl-pick'), drawFiles=()=>{ list.hidden=!files.length; list.innerHTML=fileRows(files,true); };
-    const fit=()=>{ q('#pl-times').hidden=q('#pl-allday').checked; const r=q('#pl-repeat'); if(r)q('[data-f="until"]').hidden=!r.value; };
+    const whole=()=>many&&q('#pl-scope').value==='all';
+    const fit=()=>{ q('#pl-times').hidden=q('#pl-allday').checked; const r=q('#pl-repeat'); if(r)q('[data-f="until"]').hidden=!r.value; if(many)q('[data-remove]').textContent=whole()?'Remove All '+many+' Events':'Remove Event'; };
     drawLinks(); drawTasks(); drawFiles(); fit();
     b.onsubmit=null;
-    b.oninput=b.onchange=ev=>{ clear(b); const t=ev.target; if(t.dataset.l)links[+t.dataset.l][t.dataset.k]=t.value; if(t.dataset.t)tasks[+t.dataset.t][t.dataset.k]=t.dataset.k==='who'?+t.value:t.value; if(t.id==='pl-allday'||t.id==='pl-repeat')fit(); };
+    b.oninput=b.onchange=ev=>{ clear(b); const t=ev.target; if(t.dataset.l)links[+t.dataset.l][t.dataset.k]=t.value; if(t.dataset.t)tasks[+t.dataset.t][t.dataset.k]=t.dataset.k==='who'?+t.value:t.value; if(t.id==='pl-allday'||t.id==='pl-repeat'||t.id==='pl-scope')fit(); };
     b.onclick=ev=>{ const t=ev.target, un=t.closest('[data-unlink]'), ut=t.closest('[data-untask]'), d=t.closest('[data-drop]');
       if(t.closest('[data-close]')){ ev.preventDefault(); return; }
       if(t.closest('#pl-link-add')){ links.push({name:'',url:''}); drawLinks(); q('#pl-links .pl-line:last-child input').focus(); }
       else if(un){ links.splice(+un.dataset.unlink,1); drawLinks(); clear(b); }
-      else if(t.closest('#pl-task-add')){ tasks.push({id:tasks.reduce((n,x)=>Math.max(n,x.id),0)+1,what:'',who:me.id,due:''}); drawTasks(); q('#pl-tasks .pl-line:last-child input').focus(); }
+      else if(t.closest('#pl-task-add')){ tasks.push({id:tasks.concat(e.tasks||[]).reduce((n,x)=>Math.max(n,x.id),0)+1,what:'',who:me.id,due:''}); drawTasks(); q('#pl-tasks .pl-line:last-child input').focus(); }
       else if(ut){ tasks.splice(+ut.dataset.untask,1); drawTasks(); clear(b); }
       else if(t.closest('#pl-add'))pick.click();
       else if(d){ files.splice(+d.dataset.drop,1); drawFiles(); clear(b); }
-      else if(t.closest('[data-remove]')){ kept.events[e.id]=null; save(); TEAM.sheet.close(); draw(); DASH.toast('Event removed.'); } };
+      else if(t.closest('[data-remove]')){ const gone=whole()?sib:[e]; gone.forEach(x=>{ kept.events[x.id]=null; }); save(); TEAM.sheet.close(); draw(); DASH.toast(gone.length>1?gone.length+' events removed.':'Event removed.'); } };
     pick.addEventListener('change',()=>{ clear(b); let over=false; [...pick.files].forEach(x=>{ if(files.length>=LIMIT.files)over=true; else files.push({t:kindOf(x.name),n:x.name.replace(/\.[^.]+$/,'')}); }); pick.value=''; drawFiles(); if(over)bad(b,'files','Add up to 5 files.'); });
     q('form').addEventListener('submit',ev=>{ ev.preventDefault(); clear(b);
-      const got={title:v('#pl-title'),kind:v('#pl-kind'),for:v('#pl-for'),date:v('#pl-date'),end:v('#pl-end'),allday:q('#pl-allday').checked,start:v('#pl-start'),finish:v('#pl-finish'),place:v('#pl-place'),link:v('#pl-link'),desc:v('#pl-desc'),lead:+v('#pl-lead')||0}; let at=null;
+      const got={title:v('#pl-title'),kind:v('#pl-kind'),for:v('#pl-for'),date:v('#pl-date'),end:v('#pl-end'),allday:q('#pl-allday').checked,start:v('#pl-start'),finish:v('#pl-finish'),place:v('#pl-place'),link:v('#pl-link'),desc:v('#pl-desc'),lead:+v('#pl-lead')||0,remind:v('#pl-remind')}; let at=null;
       const web=s=>/^https:\/\/[^\s.]+\.\S+$/.test(s);
       if(!got.title)at=at||bad(b,'title','Give the event a title.');
       if(!got.date)at=at||bad(b,'date','Choose the date.');
@@ -554,17 +641,28 @@ DASH.face();
       if(rep&&(!until||until<=got.date))at=at||bad(b,'until','Choose the last day it repeats, after the date.');
       if(at){ at.focus(); return; }
       if(got.allday){ got.start=''; got.finish=''; } if(!got.end||got.end===got.date)delete got.end;
-      got.links=links.map(l=>({name:(l.name||'').trim(),url:l.url.trim()})); got.files=files; got.tasks=tasks.map(t=>({id:t.id,what:t.what.trim(),who:+t.who,due:t.due||'',done:t.done||0}));
+      got.links=links.map(l=>({name:(l.name||'').trim(),url:l.url.trim()})); got.files=files; const was=e.tasks||[], old=t=>was.find(x=>x.id===t.id);
+      got.tasks=tasks.map(t=>({id:t.id,what:t.what.trim(),who:+t.who,due:t.due||'',done:old(t)&&old(t).who===+t.who?old(t).done||0:0}));       // given to someone else, a task is not done any more
       if(id==='new'){
         // a repeated event is saved as its own copies, so each one can be changed by itself
         const start=day(got.date), days=[got.date];
         if(rep)for(let i=1;i<=60&&days.length<52;i++){ const d=rep==='month'?new Date(start.getFullYear(),start.getMonth()+i,start.getDate()):new Date(start.getFullYear(),start.getMonth(),start.getDate()+i*(rep==='two'?14:7)); if(iso(d)>until&&(rep!=='month'||ym(d)>until.slice(0,7)))break; if(iso(d)<=until&&(rep!=='month'||d.getDate()===start.getDate()))days.push(iso(d)); }
         const shift=(s,to)=>{ if(!s)return s; const d=day(s); d.setDate(d.getDate()+Math.round((day(to)-start)/864e5)); return iso(d); };
-        days.forEach((d,i)=>{ const n=kept.next++; kept.events[n]={...JSON.parse(JSON.stringify(got)),id:n,by:me.id,date:d,files:i?[]:got.files,...(got.end?{end:shift(got.end,d)}:{}),tasks:got.tasks.map(t=>({...t,due:shift(t.due,d)}))}; });
+        const series=days.length>1?{series:'s'+kept.next,repeat:rep}:{};
+        days.forEach((d,i)=>{ const n=kept.next++; kept.events[n]={...JSON.parse(JSON.stringify(got)),...series,id:n,by:me.id,date:d,files:i?[]:got.files,...(got.end?{end:shift(got.end,d)}:{}),tasks:got.tasks.map(t=>({...t,due:shift(t.due,d)}))}; });
         save(); TEAM.sheet.close();
         const m=got.date.slice(0,7), [a,z]=span(); if(m<a||m>z){ if(view.kind==='custom')view.kind='month'; view.at=view.kind==='year'?m.slice(0,4)+'-01':m; }
         draw(); DASH.toast(days.length>1?days.length+' events added.':'Event added.');
-      } else { kept.events[e.id]={...got,id:e.id,by:e.by}; save(); TEAM.sheet.close(); draw(); DASH.toast('Event saved.'); }
+      } else {
+        // the whole repeat: every other event of it takes what was typed. Its day moves by as many days as this one's did, its
+        // tasks' days go with it, and a tick stays where the task is still the same one with the same person.
+        const rest=whole()?sib.filter(x=>x.id!==e.id):[], moved=between(e.date,got.date), len=got.end?between(got.date,got.end):0;
+        rest.forEach(x=>{ const d=addDays(x.date,moved), mine=x.tasks||[];
+          const next={...x,title:got.title,kind:got.kind,for:got.for,allday:got.allday,start:got.start,finish:got.finish,place:got.place,link:got.link,desc:got.desc,lead:got.lead,remind:got.remind,links:got.links.map(l=>({...l})),date:d,
+            tasks:got.tasks.map(t=>{ const o=mine.find(y=>y.id===t.id), w=old(t); return {id:t.id,what:t.what,who:t.who,due:t.due?addDays(d,between(got.date,t.due)):'',done:o&&w&&o.who===t.who&&o.what===w.what?o.done||0:0}; })};
+          if(len)next.end=addDays(d,len); else delete next.end;
+          kept.events[x.id]=next; });
+        kept.events[e.id]={...got,id:e.id,by:e.by,...(e.series?{series:e.series,repeat:e.repeat}:{})}; save(); TEAM.sheet.close(); draw(); DASH.toast(rest.length?(rest.length+1)+' events saved.':'Event saved.'); }
     });
   }
 
@@ -582,8 +680,47 @@ DASH.face();
     if(k){ const i=view.off.indexOf(k.dataset.kind); if(i<0)view.off.push(k.dataset.kind); else view.off.splice(i,1); draw(); return; }
     if(e){ show(e.dataset.event); return; }
     if(d){ dayOf(d.dataset.day); return; }
+    if(t.closest('#pl-pdf')){ download(); return; }
     if(t.closest('[data-add]'))form('new');
   });
+  // ----- dragging an event to another day: in the month view, on a laptop or a tablet, for those who may change the event -----
+  let drag=null;
+  const unlit=()=>box.querySelectorAll('.pl-cell.drop').forEach(c=>c.classList.remove('drop'));
+  const cellOf=ev=>ev.target.closest?ev.target.closest('[data-day]'):ev.target.parentNode&&ev.target.parentNode.closest('[data-day]');
+  box.addEventListener('dragstart',ev=>{ const c=ev.target.closest&&ev.target.closest('[data-move]'); if(!c)return;
+    drag={id:c.dataset.move,from:c.closest('[data-day]').dataset.day}; ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain',c.textContent); c.classList.add('lifted'); });
+  box.addEventListener('dragover',ev=>{ const c=drag&&cellOf(ev); if(!c)return; ev.preventDefault(); ev.dataTransfer.dropEffect='move';
+    if(!c.classList.contains('drop')){ unlit(); if(c.dataset.day!==drag.from)c.classList.add('drop'); } });
+  box.addEventListener('dragend',()=>{ drag=null; unlit(); box.querySelectorAll('.pl-chip.lifted').forEach(c=>c.classList.remove('lifted')); });
+  box.addEventListener('drop',ev=>{ const c=drag&&cellOf(ev); if(!c)return; ev.preventDefault(); const d=drag; drag=null; unlit(); move(d.id,between(d.from,c.dataset.day)); });
+  // the event moves by as many days as it was dragged: its last day and its tasks' days go with it
+  function move(id,n){ const e=find(id); if(!e||!n||!mayChange(e)){ draw(); return; }
+    e.date=addDays(e.date,n); if(e.end)e.end=addDays(e.end,n); (e.tasks||[]).forEach(t=>{ t.due=addDays(t.due,n); });
+    kept.events[e.id]=e; save(); draw(); DASH.toast('Event moved to '+long(e.date)+'.'); }
+
+  // ----- the year as a PDF: the year of the first month on show, the kinds that are switched on, and only what this person sees -----
+  function pdfData(){
+    const y=span()[0].slice(0,4), from=y+'-01-01', to=y+'-12-31', list=shown(all(from,to));
+    const full=s=>{ const d=day(s); return DASH.DAYS[d.getDay()]+' '+d.getDate()+' '+DASH.MONTHS_LONG[d.getMonth()]+(s.slice(0,4)===y?'':' '+s.slice(0,4)); };
+    const months=DASH.MONTHS_LONG.map((name,i)=>{ const m=y+'-'+pad(i+1), n=new Date(+y,i+1,0).getDate(), days=[];
+      for(let d=1;d<=n;d++){ const evs=onDay(list,m+'-'+pad(d)); days.push({k:Object.keys(KINDS).filter(k=>evs.some(e=>e.kind===k)),b:evs.some(e=>e.kind==='break')?1:0}); }
+      return {name,skip:(first(m).getDay()+6)%7,days,rows:list.filter(e=>e.date.slice(0,7)===m||(e.date<from&&i===0)).map(e=>({date:full(e.date)+(e.end&&e.end!==e.date?' to '+full(e.end):''),title:e.title,k:e.kind,kind:kindName(e.kind),
+        time:e.allday||!e.start?'All day':e.start+(e.finish?' to '+e.finish:''),place:e.place||'',who:e.lead?person(e.lead).name:''}))}; });
+    return {file:'ScienceXperts-Year-Planner-'+y+'.pdf',title:'Year Planner '+y,list:'Events In '+y,none:view.off.length?'Nothing to show for the kinds chosen.':'Nothing is planned for '+y+' yet.',
+      footer:'Downloaded by '+me.name+' on '+DASH.longDate(now)+' from the ScienceXperts dashboard.',heads:['Date','Event','Kind','Time','Place','Responsible'],week:['M','T','W','T','F','S','S'],
+      keys:Object.keys(KINDS).concat('break').filter(k=>!view.off.includes(k)).map(k=>({k,name:kindName(k)})),months};
+  }
+  const load=src=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.appendChild(s); });
+  let libs; const ready=()=>libs||(libs=Promise.all([window.jspdf?0:load('vendor/jspdf.umd.min.js'),window.SXP_LOGO?0:load('vendor/logo-print.js')]).catch(e=>{ libs=null; throw e; }));
+  let making=false;
+  async function download(){
+    if(making)return; making=true; const busy=on=>{ const b=document.getElementById('pl-pdf'); if(b){ b.disabled=on; b.querySelector('span').textContent=on?'Preparing':'Download PDF'; } };
+    busy(true); const data=pdfData(); let blob=null;
+    try{ await ready(); blob=window.SXP_PLANNER_PDF(data); }catch(e){ DASH.toast('The PDF could not be made. Please try again.'); }
+    if(blob)await DASH.saveFile(blob,data.file,{saved:'Year planner saved.',started:'The year planner is downloading.'});
+    making=false; busy(false);
+  }
+
   box.addEventListener('submit',ev=>{ ev.preventDefault();
     const tk=ev.target.querySelector('[data-tick]'); if(tk){ toggle(tk.dataset.tick); return; }
     const a=document.getElementById('pl-from').value, b=document.getElementById('pl-to').value; if(!a||!b){ DASH.toast('Choose both months.'); return; }

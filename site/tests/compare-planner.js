@@ -3,7 +3,9 @@
 // Subject Advisor and a director: a month, 3 months, the year and any months from and to; the arrows and Today; a
 // kind switched off; an event's sheet and a day's; a task ticked on the page and in the sheet; the form as it
 // opens, refused and filled in, with a link, a file, a task and a repeat; an event added, changed and removed.
-// Then what the mock cannot show: an event added with JavaScript off. The pages are served by this script itself,
+// And the five parts added on 20 Dec: the reminder and the email tick in the form; a whole repeat changed and then
+// removed at once; an event's name dragged to another day, on the wide screens; and the year's PDF, downloaded from
+// both and read word for word. Then what the mock cannot show: an event added with JavaScript off. The pages are served by this script itself,
 // on a port of its own, so the forms reach the plugin as they would on the site. Who may do what, every refusal,
 // the emails and the locked files are checked in planner-cases.js.
 // Usage: node compare-planner.js <theme folder> <folder the stand-in's pages are in> <folder for the screenshots>
@@ -51,7 +53,10 @@ function build() {
     s.posts[id] = { type: 'sxp_event', status: 'publish', title: e.title, author: e.by };
     s.meta[id] = { _sxp_event_month: e.date.slice(0, 7), _sxp_event: {
       title: e.title, kind: e.kind, date: e.date, end: e.end || '', allday: !!e.allday, start: e.allday ? '' : e.start, finish: e.allday ? '' : (e.finish || ''), place: e.place || '', link: e.link || '', desc: e.desc || '',
-      for: e.for, by: e.by, lead: e.lead || 0, links: (e.links || []).map(l => ({ name: l.name || '', url: l.url })), files: (e.files || []).map(fileOf), tasks, next: tasks.reduce((n, t) => Math.max(n, t.id), 0) + 1 } };
+      for: e.for, by: e.by, lead: e.lead || 0, links: (e.links || []).map(l => ({ name: l.name || '', url: l.url })), files: (e.files || []).map(fileOf), tasks, next: tasks.reduce((n, t) => Math.max(n, t.id), 0) + 1,
+      // the reminder is left out where the mock leaves it out (it then counts as the day before); a repeat's events share a series
+      ...(e.remind === undefined ? {} : { remind: String(e.remind) }), series: e.series || '', repeat: e.repeat || '' } };
+    if (e.series) s.meta[id]._sxp_event_series = e.series;
     if (e.end) s.meta[id]._sxp_event_long = '1';
     if (tasks.some(t => !t.done)) s.meta[id]._sxp_event_open = '1';
   }
@@ -94,8 +99,10 @@ const server = http.createServer((req, res) => {
     const run = spawnSync('php', [shim, theme, 'named', page, 'slug=planner', `db=${db}`, 'tutor', `user=${who}`, `now=${NOW}`, ...[...url.searchParams].map(([k, v]) => `get=${k}:${v}`), ...sent], { encoding: 'utf8' });
     if (run.status !== 0 || /Warning|Notice|Deprecated|Fatal/.test(run.stderr + run.stdout)) errors.push(`the stand-in gave a PHP notice or stopped on ${req.method} ${req.url}: ${(run.stderr + run.stdout).trim().slice(0, 240)}`);
     const body = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : '';
-    const to = /^REDIRECT (.*)$/m.exec(body);
+    const to = /^REDIRECT (.*)$/m.exec(body), json = /^JSON (.*)$/m.exec(body);
     if (to) { res.writeHead(303, { location: to[1] }); return res.end(); }
+    // the words of the year's PDF, as the page asks for them
+    if (json) { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); return res.end(json[1]); }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(body);
   });
 });
@@ -178,6 +185,8 @@ const TASKS = ['.pl-tasks', '.pl-task', '.pl-task b', '.pl-task p', '.pl-tick', 
 const VIEW = ['.team-sheet', '.sheet-head h2', '.sheet-head .when', '.pl-kind', '.pl-desc', '.pl-facts dt', '.pl-facts dd', '.sheet-foot .btn'];
 const FORM = ['.team-sheet', '.sheet-head h2', '.field label', '.field input', '.field select', '.field textarea', '.f-hint', '.sheet-foot .btn'];
 const PDF = name => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nstand-in for ' + name) });
+// a PDF that was downloaded: how many pages, and its words
+const pdf = file => [(/Pages:\s+(\d+)/.exec(spawnSync('pdfinfo', [file], { encoding: 'utf8' }).stdout) || [])[1] || '0', spawnSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).stdout.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim()];
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -216,6 +225,21 @@ const PDF = name => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%
     const foot = name => `.sheet-foot .btn:has-text("${name}")`;
     const link = (n, k) => `#pl-links .pl-line:nth-child(${n}) input >> nth=${k}`;
     const task = (n, what) => `#pl-tasks .pl-line:nth-child(${n}) ${what}`;
+    // Download PDF on both, and the two files read: the same name, as many pages, the same words
+    const download = async (p, file) => { const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }).catch(() => null), p.click('#pl-pdf')]); if (!dl) return ''; await dl.saveAs(file); return dl.suggestedFilename(); };
+    const pdfs = async (label, name, holds) => {
+      const fm = `${work}/${label.replace(/\W+/g, '-')}-mock.pdf`, ft = `${out}/planner-${label.replace(/\W+/g, '-')}.pdf`;
+      const names = [await download(m, fm), await download(t, ft)];
+      if (!names[0] || !names[1]) return errors.push(`${label}: no PDF came (${names.join(' | ')})`);
+      expect(`${label}: the files' names`, names, [name, name]);
+      const [pm, wm] = pdf(fm), [pt, wt] = pdf(ft);
+      expect(`${label}: the PDF's pages`, pt, pm);
+      if (wm !== wt) { let i = 0; while (i < wm.length && wm[i] === wt[i]) i++; errors.push(`${label}: the PDF's words differ at ${i}: mock "${wm.slice(Math.max(0, i - 40), i + 80)}" | theme "${wt.slice(Math.max(0, i - 40), i + 80)}"`); }
+      for (const [word, there] of holds) if (wt.includes(word) !== there) errors.push(`${label}: the PDF ${there ? 'does not hold' : 'holds'} "${word}"`);
+      for (const p of [m, t]) await p.waitForFunction(() => { const x = document.querySelector('#pl-pdf'); return x && !x.disabled && x.textContent.trim() === 'Download PDF'; });
+    };
+    // an event's name on a day, and the day it is dropped on
+    const chip = name => `.pl-chip[data-move]:has-text("${name}")`, on = d => `.pl-month .pl-cell[data-day="${d}"]`;
 
     // ================= an administrator =================
     await start('staff', 'planner.html?as=admin');
@@ -223,6 +247,8 @@ const PDF = name => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%
     await looks(`${at} an administrator's month`, m, t, TOP.concat(GRID, ROWS, TASKS), ['.pl-chip']);
     if (shot) await t.screenshot({ path: `${out}/planner-month-${w}.png`, fullPage: true });
     if (wide) expect(`${at} the menu marks`, await marks(), 'planner');
+    await looks(`${at} Download PDF`, m, t, ['.pl-acts', '#pl-pdf', '#pl-pdf svg', '#pl-pdf span']);
+    if (shot) await pdfs(`${at} an administrator's year`, 'ScienceXperts-Year-Planner-2027.pdf', [['Year Planner 2027', true], ['Events In 2027', true], ["Directors' Meeting", true], ['Downloaded by Zanele Dube on 9 February 2027 from the ScienceXperts dashboard.', true], ['teams.microsoft.com', false]]);
 
     // ----- the views -----
     await go(VIEWS(2));
@@ -271,6 +297,7 @@ const PDF = name => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%
     await same(`${at} no online meetings and no deadlines`, m, t);
     await go(VIEWS(2));
     await same(`${at} 3 months without two kinds`, m, t);
+    if (w === 1440) await pdfs(`${at} the year without two kinds`, 'ScienceXperts-Year-Planner-2027.pdf', [['Online Meeting', false], ['Deadline', false], ['School Break', true], ['Term 1 Test 1', true]]);
     await go('.pl-key:nth-child(5)');
     await same(`${at} 3 months without the breaks too`, m, t);
     await go('.pl-key:nth-child(5)'); await go('.pl-key:nth-child(3)'); await go('.pl-key:nth-child(1)');
@@ -392,10 +419,58 @@ const PDF = name => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%
     await same(`${at} the month without the event`, m, t);
     expect(`${at} what is left of the new events`, eventsNow().filter(e => /Grade 12 Revision/.test(e.title)).map(e => e.date).sort(), ['2027-02-25', '2027-03-04']);
 
+    // ----- a whole repeat changed at once, then removed -----
+    const meetings = () => eventsNow().filter(e => /^Tutors' (Monthly )?Meeting/.test(e.title)).sort((a, c) => a.date < c.date ? -1 : 1);
+    await go(row("Tutors' Monthly Meeting"));
+    await same(`${at} the sheet of one event of a repeat`, m, t, SHEET);
+    await go(foot('Edit Event'));
+    await same(`${at} Edit Event, for one of a repeat`, m, t, SHEET);
+    await looks(`${at} Edit Event, for one of a repeat`, m, t, FORM.concat(['.sheet-foot .quiet']));
+    await set('#pl-scope', 'all');
+    await same(`${at} Edit Event, for all of the repeat`, m, t, SHEET);
+    if (shot) await t.screenshot({ path: `${out}/planner-repeat-${w}.png`, fullPage: true });
+    await set('#pl-title', "Tutors' Meeting"); await set('#pl-date', '2027-02-11'); await set('#pl-remind', '7');
+    await go(SAVE);
+    await said(`${at} the whole repeat saved`, '3 events saved.');
+    await same(`${at} the month with the repeat a day on`, m, t);
+    expect(`${at} the repeat as kept`, meetings().map(e => [e.title, e.date, e.remind, e.tasks.map(k => `${k.due}${k.done ? ' done' : ''}`).join()]), [["Tutors' Meeting", '2027-02-11', '7', '2027-02-08 done,2027-02-10 done,2027-02-10'], ["Tutors' Meeting", '2027-03-11', '7', '2027-03-08,2027-03-10,2027-03-10'], ["Tutors' Meeting", '2027-04-15', '7', '2027-04-12,2027-04-14,2027-04-14']]);
+    await go(VIEWS(2));
+    await same(`${at} 3 months with the repeat a day on`, m, t);
+    await go(row("Tutors' Meeting") + ' >> nth=1');
+    await same(`${at} the second event of the repeat`, m, t, SHEET);
+    await go(foot('Edit Event'));
+    await set('#pl-scope', 'all');
+    await go('.sheet-foot .quiet.warn');
+    await said(`${at} the whole repeat removed`, '3 events removed.');
+    await same(`${at} 3 months without the repeat`, m, t);
+    expect(`${at} nothing is left of the repeat`, meetings().length, 0);
+    await go(VIEWS(1));
+
+    // ----- an event's name dragged to another day: where the days show their events by name -----
+    if (wide) {
+      await m.locator(chip("Directors' Meeting")).first().dragTo(m.locator(on('2027-02-18')));
+      await Promise.all([t.waitForNavigation(), t.locator(chip("Directors' Meeting")).first().dragTo(t.locator(on('2027-02-18')))]);
+      await settle(t);
+      await said(`${at} an event dragged three days on`, 'Event moved to Thursday 18 February.');
+      await same(`${at} the month with the event dragged`, m, t);
+      await looks(`${at} the month with the event dragged`, m, t, ['.pl-chip', '.pl-cell']);
+      if (w === 1440) await t.screenshot({ path: `${out}/planner-dragged-${w}.png`, fullPage: true });
+      expect(`${at} the dragged event as kept`, eventsNow().filter(e => e.title === "Directors' Meeting").map(e => [e.date, e.tasks.map(k => k.due).join()]), [['2027-02-18', '2027-02-18']]);
+      expect(`${at} the address after a drag`, await search(), '');
+      // dropped on the day it is on: nothing happens on either
+      await m.locator(chip("Directors' Meeting")).first().dragTo(m.locator(on('2027-02-18')));
+      await t.locator(chip("Directors' Meeting")).first().dragTo(t.locator(on('2027-02-18')));
+      await same(`${at} the month after a drop on the same day`, m, t);
+    } else {
+      expect(`${at} no names to drag on a phone`, [await m.locator('.pl-chip:visible').count(), await t.locator('.pl-chip:visible').count()], [0, 0]);
+    }
+
     // ================= a tutor =================
     await start('tutor', 'planner.html?as=tutor');
     await same(`${at} a tutor's month`, m, t);
-    await looks(`${at} a tutor's month`, m, t, TOP.filter(x => x !== '.pl-tools .btn').concat(GRID, ROWS, TASKS), ['.pl-chip']);   // a tutor has no Add Event
+    await looks(`${at} a tutor's month`, m, t, TOP.concat(GRID, ROWS, TASKS), ['.pl-chip']);   // a tutor has Download PDF and no Add Event
+    expect(`${at} a tutor drags nothing`, [await m.locator('[data-move]').count(), await t.locator('[data-move]').count()], [0, 0]);
+    if (shot) await pdfs(`${at} a tutor's year`, 'ScienceXperts-Year-Planner-2027.pdf', [['Downloaded by Lerato Khumalo on 9 February 2027 from the ScienceXperts dashboard.', true], ["Directors' Meeting", false], ["Tutors' Monthly Meeting", true]]);
     if (shot) await t.screenshot({ path: `${out}/planner-tutor-${w}.png`, fullPage: true });
     await go(day(10));
     await same(`${at} a tutor's day with one event: the event`, m, t, SHEET);
@@ -462,6 +537,7 @@ const PDF = name => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%
       await tap('.pl-seg a:nth-child(3)');
       expect(`${at} JavaScript off, the year`, await n.evaluate(() => [document.querySelector('.pl-nav b').textContent, document.querySelectorAll('.pl-month').length]), ['2027', 12]);
       await tap('.pl-seg a:nth-child(1)');
+      expect(`${at} JavaScript off, Download PDF and the names on the days`, await n.evaluate(() => [getComputedStyle(document.getElementById('pl-pdf')).display, !!document.querySelector('.pl-acts .btn-blue')]), ['none', true]);
       await tap('.pl-tools .btn-blue');
       expect(`${at} JavaScript off, the rows that show`, await n.evaluate(() => [...document.querySelectorAll('#pl-links .pl-line, #pl-tasks .pl-line')].filter(x => x.getClientRects().length).length), 17);
       expect(`${at} JavaScript off, the file box`, await n.evaluate(() => [getComputedStyle(document.getElementById('pl-pick')).display, getComputedStyle(document.getElementById('pl-add')).display]), ['block', 'none']);

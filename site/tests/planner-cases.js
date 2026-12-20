@@ -5,7 +5,10 @@
 // day the task logs are due, the school breaks); an event added, with every refusal and what was typed kept; its
 // links, files (kept locked, opened only by those who see the event) and tasks; the emails; an event that repeats;
 // who sees which event; who changes and removes which; tasks ticked and unticked; the calendar file; and the form
-// as it is without JavaScript. Each story starts with its own site.
+// as it is without JavaScript. And the five parts added on 20 Dec: the reminder before an event (its hourly run, who
+// it goes to, and when it does not go), the email to everyone an event is for when it is added, an event dragged to
+// another day, a whole repeat changed or removed at once, and the year's words for its PDF. Each story starts with
+// its own site.
 // Usage: node site/tests/planner-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -62,11 +65,11 @@ function school(more = () => {}) {
 }
 const PEOPLE = ['Bongi Advisor', 'Kagiso Molefe', 'Palesa Khumalo', 'Sipho Mokoena', 'Site Owner', 'Thandi Director'];   // the team, by name
 const eventsIn = s => Object.keys(s.posts).filter(i => s.posts[i].type === 'sxp_event').map(Number).sort((a, b) => a - b);
-const eventOf = (s, id) => (s.posts[id] && s.posts[id].type === 'sxp_event') ? Object.assign({ id, postTitle: s.posts[id].title, author: s.posts[id].author, month: s.meta[id]._sxp_event_month, long: s.meta[id]._sxp_event_long || '', open: s.meta[id]._sxp_event_open || '' }, s.meta[id]._sxp_event) : null;
+const eventOf = (s, id) => (s.posts[id] && s.posts[id].type === 'sxp_event') ? Object.assign({ id, postTitle: s.posts[id].title, author: s.posts[id].author, month: s.meta[id]._sxp_event_month, long: s.meta[id]._sxp_event_long || '', open: s.meta[id]._sxp_event_open || '', due: s.meta[id]._sxp_event_remind || '', noted: s.meta[id]._sxp_event_series || '' }, s.meta[id]._sxp_event) : null;
 const open = (who, gets = {}, now) => visit([`user=${who}`, ...Object.entries(gets).map(([k, v]) => `get=${k}:${v}`)], now);
 // a form sent as that person, with the event's own code unless one is given
 function send(who, what, event, boxes = {}, more = [], gets = {}, now, code) {
-  if (code === undefined) code = md5(what === 'tick' ? `sxp_planner_tick_${ID[who]}_${event}` : `sxp_planner_${ID[who]}_${event}`);
+  if (code === undefined) code = md5(what === 'tick' ? `sxp_planner_tick_${ID[who]}_${event}` : what === 'move' ? `sxp_planner_move_${ID[who]}` : `sxp_planner_${ID[who]}_${event}`);
   const posts = Object.entries(boxes).flatMap(([k, v]) => Array.isArray(v) ? v.map(x => `post=${k}[]:${x}`) : [`post=${k}:${v}`]);
   return visit([`user=${who}`, ...Object.entries(gets).map(([k, v]) => `get=${k}:${v}`), `post=sxp_planner:${what}`, `post=event:${event}`, `post=code:${code}`, ...posts, ...more], now);
 }
@@ -85,10 +88,11 @@ const grids = html => [...html.matchAll(/<div class="card pl-month( big)?">(?:<h
 // a day of a grid: "10 has | 18:00 Tutors' Meeting | meeting | address" (its marks, its events by name, its dots, where it leads)
 const cells = (html, n = 0) => {
   const g = html.split('<div class="card pl-month')[n + 1] || '';
-  return [...g.matchAll(/<(a|span) class="pl-cell([^"]*)"(?: href="([^"]*)")?(?: aria-label="([^"]*)")?><b>(\d+)<\/b>(.*?)<span class="pl-dots">(.*?)<\/span><\/\1>/g)].map(m => ({
-    day: +m[5], marks: m[2].trim(), href: un(m[3] || ''), label: un(m[4] || ''),
-    chips: [...m[6].matchAll(/<span class="pl-(chip k-\w+|more)">([^<]*)<\/span>/g)].map(c => un(c[2])),
-    dots: [...m[7].matchAll(/k-(\w+)/g)].map(d => d[1]).join(),
+  return [...g.matchAll(/<(a|span) class="pl-cell([^"]*)"(?: href="([^"]*)" draggable="false" data-day="([^"]*)")?(?: aria-label="([^"]*)")?><b>(\d+)<\/b>(.*?)<span class="pl-dots">(.*?)<\/span><\/\1>/g)].map(m => ({
+    day: +m[6], marks: m[2].trim(), href: un(m[3] || ''), date: m[4] || '', label: un(m[5] || ''),
+    chips: [...m[7].matchAll(/<span class="pl-(chip k-\w+|more)"(?: draggable="true" data-move="\d+")?>([^<]*)<\/span>/g)].map(c => un(c[2])),
+    moves: [...m[7].matchAll(/<span class="pl-chip k-\w+" draggable="true" data-move="(\d+)">/g)].map(c => +c[1]),       // the events whose names can be dragged
+    dots: [...m[8].matchAll(/k-(\w+)/g)].map(d => d[1]).join(),
   }));
 };
 const cell = (html, day, n = 0) => { const c = cells(html, n).find(x => x.day === day); return c ? [c.marks, c.chips.join('; '), c.dots, c.href].join(' | ') : ''; };
@@ -148,7 +152,9 @@ const form = html => {
       .map(m => m[1] ? 'spare' : `${+m[2] ? m[2] : 'new'} ${un(m[3])} | ${un((m[4].match(/<option value="\d+" selected>([^<]*)</) || [])[1] || '')} | ${m[5]}`),
     errors: Object.fromEntries([...s.matchAll(/<div class="field bad" data-f="([^"]*)"[\s\S]*?<small class="f-err" role="alert">([^<]*)<\/small>/g)].map(m => [m[1], un(m[2])])),
     whole: un((s.match(/novalidate[^>]*>\s*<input[^\n]*\n\s*<small class="f-err" role="alert">([^<]*)<\/small>/) || [])[1] || ''),
-    repeat: /id="pl-repeat"/.test(s), remove: /form="pl-remove">Remove Event</.test(s),
+    repeat: /id="pl-repeat"/.test(s), remove: /form="pl-remove"[^>]*>Remove Event</.test(s),
+    tell: /id="pl-tell"/.test(s) ? (/id="pl-tell" name="tell" value="1" checked/.test(s) ? 'ticked' : 'not ticked') : '',
+    scope: /id="pl-scope"/.test(s) ? options('scope').map(o => o + (un((part(s, 'id="pl-scope"', '</select>').match(/<option value="[^"]*" selected>([^<]*)</) || [])[1] || '') === o ? ' (chosen)' : '')) : [],
   };
 };
 
@@ -519,6 +525,291 @@ same(events(open('tutor').html).find(r => /Life Sciences/.test(r)).split(' | ')[
 v = send('learner', 'tick', ev2, { task: '1', on: 'page' });
 same(eventOf(kept(), ev2).tasks[0].done, 0, 'a learner ticks nothing');
 
+// ---------- a reminder before an event ----------
+M = school();
+begin('a reminder before an event', M.site);
+const cron = now => visit(['cron=sxp_planner_remind_run:0'], now);
+const noMail = () => change(st => { st.mail = []; });
+const TOMORROW = 'Tomorrow: Life Sciences Team Meeting';
+f = form(open('advisor', { sheet: 'add' }).html);
+same([f.options('remind'), f.picked('remind')], [['No Reminder', 'On The Day', 'The Day Before', '2 Days Before', 'A Week Before'], '1'], 'the form offers the reminder: the day before, unless another is chosen');
+f = form(send('advisor', 'save', 'new', Object.assign({}, GOOD, { remind: '3' }), [], { sheet: 'add' }).html);
+same(f.errors, { remind: 'Choose when the reminder goes.' }, 'a reminder that is not one of the choices is refused');
+v = send('advisor', 'save', 'new', Object.assign({}, GOOD, { remind: '1', task_id: ['', ''], task_what: ['Share your class progress', 'Book the meeting'], task_who: [String(TUTOR), String(ADVISOR)], task_due: ['2027-02-16', ''] }), [], { sheet: 'add' });
+let rid = eventsIn(kept())[0];
+e = eventOf(kept(), rid);
+same([e.remind, e.reminded, e.due], ['1', '', '2027-02-16'], 'the event notes the day its reminder goes');
+same(sheet(open('tutor', { event: String(rid) }).html).facts, ['For: Tutors', 'Responsible: Palesa Khumalo', 'Added By: Palesa Khumalo', 'Reminder: By email, the day before'], "the event's sheet says when the reminder goes");
+same(form(open('advisor', { event: String(rid), sheet: 'edit' }).html).picked('remind'), '1', 'and so does the form to change it');
+noMail();
+cron('2027-02-15T09:00');
+same(mailOf().length, 0, 'nothing goes two days before');
+cron('2027-02-16T07:30');
+same(mailOf().length, 0, 'nothing goes before 8 in the morning');
+send('advisor', 'tick', rid, { task: '2', on: 'page' }, [], {}, '2027-02-16T07:40');
+same(eventOf(kept(), rid).due, '2027-02-16', 'a task ticked that morning leaves the reminder waiting');
+cron('2027-02-16T08:10');
+mails = mailOf();
+same(mails.map(m => [m.to, m.subject]).sort(), [['kagiso.molefe@example.com', TOMORROW], ['palesa.khumalo@example.com', TOMORROW], ['sipho@example.com', TOMORROW]], 'the morning before: to the tutors it is for and to the Subject Advisor who is responsible, each once');
+const way = `/planner/?event=${rid}`;
+same(mails.find(m => m.to === 'sipho@example.com').message, ['Hello Sipho,', '', 'Life Sciences Team Meeting is tomorrow: Wednesday 17 February, 17:30 to 18:15, Microsoft Teams.', '', 'Your task for it:', '- Share your class progress (by Tuesday 16 February)', '', 'See it on the Year Planner:', way, '', 'ScienceXperts eTutoring'].join('\n'), "the tutor's reminder, whole: with the task that is theirs and not done");
+same(mails.find(m => m.to === 'palesa.khumalo@example.com').message, ['Hello Palesa,', '', 'Life Sciences Team Meeting is tomorrow: Wednesday 17 February, 17:30 to 18:15, Microsoft Teams.', '', 'You are responsible for it.', '', 'See it on the Year Planner:', way, '', 'ScienceXperts eTutoring'].join('\n'), "the reminder of the person responsible: their task is done, so it is not named");
+same(mails.find(m => m.to === 'kagiso.molefe@example.com').message, ['Hello Kagiso,', '', 'Life Sciences Team Meeting is tomorrow: Wednesday 17 February, 17:30 to 18:15, Microsoft Teams.', '', 'See it on the Year Planner:', way, '', 'ScienceXperts eTutoring'].join('\n'), 'and of a tutor with no task');
+expect(!mails.some(m => /teams\.microsoft\.com/.test(m.message)), 'no reminder carries the meeting link');
+e = eventOf(kept(), rid);
+same([e.reminded, e.due], ['2027-02-17:1', ''], 'the event notes that its reminder went');
+cron('2027-02-16T09:10');
+cron('2027-02-17T08:10');
+same(mailOf().length, 3, 'the reminder goes once');
+// the event is moved to another day: the reminder goes again for the new day
+send('advisor', 'save', rid, Object.assign({}, GOOD, { date: '2027-02-24', remind: '1' }), [], { event: String(rid), sheet: 'edit' }, '2027-02-17T10:00');
+e = eventOf(kept(), rid);
+same([e.date, e.due], ['2027-02-24', '2027-02-23'], 'moved a week on, its reminder is due again');
+noMail();
+cron('2027-02-23T08:05');
+same(mailOf().map(m => m.subject), [TOMORROW, TOMORROW, TOMORROW], 'and goes the morning before the new day');
+// its name changed: nothing goes again
+send('advisor', 'save', rid, Object.assign({}, GOOD, { title: 'Life Sciences Meeting', date: '2027-02-24', remind: '1' }), [], { event: String(rid), sheet: 'edit' }, '2027-02-23T10:00');
+cron('2027-02-23T11:05');
+same(mailOf().length, 3, 'a change to anything else sends no second reminder');
+// the other choices, each on its own day and in its own words
+M = school();
+begin('a reminder on the day, 2 days before and a week before', M.site);
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'On The Day', date: '2027-02-12', remind: '0', for: 'sas', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'A Week Before', date: '2027-02-20', remind: '7', for: 'sas', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Two Days Before', date: '2027-03-01', end: '2027-03-03', allday: '1', start: '', finish: '', remind: '2', for: 'sas', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'No Reminder', date: '2027-02-12', remind: '', for: 'sas', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'For Everyone', date: '2027-02-18', remind: '1', for: 'all', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Added Too Late', date: '2027-02-10', remind: '1', for: 'sas', lead: '' }), [], { sheet: 'add' });
+ids = eventsIn(kept());
+same(ids.map(i => eventOf(kept(), i).due), ['2027-02-12', '2027-02-13', '2027-02-27', '', '2027-02-17', ''], 'each notes its own day; none for no reminder, none for an event added on the day its reminder would have gone');
+same(eventOf(kept(), ids[5]).reminded, '2027-02-10:1', 'the event added too late is noted as done with');
+same([sheet(open('advisor', { event: String(ids[0]) }).html).facts.pop(), sheet(open('advisor', { event: String(ids[1]) }).html).facts.pop(), sheet(open('advisor', { event: String(ids[2]) }).html).facts.pop(), sheet(open('advisor', { event: String(ids[3]) }).html).facts.pop()],
+  ['Reminder: By email, on the day', 'Reminder: By email, a week before', 'Reminder: By email, 2 days before', 'Added By: Palesa Khumalo'], 'each sheet says its own, and nothing for no reminder');
+noMail();
+cron('2027-02-09T15:00');
+cron('2027-02-10T08:10');
+cron('2027-02-11T08:10');
+same(mailOf().length, 0, 'nothing for the event that was added too late');
+cron('2027-02-12T08:30');
+mails = mailOf();
+same(mails.map(m => [m.to, m.subject]).sort(), [['bongi@example.com', 'Today: On The Day'], ['palesa.khumalo@example.com', 'Today: On The Day']], 'on the day: to both Subject Advisors, the one who added it too');
+same(mails[0].message.split('\n')[2], 'On The Day is today: Friday 12 February, 17:30 to 18:15, Microsoft Teams.', 'in its own words');
+noMail();
+cron('2027-02-13T17:59');
+same([mailOf().map(m => m.subject), mailOf()[0].message.split('\n')[2]], [['In 7 days: A Week Before', 'In 7 days: A Week Before'], 'A Week Before is in 7 days: Saturday 20 February, 17:30 to 18:15, Microsoft Teams.'], 'a week before, up to 6 in the evening');
+noMail();
+cron('2027-02-17T18:00');
+same(mailOf().length, 0, 'nothing goes from 6 in the evening');
+cron('2027-02-18T08:00');
+same(mailOf().map(m => m.to).sort(), ['bongi@example.com', 'kagiso.molefe@example.com', 'owner@example.com', 'palesa.khumalo@example.com', 'sipho@example.com', 'thandi@example.com'], "missed the evening before, it goes the next morning to everyone on the team, and says Today");
+same(mailOf()[0].subject, 'Today: For Everyone', 'in the words of the day it goes on');
+noMail();
+cron('2027-02-27T12:00');
+same([mailOf().length, mailOf()[0].subject, mailOf()[0].message.split('\n')[2]], [2, 'In 2 days: Two Days Before', 'Two Days Before starts in 2 days: Monday 1 March to Wednesday 3 March, Microsoft Teams.'], 'an event of more than one day starts');
+// a run that was missed, an event that has passed, someone who has left, and an event kept before reminders came
+M = school();
+begin('a reminder that was missed', M.site);
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Two Days Out', date: '2027-02-14', remind: '2', for: 'sas', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Passed', date: '2027-02-12', remind: '1', for: 'sas', lead: '' }), [], { sheet: 'add' });
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Kept Before', date: '2027-02-14', remind: '', for: 'sas', lead: String(DIRECTOR), task_id: [''], task_what: ['Open the room'], task_who: [String(TUTOR2)], task_due: [''] }), [], { sheet: 'add' });
+ids = eventsIn(kept());
+// the third is as an event was kept before 20 Dec: nothing about a reminder; and the director has left
+change(st => { delete st.meta[ids[2]]._sxp_event.remind; delete st.meta[ids[2]]._sxp_event.reminded; delete st.users[DIRECTOR]; st.mail = []; });
+same([eventOf(kept(), ids[2]).due, 'remind' in eventOf(kept(), ids[2])], ['', false], 'an event from before reminders notes nothing');
+cron('2027-02-13T10:00');
+mails = mailOf();
+same(mails.map(m => [m.to, m.subject]).sort(), [['bongi@example.com', 'Tomorrow: Kept Before'], ['bongi@example.com', 'Tomorrow: Two Days Out'], ['kagiso.molefe@example.com', 'Tomorrow: Kept Before'], ['palesa.khumalo@example.com', 'Tomorrow: Kept Before'], ['palesa.khumalo@example.com', 'Tomorrow: Two Days Out']],
+  'the first run after a missed day: the reminder still goes, in the words of that day; the event from before counts as the day before; the tutor with a task in it is told; the director who has left is not; the event that has passed sends nothing');
+same(mails.find(m => m.to === 'kagiso.molefe@example.com').message.split('\n').slice(4, 6), ['Your task for it:', '- Open the room'], 'the tutor is told of their task');
+same(ids.map(i => [eventOf(kept(), i).reminded, eventOf(kept(), i).due]), [['2027-02-14:2', ''], ['2027-02-12:1', ''], ['2027-02-14:1', '']], 'all three are noted as done with');
+same(kept().options.sxp_planner_reminders_noted, '1', 'the events from before were looked through once');
+cron('2027-02-13T11:00');
+same(mailOf().length, 5, 'and nothing goes twice');
+
+// ---------- an email to everyone when an event is added ----------
+M = school();
+begin('an email to everyone when an event is added', M.site);
+const NEW = 'New on the Year Planner: ';
+f = form(open('advisor', { sheet: 'add' }).html);
+same(f.tell, 'ticked', 'the form to add an event has Email everyone it is for, ticked');
+expect(/<div class="field" data-f="tell"><label class="tl-tick" for="pl-tell"><input type="checkbox" id="pl-tell" name="tell" value="1" checked><span>Email everyone it is for<\/span><\/label><\/div>/.test(sheetOf(open('advisor', { sheet: 'add' }).html)), 'as a tick box');
+v = send('advisor', 'save', 'new', Object.assign({}, GOOD, { tell: '1', task_id: [''], task_what: ['Share your class progress'], task_who: [String(TUTOR)], task_due: [''] }), [], { sheet: 'add' });
+let nid = eventsIn(kept())[0];
+mails = mailOf();
+same(mails.map(m => [m.to, m.subject]).sort(), [['kagiso.molefe@example.com', NEW + 'Life Sciences Team Meeting'], ['sipho@example.com', 'A task for you: Life Sciences Team Meeting']], 'for tutors: the tutor with a task hears of the task, the other tutor of the event, and the person adding it of nothing');
+same(mails.find(m => m.to === 'kagiso.molefe@example.com').message, ['Hello Kagiso,', '', 'Palesa Khumalo added Life Sciences Team Meeting to the Year Planner: Wednesday 17 February, 17:30 to 18:15, Microsoft Teams.', '', 'See it on the Year Planner:', `/planner/?event=${nid}`, '', 'ScienceXperts eTutoring'].join('\n'), 'the email, whole');
+expect(!mails.some(m => /teams\.microsoft\.com/.test(m.message)), 'it does not carry the meeting link');
+noMail();
+send('staff', 'save', 'new', Object.assign({}, GOOD, { title: 'Parents Evening', for: 'all', lead: String(DIRECTOR), tell: '1' }), [], { sheet: 'add' });
+same(mailOf().map(m => [m.to, m.subject]).sort(), [['bongi@example.com', NEW + 'Parents Evening'], ['kagiso.molefe@example.com', NEW + 'Parents Evening'], ['palesa.khumalo@example.com', NEW + 'Parents Evening'], ['sipho@example.com', NEW + 'Parents Evening'], ['thandi@example.com', 'You are responsible for Parents Evening']],
+  'for everyone: the whole team but the administrator adding it; the director hears that they are responsible, once');
+noMail();
+send('staff', 'save', 'new', Object.assign({}, GOOD, { title: 'Quietly Added', for: 'all', lead: '' }), [], { sheet: 'add' });
+same(mailOf().length, 0, 'without the tick nobody is emailed');
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Advisors Check In', for: 'sas', lead: '', repeat: 'week', until: '2027-03-03', tell: '1' }), [], { sheet: 'add' });
+mails = mailOf();
+same(mails.map(m => [m.to, m.subject]), [['bongi@example.com', NEW + 'Advisors Check In']], 'an event that repeats: one email, not one for each date');
+same(mails[0].message.split('\n').slice(2, 6), ['Palesa Khumalo added Advisors Check In to the Year Planner: Wednesday 17 February, 17:30 to 18:15, Microsoft Teams.', '', 'The event repeats: this is the first of its 3 dates.', ''], 'which says that it repeats');
+noMail();
+f = form(open('advisor', { event: String(nid), sheet: 'edit' }).html);
+same(f.tell, '', 'the form to change an event has no such tick');
+send('advisor', 'save', nid, Object.assign({}, GOOD, { title: 'Life Sciences Team Meeting, Changed', tell: '1' }), [], { event: String(nid), sheet: 'edit' });
+same([eventOf(kept(), nid).title, mailOf().length], ['Life Sciences Team Meeting, Changed', 0], 'and a change emails nobody');
+same([form(send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: '' }), [], { sheet: 'add' }).html).tell, form(send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: '', tell: '1' }), [], { sheet: 'add' }).html).tell], ['not ticked', 'ticked'], 'a form that comes back keeps the tick as it was');
+// at most 30 such emails an hour from one person
+let went = 2;
+for (let i = 0; i < 40; i++) { v = send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: `Meeting ${i}`, for: 'admins', lead: '', tell: '1' }), [], { sheet: 'add' }); if (!/^REDIRECT /m.test(v.html)) break; went++; }
+f = form(v.html);
+same([went, f && f.errors, f && f.box('title')], [30, { tell: 'Too many of these emails went out in the last hour. Untick this, or try again in an hour.' }, 'Meeting 28'], 'the 31st in an hour is refused, with what was typed kept');
+const before = eventsIn(kept()).length;
+v = send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Meeting 28', for: 'admins', lead: '' }), [], { sheet: 'add' });
+same([sentTo(v), eventsIn(kept()).length - before], ['/planner/?did=added', 1], 'without the tick it is added');
+
+// ---------- an event dragged to another day ----------
+M = school();
+begin('an event dragged to another day', M.site);
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { remind: '1', task_id: [''], task_what: ['Share your class progress'], task_who: [String(TUTOR)], task_due: ['2027-02-16'] }), [], { sheet: 'add' });
+send('staff', 'save', 'new', Object.assign({}, GOOD, { title: 'Revision Days', kind: 'event', for: 'all', date: '2027-02-22', end: '2027-02-24', allday: '1', start: '', finish: '', lead: '', remind: '' }), [], { sheet: 'add' });
+const [own, others] = eventsIn(kept());
+noMail();
+v = open('advisor');
+same(cells(v.html).filter(c => c.moves.length).map(c => [c.day, c.moves]), [[17, [own]]], 'a Subject Advisor can drag the event they added, and no other');
+same([cells(v.html).find(c => c.day === 17).date, cells(v.html).find(c => c.day === 9).date], ['2027-02-17', '2027-02-09'], 'each day says which day it is, for the drop');
+expect(v.html.includes(`<form id="pl-move" method="post" action="/planner/" hidden><input type="hidden" name="sxp_planner" value="move"><input type="hidden" name="code" value="${md5(`sxp_planner_move_${ADVISOR}`)}"><input type="hidden" name="event" value=""><input type="hidden" name="from" value=""><input type="hidden" name="to" value=""></form>`), 'the small form a drag sends is in the page');
+v = open('staff');
+same(cells(v.html).filter(c => c.moves.length).map(c => [c.day, c.moves]), [[17, [own]], [22, [others]], [23, [others]], [24, [others]]], 'an administrator any kept event, on each of its days: never the day the task logs are due');
+v = open('tutor');
+expect(!/id="pl-move"/.test(v.html) && !/draggable="true"/.test(v.html), 'a tutor drags nothing');
+expect(!/id="pl-move"/.test(open('staff', { view: '3' }).html) && !/id="pl-move"/.test(open('staff', { view: 'year' }).html) && !/draggable="true"/.test(open('staff', { view: 'year' }).html), 'only the month view has it');
+v = send('advisor', 'move', own, { from: '2027-02-17', to: '2027-02-19' });
+e = eventOf(kept(), own);
+same([sentTo(v), e.date, e.tasks[0].due, e.due, mailOf().length], ['/planner/?did=moved&moved=2027-02-19', '2027-02-19', '2027-02-18', '2027-02-18', 0], 'dropped two days on: the event, its task and its reminder move with it, and nobody is emailed');
+same(said(open('advisor', { did: 'moved', moved: '2027-02-19' }).html), 'Event moved to Friday 19 February.', 'the page says where it went');
+same(said(open('advisor', { did: 'moved', moved: 'soon' }).html), '', 'and nothing for a day that is not one');
+v = send('staff', 'move', others, { from: '2027-02-23', to: '2027-02-25' }, [], { off: 'deadline' });
+e = eventOf(kept(), others);
+same([sentTo(v), e.date, e.end], ['/planner/?off=deadline&did=moved&moved=2027-02-24', '2027-02-24', '2027-02-26'], 'an event of three days, picked up on its second: all of it moves, and the page stays as it was');
+for (const [what, who, event, boxes, code] of [
+  ['the wrong code', 'advisor', own, { from: '2027-02-19', to: '2027-02-20' }, 'wrong'],
+  ['a tutor', 'tutor', own, { from: '2027-02-19', to: '2027-02-20' }],
+  ['a Subject Advisor, an event they did not add', 'advisor', others, { from: '2027-02-24', to: '2027-02-27' }],
+  ['another Subject Advisor', `made${ADVISOR2}`, own, { from: '2027-02-19', to: '2027-02-20' }],
+  ['a day the event is not on', 'advisor', own, { from: '2027-02-10', to: '2027-02-12' }],
+  ['the same day', 'advisor', own, { from: '2027-02-19', to: '2027-02-19' }],
+  ['further than a month page shows', 'advisor', own, { from: '2027-02-19', to: '2027-04-06' }],
+  ['a day that is not a day', 'advisor', own, { from: '2027-02-19', to: '2027-02-31' }],
+  ['the day the task logs are due', 'staff', 'due-2027-02', { from: '2027-02-03', to: '2027-02-05' }],
+  ['a learner', 'learner', own, { from: '2027-02-19', to: '2027-02-20' }],
+]) {
+  v = send(who, 'move', event, boxes, [], {}, undefined, code);
+  same([eventOf(kept(), own).date, eventOf(kept(), others).date, /did=moved/.test(sentTo(v))], ['2027-02-19', '2027-02-24', false], `not moved: ${what}`);
+}
+v = send('advisor', 'move', own, { from: '2027-02-19', to: '2027-02-10' });
+e = eventOf(kept(), own);
+same([e.date, e.reminded, e.due], ['2027-02-10', '2027-02-10:1', ''], 'dropped on tomorrow, the day its reminder would have gone: it moves, and has no reminder');
+
+// ---------- a whole repeat changed at once ----------
+M = school();
+begin('a whole repeat changed at once', M.site);
+fresh();
+const TASK1 = { task_id: ['1'], task_what: ['Share your class progress'], task_who: [String(TUTOR)] };
+v = send('advisor', 'save', 'new', Object.assign({}, GOOD, { remind: '1', repeat: 'week', until: '2027-03-10', task_id: [''], task_what: ['Share your class progress'], task_who: [String(TUTOR)], task_due: ['2027-02-16'] }), ['file=files[]:Pacing.pdf'], { sheet: 'add' });
+ids = eventsIn(kept());
+all = ids.map(i => eventOf(kept(), i));
+same([all.map(x => x.date), new Set(all.map(x => x.series)).size, /^[0-9a-f]{12}$/.test(all[0].series), all.map(x => x.repeat).join(), all.every(x => x.noted === x.series)], [['2027-02-17', '2027-02-24', '2027-03-03', '2027-03-10'], 1, true, 'week,week,week,week', true], 'the four events of a repeat share a series, and each notes it');
+same(sheet(open('tutor', { event: String(ids[1]) }).html).facts, ['For: Tutors', 'Responsible: Palesa Khumalo', 'Added By: Palesa Khumalo', 'Repeats: Every week, 4 events', 'Reminder: By email, the day before'], "each one's sheet says that it repeats");
+v = open('advisor', { event: String(ids[1]), sheet: 'edit' });
+f = form(v.html);
+same(f.scope, ['This Event Only (chosen)', 'All 4 Events Of The Repeat'], 'the form to change one of them asks what the change applies to');
+expect(/<button class="quiet warn" type="submit" form="pl-remove" id="pl-remove-btn" data-one="Remove Event" data-all="Remove All 4 Events">Remove Event<\/button>/.test(sheetOf(v.html)) && new RegExp(`<form id="pl-remove" method="post" action="/planner/"><input type="hidden" name="sxp_planner" value="remove"><input type="hidden" name="event" value="${ids[1]}"><input type="hidden" name="code" value="[0-9a-f]+"><input type="hidden" name="scope" value="one"></form>`).test(sheetOf(v.html)), 'Remove Event can say how many it removes, and its own form starts with this event only');
+same(form(open('staff', { event: String(ids[1]), sheet: 'edit' }).html).scope.length, 2, 'an administrator is asked too');
+expect(form(open(`made${ADVISOR2}`, { event: String(ids[1]), sheet: 'edit' }).html) === null, 'another Subject Advisor gets no form');
+// this event only
+noMail();
+v = send('advisor', 'save', ids[1], Object.assign({}, GOOD, TASK1, { title: 'Life Sciences Team Meeting, Online', date: '2027-02-24', task_due: ['2027-02-23'], remind: '1', scope: 'one' }), [], { event: String(ids[1]), sheet: 'edit' });
+all = ids.map(i => eventOf(kept(), i));
+same([sentTo(v), all.map(x => x.title), all[1].series === all[0].series], ['/planner/?did=saved', ['Life Sciences Team Meeting', 'Life Sciences Team Meeting, Online', 'Life Sciences Team Meeting', 'Life Sciences Team Meeting'], true], 'this event only: the other three are as they were, and it stays one of the repeat');
+// all of them: two days later, another time, another reminder, a link and one more task; a tick that stays
+send('tutor', 'tick', ids[2], { task: '1', on: 'page' });
+v = send('advisor', 'save', ids[0], Object.assign({}, GOOD, { title: 'Pacing Meeting', date: '2027-02-19', start: '18:00', finish: '19:00', remind: '2', scope: 'all', keep: [all[0].files[0].file],
+  link_name: ['Teaching plan'], link_url: ['https://docs.example.com/plan'], task_id: ['1', ''], task_what: ['Share your class progress', 'Bring the test dates'], task_who: [String(TUTOR), String(TUTOR2)], task_due: ['2027-02-18', '2027-02-19'] }), [], { event: String(ids[0]), sheet: 'edit' });
+all = ids.map(i => eventOf(kept(), i));
+same(sentTo(v), '/planner/?did=saved&n=4', 'all four were saved');
+same(said(open('advisor', { did: 'saved', n: '4' }).html), '4 events saved.', 'and the page says so');
+same(all.map(x => [x.title, x.date, x.start, x.finish, x.remind, x.due, x.links.length, x.files.length]), [['Pacing Meeting', '2027-02-19', '18:00', '19:00', '2', '2027-02-17', 1, 1], ['Pacing Meeting', '2027-02-26', '18:00', '19:00', '2', '2027-02-24', 1, 0], ['Pacing Meeting', '2027-03-05', '18:00', '19:00', '2', '2027-03-03', 1, 0], ['Pacing Meeting', '2027-03-12', '18:00', '19:00', '2', '2027-03-10', 1, 0]],
+  'each takes what was typed and moves two days on, with its reminder; the file stays with the first');
+same(all.map(x => x.tasks.map(t => [t.id, t.what, t.who, t.due, t.done > 0])), [
+  [[1, 'Share your class progress', TUTOR, '2027-02-18', false], [2, 'Bring the test dates', TUTOR2, '2027-02-19', false]],
+  [[1, 'Share your class progress', TUTOR, '2027-02-25', false], [2, 'Bring the test dates', TUTOR2, '2027-02-26', false]],
+  [[1, 'Share your class progress', TUTOR, '2027-03-04', true], [2, 'Bring the test dates', TUTOR2, '2027-03-05', false]],
+  [[1, 'Share your class progress', TUTOR, '2027-03-11', false], [2, 'Bring the test dates', TUTOR2, '2027-03-12', false]],
+], "each has both tasks, due as far from its own day; the tick on the third's task stays");
+mails = mailOf();
+same([mails.map(m => [m.to, m.subject]), mails[0].message.split('\n').slice(4, 7)], [[['kagiso.molefe@example.com', 'A task for you: Pacing Meeting']], ['Bring the test dates (by Friday 19 February)', '', 'The event repeats: the task is on each of its 4 dates.']], 'the tutor given the new task hears once, for all four dates');
+// a task given to someone else is open again on every one
+v = send('advisor', 'save', ids[0], Object.assign({}, GOOD, { title: 'Pacing Meeting', date: '2027-02-19', start: '18:00', finish: '19:00', remind: '2', scope: 'all', keep: [all[0].files[0].file], task_id: ['1', '2'], task_what: ['Share your class progress', 'Bring the test dates'], task_who: [String(TUTOR2), String(TUTOR2)], task_due: ['2027-02-18', '2027-02-19'] }), [], { event: String(ids[0]), sheet: 'edit' });
+all = ids.map(i => eventOf(kept(), i));
+same([all.map(x => x.tasks[0].who), all.map(x => x.tasks[0].done), all.map(x => x.links.length), all.map(x => x.date)], [[TUTOR2, TUTOR2, TUTOR2, TUTOR2], [0, 0, 0, 0], [0, 0, 0, 0], ['2027-02-19', '2027-02-26', '2027-03-05', '2027-03-12']], 'given to the other tutor on all four: no tick is left; the link, taken out, is gone from each; no day moves');
+// one of them made for administrators only: a tutor sees a repeat of three
+send('staff', 'save', ids[3], Object.assign({}, GOOD, { title: 'Pacing Meeting', for: 'admins', date: '2027-03-12', start: '18:00', finish: '19:00', remind: '2', scope: 'one' }), [], { event: String(ids[3]), sheet: 'edit' });
+same([sheet(open('tutor', { event: String(ids[0]) }).html).facts[3], sheet(open('advisor', { event: String(ids[0]) }).html).facts[3], sheet(open('tutor', { event: String(ids[3]) }).html)], ['Repeats: Every week, 3 events', 'Repeats: Every week, 4 events', null], 'a tutor sees a repeat of the three that are theirs to see');
+// an event that is not one of a repeat
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'By Itself', date: '2027-02-11', remind: '' }), [], { sheet: 'add' });
+const alone = eventsIn(kept()).pop();
+f = form(open('advisor', { event: String(alone), sheet: 'edit' }).html);
+same([f.scope, /id="pl-remove-btn"/.test(sheetOf(open('advisor', { event: String(alone), sheet: 'edit' }).html)), eventOf(kept(), alone).series], [[], false, ''], 'an event by itself is not asked what a change applies to');
+v = send('advisor', 'save', alone, Object.assign({}, GOOD, { title: 'By Itself, Changed', date: '2027-02-11', remind: '', scope: 'all' }), [], { event: String(alone), sheet: 'edit' });
+same([sentTo(v), ids.map(i => eventOf(kept(), i).title).join()], ['/planner/?did=saved', 'Pacing Meeting,Pacing Meeting,Pacing Meeting,Pacing Meeting'], 'and all, sent for it, changes only it');
+// removing: one, then all that are left
+v = send('advisor', 'remove', ids[3], { scope: 'one' });
+same([sentTo(v), eventsIn(kept()).filter(i => ids.includes(i)).length], ['/planner/?did=removed', 3], 'this event only: one is removed');
+same(form(open('advisor', { event: String(ids[1]), sheet: 'edit' }).html).scope[1], 'All 3 Events Of The Repeat', 'the repeat has three now');
+v = send(`made${ADVISOR2}`, 'remove', ids[1], { scope: 'all' });
+same(eventsIn(kept()).filter(i => ids.includes(i)).length, 3, 'another Subject Advisor removes none of them');
+v = send('advisor', 'remove', ids[1], { scope: 'all' }, [], { view: '3' });
+same([sentTo(v), eventsIn(kept()), onDisk().length], ['/planner/?view=3&did=removed&n=3', [alone], 0], 'all of them: the three are removed, with the file the first one carried');
+same(said(open('advisor', { did: 'removed', n: '3' }).html), '3 events removed.', 'and the page says so');
+// a repeat with one event left is an event by itself
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { title: 'Twice', remind: '', repeat: 'two', until: '2027-03-03' }), [], { sheet: 'add' });
+const pair = eventsIn(kept()).slice(-2);
+send('advisor', 'remove', pair[1], {});
+s = sheet(open('advisor', { event: String(pair[0]) }).html);
+same([s.facts, form(open('advisor', { event: String(pair[0]), sheet: 'edit' }).html).scope], [['For: Tutors', 'Responsible: Palesa Khumalo', 'Added By: Palesa Khumalo'], []], 'the last one of a repeat says nothing of a repeat');
+
+// ---------- the year as a PDF ----------
+M = school();
+begin('the year as a PDF', M.site);
+send('advisor', 'save', 'new', Object.assign({}, GOOD, { remind: '' }), [], { sheet: 'add' });
+send('staff', 'save', 'new', Object.assign({}, GOOD, { title: 'Directors Meeting', for: 'admins', date: '2027-02-15', start: '10:00', finish: '', place: '', lead: String(DIRECTOR), remind: '' }), [], { sheet: 'add' });
+send('staff', 'save', 'new', Object.assign({}, GOOD, { title: 'Holiday Classes', kind: 'event', for: 'all', date: '2026-12-28', end: '2027-01-02', allday: '1', start: '', finish: '', place: 'Online', lead: '', remind: '' }), [], { sheet: 'add' });
+const button = html => { const m = part(html, '<div class="pl-acts">', '</div>').match(/^<div class="pl-acts"><button class="btn btn-ghost" type="button" id="pl-pdf" data-src="([^"]*)" data-libs="([^"]*)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7\.5 10\.5L12 15l4\.5-4\.5M5 19h14"\/><\/svg><span>Download PDF<\/span><\/button>(<a class="btn btn-blue" href="[^"]*">Add Event<\/a>)?$/); return m ? [un(m[1]), un(m[2]).split('|').map(x => x.replace(/^.*\/assets\//, '').replace(/\?.*$/, '')).join(), m[3] ? 'Add Event' : ''] : null; };
+const LIBS = 'js/vendor/jspdf.umd.min.js,js/vendor/logo-print.js,js/planner-pdf.js';
+const pdfCode = who => md5(`sxp_planner_pdf_${ID[who]}`);
+same(button(open('tutor').html), [`/planner/?pdf=${pdfCode('tutor')}&year=2027`, LIBS, ''], 'a tutor has Download PDF, for the year on show, and no Add Event beside it');
+same(button(open('advisor').html), [`/planner/?pdf=${pdfCode('advisor')}&year=2027`, LIBS, 'Add Event'], 'a Subject Advisor has both');
+same(button(open('staff', { view: 'year', at: '2028-01', off: 'deadline' }).html)[0], `/planner/?view=year&at=2028-01&off=deadline&pdf=${pdfCode('staff')}&year=2028`, 'another year, with a kind switched off');
+same(button(open('tutor', { view: 'custom', from: '2027-11', to: '2028-02' }).html)[0], `/planner/?view=custom&from=2027-11&to=2028-02&pdf=${pdfCode('tutor')}&year=2027`, 'any months: the year of the first');
+const words = (who, gets) => { const m = open(who, gets).html.match(/^JSON (.*)$/m); return m ? JSON.parse(m[1]) : null; };
+let got = words('tutor', { pdf: pdfCode('tutor'), year: '2027' });
+let d = got.data;
+same([got.ok, d.file, d.title, d.list, d.none, d.footer, d.heads, d.week.join(''), d.keys.map(k => `${k.k}:${k.name}`)],
+  [true, 'ScienceXperts-Year-Planner-2027.pdf', 'Year Planner 2027', 'Events In 2027', 'Nothing is planned for 2027 yet.', 'Downloaded by Sipho Mokoena on 9 February 2027 from the ScienceXperts dashboard.', ['Date', 'Event', 'Kind', 'Time', 'Place', 'Responsible'], 'MTWTFSS', ['meeting:Online Meeting', 'event:Event', 'deadline:Deadline', 'other:Other', 'break:School Break']], "the year's words, for a tutor");
+same([d.months.length, d.months.map(m => m.name).join(), d.months.map(m => m.skip).join(), d.months.map(m => m.days.length).join()], [12, 'January,February,March,April,May,June,July,August,September,October,November,December', '4,0,0,3,5,1,3,6,2,4,0,2', '31,28,31,30,31,30,31,31,30,31,30,31'], 'twelve months, each starting on its own weekday');
+same(d.months[1].rows, [{ date: 'Wednesday 3 February', title: 'Task Log Due For January 2027', k: 'deadline', kind: 'Deadline', time: 'All day', place: '', who: '' }, { date: 'Wednesday 17 February', title: 'Life Sciences Team Meeting', k: 'meeting', kind: 'Online Meeting', time: '17:30 to 18:15', place: 'Microsoft Teams', who: 'Palesa Khumalo' }], "February's events as a tutor sees them: not the administrators' meeting");
+same([d.months[1].days[2], d.months[1].days[16], d.months[1].days[14], d.months[2].days[19], d.months[3].days[5], d.months[3].days[6]], [{ k: ['deadline'], b: 0 }, { k: ['meeting'], b: 0 }, { k: [], b: 0 }, { k: [], b: 1 }, { k: [], b: 1 }, { k: [], b: 0 }], 'what each day holds: its kinds, and whether it is in a school break');
+same([d.months[0].rows[0], d.months[0].days[0], d.months[0].days[1], d.months[0].days[2]], [{ date: 'Monday 28 December 2026 to Saturday 2 January', title: 'Holiday Classes', k: 'event', kind: 'Event', time: 'All day', place: 'Online', who: '' }, { k: ['event'], b: 0 }, { k: ['event'], b: 0 }, { k: ['deadline'], b: 0 }], 'an event that began the year before is listed in January, and marks its days in this year');
+same(d.months[2].rows.map(r => `${r.date} | ${r.title} | ${r.kind}`), ['Wednesday 3 March | Task Log Due For February 2027 | Deadline', 'Saturday 20 March to Tuesday 6 April | School Break | School Break'], 'a school break is listed where it starts');
+d = words('staff', { pdf: pdfCode('staff'), year: '2027' }).data;
+same([d.footer, d.months[1].rows.map(r => [r.title, r.time, r.who].join(' | '))], ['Downloaded by Site Owner on 9 February 2027 from the ScienceXperts dashboard.', ['Task Logs Due For January 2027 | All day | ', 'Directors Meeting | 10:00 | Thandi Director', 'Life Sciences Team Meeting | 17:30 to 18:15 | Palesa Khumalo']], "an administrator's has every event");
+d = words('tutor', { pdf: pdfCode('tutor'), year: '2027', off: 'deadline,break' }).data;
+same([d.keys.map(k => k.k).join(), d.months[1].rows.map(r => r.title), d.months[1].days[2], d.months[2].days[19], d.none], ['meeting,event,other', ['Life Sciences Team Meeting'], { k: [], b: 0 }, { k: [], b: 0 }, 'Nothing to show for the kinds chosen.'], 'with kinds switched off: they are not in the key, the list or the days');
+d = words('tutor', { pdf: pdfCode('tutor'), year: '2029' }).data;
+same([d.title, d.months.reduce((n, m) => n + m.rows.length, 0), d.months[0].rows[0].title], ['Year Planner 2029', 12, 'Task Log Due For December 2028'], 'another year: its twelve due days');
+same([words('tutor', { pdf: 'wrong', year: '2027' }), words('tutor', { pdf: pdfCode('staff'), year: '2027' }), words('tutor', { pdf: pdfCode('tutor'), year: '27' }), words('tutor', { pdf: pdfCode('tutor'), year: '2019' })], [{ ok: false }, { ok: false }, { ok: false }, { ok: false }], 'the wrong code, someone else\'s code and a year that is not one are refused');
+v = open('learner', { pdf: md5(`sxp_planner_pdf_${LEARNER}`), year: '2027' });
+expect(/^REDIRECT /m.test(v.html) && !/^JSON /m.test(v.html), 'a learner gets nothing');
+
 // ---------- the form without JavaScript ----------
 begin('the form without JavaScript', M.site);
 v = open('advisor', { sheet: 'add' });
@@ -527,7 +818,7 @@ same([(sh.match(/name="link_name\[\]"/g) || []).length, (sh.match(/name="link_ur
 expect(/<noscript><style>#pl-pick\{display:block;margin-top:12px\}#pl-add,#pl-link-add,#pl-task-add,\.pl-form \[data-drop\],\.pl-form \[data-unrow\]\{display:none\}\.pl-form \.pl-line\[hidden\]\{display:grid\}<\/style><\/noscript>/.test(v.html), 'without JavaScript the rows and the plain file box show, and the buttons that need the script do not');
 expect(/<form class="sheet-form pl-form" id="pl-form" method="post" enctype="multipart\/form-data" action="\/planner\/\?sheet=add" novalidate/.test(sh) && /<input type="file" id="pl-pick" name="files\[\]" multiple hidden accept="\.pdf,\.jpg,\.jpeg,\.png,\.docx,\.pptx,\.xlsx">/.test(sh), 'the form sends files, of the kinds the planner takes');
 expect(/<a class="sheet-close" href="\/planner\/" data-close aria-label="Close">/.test(sh) && /<a class="btn btn-ghost" href="\/planner\/" data-close>Close<\/a><button class="btn btn-blue" type="submit" id="pl-save" data-busy="Saving">Save Event<\/button>/.test(sh), 'Close is a link back, and Save Event sends the form');
-expect(/<noscript><div class="toast show" role="status">Event added\.<\/div><\/noscript>/.test(open('advisor', { did: 'added' }).html), 'the line after a save shows without JavaScript too');
+expect(/<noscript><div class="toast show" role="status">Event added\.<\/div><style>#pl-pdf\{display:none\}<\/style><\/noscript>/.test(open('advisor', { did: 'added' }).html), 'the line after a save shows without JavaScript too, and Download PDF, which needs the script, does not');
 
 console.log(`planner cases: ${stories} stories, ${visits} visits`);
 console.log('errors', JSON.stringify(errors, null, 1));

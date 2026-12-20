@@ -139,11 +139,14 @@
 #  33. the Year Planner (owner, 19 Dec): who gets the page and its place in the menu; a month, 3 months, the year
 #      and any months, with their addresses; the day the task logs are due and the school breaks, which show by
 #      themselves; an event added with every refusal, its links, locked files and tasks, and the emails; an event
-#      that repeats; who sees, changes and removes which event; tasks ticked; the calendar file; and the form
-#      without JavaScript (planner-cases.js); the page, its sheets and its form match the mock's planner.html as
-#      an administrator, a tutor, a Subject Advisor and a director, at five screen sizes (compare-planner.js,
-#      which serves the pages itself on a spare port)
-# Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's PDF.
+#      that repeats; who sees, changes and removes which event; tasks ticked; the calendar file; a reminder
+#      before an event, the email to everyone when one is added, an event dragged to another day, a whole repeat
+#      changed and removed at once and the year's events for the PDF (owner, 20 Dec); and the form without
+#      JavaScript (planner-cases.js); the page, its sheets and its form match the mock's planner.html as an
+#      administrator, a tutor, a Subject Advisor and a director, at five screen sizes, with a real drag and the
+#      year's PDF word for word (compare-planner.js, which serves the pages itself on a spare port)
+# Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
+# the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"

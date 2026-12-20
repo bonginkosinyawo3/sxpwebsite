@@ -400,6 +400,8 @@ SXP.announcements = [
 // Everyone and everything here is made up. people: who a task can be given to, and who can be responsible. An event: kind (meeting,
 // event, deadline, other), date and perhaps end (more than one day), allday or start and finish, place, link (the meeting's own),
 // desc, for (all, tutors, sas, admins), by (who added it), lead (who is responsible), links, files and tasks (what, who, due, done).
+// remind: how many days before the reminder goes ('' for none; left out, it is the day before). series and repeat: the events of
+// one repeat share a series, so the whole repeat can be changed at once.
 // breaks: the school breaks, which on the live site come from the timetable's Dates And Breaks. The page is planner.html.
 (function(){
   const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime(), TEAMS='https://teams.microsoft.com/l/meetup-join/example';
@@ -412,7 +414,7 @@ SXP.announcements = [
     events:[
       { id:1, kind:'meeting', title:'Team Welcome And Term 1 Planning', date:'2027-01-11', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'all', by:1, lead:1,
         desc:'How the year works: the timetable, class plans, tests and task logs.', files:[{t:'PPTX',n:'Term 1 planning slides'}], tasks:[] },
-      { id:2, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-02-10', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1,
+      { id:2, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-02-10', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, series:'s2', repeat:'month',
         desc:'How classes went in January, the Term 1 tests, and questions from tutors.',
         links:[{name:'Agenda',url:'https://docs.example.com/agenda-february'}], files:[{t:'PPTX',n:'February meeting slides'}],
         tasks:[ { id:1, what:'Send the agenda to the tutors', who:1, due:'2027-02-08', done:t(2027,2,8,9,40) },
@@ -436,12 +438,12 @@ SXP.announcements = [
       { id:8, kind:'event', title:'Parents\' Evening', date:'2027-03-04', start:'18:30', finish:'19:30', place:'Microsoft Teams', link:TEAMS, for:'all', by:1, lead:2,
         desc:'Term 1 progress, and how parents follow their child\'s work on the dashboard.',
         tasks:[ { id:1, what:'Prepare the slides', who:1, due:'2027-03-01', done:0 }, { id:2, what:'Say a few words about Life Sciences', who:51, due:'2027-03-04', done:0 } ] },
-      { id:9, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-03-10', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, desc:'', tasks:[] },
+      { id:9, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-03-10', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, series:'s2', repeat:'month', desc:'', tasks:[] },
       { id:10, kind:'other', title:'Term 1 Ends', date:'2027-03-19', allday:true, for:'all', by:1, lead:0, desc:'The last day of live lessons before the break.', tasks:[] },
       { id:11, kind:'event', title:'Autumn Revision Week', date:'2027-03-29', end:'2027-04-02', allday:true, place:'Online, on the dashboard', for:'all', by:1, lead:51,
         desc:'Revision lessons for Grade 12, one subject a day.', tasks:[ { id:1, what:'Plan the Life Sciences revision day', who:51, due:'2027-03-22', done:0 } ] },
       { id:12, kind:'other', title:'Term 2 Starts', date:'2027-04-07', allday:true, for:'all', by:1, lead:0, desc:'', tasks:[] },
-      { id:13, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-04-14', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, desc:'', tasks:[] },
+      { id:13, kind:'meeting', title:'Tutors\' Monthly Meeting', date:'2027-04-14', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'tutors', by:1, lead:1, series:'s2', repeat:'month', desc:'', tasks:[] },
       { id:14, kind:'deadline', title:'Mid-Year Exam Papers Due', date:'2027-05-07', allday:true, for:'all', by:51, lead:51, desc:'Both papers and their memos, sent to your Subject Advisor.', tasks:[] },
       { id:15, kind:'event', title:'Mid-Year Exams', date:'2027-06-07', end:'2027-06-18', allday:true, place:'Online, on the dashboard', for:'all', by:1, lead:1, desc:'', tasks:[] },
       { id:16, kind:'other', title:'Term 3 Starts', date:'2027-07-20', allday:true, for:'all', by:1, lead:0, desc:'', tasks:[] },
