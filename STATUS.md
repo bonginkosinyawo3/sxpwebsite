@@ -254,6 +254,66 @@ The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
 - Payment wording changed from PayFast to Paystack on the registration, plan form and checkout pages (9 Dec, after the owner chose Paystack). The checkout now says card only, because monthly payments on Paystack are by card.
 - **The team's pages, first mock (17 Dec, Proposed, not yet seen by the owner):** Log In, Tutor now opens `mock/tutor.html`. It is the applicant's page until the dashboard is unlocked (seven stages with a blue tick and the date on each done one, and "Awaiting Your Action": Upload Your Demo Video, then Sign Your Tutor Agreement), then the tutor's Home (next live lesson, Class Plans, My Courses). `mock/class-plans.html`: the tutor posts a class plan and the learner's Class Details shows it. `mock/team.html`, `mock/reviews.html`, `mock/review.html`: the Subject Advisor's tasks and the review page (the video beside the owner's five ratings, Save Draft, Submit Review), and for an administrator or a director the result out of 25 and Final Outcome. One application can be followed through every role in one browser; the "Mock only" lines switch role and stage. What is not designed yet and the questions for the owner: `plan/requirements.md`, 4c.
 
+## Gaps in each role's flow (21 Dec)
+The owner asked (21 Dec): "Identify gaps in the flow for registration to purchasing packages to the dashboard, to the experience of the learner dashboard, same flow for tutors, similar flow for SAs, for administrators". Found by reading the site's code and `site/README.md`, not by using the real site. Each has a code so the owner can say which to build. Nothing here is decided.
+
+**A family: Register, a package, the dashboard**
+- F1. After paying, the only way in is the emailed link to set a password ("Go to my dashboard" leads to Log In, and the account has no password yet). The site's emails go out from its default sender, not a sciencexperts.co.za address, so they may land in spam. Today's way round it: Forgot Your Password on Log In.
+- F2. Nobody is reminded. A family that registers and never chooses a package, or stops at Checkout, hears nothing more, and we have no list of them.
+- F3. EFT: the family never hears that the proof was accepted. There is no email on Confirmed by Staff and no way to refuse a proof or ask for another; a proof alone already lets them buy a package.
+- F4. The details are typed twice, on Register and on Choose Subjects, and another email on the second form is refused as not registered.
+- F5. Packages are paid by card only (waiting on the owner's choice of the three options).
+- F6. One learner for each parent: a parent with two children needs a second email address.
+- F7. When the learner fills in the form no parent's account is made; we add the parent by hand.
+- F8. By hand for us: a refund (in Paystack, then End this subscription in WP Admin), a change of billing date, a family from the previous website.
+- F9. First Day Of Lessons is not set, so a family that pays in December is charged again in January before lessons start (waiting on the owner).
+- F10. The Cancellation Policy's cooling-off question is not asked at sign-up.
+- F11. The year's end: a subscription ends after November with no email, and nothing leads into the next year.
+
+**A learner on the dashboard**
+- L1. Nothing reaches a learner outside the dashboard: no email or WhatsApp from our pages for a new announcement, a class plan, a mark or a lesson that changed.
+- L2. The timetable is one standing week: a lesson that moves, is cancelled or happens once has no place, and each lesson keeps one Teams link.
+- L3. A recording is a lesson the tutor adds by hand; a live lesson and its recording are not tied together.
+- L4. No attendance: the site does not know who joined, so the flags the owner asked for (missed lessons, long inactivity) are not built.
+- L5. Quizzes: only the simple ones (one right answer, no time limit) show in our look, done once; a second try needs staff to delete the first.
+- L6. Assignments: files only, nothing changed once handed in, and the tutor returns a mark and a comment, not the marked script.
+- L7. Formulas typed into a lesson's text are not drawn; they go in as pictures or PDFs.
+- L8. No way to ask the tutor a question from the dashboard.
+- L9. The exam room for quarterly tests is not built.
+
+**A tutor: Join Our Team to the dashboard**
+- T1. An approved applicant stops at Sign Your Tutor Agreement until the agreement PDF is uploaded (waiting on the owner).
+- T2. Not Shortlisted sends no email.
+- T3. Each stage is moved by hand in WP Admin (Shortlisted, Open The Tutor Dashboard), and no reminder goes out when a review is late.
+- T4. A new tutor's Home is empty until an administrator adds them to their course in Tutor LMS and saves the Teams link in the timetable; nothing prompts us to.
+- T5. Lessons, quizzes and marking are made in Tutor LMS's own screens: one press away, but another look.
+- T6. Home does not say what waits for a tutor: work to mark, a class plan not posted, a task log due.
+- T7. A tutor cannot post an announcement, change a lesson's time or Teams link, see who is in their class, or see learners' progress and marks on our pages.
+- T8. Account Settings, Help and a tour are not in the team's menu.
+- T9. The Task Log ends at Approved: nothing marks a month as paid.
+- T10. Asked for and not built: the ATP (to read and to ask for a change), the tutoring aids and how-to bank, a shared space with Subject Advisors.
+
+**A Subject Advisor**
+- S1. No way in: no application or invitation. We make the account by hand and tick the subjects; with none ticked they get no Teams link.
+- S2. One person, one hat: someone who tutors and advises gets only the Subject Advisor's task log, and an administrator who also tutors has none.
+- S3. Only demo reviews are on the site. Not built: ATPs, a session observation form, moderating test papers, feedback to a tutor.
+- S4. No reminder as a review's 5 days run out, and no way to hand a review to someone else.
+- S5. They read courses and class plans but cannot comment on them or change them.
+
+**An administrator and a director**
+- A1. The work is in two places: the dashboard for teaching, WP Admin for registrations, proofs, packages, payments, applications, the timetable, announcements and users.
+- A2. Home lists only demo videos as waiting. Proofs to check, new applications, task logs to approve, failed payments and refunds needed come by email only.
+- A3. No overview: registrations, packages, learners in each class, income, who is behind. The director's finance overview, analytics and document bank are not built.
+- A4. An administrator and a director are the same in practice: every administrator sees the money and can change courses; the Director tick only decides who records a demo video's outcome.
+- A5. No one page for a family: the registration, the package, the payments, the courses and the marks are on separate screens.
+- A6. No message from the site to families beyond announcements on the dashboard.
+- A7. Opening or closing a tutor position is a change to the code.
+- A8. How long an application's ID copies are kept is not decided.
+
+**For every role:** the parts built from 18 to 20 Dec (the team's portal, class plans, the Task Log, the Year Planner) have not run inside real WordPress; steps 26 to 29 of `site/README.md` are the proof.
+
+Claude's order, **Proposed**: F1, F3, F2, T4 with T6 and A2 (one "what waits" list each), T2, then L2 with L3.
+
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
 2. Owner reviews the parent dashboard and answers the remaining subscription questions (`plan/requirements.md`, 2b).
