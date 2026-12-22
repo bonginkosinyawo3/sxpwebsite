@@ -265,6 +265,7 @@ The seven steps are in `plan/tech-stack.md`, "Moving to the live site".
 - Learner and parent dashboards completed (9 Dec): Assessments (`mock/assessments.html`: to do and submitted, with marks; a marked assignment shows the tutor's feedback), Resources (`mock/resources.html`: past papers, worksheets, notes and guides per course) and Help (`mock/help.html`) for both roles; Assessments and Resources are no longer marked Soon; phones reach them through a new More tab. PDF text can be selected in the file viewer.
 - Payment wording changed from PayFast to Paystack on the registration, plan form and checkout pages (9 Dec, after the owner chose Paystack). The checkout now says card only, because monthly payments on Paystack are by card.
 - **The team's pages, first mock (17 Dec, Proposed, not yet seen by the owner):** Log In, Tutor now opens `mock/tutor.html`. It is the applicant's page until the dashboard is unlocked (seven stages with a blue tick and the date on each done one, and "Awaiting Your Action": Upload Your Demo Video, then Sign Your Tutor Agreement), then the tutor's Home (next live lesson, Class Plans, My Courses). `mock/class-plans.html`: the tutor posts a class plan and the learner's Class Details shows it. `mock/team.html`, `mock/reviews.html`, `mock/review.html`: the Subject Advisor's tasks and the review page (the video beside the owner's five ratings, Save Draft, Submit Review), and for an administrator or a director the result out of 25 and Final Outcome. One application can be followed through every role in one browser; the "Mock only" lines switch role and stage. What is not designed yet and the questions for the owner: `plan/requirements.md`, 4c.
+- 22 Dec: **the mock is republished with the gaps' changes**: the Class List page, the team's Help questions, Try Again on the Body plans quiz (three tries) and Checkout's line about the 7 days to change their mind.
 
 ## Gaps in each role's flow (21 Dec)
 The owner asked (21 Dec): "Identify gaps in the flow for registration to purchasing packages to the dashboard, to the experience of the learner dashboard, same flow for tutors, similar flow for SAs, for administrators". Found by reading the site's code and `site/README.md`, not by using the real site. Each has a code so the owner can say which to build. Nothing here is decided.
@@ -333,7 +334,32 @@ Claude's order, **Proposed**: F1, F3, F2, T4 with T6 and A2 (one "what waits" li
 - Batch 4: L7 (formulas). **Built 22 Dec**, not run inside WordPress: step 33 of `site/README.md`.
 - Batch 5: L2, L3, L4 (a lesson that moves, its recording, who pressed Join). **Built 22 Dec**, not run inside WordPress: steps 34 to 36 of `site/README.md`.
 - Batch 6: F4, F7, F10, A5, A7, A3, L5. **Built 22 Dec**, not run inside WordPress: steps 37 to 42 of `site/README.md`.
-- For the owner, with the steps: the sender address (F1), F6, F8, F9, L8, L9, T1, S2, S3, A4, A8.
+- For the owner, with the steps: below.
+
+### What needs the owner (22 Dec)
+Sent to the owner on 22 Dec. Nothing here can be done from Claude's side.
+
+**To do, with the steps**
+1. **Put the changes on the real site.** WordPress.com, Hosting Dashboard, Deployments, the three dots, Trigger manual deployment. Once it is done: a new announcement is emailed unless the Email tick is taken off; the first hourly run emails every family that registered more than three days ago and has no package; a timetable change with Tell The Class ticked emails the class.
+2. **First Day Of Lessons (F9).** WP Admin, Registrations, Settings, Package Payments, First Day of Lessons, choose the date, Save Settings. Until it is set, a family that pays in December is charged again in January before lessons start.
+3. **The tutor agreement (T1).** WP Admin, Registrations, Settings, Tutor Agreement, choose the PDF, Save Settings. Until then an approved applicant stops at Sign Your Tutor Agreement.
+4. **The sender of the site's emails (F1).** Open any email the site sent (a registration will do) and tell Claude the sender's address and whether it was in spam. If it lands in spam, the fix is a mailbox on sciencexperts.co.za and a mail plugin that sends through it; both are the owner's to buy and switch on, and Claude writes the steps once the sender is known.
+5. **Marks by email (L1).** Tutor LMS Pro has its own emails for a marked quiz or assignment: WP Admin, Tutor LMS Pro, Add-ons, switch on Email; then Tutor LMS Pro, Settings, Email, and tick the emails to learners. Claude cannot read Tutor LMS Pro, so the names on those screens may differ.
+6. **A refund (F8, A2).** In Paystack: Transactions, the payment, Refund. Then WP Admin, Registrations, Subscriptions, the family's subscription, End This Subscription, tick "End this subscription now", Update. The site keeps no record of the refund itself.
+7. **More tries on a quiz (L5).** In Tutor LMS's course builder, the quiz's settings: limit the attempts to the number wanted. Our page then shows Try Again.
+8. **A Subject Advisor (S1).** WP Admin, Users, Add New User, the role Subject Advisor; then on their profile tick their subjects. With none ticked they get no Teams link.
+
+**To decide (one line each is enough)**
+- F6. A parent with two children needs two emails today. Build one parent account that switches between children? (Claude's suggestion: yes, it is the next thing to build.)
+- F10. Should a family be able to choose that access starts only after the 7 days? If yes: do the first 30 days then count from the day access starts?
+- L8. Questions to a tutor from the dashboard. Learners are children, so Claude suggests questions that every administrator can read, under a course, with no private messages. Or leave questions to the WhatsApp groups.
+- L6 and L9. Should a tutor return the marked script as a file? What should the exam room for quarterly tests do (a timed paper on the site, or a paper handed in like an assignment)?
+- T7. A tutor's own announcement: should it wait for an administrator's go-ahead before the class sees it?
+- S2. One person who tutors and advises: two task logs, or one?
+- S3, S5, T10. Which comes first: ATPs, a session observation form, moderating test papers, the tutoring aids bank, or comments on class plans?
+- A4. Should only directors see the money (payments, the Overview), and administrators not?
+- A8. How long are an applicant's ID copies kept? (Claude's suggestion: deleted 12 months after an application is closed. This is a POPIA question, so it is the owner's to settle.)
+- Still open from before: which of the three payment-method options for packages (F5), First Day Of Lessons, the Proposed choices listed under "Waiting on owner feedback".
 
 ## Next steps (proposed)
 1. Owner reviews the learner dashboard and the public pages on desktop and phone, and sends the next round of tweaks.
