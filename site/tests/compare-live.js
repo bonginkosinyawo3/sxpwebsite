@@ -85,6 +85,10 @@ const TEAMS = /^https:\/\/teams\.microsoft\.com\/l\/meetup-join\//;
       // the mock at this moment, with no class plans and no announcements; Teams itself is not ours to load in a check
       await ctx.route(MOCK + 'data.js', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + `\n;SXP.now=new Date(2027,1,9,${hour},${minute});SXP.timetable.forEach(function(s){delete s.plan;});${NEWS_AS_BUILT}` }); });
       await ctx.route(/teams\.microsoft\.com|youtube|vimeo|sharepoint|\.mp4/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>elsewhere</title>' }));
+      // The theme tells the site in the background when a learner presses Join (the plugin's inc/joined.php). The
+      // pages here are plain files with no WordPress behind them, so the note is caught here and looked at.
+      const noted = [];
+      await ctx.route(/\/wp-admin\/admin-ajax\.php/, route => { noted.push(route.request().postData() || ''); return route.fulfill({ status: 200, contentType: 'text/plain', body: '1' }); });
       const m = await ctx.newPage(), t = await ctx.newPage();
       const quiet = [];
       t.on('console', x => { if (x.type() === 'error') quiet.push(x.text()); });
@@ -125,7 +129,7 @@ const TEAMS = /^https:\/\/teams\.microsoft\.com\/l\/meetup-join\//;
       // the Join buttons: a real link to Teams in a new tab once joining is open, and not before
       const joins = await t.evaluate(() => [...document.querySelectorAll('.lesson .btn')].map(a => [a.textContent, a.getAttribute('href') || '', a.target, a.rel, a.getAttribute('aria-disabled') || '']));
       const live = joins.filter(j => j[1]);
-      if (name === '') { if (live.length || joins.some(j => j[0] !== 'Join' || j[4] !== 'true')) errors.push(`${at} a Join button works before joining opens: ${JSON.stringify(joins.slice(0, 2))}`); }
+      if (name === '') { if (live.length || joins.some(j => j[0] !== 'Join' || j[4] !== 'true')) errors.push(`${at} a Join button works before joining opens: ${JSON.stringify(joins.slice(0, 2))}`); if (noted.length) errors.push(`${at} the site was told of a Join before joining opens`); }
       else {
         if (live.length !== 1 || !TEAMS.test(joins[0][1]) || joins[0][0] !== 'Join On Teams' || joins[0][2] !== '_blank' || joins[0][3] !== 'noopener noreferrer' || joins[0][4]) errors.push(`${at} the Join buttons: ${JSON.stringify(joins.slice(0, 2))}`);
         const [tab] = await Promise.all([ctx.waitForEvent('page'), t.click('.lesson .btn.soon')]);
@@ -138,6 +142,9 @@ const TEAMS = /^https:\/\/teams\.microsoft\.com\/l\/meetup-join\//;
         const [tab2] = await Promise.all([ctx.waitForEvent('page'), t.click('.sheet-foot .btn')]);
         if (!TEAMS.test(tab2.url()) && !TEAMS.test(await tab2.evaluate(() => location.href).catch(() => ''))) { await tab2.waitForLoadState(); if (!TEAMS.test(tab2.url())) errors.push(`${at} Join On Teams in Class Details opened ${tab2.url()}`); }
         await tab2.close(); await t.keyboard.press('Escape');
+        // each press told the site once: which lesson, with the page's code
+        await t.waitForTimeout(200);
+        if (noted.length !== 2 || !noted.every(b => /name="action"\s+sxp_joined/.test(b) && /name="lesson"\s+[a-z0-9-]+@\d+/.test(b) && /name="code"\s+\w+/.test(b))) errors.push(`${at} the notes of who pressed Join: ${noted.length}, ${JSON.stringify(noted.map(b => b.replace(/\s+/g, ' ').slice(0, 200)))}`);
       }
 
       // ----- Home, My Courses and a lesson with a recording at this moment (14:10 is in compare-dash.js and compare-course.js) -----
