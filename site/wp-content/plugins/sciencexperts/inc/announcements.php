@@ -16,6 +16,8 @@
  * Nothing on the dashboard marks an announcement as read or not (owner, 9 Dec). The only sign is a number beside
  * Announcements in the menu: how many were posted since the person last opened the Announcements page.
  * Only administrators post for now; tutors and Subject Advisors get their own way in with their dashboards.
+ *
+ * An announcement can also go by email, once (22 Dec, Proposed): the Email tick, in inc/announce-mail.php.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -299,7 +301,7 @@ add_filter(
 		$messages['sxp_announcement'] = array(
 			1  => 'Announcement saved.',
 			4  => 'Announcement saved.',
-			6  => 'Announcement posted. Learners see it on their dashboard now.',
+			6  => 'Announcement posted. It is on the dashboard now. With the Email tick on, it leaves by email in five minutes.',
 			7  => 'Announcement saved.',
 			8  => 'Announcement saved.',
 			9  => 'Announcement saved. It will be posted at the time you set.',
@@ -343,6 +345,10 @@ function sxp_announcement_box( $post ) {
 		echo '<label><input type="radio" name="sxp_ann_to" value="' . esc_attr( $key ) . '"' . checked( $to, $key, false ) . '> ' . esc_html( $words ) . '</label><br>';
 	}
 	echo '</fieldset><p class="description">A parent sees the ones sent to parents, for their learner\'s grade and subjects.</p></td></tr>';
+	// Email (22 Dec, Proposed; inc/announce-mail.php): on for a new announcement, and never changed once it was sent.
+	$mail    = sxp_announce_mail_state( $id );
+	$mail_on = $mail['on'] || ( '' === $for && ! $mail['done'] );
+	echo '<tr><th scope="row">Email</th><td><label><input type="checkbox" name="sxp_ann_email" value="1"' . checked( $mail_on, true, false ) . ( $mail['done'] ? ' disabled' : '' ) . '> Also send it by email</label><p class="description">' . esc_html( sxp_announce_mail_line( $id ) ) . '</p></td></tr>';
 	echo '<tr><th scope="row">Important</th><td><label><input type="checkbox" name="sxp_ann_important" value="1"' . checked( '1', (string) get_post_meta( $id, '_sxp_important', true ), false ) . '> Show the Important label on it</label></td></tr>';
 	$files   = array_slice( array_values( array_map( 'intval', (array) get_post_meta( $id, '_sxp_files', true ) ) ), 0, sxp_announcement_files_most() );
 	$choices = sxp_media_choices( $files );
@@ -409,5 +415,10 @@ add_action(
 		update_post_meta( $id, '_sxp_button', in_array( $button, array( 'course', 'link' ), true ) ? $button : '' );
 		update_post_meta( $id, '_sxp_button_words', $words );
 		update_post_meta( $id, '_sxp_button_address', $address );
+		// Email: the tick is kept until the email has gone, and a posted announcement's first batch is booked.
+		if ( ! sxp_announce_mail_state( $id )['done'] ) {
+			update_post_meta( $id, '_sxp_email', '1' === sxp_posted( 'sxp_ann_email' ) ? '1' : '' );
+			sxp_announce_mail_start( $id );
+		}
 	}
 );

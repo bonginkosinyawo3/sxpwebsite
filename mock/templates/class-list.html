@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class List — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Class List</h1><p class="sub" id="cl-sub"></p></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="narrow" id="class-list">
+    <a class="tl-back" id="cl-back" href="tutor.html">My Courses</a>
+    <section class="sec"><div class="sec-head"><h2 id="cl-count"></h2></div><div id="cl-rows"></div></section>
+    <div id="mock-foot"></div>
+  </div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// The class list (owner, 22 Dec: close the gaps; a tutor could not see who is in their class). One course's learners
+// by name, each with how many of the steps learners get they have finished. Names and progress only: no email address,
+// no phone number, no parent. A tutor reads it for their own courses, a Subject Advisor for their subjects', an
+// administrator for every course. Sample learners. Proposed.
+(function(){
+  const esc=TEAM.esc, role=TEAM.role;
+  let subject=null; try{ subject=new URLSearchParams(location.search).get('subject'); }catch(e){}
+  if(!SXP.courses[subject]) subject=(TEAM.me.subjects||Object.keys(SXP.courses))[0];
+  const steps=DASH.courseLessons(subject,true).filter(x=>!x.hidden).length;
+  // the sample class: a name, and how much of the course is done
+  const CLASS=[['Thabo Nkosi',.4],['Amahle Zungu',1],['Lerato Mahlangu',.8],['Sibusiso Ndlovu',.65],['Naledi Mokoena',.5],['Ayesha Patel',.3],['Liam van der Merwe',.1],['Zinhle Khoza',0]]
+    .map(c=>({name:c[0],done:Math.round(steps*c[1])})).sort((a,b)=>a.name.localeCompare(b.name));
+  const initials=n=>{ const w=n.trim().split(/\s+/); return (w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase(); };
+  const line=r=>!steps?'No steps in this course yet.':!r.done?'No steps done yet.':r.done>=steps?(steps===1?'The 1 step is done.':`All ${steps} steps done.`):`${r.done} of ${steps} ${steps===1?'step':'steps'} done.`;
+  document.getElementById('cl-sub').textContent=TEAM.course(subject);
+  document.getElementById('cl-back').href=role==='tutor'?'tutor.html':'team.html';
+  document.getElementById('cl-count').textContent=CLASS.length===1?'1 Learner':`${CLASS.length} Learners`;
+  document.getElementById('cl-rows').innerHTML=CLASS.length
+    ?`<ul class="card as-rows">${CLASS.map(r=>`<li class="as-row"><div class="ic n">${esc(initials(r.name))}</div><div><h3>${esc(r.name)}</h3><p>${line(r)}</p></div></li>`).join('')}</ul>`
+    :'<div class="card ann-none">No learner is in this class yet.</div>';
+  document.getElementById('mock-foot').innerHTML=TEAM.tools();
+})();
+</script>
+</body>
+</html>

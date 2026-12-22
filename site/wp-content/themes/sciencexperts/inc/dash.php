@@ -546,12 +546,13 @@ function sxp_dash_course_cards( $courses, $button, $live = false ) {
 			// The team has no progress to show: the card says how much the course holds, and leads into Tutor LMS.
 			$edit = sxp_team_edit_url( $course['id'] );
 			$for  = (int) $course['total'] - (int) $course['hidden']; // a step hidden with the eye is not one for learners
+			$class = function_exists( 'sxp_class_list_url' ); // the class list (22 Dec): who is in the course
 			?>
     <article class="card course">
       <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
       <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span><?php echo $course['total'] ? '<b>' . (int) $for . '</b> ' . ( 1 === $for ? 'lesson' : 'lessons' ) . ' for learners' : 'No lessons yet'; ?></span></div>
       <?php if ( $next ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b><?php echo esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ); ?></b></span></div><?php endif; ?></div>
-      <div class="foot team"><?php echo '' !== $edit ? '<a class="edit-link" href="' . esc_url( $edit ) . '">Edit In Tutor LMS</a>' : '<span></span>'; ?><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
+      <div class="foot team"><?php echo $class ? '<a class="edit-link" href="' . esc_url( sxp_class_list_url( $course['key'] ) ) . '">Class List</a>' : ''; ?><?php echo '' !== $edit ? '<a class="edit-link" href="' . esc_url( $edit ) . '">Edit In Tutor LMS</a>' : ( $class ? '' : '<span></span>' ); ?><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
     </article>
 			<?php
 			continue;

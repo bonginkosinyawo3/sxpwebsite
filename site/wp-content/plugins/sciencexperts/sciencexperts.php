@@ -59,4 +59,6 @@ require SXP_PLUGIN_DIR . '/inc/task-log.php';
 require SXP_PLUGIN_DIR . '/inc/planner.php';
 require SXP_PLUGIN_DIR . '/inc/nudges.php';
 require SXP_PLUGIN_DIR . '/inc/office.php';
+require SXP_PLUGIN_DIR . '/inc/announce-mail.php';
+require SXP_PLUGIN_DIR . '/inc/class-list.php';
 require SXP_PLUGIN_DIR . '/inc/examples.php';

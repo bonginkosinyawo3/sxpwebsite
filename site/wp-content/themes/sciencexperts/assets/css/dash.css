@@ -949,7 +949,7 @@ body.dash .resources li.has-edit a.edit-link{display:block;flex:none;padding:8px
 body.dash .card.shortcuts{padding:28px 32px}
 body.dash .shortcuts .btn{min-height:46px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none;white-space:nowrap}
 @media (max-width:900px){
-  .as-row .act.two{flex-wrap:wrap}
+  .as-row .act.two{flex-wrap:wrap;justify-content:flex-start;gap:14px 22px}
   body.dash .card.shortcuts{padding:22px 20px}
   body.dash .shortcuts .btn{flex:1 1 auto}
 }

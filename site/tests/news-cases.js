@@ -379,5 +379,128 @@ expect(p.length === 60 && p[0].title === 'Number 70' && p[59].title === 'Number 
 v = visit('dashboard', ['user=learner']);
 expect(posts(v.html).map(y => y.title).join() === 'Number 70,Number 69', `Home with 70 posted: ${posts(v.html).map(y => y.title)}`);
 
+// ---------- an announcement by email (22 Dec, Proposed: inc/announce-mail.php) ----------
+{   // a block of its own: its names do not meet the ones above
+// A site with two Grade 11 courses. Thabo (21) has Mathematics and his mother (41) is linked to him; Lindiwe (601)
+// has Mathematics and no parent's account; Anele (602) has Life Sciences only, with a parent (603). A tutor (31)
+// enrolled in Mathematics to look around is not in the class.
+const TOPIC = [{ t: 'Algebra', steps: [{ kind: 'lesson', title: 'Factorising' }] }];
+function mailSite(more = 0) {
+  const site = empty(), next = { id: 200 };
+  const maths = addCourse(site, next, { curric: 'CAPS', grade: 11, subject: 'Mathematics', topics: TOPIC });
+  const life = addCourse(site, next, { curric: 'CAPS', grade: 11, subject: 'Life Sciences', topics: TOPIC, enrolled: false });
+  site.users = site.users || {};
+  site.usermeta = site.usermeta || {};
+  const person = (id, first, email, roles = ['subscriber']) => { site.users[id] = { user_email: email, first_name: first, display_name: `${first} Test`, roles }; };
+  const enrol = (who, course, status = 'completed') => { site.posts[next.id++] = { type: 'tutor_enrolled', status, title: 'Course Enrolled', author: who, parent: course }; };
+  person(601, 'Lindiwe', 'lindiwe@example.com'); enrol(601, maths);
+  person(602, 'Anele', 'anele@example.com'); enrol(602, life);
+  person(603, 'Busi', 'busi@example.com', ['sxp_parent']); site.usermeta[603] = { sxp_parent_of: 602 };
+  site.usermeta[PARENT_ID] = Object.assign(site.usermeta[PARENT_ID] || {}, { sxp_parent_of: LEARNER });
+  enrol(31, maths);                                     // a tutor who enrolled: never in the class
+  person(604, 'Gone', 'gone@example.com'); enrol(604, maths, 'cancel');   // an enrolment that has ended
+  for (let i = 0; i < more; i++) { person(700 + i, `Extra${i}`, `extra${i}@example.com`); enrol(700 + i, maths); }
+  return { site, next, maths, life };
+}
+const PARENT_ID = 41;
+const ann = (MX, o = {}) => addAnnouncement(MX.site, MX.next, Object.assign({ title: 'Lesson moved to 18:00', text: ['Tonight we start an hour later.', 'Bring your calculator.'], at: stamp(2027, 2, 9, 14, 0), forWhom: 'course:caps-11-mathematics', to: 'both' }, o));
+const jobs = (v, id) => (v.site.cron || []).filter(j => j.hook === 'sxp_announce_mail_run' && JSON.stringify(j.args) === JSON.stringify([id]));
+const mails = v => (v.site.mail || []).map(m => ({ to: [].concat(m.to).join(), subject: m.subject, text: m.message }));
+const runMail = id => visit('x', [`cron=sxp_announce_mail_run:${id}`]);
+const emailBox = id => { const h = visit('x', [`admin-page=sxp_announcement_box:${id}`, 'user=staff']).html; const m = h.match(/<tr><th scope="row">Email<\/th><td><label><input type="checkbox" name="sxp_ann_email" value="1"( checked="checked")?( disabled)?> Also send it by email<\/label><p class="description">([^<]*)<\/p><\/td><\/tr>/); return m ? { on: !!m[1], off: !!m[2], line: unescape(m[3]) } : null; };
+const SAVE = { text: 'Tonight we start an hour later.\nBring your calculator.', for: 'course:caps-11-mathematics', to: 'both' };
+const TICK_LINE = 'With the tick on, it is also emailed once to the people it is for, each in an email of their own, five minutes after it is posted. A later change is not sent again. Files are not attached: the email says they are on the dashboard.';
+
+let MX = mailSite();
+const newOne = MX.next.id++;
+MX.site.posts[newOne] = { type: 'sxp_announcement', status: 'auto-draft', title: '' };
+const oldOne = ann(MX, { title: 'Posted before the tick existed' });
+begin('the Email tick on the screen', MX.site);
+expect(JSON.stringify(emailBox(newOne)) === JSON.stringify({ on: true, off: false, line: TICK_LINE }), `a new announcement's tick: ${JSON.stringify(emailBox(newOne))}`);
+expect(JSON.stringify(emailBox(oldOne)) === JSON.stringify({ on: false, off: false, line: TICK_LINE }), `one posted before the tick existed: ${JSON.stringify(emailBox(oldOne))}`);
+v = runMail(oldOne);
+expect(mails(v).length === 0 && !kept(v, oldOne)._sxp_email_done, `one without the tick is never emailed: ${mails(v).length}`);
+v = visit('x', [`cron=publish_sxp_announcement:${oldOne}`]);
+expect(jobs(v, oldOne).length === 0, 'one without the tick is not booked when it goes live');
+
+MX = mailSite();
+let aid = ann(MX, { button: 'link', words: 'Open Timetable', address: '/timetable/', files: [{ name: 'Worksheet', file: 'worksheet.pdf' }] });
+begin('an announcement is emailed once, to each person on their own', MX.site);
+v = save(aid, { ...SAVE, button: 'link', button_words: 'Open Timetable', button_address: '/timetable/', email: 1, file_1: Object.keys(MX.site.posts).find(i => MX.site.posts[i].type === 'attachment') });
+expect(kept(v, aid)._sxp_email === '1' && jobs(v, aid).length === 1 && jobs(v, aid)[0].in >= 295 && jobs(v, aid)[0].in <= 300 && mails(v).length === 0, `posted with the tick: booked five minutes on, nothing sent yet (${JSON.stringify(jobs(v, aid))}, ${mails(v).length} emails)`);
+v = save(aid, { ...SAVE, email: 1, button: 'link', button_words: 'Open Timetable', button_address: '/timetable/', file_1: Object.keys(MX.site.posts).find(i => MX.site.posts[i].type === 'attachment') });
+expect(jobs(v, aid).length === 1, `saved again before it leaves: still booked once (${jobs(v, aid).length})`);
+expect((emailBox(aid) || {}).line === 'It leaves by email a few minutes after it was posted. Until then you can still change it, or take the tick off and press Update.' && emailBox(aid).on && !emailBox(aid).off, `the screen while it waits: ${JSON.stringify(emailBox(aid))}`);
+v = runMail(aid);
+let got = mails(v);
+expect(got.map(m => m.to).sort().join() === 'lindiwe@example.com,nomsa@example.com,thabo@example.com', `who was emailed: ${got.map(m => m.to)}`);
+expect(got.every(m => m.subject === 'Announcement: Lesson moved to 18:00'), `the subject: ${got.map(m => m.subject)}`);
+const toThabo = (got.find(m => m.to === 'thabo@example.com') || { text: '' }).text;
+expect(toThabo === ['Hello Thabo,', '', 'There is a new announcement on your ScienceXperts dashboard.', '', 'Lesson moved to 18:00', '', 'Tonight we start an hour later.', '', 'Bring your calculator.', '', 'Open Timetable: /timetable/', '', 'It has a file, which you can open on your dashboard.', '', 'Read it on your dashboard: /announcements/', '', toThabo.split('\n').slice(-3)[0], '', 'ScienceXperts eTutoring'].join('\n') && /^If you have a question, WhatsApp us on \+?[\d ]+\.$/.test(toThabo.split('\n').slice(-3)[0]), `the email to the learner:\n${toThabo}`);
+expect(/^Hello Nomsa,/.test((got.find(m => m.to === 'nomsa@example.com') || { text: '' }).text), 'the parent is greeted by her own name');
+expect(got.every(m => !/worksheet\.pdf|wp-content\/uploads/.test(m.text)), 'no file and no file address in an email');
+expect(kept(v, aid)._sxp_email_done > 0 && [...kept(v, aid)._sxp_emailed].sort().join() === '21,41,601', `kept on the announcement: ${JSON.stringify(kept(v, aid)._sxp_emailed)}, done ${kept(v, aid)._sxp_email_done}`);
+v = runMail(aid);
+expect(mails(v).length === 3, `the run again sends nothing more: ${mails(v).length}`);
+v = save(aid, { ...SAVE, text: 'Changed afterwards.', email: 1 });
+const after = jobs(v, aid).length;
+v = runMail(aid);
+expect(mails(v).length === 3 && after === 1 && kept(v, aid)._sxp_email === '1', `a later change is not sent again: ${mails(v).length} emails, ${after} booked`);
+v = save(aid, { ...SAVE, text: 'Changed afterwards.' });
+expect(kept(v, aid)._sxp_email === '1', 'once it has gone, the tick stays as it was (a greyed box is not sent by the browser)');
+expect(JSON.stringify(emailBox(aid)) === JSON.stringify({ on: true, off: true, line: 'Sent by email to 3 people, the last on Tuesday 9 February 2027 at 14:10. It is not sent again.' }), `the screen afterwards: ${JSON.stringify(emailBox(aid))}`);
+
+// ----- who gets it -----
+const who = (o, f = {}) => { const Y = mailSite(); const id = ann(Y, o); db = path.join(out, `site-who-${++whoN}.json`); fs.writeFileSync(db, JSON.stringify(Y.site)); save(id, { ...SAVE, for: o.forWhom || SAVE.for, to: o.to || 'both', email: 1, ...f }); return mails(runMail(id)).map(m => m.to).sort().join(); };
+let whoN = 0;
+story = 'who an announcement is emailed to'; stories++;
+expect(who({ to: 'learners' }) === 'lindiwe@example.com,thabo@example.com', 'Learners only: the two learners of the course');
+expect(who({ to: 'parents' }) === 'nomsa@example.com', 'Parents only: the one parent with an account');
+expect(who({ forWhom: 'course:caps-11-life-sciences' }) === 'anele@example.com,busi@example.com', 'the other course: its learner and her parent');
+expect(who({ forWhom: 'set:caps-11' }) === 'anele@example.com,busi@example.com,lindiwe@example.com,nomsa@example.com,thabo@example.com', 'the grade: both courses, nobody twice');
+expect(who({ forWhom: 'all' }) === 'anele@example.com,busi@example.com,lindiwe@example.com,nomsa@example.com,thabo@example.com', 'everyone: every learner with a course, and their parents');
+expect(who({ forWhom: 'set:caps-12' }) === '', 'a grade with no course made: nobody');
+
+MX = mailSite();
+aid = ann(MX, { status: 'draft' });
+const off = ann(MX);
+const later = ann(MX, { status: 'future' });
+begin('a draft, a tick taken off, and one set to post later', MX.site);
+v = save(aid, { ...SAVE, email: 1 });
+expect(jobs(v, aid).length === 0 && kept(v, aid)._sxp_email === '1', 'a draft keeps the tick and is not booked');
+expect(mails(runMail(aid)).length === 0, 'a draft is never emailed, even if the run is asked for');
+v = save(off, { ...SAVE, email: 1 });
+v = save(off, { ...SAVE });
+expect(kept(v, off)._sxp_email === '' && mails(runMail(off)).length === 0 && !kept(runMail(off), off)._sxp_email_done, 'the tick taken off before it leaves: nothing is sent, and it is not marked as sent');
+v = save(off, { ...SAVE, email: 1 });
+expect(mails(runMail(off)).length === 3, 'ticked again: it goes');
+v = save(later, { ...SAVE, email: 1 });
+expect(jobs(v, later).length === 0 && mails(runMail(later)).length === 3 - 3 + mails(v).length, 'one set to post later is not booked while it waits');
+MX.site = v.site; MX.site.posts[later].status = 'publish'; fs.writeFileSync(db, JSON.stringify(MX.site));
+v = visit('x', [`cron=publish_sxp_announcement:${later}`]);
+expect(jobs(v, later).length === 1, `when it goes live it is booked (${jobs(v, later).length})`);
+const before = mails(v).length;
+expect(mails(runMail(later)).length === before + 3, 'and then it is emailed');
+
+MX = mailSite(30);
+aid = ann(MX, { to: 'learners' });
+begin('a large class leaves in batches', MX.site);
+save(aid, { ...SAVE, to: 'learners', email: 1 });
+v = runMail(aid);
+expect(mails(v).length === 25 && jobs(v, aid).length === 2 && jobs(v, aid)[1].in >= 175 && jobs(v, aid)[1].in <= 180 && !kept(v, aid)._sxp_email_done, `the first batch: ${mails(v).length} emails, ${jobs(v, aid).length} booked, done ${kept(v, aid)._sxp_email_done}`);
+expect((emailBox(aid) || {}).line === 'Being sent by email, a few at a time: 25 people so far.', `the screen between two batches: ${JSON.stringify(emailBox(aid))}`);
+v = runMail(aid);
+expect(mails(v).length === 32 && new Set(mails(v).map(m => m.to)).size === 32 && kept(v, aid)._sxp_email_done > 0, `the second batch finishes it: ${mails(v).length} emails to ${new Set(mails(v).map(m => m.to)).size} people`);
+expect((emailBox(aid) || {}).line === 'Sent by email to 32 people, the last on Tuesday 9 February 2027 at 14:10. It is not sent again.', `the screen at the end: ${JSON.stringify(emailBox(aid))}`);
+
+MX = mailSite();
+aid = ann(MX, { forWhom: 'course:caps-11-physical-sciences' });
+begin('nobody to email', MX.site);
+save(aid, { ...SAVE, for: 'course:caps-11-physical-sciences', email: 1 });
+v = runMail(aid);
+expect(mails(v).length === 0 && kept(v, aid)._sxp_email_done > 0 && (emailBox(aid) || {}).line === 'Nobody was emailed on Tuesday 9 February 2027 at 14:10: no learner had these classes yet. It is not sent again.', `a course with no learners: ${JSON.stringify(emailBox(aid))}`);
+
+}
+
 console.log(`announcement cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

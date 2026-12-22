@@ -156,6 +156,9 @@
 #      ticked on their profile (team-cases.js); a new tutor is added to the course of their position
 #      (review-cases.js); a month marked as paid, by an administrator only and once (task-log-cases.js); the rows'
 #      look and spacing against the mock's (compare-reviews.js), and the paid month's (compare-task-log.js)
+#  36. an announcement by email (owner, 22 Dec): the tick, who it goes to, once only and in batches, a draft and
+#      one set to post later (news-cases.js); the class list: who reads it, what it shows and what it never shows
+#      (team-cases.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run.

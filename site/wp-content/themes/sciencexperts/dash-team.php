@@ -172,7 +172,7 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 		}
 		?>
       <li class="as-row"><div class="ic" style="background:<?php echo esc_attr( $sxp_look['grad'] ); ?>"><?php echo esc_html( $sxp_look['letter'] ); ?></div><div><h3><?php echo esc_html( $sxp_course['title'] ); ?></h3><p><?php echo esc_html( $sxp_line ); ?></p></div>
-        <div class="act two"><?php echo '' !== $sxp_course['edit'] ? '<a class="edit-link" href="' . esc_url( $sxp_course['edit'] ) . '">Edit In Tutor LMS</a>' : ''; ?><a class="btn" <?php echo '' !== $sxp_course['open'] ? 'href="' . esc_url( $sxp_course['open'] ) . '"' : 'aria-disabled="true"'; ?>>Open Course</a></div></li>
+        <div class="act two"><?php echo ( $sxp_course['published'] && function_exists( 'sxp_class_list_url' ) ) ? '<a class="edit-link" href="' . esc_url( sxp_class_list_url( $sxp_course['key'] ) ) . '">Class List</a>' : ''; ?><?php echo '' !== $sxp_course['edit'] ? '<a class="edit-link" href="' . esc_url( $sxp_course['edit'] ) . '">Edit In Tutor LMS</a>' : ''; ?><a class="btn" <?php echo '' !== $sxp_course['open'] ? 'href="' . esc_url( $sxp_course['open'] ) . '"' : 'aria-disabled="true"'; ?>>Open Course</a></div></li>
 	<?php endforeach; ?>
       </ul>
 <?php endif; ?>

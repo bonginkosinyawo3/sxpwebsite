@@ -953,6 +953,18 @@ if ( $shim['tutor'] ) {
 			public function tutor_dashboard_url( $sub = '' ) {
 				return '/dashboard/' . $sub;
 			}
+			// The learners of a course, as Tutor LMS lists them: the accounts whose enrolment in it is in force. The
+			// database hands numbers back as text.
+			public function get_students_data_by_course_id( $course_id = 0, $field_name = 'ID', $all = false ) {
+				global $shim;
+				$found = array();
+				foreach ( $shim['db']['posts'] as $post ) {
+					if ( 'tutor_enrolled' === $post['type'] && 'completed' === $post['status'] && (int) ( $post['parent'] ?? 0 ) === (int) $course_id ) {
+						$found[] = (string) (int) ( $post['author'] ?? 0 );
+					}
+				}
+				return $found;
+			}
 			// The courses a person is enrolled in: Tutor LMS keeps one record per enrolment, by the learner, under the course.
 			public function get_enrolled_courses_ids_by_user( $user_id = 0 ) {
 				global $shim;

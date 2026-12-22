@@ -109,7 +109,7 @@ expect(menu(v.html) === 'home,plans,reviews,tasklog,planner,courses,live,timetab
 expect(/<a data-key="live" href="\/live-lessons\/"><svg[\s\S]*?<\/svg>Live Lessons<\/a>/.test(v.html), 'Live Lessons is not in an administrator\'s menu');
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
-expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ steps\.$/.test(r[0].line) && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(MA)} | Open Course [btn] ${firstStep(MA)}`, `an administrator's first course: ${JSON.stringify(r[0])}`);
+expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ steps\.$/.test(r[0].line) && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-mathematics | Edit In Tutor LMS [edit-link] ${BUILDER(MA)} | Open Course [btn] ${firstStep(MA)}`, `an administrator's first course: ${JSON.stringify(r[0])}`);
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
 expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
@@ -127,7 +127,7 @@ v = visit('dashboard', ['user=tutor']);
 expect(/rendered dash-team\.php/.test(v.log) && /<h1>Good afternoon, Sipho<\/h1>\s*<p class="sub">Tutor<\/p>/.test(v.html), "a tutor's Home");
 expect(menu(v.html) === 'home,plans,tasklog,planner,courses,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
-expect(r.map(x => x.name).join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 12 Mathematics' && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(LS)} | Open Course [btn] ${firstStep(LS)}`, `a tutor's courses: ${JSON.stringify(r)}`);
+expect(r.map(x => x.name).join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 12 Mathematics' && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-life-sciences | Edit In Tutor LMS [edit-link] ${BUILDER(LS)} | Open Course [btn] ${firstStep(LS)}` && r[1].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a tutor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
 expect(s.join(' | ') === 'Go To Tutor LMS /dashboard/my-courses | Quiz Attempts /dashboard/quiz-attempts | Add Resource /wp-admin/post-new.php?post_type=sxp_resource', `a tutor's shortcuts: ${JSON.stringify(s)}`);
 expect(!/Waiting For A Director|Demo Reviews|Waiting For The Office|Set-Up To Finish/.test(v.html), 'a tutor is shown demo reviews or the office\'s lists');
@@ -137,7 +137,7 @@ expect(/<h1>Good afternoon, Palesa<\/h1>\s*<p class="sub">Life Sciences Subject 
 // a Subject Advisor has no way into Tutor LMS: no Go To Tutor LMS, and nothing to edit a course with
 expect(foot(v.html) === 'help /help/ | logout' && !/Tutor LMS/.test(text(v.html)), `a Subject Advisor's menu: ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
-expect(r.length === 1 && r[0].name === 'CAPS Grade 11 Life Sciences' && r[0].links.join() === `Open Course [btn] ${firstStep(LS)}`, `a Subject Advisor's courses: ${JSON.stringify(r)}`);
+expect(r.length === 1 && r[0].name === 'CAPS Grade 11 Life Sciences' && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-life-sciences | Open Course [btn] ${firstStep(LS)}`, `a Subject Advisor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
 expect(s.join(' | ') === 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource | Demo Reviews /demo-reviews/', `a Subject Advisor's shortcuts: ${JSON.stringify(s)}`);
 expect(/<h2>Awaiting Your Action<\/h2>/.test(v.html) && /You are all caught up\./.test(v.html), "a Subject Advisor's list of what waits");
@@ -160,9 +160,9 @@ for (const who of ['learner', 'parent']) {
 for (const who of ['staff', 'tutor', 'advisor']) expect(sentTo(visit('assessments', [`user=${who}`])) === '/dashboard/', `${who} on assessments was not sent Home`);
 const asked = html => [...html.matchAll(/<details class="fold"><summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
 const HELP = {
-  staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'Where do I post an announcement?', 'How do I change my details or my password?'],
-  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Where do I add or change lessons, quizzes and assignments?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
-  advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
+  staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'How do I change my details or my password?'],
+  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
+  advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I see who is in a class?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
 };
 for (const who of ['staff', 'tutor', 'advisor']) {
   v = visit('help', [`user=${who}`]);
@@ -187,12 +187,12 @@ M = team(X => { X.site.options.tutor_pro = 1; X.site.options.tutor_option = { hi
 begin('a tutor kept out of WP Admin', M.site);
 v = visit('dashboard', ['user=tutor']);
 r = rows(section(v.html, 'My Courses'));
-expect(r[0] && r[0].links[0] === `Edit In Tutor LMS [edit-link] /dashboard/create-course?course_id=${M.ids['Life Sciences']}`, `the builder for a tutor kept out: ${JSON.stringify(r[0])}`);
+expect(r[0] && r[0].links[1] === `Edit In Tutor LMS [edit-link] /dashboard/create-course?course_id=${M.ids['Life Sciences']}`, `the builder for a tutor kept out: ${JSON.stringify(r[0])}`);
 expect(shortcuts(v.html).join(' | ') === 'Go To Tutor LMS /dashboard/my-courses | Quiz Attempts /dashboard/quiz-attempts' && !/wp-admin/.test(v.html), `a kept-out tutor's shortcuts: ${JSON.stringify(shortcuts(v.html))}`);
 v = visit('resources', ['user=tutor']);
 expect(topLink(v.html) === '' && !/edit-link|wp-admin/.test(v.html), 'a kept-out tutor is offered Add Resource or Edit');
 v = visit('dashboard', ['user=staff']);
-expect(rows(section(v.html, 'My Courses'))[0].links[0] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 9, 'an administrator is kept out too');
+expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 9, 'an administrator is kept out too');
 
 // ---------- what waits: the demo videos ----------
 // Three applications with a demo video: Life Sciences still with the Subject Advisor and late, Mathematics with the
@@ -238,10 +238,10 @@ const QUIZ = stepsOf(M, 'tutor_quiz', M.ids['Mathematics'])[0], WORK = stepsOf(M
 v = visit('my-courses', ['user=tutor']);
 let cards = [...v.html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(m => m[1]);
 expect(cards.length === 1 && /<h3>CAPS Grade 11 Life Sciences<\/h3>/.test(cards[0]) && new RegExp(`<span><b>${lsLessons.length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length}</b> lessons for learners</span>`).test(cards[0]), `a tutor's card: ${text(cards[0] || '')}`);
-expect(cards[0] && cards[0].includes(`<div class="foot team"><a class="edit-link" href="${BUILDER(M.ids['Life Sciences']).replace(/&/g, '&amp;')}">Edit In Tutor LMS</a><a class="btn btn-blue" href="`) && /">View Course<\/a><\/div>\s*$/.test(cards[0]) && !/class="bar"|lessons done|Working through/.test(cards[0]), `the card's foot: ${(cards[0] || '').slice(-260)}`);
+expect(cards[0] && cards[0].includes(`<div class="foot team"><a class="edit-link" href="/my-courses/?class=caps-11-life-sciences">Class List</a><a class="edit-link" href="${BUILDER(M.ids['Life Sciences']).replace(/&/g, '&amp;')}">Edit In Tutor LMS</a><a class="btn btn-blue" href="`) && /">View Course<\/a><\/div>\s*$/.test(cards[0]) && !/class="bar"|lessons done|Working through/.test(cards[0]), `the card's foot: ${(cards[0] || '').slice(-260)}`);
 v = visit('my-courses', ['user=advisor']);
 cards = [...v.html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(m => m[1]);
-expect(cards.length === 1 && !/edit-link|Tutor LMS/.test(cards[0]) && /<div class="foot team"><span><\/span><a class="btn btn-blue"/.test(cards[0]), "a Subject Advisor's card offers Edit In Tutor LMS");
+expect(cards.length === 1 && !/Tutor LMS/.test(cards[0]) && /<div class="foot team"><a class="edit-link" href="\/my-courses\/\?class=caps-11-life-sciences">Class List<\/a><a class="btn btn-blue"/.test(cards[0]), "a Subject Advisor's card offers Edit In Tutor LMS");
 // a lesson of the tutor's own course: our course page, with Add Step and Edit Step, and nothing a learner does
 const CURRICULUM = id => `${BUILDER(id).replace(/&/g, '&amp;')}#/curriculum`;
 v = visit(`step:${lsLessons[0]}`, ['user=tutor']);
@@ -519,5 +519,46 @@ expect(r.map(x => x.name).sort().join() === 'CAPS Grade 11 Life Sciences,CAPS Gr
 // unticking takes a course away, and leaves the other
 tick('staff', [LS]);
 expect(JSON.stringify(listed()) === JSON.stringify([LS]), `the courses after unticking Mathematics: ${JSON.stringify(listed())}`);
+
+// ---------- the class list (22 Dec, Proposed: the plugin's inc/class-list.php) ----------
+// Life Sciences has Thabo (the mock's learner, with some steps done), Zanele and Bongani; the second tutor enrolled
+// in it to look around; one enrolment has ended. Mathematics has Thabo alone.
+M = team(X => {
+  const person = (id, name, email) => { X.site.users = X.site.users || {}; X.site.users[id] = { user_email: email, first_name: name.split(' ')[0], display_name: name, roles: ['subscriber'] }; };
+  const enrol = (who, course, status = 'completed') => { X.site.posts[X.next.id++] = { type: 'tutor_enrolled', status, title: 'Course Enrolled', author: who, parent: course }; };
+  person(611, 'zanele Dube', 'zanele@example.com'); enrol(611, X.ids['Life Sciences']);
+  person(612, 'Bongani <b>Cele</b>', 'bongani@example.com'); enrol(612, X.ids['Life Sciences']);
+  person(613, 'Left Already', 'left@example.com'); enrol(613, X.ids['Life Sciences'], 'cancel');
+  enrol(TUTOR2, X.ids['Life Sciences']);
+  // Zanele has finished every lesson of the course; quizzes and assignments stay open
+  X.site.usermeta[611] = Object.fromEntries(stepsOf(X, 'lesson', X.ids['Life Sciences']).map(id => [`_tutor_completed_lesson_id_${id}`, '1']));
+});
+begin('the class list', M.site);
+const listOf = html => [...part(html, '<div class="narrow" id="class-list">', '</section>').matchAll(/<li class="as-row"><div class="ic n">([^<]*)<\/div><div><h3>([^<]*)<\/h3><p>([^<]*)<\/p><\/div><\/li>/g)].map(m => `${m[1]} | ${un(m[2])} | ${m[3]}`);
+const lsAll = stepsOf(M, 'lesson', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length;
+v = visit('my-courses', ['user=tutor', 'get=class:caps-11-life-sciences']);
+let cl = listOf(v.html);
+expect(/<h1>Class List<\/h1>/.test(v.html) && /CAPS Grade 11 Life Sciences/.test(part(v.html, '<header class="topbar">', '</header>')) && /<a class="tl-back" href="\/my-courses\/">My Courses<\/a>/.test(v.html) && /<h2>3 Learners<\/h2>/.test(v.html), `a tutor's class list: the page (${text(part(v.html, '<header class="topbar">', '</ul>')).slice(0, 200)})`);
+expect(cl.length === 3 && cl[0] === 'B&lt; | Bongani &lt;b&gt;Cele&lt;/b&gt; | No steps done yet.' && /^TN \| Thabo Nkosi \| \d+ of \d+ steps done\.$/.test(cl[1]) && /^ZD \| zanele Dube \| \d+ of \d+ steps done\.$/.test(cl[2]), `the learners by name, each with how far they are: ${JSON.stringify(cl)}`);
+expect(!/<b>Cele<\/b>/.test(v.html), 'code in a name is shown as text');
+const zan = (cl[2] || '').match(/(\d+) of (\d+)/) || [];
+expect(+zan[1] === stepsOf(M, 'lesson', M.ids['Life Sciences']).length && +zan[2] >= +zan[1], `a learner who finished every lesson: ${zan[1]} of ${zan[2]} (the course has ${lsAll} steps)`);
+expect(!/example\.com|@/.test(part(v.html, '<div class="narrow" id="class-list">', '</section>')) && !/Kagiso|Left Already/.test(part(v.html, '<div class="narrow" id="class-list">', '</section>')), 'no email address, nobody from the team, and nobody whose enrolment ended');
+expect(menu(v.html).length > 0 && /class="active"[^>]*data-key="courses"|data-key="courses"[^>]*class="active"|data-key="courses" href="[^"]*" class="active"/.test(v.html), 'Courses is marked in the menu');
+// who else reads it
+v = visit('my-courses', ['user=advisor', 'get=class:caps-11-life-sciences']);
+expect(listOf(v.html).length === 3, "a Subject Advisor reads the list of her subject's course");
+v = visit('my-courses', ['user=staff', 'get=class:caps-11-mathematics']);
+expect(listOf(v.html).join() === 'TN | Thabo Nkosi | ' + (listOf(v.html)[0] || '').split(' | ')[2] && /<h2>1 Learner<\/h2>/.test(v.html), `an administrator reads any course's: ${JSON.stringify(listOf(v.html))}`);
+// who does not: each gets the Courses page as always
+for (const [who, key, why] of [['tutor', 'caps-11-mathematics', "another tutor's course"], ['advisor', 'caps-11-mathematics', 'a course of another subject'], ['learner', 'caps-11-life-sciences', 'a learner'], ['parent', 'caps-11-life-sciences', 'a parent'], ['tutor', 'no-such-course', 'a course that does not exist'], ['tutor', 'caps-12-mathematics', 'a course that is still a draft']]) {
+  v = visit('my-courses', [`user=${who}`, `get=class:${key}`]);
+  expect(!/id="class-list"|Class List<\/h1>|zanele|Bongani/.test(v.html) && /<div class="courses big">/.test(v.html), `${why}: no class list (${who})`);
+}
+// an empty class
+M = team(X => { Object.keys(X.site.posts).forEach(id => { if (X.site.posts[id].type === 'tutor_enrolled') delete X.site.posts[id]; }); });
+begin('a class with no learners', M.site);
+v = visit('my-courses', ['user=tutor', 'get=class:caps-11-life-sciences']);
+expect(/<h2>0 Learners<\/h2>/.test(v.html) && /<div class="card ann-none">No learner is in this class yet\.<\/div>/.test(v.html) && listOf(v.html).length === 0, 'an empty class says so');
 
 console.log(`team portal cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);

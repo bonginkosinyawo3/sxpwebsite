@@ -85,6 +85,27 @@ function sxp_learner_course_ids( $user_id ) {
 }
 
 /**
+ * The learners of a course: the accounts with an enrolment in it that is in force, from Tutor LMS's own list. The
+ * team is left out: an administrator who enrolled to look around is not in the class.
+ *
+ * @return int[] Account numbers, lowest first.
+ */
+function sxp_course_learner_ids( $course_id ) {
+	$tools = sxp_tutor_tools( 'get_students_data_by_course_id' );
+	if ( ! $tools || ! (int) $course_id ) {
+		return array();
+	}
+	$ids = array();
+	foreach ( array_unique( array_map( 'intval', (array) $tools->get_students_data_by_course_id( (int) $course_id, 'ID' ) ) ) as $learner ) {
+		if ( $learner && ! ( function_exists( 'sxp_is_team' ) && sxp_is_team( $learner ) ) ) {
+			$ids[] = $learner;
+		}
+	}
+	sort( $ids );
+	return $ids;
+}
+
+/**
  * Has the course's tutor hidden this step from learners and parents (owner, 9 Dec: the eye)? Kept on the step as
  * a note of our own, which Tutor LMS does not read: the step stays as it is in the course builder.
  */
