@@ -303,6 +303,10 @@ function sxp_lesson_text( $lesson ) {
 	if ( '' === trim( $text ) ) {
 		return '';
 	}
+	// A formula (22 Dec; the theme's assets/js/formulas.js draws it) is set aside first and put back at the end, as it
+	// was typed: WordPress's tidying would otherwise curl its apostrophes, turn 2x3 into a multiplication sign and
+	// break a formula typed over several lines.
+	list( $text, $formulas ) = sxp_formulas_aside( $text );
 	global $wp_embed;
 	if ( is_object( $wp_embed ) ) {
 		$text = $wp_embed->autoembed( $text );
@@ -313,7 +317,37 @@ function sxp_lesson_text( $lesson ) {
 	$text = shortcode_unautop( $text );
 	$text = do_shortcode( $text );
 	$text = wp_filter_content_tags( $text );
-	return trim( $text );
+	return trim( $formulas ? strtr( $text, $formulas ) : $text );
+}
+
+/**
+ * Sets the formulas in a text aside: each stretch between \( and \), \[ and \], or $$ and $$ becomes a word of
+ * plain letters that nothing changes, to be put back afterwards with strtr().
+ *
+ * @return array The text with the words in place, and the words => the formulas as they were typed.
+ */
+function sxp_formulas_aside( $text ) {
+	$kept = array();
+	if ( false === strpos( $text, '\\(' ) && false === strpos( $text, '\\[' ) && false === strpos( $text, '$$' ) ) {
+		return array( $text, $kept );
+	}
+	$text = (string) preg_replace_callback(
+		'/\\\\\((.+?)\\\\\)|\\\\\[(.+?)\\\\\]|\$\$(.+?)\$\$/s',
+		function ( $found ) use ( &$kept ) {
+			// The word: letters only, so that no rule about numbers or punctuation meets it.
+			$n    = count( $kept );
+			$word = 'SXPFORMULA';
+			do {
+				$word .= chr( 97 + $n % 26 );
+				$n     = intdiv( $n, 26 );
+			} while ( $n > 0 );
+			$word         .= 'END';
+			$kept[ $word ] = $found[0];
+			return $word;
+		},
+		$text
+	);
+	return array( $text, $kept );
 }
 
 /**

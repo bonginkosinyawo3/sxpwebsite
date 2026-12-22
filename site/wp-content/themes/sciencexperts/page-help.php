@@ -76,6 +76,7 @@ if ( sxp_dash_is_team() ) {
 			array( array(), 'Who is in my class?', 'Choose Class List beside the course on your Home page. It shows each learner and how many steps of the course they have done.' ),
 			array( array(), 'How do I send an announcement to my class?', 'Send the words to an administrator. They post it for your course, and it can go to your learners and their parents by email as well.' ),
 			array( array( 'tutorlms' ), 'Where do I add or change lessons, quizzes and assignments?', 'In Tutor LMS. Choose Go To Tutor LMS and it opens already logged in. Edit In Tutor LMS, beside each course on your Home page, opens that course.' ),
+			array( array( 'tutorlms' ), 'How do I type a formula?', 'In the lesson\'s text, type it between \( and \), for example \( x^2 + 3x - 4 = 0 \). For a formula on a line of its own, use \[ and \]. Write it the LaTeX way: x^2 for a power, \frac{1}{2} for a fraction and \sqrt{x} for a root.' ),
 			array( array( 'tutorlms' ), 'Where do I mark work?', 'In Tutor LMS. Quiz Attempts, under Shortcuts on your Home page, lists the quizzes learners have written. Assignments to mark are under Assignments in Tutor LMS.' ),
 			array( array( 'tasklog' ), 'How do I log my hours and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. An administrator approves it, or sends it back with a comment. The month says Paid once the payment is made.' ),
 			$sxp_account,

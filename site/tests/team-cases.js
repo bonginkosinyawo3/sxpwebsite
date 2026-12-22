@@ -161,7 +161,7 @@ for (const who of ['staff', 'tutor', 'advisor']) expect(sentTo(visit('assessment
 const asked = html => [...html.matchAll(/<details class="fold"><summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
 const HELP = {
   staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'How do I change my details or my password?'],
-  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
+  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'How do I type a formula?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
   advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I see who is in a class?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
 };
 for (const who of ['staff', 'tutor', 'advisor']) {

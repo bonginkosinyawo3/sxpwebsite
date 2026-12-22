@@ -156,6 +156,7 @@ The owner asked for this on 9 Dec, the mock shows a working viewer, and the owne
 
 **Viewing PDF, Word, PowerPoint and Excel files**
 - PDF: PDF.js, the open-source reader that Firefox uses. It runs in the browser, works on phones, and the file can stay behind the log in. WordPress plugins wrap it (PDF Embedder, EmbedPress).
+- Formulas (22 Dec, **Proposed**): KaTeX, the open-source library from Khan Academy (MIT licence), kept in the theme with its fonts so that nothing is fetched from another site. A tutor types a formula the LaTeX way in a lesson's text. How it is wired is in `site/README.md`, "How formulas are drawn".
 - Word and PowerPoint: convert to PDF on the server when the tutor uploads the file (LibreOffice, Gotenberg, or a service such as CloudConvert), then show the PDF. This gives the exact layout on every device. The original stays available to download.
 - The mock draws Word, PowerPoint and Excel files in the browser instead (docx-preview, pptx-preview, ExcelJS). That is fine for showing the idea, but complex slides do not always draw correctly, so the real site should convert on upload.
 - Microsoft's Office Online viewer and Google's Docs viewer can show Office files in a frame with no server work, but only for files at a public web address. Class files behind a log in would need short-lived public links. Plugins such as Embed Any Document use these viewers.

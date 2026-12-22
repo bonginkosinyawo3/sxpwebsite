@@ -301,6 +301,21 @@ add_action(
 			);
 		}
 
+		// Formulas (22 Dec): a lesson, a quiz or an assignment draws what is typed between \( and \). formulas.js
+		// fetches KaTeX from assets/js/vendor/katex/ only when the page holds a formula.
+		if ( 'course' === sxp_dash_page() || is_page( 'assessment' ) ) {
+			wp_enqueue_script(
+				'sxp-formulas',
+				get_theme_file_uri( 'assets/js/formulas.js' ),
+				array(),
+				sxp_asset_version( 'assets/js/formulas.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// The pages built in this theme use none of the block editor's styles.
 		if ( $dash || is_front_page() || is_404() || is_page( array_keys( sxp_pages() ) ) ) {
 			wp_dequeue_style( 'wp-block-library' );

@@ -159,9 +159,12 @@
 #  36. an announcement by email (owner, 22 Dec): the tick, who it goes to, once only and in batches, a draft and
 #      one set to post later (news-cases.js); the class list: who reads it, what it shows and what it never shows
 #      (team-cases.js)
+#  37. formulas in a lesson's text (owner, 22 Dec): a formula comes through WordPress's tidying as typed, the
+#      browser draws it with KaTeX from the theme and nothing from another site, and a lesson without one fetches
+#      nothing more (formula-cases.js, which serves the theme's files itself on a spare port)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
-# Uses ports 8765 and 8771 for the length of the run.
+# Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -219,6 +222,7 @@ node "$HERE/billing-cases.js" "$THEME" "$OUT/billing-cases" || true
 node "$HERE/assess-do-cases.js" "$THEME" "$OUT/assess-do-cases" || true
 node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
+node "$HERE/formula-cases.js" "$THEME" "$OUT/formula-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
 node "$HERE/review-cases.js" "$THEME" "$OUT/review-cases" || true
