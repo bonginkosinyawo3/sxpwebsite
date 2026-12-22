@@ -349,4 +349,50 @@ same(waits('staff', 'Waiting For A Director'), ['/demo-reviews/', 'Anele Zulu, a
 same(waits(D, 'Awaiting Your Action'), ['/demo-reviews/', 'Anele Zulu, application 98: Gr. 12 IEB Life Sciences Tutor. Reviewed on Thursday 4 February at 19:10: 23 out of 25. Decide the final outcome. [View Review|btn|/demo-reviews/?id=98]', true], "a director's Home");
 same(waits(D, 'Reviews Running Late').slice(1, 2), ["Mpho Sithole, application 97: Gr. 12 CAPS Life Sciences Tutor. The Life Sciences Subject Advisor's review was due Sunday 7 February. [||]"], 'the reviews running late');
 
+// ---------- reminders about a review: the day before it is due, and when it is late ----------
+M = school();
+begin('reminders about a review', M.site);
+const SOON = 'Demo video review due tomorrow: ', LATE = 'Demo video review is late: ';
+const nudges = x => x.site.mail.filter(mail => mail.subject.startsWith(SOON) || mail.subject.startsWith(LATE)).map(mail => `${mail.subject} > ${mail.to.join()}`);
+const nudge = now => visit('x', ['cron=sxp_nudge_run:0'], now);
+v = nudge('2027-02-09T03:00');
+same(nudges(v), [], 'in the night');
+v = nudge();
+const ADVISORS = 'palesa.khumalo@example.com,zanele@example.com', OFFICE = 'admin@example.com';
+const MPHO = 'Mpho Sithole, Gr. 12 CAPS Life Sciences Tutor', BONGANI = 'Bongani Radebe, Gr. 12 CAPS Maths Tutor';
+// 97 was due on Sunday 7 February: its Subject Advisors are reminded, and staff are told. Nothing yet for 104 (due
+// later), the Maths one (due on the 13th), the reviewed one, the ones with no video, or one that is not shortlisted.
+same(nudges(v), [`${LATE}${MPHO} > ${ADVISORS}`, `${LATE}${MPHO} > ${OFFICE}`], 'the late one');
+let note = v.site.mail.find(mail => mail.subject === LATE + MPHO && mail.to.join() === ADVISORS).message;
+for (const line of ['The review of this demo video is late. It was due on Sunday 7 February 2027.', 'Applicant: Mpho Sithole, application 97', 'Position: Gr. 12 CAPS Life Sciences Tutor', 'Watch the video and fill in the assessment here:', '/demo-reviews/?id=97']) expect(note.includes(line), `the Subject Advisor's email does not say "${line}"`);
+expect(!note.includes('wp-admin'), "the Subject Advisor's email points at WP Admin");
+note = v.site.mail.find(mail => mail.subject === LATE + MPHO && mail.to.join() === OFFICE).message;
+for (const line of ['The Subject Advisor for Life Sciences has been reminded. If they cannot do it, an administrator can watch the video and fill in the review here:', '/wp-admin/admin.php?page=sxp-demo-reviews&id=97']) expect(note.includes(line), `the email to staff does not say "${line}"`);
+v = nudge('2027-02-09T15:10'); v = nudge('2027-02-10T09:00');
+same(nudges(v).length, 2, 'the late one is told once');
+// The Maths video came in on Monday 8 February at 10:00: due on Saturday 13 February. No Subject Advisor has Maths.
+v = nudge('2027-02-12T09:00');
+same(nudges(v).filter(x => x.includes('Bongani')), [], 'more than a day before it is due');
+v = nudge('2027-02-12T11:00');
+same(nudges(v).filter(x => x.includes('Bongani')), [`${SOON}${BONGANI} > ${OFFICE}`], 'the day before it is due, with no Subject Advisor');
+note = v.site.mail.find(mail => mail.subject === SOON + BONGANI).message;
+for (const line of ['The review of this demo video is due tomorrow, Saturday 13 February 2027.', 'No Subject Advisor is set for Maths, so this came to you.', '/demo-reviews/?id=' + MATHS]) expect(note.includes(line), `the email about a subject with no Subject Advisor does not say "${line}"`);
+v = nudge('2027-02-13T11:00');
+same(nudges(v).filter(x => x.includes('Bongani')), [`${SOON}${BONGANI} > ${OFFICE}`, `${LATE}${BONGANI} > ${OFFICE}`], 'late, with no Subject Advisor');
+v = nudge('2027-02-14T11:00');
+same(nudges(v).filter(x => x.includes('Bongani')).length, 2, 'told once each');
+// With a Subject Advisor, the day before goes to them alone.
+const kagiso = nudges(v).filter(x => x.includes('Kagiso'));
+same([kagiso.length, kagiso.every(x => x.startsWith(SOON) ? x.endsWith(`> ${ADVISORS}`) : true), kagiso.filter(x => x.startsWith(SOON)).length], [3, true, 1], 'the one that was due later: once the day before, to the Subject Advisors, then late to them and to staff');
+// A new video starts afresh; a reviewed one is left alone.
+let after = JSON.parse(fs.readFileSync(db, 'utf8'));
+after.meta[97]._sxp_video_at = String(sast(new Date(2027, 1, 14, 12, 0)));
+after.meta[MATHS]._sxp_review = JSON.stringify({ ratings: [4, 4, 4, 4, 4], notes: ['a', 'b', 'c', 'd', 'e'], rec: 0, comment: 'x', by: STAFF, at: sast(new Date(2027, 1, 14, 12, 0)) });
+fs.writeFileSync(db, JSON.stringify(after));
+const count = nudges(v).length;
+v = nudge('2027-02-15T11:00');
+same(nudges(v).length, count, 'a new video is not late');
+v = nudge('2027-02-18T13:00');
+same(nudges(v).slice(count), [`${SOON}${MPHO} > ${ADVISORS}`], 'the new video, the day before it is due');
+
 console.log(`review cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);

@@ -265,6 +265,29 @@ function sxp_mail_cancelled( $sub ) {
 }
 
 /**
+ * The year's last paid month is over and the subscription ended by itself: the account holder is told, so that
+ * closed classes are no surprise and nobody wonders about the card (22 Dec, Proposed).
+ */
+function sxp_mail_year_over( $sub ) {
+	$p = sxp_mail_sub_people( $sub );
+	if ( '' === $p['to'] ) {
+		return;
+	}
+	$lines = array_merge(
+		array(
+			$p['hello'],
+			'',
+			ucfirst( $p['whose'] ) . ' ' . $sub['year'] . ' subscription at ScienceXperts eTutoring has ended: the last month of the year is over. No more payments will be taken from your card.',
+			'',
+			'Thank you for learning with us this year. When registration for next year opens, you will find it on our website:',
+			home_url( '/' ),
+		),
+		sxp_mail_foot()
+	);
+	wp_mail( $p['to'], 'Your ' . $sub['year'] . ' subscription has ended', implode( "\n", $lines ) );
+}
+
+/**
  * Staff: money that must go back by hand, from the Paystack dashboard. A payment paid twice, a payment made
  * for something no longer owed (the price changed, or staff ended the subscription), or a card check whose refund
  * Paystack did not take.

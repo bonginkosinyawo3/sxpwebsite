@@ -236,6 +236,28 @@ function sxp_mail_returning( $record ) {
 }
 
 /**
+ * An application was not shortlisted: the applicant hears, so nobody is left waiting (22 Dec, Proposed). It
+ * says no more than that, as the email after a demo video that was not approved does.
+ */
+function sxp_mail_not_shortlisted( $record ) {
+	$first = (string) strtok( trim( $record['full_name'] ), ' ' );
+	$phone = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
+	$lines = array(
+		'' !== $first ? 'Hello ' . $first . ',' : 'Hello,',
+		'',
+		'Thank you for applying for the position of ' . $record['job_title'] . ' at ScienceXperts eTutoring.',
+		'',
+		'Your application was not shortlisted this time. You are welcome to apply again when a position opens:',
+		sxp_page_url( 'join' ),
+		'',
+		'If you have a question, WhatsApp us on ' . $phone . '.',
+		'',
+		'ScienceXperts eTutoring',
+	);
+	wp_mail( $record['personal_email'], 'Your application: ' . $record['job_title'], implode( "\n", $lines ) );
+}
+
+/**
  * A tutor application came in: staff are told, and the applicant gets a short confirmation.
  * The applicant's files are never put in an email. Staff open them from the application's screen.
  */

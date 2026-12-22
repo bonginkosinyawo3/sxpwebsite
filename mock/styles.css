@@ -448,6 +448,9 @@ footer{background:
 .done .ok svg{width:36px;height:36px}
 .done .sub{max-width:46ch;margin:0 auto 24px}
 .done .btn{margin-top:4px}
+.done .again{margin-top:22px}
+.done .again .note{margin-top:0}
+.done .again button{font:inherit;color:var(--blue);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .note{font-size:15px;color:var(--muted);margin-top:18px}
 /* plan form */
 .plan-chip{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}

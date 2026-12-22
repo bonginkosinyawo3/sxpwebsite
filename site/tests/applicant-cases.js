@@ -449,4 +449,26 @@ for (let n = 1; n <= stories; n++) {
   }
 }
 
+// ---------- Not Shortlisted: the applicant is told, once, when the box is ticked ----------
+begin('not shortlisted', site());
+const DECLINE = 'Your application: Gr. 10/11 CAPS Life Sciences Tutor';
+const declines = x => x.site.mail.filter(mail => mail.subject === DECLINE);
+const alike = (got, want, what) => expect(JSON.stringify(got) === JSON.stringify(want), `${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+v = visit('x', [`admin-page=sxp_application_box:${APP}`, 'user=staff']);
+expect(/<label><input type="checkbox" name="sxp_application_tell" value="1" checked> Email the applicant when I choose Not Shortlisted<\/label>/.test(v.html), 'the box has no tick to email the applicant');
+v = saveBox('not_shortlisted', ['user=staff']);
+alike([rec(v).status, declines(v).length, rec(v).not_told || ''], ['not_shortlisted', 0, ''], 'without the tick');
+v = saveBox('not_shortlisted', ['user=learner', 'post=sxp_application_tell:1']);
+alike(declines(v).length, 0, 'a learner cannot send it');
+v = saveBox('received', ['user=staff', 'post=sxp_application_tell:1']);
+alike(declines(v).length, 0, 'the tick with another status');
+v = saveBox('not_shortlisted', ['user=staff', 'post=sxp_application_tell:1'], APP, '2027-02-04T10:00');
+alike([rec(v).status, declines(v).map(mail => mail.to.join())], ['not_shortlisted', ['lerato@example.com']], 'with the tick');
+for (const line of ['Hello Lerato,', 'Thank you for applying for the position of Gr. 10/11 CAPS Life Sciences Tutor at ScienceXperts eTutoring.', 'Your application was not shortlisted this time. You are welcome to apply again when a position opens:', '/join-our-team/', 'If you have a question, WhatsApp us on ']) expect((declines(v)[0] || { message: '' }).message.includes(line), `the email does not say "${line}"`);
+expect(/^\d{9,}$/.test(String(rec(v).not_told)), 'that the applicant was told is not noted');
+v = saveBox('not_shortlisted', ['user=staff', 'post=sxp_application_tell:1']);
+alike([declines(v).length, Object.keys(v.site.users || {}).filter(id => v.site.users[id].user_email === 'lerato@example.com').length], [1, 0], 'a second time');
+v = visit('x', [`admin-page=sxp_application_box:${APP}`, 'user=staff']);
+expect(/The applicant was emailed that they were not shortlisted on Thursday 4 February 2027 at 10:00\./.test(v.html) && !/name="sxp_application_tell"/.test(v.html), 'the box does not say the applicant was told');
+
 console.log(`applicant cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);

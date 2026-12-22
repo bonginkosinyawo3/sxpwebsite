@@ -10,6 +10,9 @@
  * switched package payments on (Registrations, Settings). "Payment successful" shows once Paystack has confirmed
  * the payment and the accounts and classes are made.
  * Not in the mock: the line about the dates of the payments, and the lines after a payment that did not go through.
+ *
+ * After the payment (22 Dec): "send the link again" sends the emails with the link to set a password once more,
+ * for a family whose first one went astray. The page never says to which address.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -68,6 +71,16 @@ get_header();
       <h2>Payment successful</h2>
       <p class="sub">You're enrolled. We've emailed your receipt and a link for the learner to set a password. Your classes are ready in the dashboard.</p>
       <a class="btn btn-blue" href="<?php sxp_link( 'login' ); ?>">Go to my dashboard<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+<?php if ( '' !== $sxp_state['again'] ) : ?>
+      <div class="again"><p class="note" role="status"><?php echo esc_html( $sxp_state['again'] ); ?></p></div>
+<?php else : ?>
+      <form class="again" id="again" method="post" action="<?php sxp_link( 'checkout', array( 'o' => $sxp_order['token'] ) ); ?>">
+        <input type="hidden" name="sxp_form" value="again">
+        <?php sxp_form_guard_fields(); ?>
+
+        <p class="note">No email after a few minutes? Check your spam folder, or <button type="submit">send the link again</button>.</p>
+      </form>
+<?php endif; ?>
     </div>
   </section>
 <?php endif; ?>

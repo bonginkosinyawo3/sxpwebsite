@@ -840,6 +840,11 @@ at('2027-12-14T06:00'); v = hourly();
 same([charges(v.site).length, sub(v.site).state, enrolled(v.site, 61)], [0, 'running', 'Mathematics'], 'to the last paid day');
 at('2027-12-15T06:00'); v = hourly();
 same([charges(v.site).length, sub(v.site).state, enrolled(v.site, 61)], [0, 'ended', ''], 'the day after');
+// The account holder hears that the year is over, once.
+same(mails(v.site, 'Your 2027 subscription has ended').map(x => x.to).join(), 'mpho@example.com', 'the email when the year is over');
+for (const line of ['Hello Mpho,', "Lerato's 2027 subscription at ScienceXperts eTutoring has ended: the last month of the year is over. No more payments will be taken from your card.", 'Thank you for learning with us this year. When registration for next year opens, you will find it on our website:']) has(mail1(v.site, 'Your 2027 subscription has ended').message, line, 'the email when the year is over');
+at('2027-12-16T06:00'); v = hourly();
+same(mails(v.site, 'subscription has ended').length, 1, 'the next day');
 // Cancelled in the last month: resuming costs nothing while the paid days last, and cannot be done in December.
 begin('cancelling in the last month'); at('2027-11-15T10:00');
 payFirst(order(['Mathematics']));

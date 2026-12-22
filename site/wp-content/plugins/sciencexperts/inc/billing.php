@@ -439,6 +439,10 @@ function sxp_bill_first_effect( $payment, $card ) {
 	}
 	sxp_order_set( $order['id'], array( 'status' => 'paid' ) );
 	update_post_meta( $order['id'], '_sxp_sub', (string) $sub_id );
+	// The registration has its package: it leaves "No Package Yet" and is not reminded (inc/nudges.php).
+	if ( (int) $order['registration'] ) {
+		update_post_meta( (int) $order['registration'], '_sxp_package', '1' );
+	}
 	$sub    = sxp_sub_get( $sub_id );
 	$report = sxp_family_sync( $sub );
 	if ( ! get_post_meta( $order['id'], '_sxp_told', true ) ) {
@@ -694,6 +698,11 @@ function sxp_billing_run_one( $sub_id ) {
 			)
 		);
 		sxp_family_sync( sxp_sub_get( $sub_id ) );
+		// The year is over (22 Dec): the account holder hears that it ended by itself. A cancelled one was
+		// told when it was cancelled.
+		if ( '' === $sub['cancelled'] ) {
+			sxp_mail_year_over( sxp_sub_get( $sub_id ) );
+		}
 		return;
 	}
 

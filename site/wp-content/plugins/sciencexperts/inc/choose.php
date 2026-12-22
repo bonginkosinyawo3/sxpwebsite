@@ -409,6 +409,8 @@ function sxp_choose_save( $plan, $values, $order, $registration ) {
 	}
 	$data['registration'] = (string) (int) $registration;
 	if ( $order ) {
+		// Saved again: the day it waits at Checkout before a reminder starts again.
+		$data['made_at'] = (string) sxp_now()->getTimestamp();
 		sxp_order_set( $order['id'], $data );
 		wp_update_post(
 			array(
@@ -434,6 +436,8 @@ function sxp_checkout_state( $set = null ) {
 		'order'      => null,
 		'note'       => '',
 		'setting_up' => false,
+		// after "send the link again" on a paid order: the line that says what happened
+		'again'      => '',
 	);
 	if ( is_array( $set ) ) {
 		$state = array_merge( $state, $set );
@@ -471,6 +475,9 @@ function sxp_checkout_handle() {
 	if ( sxp_is_post() && 'pay' === sxp_posted( 'sxp_form' ) ) {
 		sxp_bill_checkout_pay( $order );
 	}
+	if ( sxp_is_post() && 'again' === sxp_posted( 'sxp_form' ) ) {
+		sxp_checkout_send_again( $order );
+	}
 	if ( '' !== sxp_asked( 'back' ) && 'awaiting_payment' === $order['status'] ) {
 		sxp_bill_checkout_back( $order );
 	}
@@ -485,6 +492,49 @@ function sxp_checkout_handle() {
 			'step'       => 'paid' === $order['status'] ? 'done' : 'pay',
 			'note'       => ( 'paid' !== $order['status'] && isset( $lines[ $word ] ) && ( $setting_up || 'setting_up' !== $word ) ) ? $lines[ $word ] : '',
 			'setting_up' => (bool) $setting_up,
+			'again'      => 'paid' === $order['status'] ? (string) ( sxp_checkout_again_lines()[ sxp_asked( 'again' ) ] ?? '' ) : '',
 		)
 	);
+}
+
+/**
+ * What Checkout says after "send the link again".
+ */
+function sxp_checkout_again_lines() {
+	$phone = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
+	return array(
+		'sent'        => 'We have sent the link again. It can take a few minutes to arrive.',
+		'wait'        => 'We have sent the link a few times already. Check your spam folder, or WhatsApp us on ' . $phone . '.',
+		'unavailable' => 'We could not send the link just now. Please try again in a few minutes.',
+	);
+}
+
+/**
+ * "Send the link again" on a paid order (22 Dec): the emails with the link to set a password go out once more,
+ * to the learner's account and to the parent's when a parent paid. The page never shows an address, and whoever
+ * holds the order's code learns nothing new: the email goes to the addresses the order was made with. Five times
+ * for an order at most, and five an hour from one connection.
+ */
+function sxp_checkout_send_again( $order ) {
+	$go = function ( $word = '' ) use ( $order ) {
+		sxp_choose_leave( 'checkout', array( 'o' => $order['token'] ) + ( '' !== $word ? array( 'again' => $word ) : array() ) );
+	};
+	if ( 'paid' !== $order['status'] ) {
+		$go();
+	}
+	if ( ! sxp_form_ok() ) {
+		$go( 'unavailable' );
+	}
+	$count = (int) get_post_meta( $order['id'], '_sxp_again', true );
+	if ( $count >= 5 || ! sxp_within_limit( 'checkout-again', 5 ) ) {
+		$go( 'wait' );
+	}
+	$sub = function_exists( 'sxp_sub_get' ) ? sxp_sub_get( (int) get_post_meta( $order['id'], '_sxp_sub', true ) ) : null;
+	$ids = $sub ? array_values( array_unique( array_filter( array( (int) $sub['learner'], (int) $sub['holder'] ) ) ) ) : array();
+	if ( ! $ids ) {
+		$go( 'unavailable' );
+	}
+	update_post_meta( $order['id'], '_sxp_again', (string) ( $count + 1 ) );
+	sxp_family_welcome( $ids );
+	$go( 'sent' );
 }

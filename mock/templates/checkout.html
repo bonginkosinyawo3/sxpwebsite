@@ -31,6 +31,7 @@
       <h2>Payment successful</h2>
       <p class="sub">You're enrolled. We've emailed your receipt and a link for the learner to set a password. Your classes are ready in the dashboard.</p>
       <a class="btn btn-blue" href="dashboard.html">Go to my dashboard<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+      <form class="again" id="again"><p class="note">No email after a few minutes? Check your spam folder, or <button type="submit">send the link again</button>.</p></form>
     </div>
   </section>
 </div>
@@ -69,6 +70,8 @@
     line.textContent=part?`Today's payment covers 30 days, to ${long(add(end,-1))}. The second payment is R${Math.max(1,Math.round(plan.price*part/30))} on ${long(next)}, for ${span(from,to)}. From ${long(add(to,1))}, R${plan.price} is taken from the same card on the ${nth(d)} of each month.`
       :`The next payment is taken from the same card on ${long(next)}, and then on the ${nth(d)} of each month.`;
   }
+  // Send the link again: on the live site the emails with the link to set a password go out once more.
+  document.getElementById('again').addEventListener('submit',e=>{e.preventDefault();e.target.innerHTML='<p class="note" role="status">We have sent the link again. It can take a few minutes to arrive.</p>';});
   document.getElementById('pay').addEventListener('click',()=>{document.querySelector('[data-step=pay]').hidden=true;document.querySelector('[data-step=done]').hidden=false;window.scrollTo({top:0});});
 })();
 </script>

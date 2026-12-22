@@ -42,7 +42,7 @@ function sxp_application_files() {
  * shortlisted (inc/applicants.php): the applicant's account, the demo video, its review, the outcome, the agreement.
  */
 function sxp_application_fields() {
-	return array( 'job', 'job_title', 'full_name', 'birth_date', 'gender', 'pronouns', 'whatsapp_phone', 'cell_phone', 'personal_email', 'citizen', 'university', 'degree', 'study_year', 'residence', 'school_email', 'curriculum', 'subject_mark', 'average', 'can_tutor', 'experience', 'experience_text', 'start_date', 'year', 'status', 'terms_at', 'file_id_copy', 'file_photo', 'file_certificate', 'user', 'shortlisted_at', 'video', 'video_at', 'video_try', 'review', 'review_draft', 'earlier', 'outcome', 'outcome_at', 'outcome_by', 'signed_at', 'signed_name', 'signed_file', 'tutor_at' );
+	return array( 'job', 'job_title', 'full_name', 'birth_date', 'gender', 'pronouns', 'whatsapp_phone', 'cell_phone', 'personal_email', 'citizen', 'university', 'degree', 'study_year', 'residence', 'school_email', 'curriculum', 'subject_mark', 'average', 'can_tutor', 'experience', 'experience_text', 'start_date', 'year', 'status', 'terms_at', 'file_id_copy', 'file_photo', 'file_certificate', 'user', 'shortlisted_at', 'video', 'video_at', 'video_try', 'review', 'review_draft', 'earlier', 'outcome', 'outcome_at', 'outcome_by', 'signed_at', 'signed_name', 'signed_file', 'tutor_at', 'not_told', 'review_nudged' );
 }
 
 add_action(
@@ -267,7 +267,14 @@ function sxp_application_box( $post ) {
 	foreach ( sxp_application_statuses() as $key => $label ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $record['status'], $key, false ) . '>' . esc_html( $label ) . '</option>';
 	}
-	echo '</select><p class="description">The files open for signed-in administrators only. Deleting an application for good deletes its files. Shortlisted makes the applicant a log in and emails them to upload a demo video.</p></td></tr>';
+	echo '</select><p class="description">The files open for signed-in administrators only. Deleting an application for good deletes its files. Shortlisted makes the applicant a log in and emails them to upload a demo video.</p>';
+	// Not Shortlisted (22 Dec): the applicant is told, once, unless staff untick the box.
+	if ( '' !== $record['not_told'] ) {
+		echo '<p class="description">' . esc_html( 'The applicant was emailed that they were not shortlisted' . ( function_exists( 'sxp_demo_when' ) ? ' on ' . sxp_demo_when( (int) $record['not_told'] ) : '' ) . '.' ) . '</p>';
+	} elseif ( 'shortlisted' !== $record['status'] ) {
+		echo '<p><label><input type="checkbox" name="sxp_application_tell" value="1" checked> Email the applicant when I choose Not Shortlisted</label></p>';
+	}
+	echo '</td></tr>';
 	sxp_applicant_box_rows( $record );
 	echo '</table>';
 }
@@ -287,6 +294,12 @@ add_action(
 		}
 		// Shortlisted: the applicant gets a log in and an email about the demo video (inc/applicants.php).
 		sxp_applicant_shortlist( $id );
+		// Not Shortlisted, with the box ticked: the applicant is told, once.
+		$record = sxp_application_get( $id );
+		if ( $record && 'not_shortlisted' === $record['status'] && '' === $record['not_told'] && '1' === sxp_posted( 'sxp_application_tell' ) && is_email( $record['personal_email'] ) ) {
+			sxp_application_set( $id, array( 'not_told' => (string) sxp_now()->getTimestamp() ) );
+			sxp_mail_not_shortlisted( $record );
+		}
 	}
 );
 

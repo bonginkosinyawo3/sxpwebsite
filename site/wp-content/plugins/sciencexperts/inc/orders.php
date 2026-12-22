@@ -31,7 +31,7 @@ function sxp_order_statuses() {
  * 'charge' is the answer to "When would you like to be charged?": 16, 26, 1 or own (sxp_charge_options()).
  */
 function sxp_order_fields() {
-	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token', 'charge' );
+	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token', 'charge', 'made_at', 'nudged' );
 }
 
 /**
@@ -122,7 +122,9 @@ function sxp_order_create( $data ) {
 	if ( ! $id || is_wp_error( $id ) ) {
 		return 0;
 	}
-	$data['token'] = sxp_random_code();
+	$data['token']   = sxp_random_code();
+	// When it was saved: a package left at Checkout is reminded of once, a day later (inc/nudges.php).
+	$data['made_at'] = (string) ( function_exists( 'sxp_now' ) ? sxp_now()->getTimestamp() : time() );
 	sxp_order_set( $id, $data );
 	return (int) $id;
 }

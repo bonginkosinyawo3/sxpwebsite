@@ -242,7 +242,7 @@ Build this into the tutor (applicant) dashboard and the Subject Advisor dashboar
 
 **Tasks, deadlines and notices**
 - The task shows on the SA's dashboard home and in a "Demo Reviews" list: To review, Draft saved, Submitted, Overdue.
-- Reminders before the deadline and an overdue flag that admin can see (Claude's proposal: a reminder on day 3 and on the morning of day 5).
+- Reminders before the deadline and an overdue flag that admin can see (Claude's proposal: a reminder on day 3 and on the morning of day 5). **Built 22 Dec (Proposed):** an email the day before a review is due and one when it is late, to the Subject Advisor and, when late, to us (`site/README.md`, "How the reminders go").
 - A finished review adds itself to the SA's monthly task log under "Recruitment (demo review)", which is already a paid category (owner, 19 Dec: "A finished demo review adding itself to the Subject Advisor's log"). Built 19 Dec (`site/README.md`, "How the Task Log goes").
 
 **Access**

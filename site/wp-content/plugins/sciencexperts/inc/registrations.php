@@ -13,6 +13,10 @@
  * Each registration made with the form has a payment reference of its own, such as REG-1042 (owner, 17 Dec;
  * the owner chose REG- over SXP- on 18 Dec): the family types it as the reference of their EFT, so staff can
  * match the payment on the bank statement.
+ *
+ * Since 22 Dec a registration also notes the moment it was made (made_at), whether the family was told that
+ * staff confirmed their payment (confirm_told), and the reminders it has had to choose a package (nudged,
+ * nudge_last: inc/nudges.php). The list has a link, No Package Yet, and a Package column.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -33,7 +37,7 @@ function sxp_registration_statuses() {
  * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
  */
 function sxp_registration_fields() {
-	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag' );
+	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag', 'made_at', 'confirm_told', 'nudged', 'nudge_last' );
 }
 
 add_action(
@@ -93,7 +97,8 @@ function sxp_registration_create( $data ) {
 	if ( ! $id || is_wp_error( $id ) ) {
 		return 0;
 	}
-	$data['token'] = sxp_random_code();
+	$data['token']   = sxp_random_code();
+	$data['made_at'] = (string) ( function_exists( 'sxp_now' ) ? sxp_now()->getTimestamp() : time() );
 	sxp_registration_set( $id, $data );
 	return (int) $id;
 }
@@ -342,6 +347,7 @@ add_filter(
 			'sxp_learner' => 'Learner Contact',
 			'sxp_parent'  => 'Parent or Guardian',
 			'sxp_payment' => 'Registration Fee',
+			'sxp_package' => 'Package',
 			'date'        => 'Registered',
 		);
 	}
@@ -371,6 +377,14 @@ add_action(
 			if ( $record['reference'] ) {
 				echo '<br>' . esc_html( $record['reference'] );
 			}
+		} elseif ( 'sxp_package' === $column && function_exists( 'sxp_registration_package' ) ) {
+			// Paid on the website, waiting at Checkout, set up by hand (the learner has an account), or none yet.
+			list( $where, $open ) = sxp_registration_package( $record );
+			$words                = array(
+				'paid'    => 'Paid',
+				'account' => 'Has an account',
+			);
+			echo esc_html( $words[ $where ] ?? ( $open ? 'Waiting at Checkout' : ( in_array( $record['status'], array( 'proof_uploaded', 'paid', 'confirmed' ), true ) ? 'None yet' : '' ) ) );
 		}
 	},
 	10,
@@ -432,7 +446,14 @@ function sxp_registration_box( $post ) {
 	foreach ( sxp_registration_statuses() as $key => $label ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $record['status'], $key, false ) . '>' . esc_html( $label ) . '</option>';
 	}
-	echo '</select><p class="description">After checking a Proof of Payment against the bank account, choose "Confirmed by Staff" and press Update.' . ( sxp_code_looks_right( $record['code'] ) ? ' On the bank statement, the payment carries the Payment Reference above.' : '' ) . '</p></td></tr>';
+	echo '</select><p class="description">After checking a Proof of Payment against the bank account, choose "Confirmed by Staff" and press Update.' . ( sxp_code_looks_right( $record['code'] ) ? ' On the bank statement, the payment carries the Payment Reference above.' : '' ) . ' Confirmed by Staff emails the family, once, that their registration fee is confirmed.</p></td></tr>';
+	if ( '' !== $record['confirm_told'] && function_exists( 'sxp_demo_when' ) ) {
+		echo '<tr><th scope="row">Family Told</th><td>' . esc_html( 'The family was emailed that the fee is confirmed on ' . sxp_demo_when( (int) $record['confirm_told'] ) . '.' ) . '</td></tr>';
+	}
+	$had = explode( ':', $record['nudged'], 2 );
+	if ( (int) $had[0] && (int) ( $had[1] ?? 0 ) && function_exists( 'sxp_demo_when' ) && '1' !== (string) get_post_meta( $post->ID, '_sxp_package', true ) ) {
+		echo '<tr><th scope="row">Reminders</th><td>' . esc_html( ( 1 === (int) $had[0] ? 'Reminded once to choose a package, on ' : 'Reminded twice to choose a package, the last time on ' ) . sxp_demo_when( (int) $had[1] ) . '.' ) . '</td></tr>';
+	}
 	echo '</table>';
 }
 
@@ -446,8 +467,15 @@ add_action(
 			return;
 		}
 		$status = sxp_posted( 'sxp_status' );
+		$before = sxp_registration_get( $id );
 		if ( isset( sxp_registration_statuses()[ $status ] ) ) {
 			update_post_meta( $id, '_sxp_status', $status );
+		}
+		// A Proof of Payment was confirmed: the family is told, once (inc/nudges.php). Not for a fee paid online,
+		// which Paystack confirmed and the family already heard about.
+		if ( 'confirmed' === $status && $before && in_array( $before['status'], array( 'proof_uploaded', 'awaiting_payment' ), true ) && '' === $before['confirm_told'] && function_exists( 'sxp_mail_fee_confirmed' ) ) {
+			sxp_registration_set( $id, array( 'confirm_told' => (string) sxp_now()->getTimestamp() ) );
+			sxp_mail_fee_confirmed( sxp_registration_get( $id ), 'proof_uploaded' === $before['status'] );
 		}
 	}
 );

@@ -145,6 +145,12 @@
 #      JavaScript (planner-cases.js); the page, its sheets and its form match the mock's planner.html as an
 #      administrator, a tutor, a Subject Advisor and a director, at five screen sizes, with a real drag and the
 #      year's PDF word for word (compare-planner.js, which serves the pages itself on a spare port)
+#  34. the emails that keep people moving (owner, 22 Dec): a family that registered and has no package is reminded
+#      twice and never a third time, in the daytime only, and not while packages cannot be paid for or the learner
+#      has an account; a package left at Checkout is reminded of once; the family is told once when staff confirm a
+#      Proof of Payment; "send the link again" on Checkout after the payment (nudge-cases.js); the email when the
+#      year's subscription ends (billing-cases.js); the email to an applicant who is not shortlisted
+#      (applicant-cases.js); the reminders about a demo video's review (review-cases.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run.
@@ -211,6 +217,7 @@ node "$HERE/review-cases.js" "$THEME" "$OUT/review-cases" || true
 node "$HERE/example-cases.js" "$THEME" "$OUT/example-cases" || true
 node "$HERE/task-log-cases.js" "$THEME" "$OUT/task-log-cases" || true
 node "$HERE/planner-cases.js" "$THEME" "$OUT/planner-cases" || true
+node "$HERE/nudge-cases.js" "$THEME" "$OUT/nudge-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)

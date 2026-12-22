@@ -228,6 +228,11 @@ function sxp_registration_views( $views ) {
 			$views[ 'sxp_' . $mark ] = '<a href="' . esc_url( admin_url( 'edit.php?post_type=sxp_registration&sxp_mark=' . $mark ) ) . '"' . ( $shown === $mark ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . ' <span class="count">(' . (int) $count . ')</span></a>';
 		}
 	}
+	// Registered, the fee in, and no package paid for on the website (22 Dec; inc/nudges.php).
+	$none = function_exists( 'sxp_registrations_without_package' ) ? count( sxp_registrations_without_package() ) : 0;
+	if ( $none ) {
+		$views['sxp_no_package'] = '<a href="' . esc_url( admin_url( 'edit.php?post_type=sxp_registration&sxp_mark=no_package' ) ) . '"' . ( 'no_package' === $shown ? ' class="current" aria-current="page"' : '' ) . '>No Package Yet <span class="count">(' . (int) $none . ')</span></a>';
+	}
 	return $views;
 }
 add_filter( 'views_edit-sxp_registration', 'sxp_registration_views' );
@@ -239,6 +244,10 @@ add_action(
 		$mark = isset( $_GET['sxp_mark'] ) ? sanitize_key( wp_unslash( $_GET['sxp_mark'] ) ) : '';
 		if ( is_admin() && $query->is_main_query() && 'sxp_registration' === $query->get( 'post_type' ) && isset( sxp_proof_marks()[ $mark ] ) ) {
 			$query->set( 'meta_query', sxp_proof_mark_query( $mark ) );
+		}
+		if ( is_admin() && $query->is_main_query() && 'sxp_registration' === $query->get( 'post_type' ) && 'no_package' === $mark && function_exists( 'sxp_registrations_without_package' ) ) {
+			$ids = sxp_registrations_without_package();
+			$query->set( 'post__in', $ids ? $ids : array( 0 ) );
 		}
 	}
 );
