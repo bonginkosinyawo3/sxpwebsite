@@ -11,6 +11,12 @@
  * the mock's. A Subject Advisor's Home starts with the next live lesson of their subjects and Join On Teams too
  * (owner, 18 Dec: "they should as well"), and an administrator's with the next live lesson of any course, with
  * View All leading to every lesson of the next two weeks (owner, 19 Dec: "see and access everything").
+ *
+ * Since 22 Dec (the owner asked to close the gaps in each person's way through the site) Home also says what else
+ * waits, from the plugin's inc/office.php. A tutor: class plans not posted for the lessons ahead and a task log
+ * that is due or was sent back, under Awaiting Your Action. A Subject Advisor: the same task log rows, with their
+ * reviews. An administrator and a director: Waiting For The Office (proofs to check, new applications, task logs
+ * to approve and more, each with its count) and Set-Up To Finish (what is not set up yet, and why it matters).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -46,10 +52,25 @@ $sxp_own     = $sxp_tutor ? array_values(
 	)
 ) : array();
 
-// One row of something that waits: the subject's square, who and what, and the button into Demo Reviews.
+// What else waits for a tutor and a Subject Advisor (not for an administrator, whose list is the office's).
+$sxp_mine = ! $sxp_admin && function_exists( 'sxp_tutor_waiting' ) ? sxp_tutor_waiting( $sxp_me ) : array();
+if ( $sxp_waiting && ! $sxp_admin ) {
+	// A Subject Advisor: with the reviews, in one list.
+	$sxp_waiting['rows'] = array_merge( $sxp_waiting['rows'], $sxp_mine );
+	$sxp_mine            = null;
+}
+$sxp_office = $sxp_admin && function_exists( 'sxp_office_waiting' ) ? sxp_office_waiting() : array();
+$sxp_setup  = $sxp_admin && function_exists( 'sxp_office_setup' ) ? sxp_office_setup() : array();
+
+// One row of something that waits: the subject's square and who and what for a demo video, or a count in a quiet
+// square for anything else, then the button that opens it.
 $sxp_row = function ( $row ) {
-	$look = sxp_subject_look( $row['subject'] );
-	echo '      <li class="as-row"><div class="ic" style="background:' . esc_attr( $look['grad'] ) . '">' . esc_html( $look['letter'] ) . '</div><div><h3>' . esc_html( $row['name'] ) . '</h3><p>' . esc_html( $row['line'] ) . '</p></div>' . "\n";
+	if ( isset( $row['count'] ) ) {
+		echo '      <li class="as-row"><div class="ic n">' . (int) $row['count'] . '</div><div><h3>' . esc_html( $row['title'] ) . '</h3><p>' . esc_html( $row['line'] ) . '</p></div>' . "\n";
+	} else {
+		$look = sxp_subject_look( $row['subject'] );
+		echo '      <li class="as-row"><div class="ic" style="background:' . esc_attr( $look['grad'] ) . '">' . esc_html( $look['letter'] ) . '</div><div><h3>' . esc_html( $row['name'] ) . '</h3><p>' . esc_html( $row['line'] ) . '</p></div>' . "\n";
+	}
 	echo '        <div class="act">' . ( '' !== $row['button'] ? '<a class="btn' . ( $row['ghost'] ? ' btn-ghost' : '' ) . '" href="' . esc_url( $row['link'] ) . '">' . esc_html( $row['button'] ) . '</a>' : '' ) . '</div></li>' . "\n";
 };
 
@@ -73,6 +94,17 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	<?php else : ?>
     <section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>
 	<?php endif; ?>
+<?php endif; ?>
+<?php if ( is_array( $sxp_mine ) && $sxp_tutor ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>
+	<?php if ( $sxp_mine ) : ?>
+      <ul class="card as-rows">
+		<?php array_map( $sxp_row, $sxp_mine ); ?>
+      </ul>
+	<?php else : ?>
+      <div class="card ann-none">You are all caught up.</div>
+	<?php endif; ?>
+    </section>
 <?php endif; ?>
 <?php if ( $sxp_tutor ) : ?>
     <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="<?php echo esc_url( sxp_url( 'plans' ) ); ?>">View All</a></div><div class="card lessons">
@@ -99,6 +131,27 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
     <section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_waiting['late'] ); ?>
+      </ul>
+    </section>
+	<?php endif; ?>
+<?php endif; ?>
+<?php if ( $sxp_admin ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Waiting For The Office</h2></div>
+	<?php if ( $sxp_office ) : ?>
+      <ul class="card as-rows">
+		<?php array_map( $sxp_row, $sxp_office ); ?>
+      </ul>
+	<?php else : ?>
+      <div class="card ann-none">Nothing is waiting for the office.</div>
+	<?php endif; ?>
+    </section>
+	<?php if ( $sxp_setup ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div>
+      <ul class="card as-rows">
+		<?php foreach ( $sxp_setup as $sxp_one ) : ?>
+      <li class="as-row no-ic"><div><h3><?php echo esc_html( $sxp_one['title'] ); ?></h3><p><?php echo esc_html( $sxp_one['line'] ); ?></p></div>
+        <div class="act"><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_one['link'] ); ?>"><?php echo esc_html( $sxp_one['button'] ); ?></a></div></li>
+		<?php endforeach; ?>
       </ul>
     </section>
 	<?php endif; ?>

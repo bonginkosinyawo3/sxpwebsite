@@ -34,7 +34,8 @@ $sxp_pic   = sxp_dash_picture( 'big' );
 // The one-time code each form carries. Printed by hand, not with wp_nonce_field(), whose id would appear twice.
 $sxp_code  = wp_create_nonce( 'sxp_account_' . $sxp_id );
 // The Subscription tab: for everyone but a parent, whose Subscription page is in the menu.
-$sxp_tabs  = ! sxp_dash_is_parent() && function_exists( 'sxp_sub_view' );
+// Nor for the team, who have no package: their Account Settings is the profile alone (22 Dec).
+$sxp_tabs  = ! sxp_dash_is_parent() && ! sxp_dash_is_team() && function_exists( 'sxp_sub_view' );
 $sxp_view  = $sxp_tabs ? sxp_sub_current() : null;
 $sxp_tab   = ( $sxp_tabs && 'subscription' === sxp_asked( 'tab' ) && '' === $sxp_state['open'] ) ? 'subscription' : 'profile';
 

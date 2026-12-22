@@ -293,3 +293,6 @@ body.dash .as-q .q-t,body.dash .as-ans label,body.dash .as-ans .row{overflow-wra
 body.dash .topbar>div:first-child{min-width:0}
 body.dash .topbar h1,body.dash .topbar .sub,body.dash .as-result h2{overflow-wrap:anywhere}
 @media (max-width:640px){.as-q .q-more{margin-left:0}}
+
+/* Task Log: Mark As Paid is a form of one button; it sits in the row as the links beside it do (22 Dec). */
+.tl-paid{display:contents}

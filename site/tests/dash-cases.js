@@ -472,12 +472,12 @@ expect(v.html.trim() === 'JSON [true,true,true,true,true,true,true,true,true,tru
 const tourCard = html => (html.match(/<section class="sec" id="help-tour"><div class="sec-head"><h2>Dashboard Tour<\/h2><\/div>\s*<div class="card help-tour"><p>([^<]*)<\/p><a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a><\/div>\s*<\/section>\s*<noscript><style>#help-tour\{display:none\}<\/style><\/noscript>/) || []).slice(1).join(' | ');
 v = visit('help', ['tutor', 'user=learner']);
 expect(tourCard(v.html) === 'A short tour that points out each part of your dashboard. | /dashboard/?tour=1 | Show Me Around', `the Dashboard Tour card on Help: "${tourCard(v.html)}"`);
-// a learner with no courses gets the same page; Help answers a learner's questions, so a tutor and staff are sent
-// to their own Home (owner, 18 Dec: the team's portal)
+// a learner with no courses gets the same page; a tutor and staff get the team's own questions (22 Dec), with no
+// tour (team-cases.js checks which questions)
 begin('the Help page, other people');
 for (const user of ['learner', 'tutor', 'staff']) {
   v = visit('help', ['tutor', `user=${user}`]);
-  if (user !== 'learner') { expect(sentTo(v) === '/dashboard/', `Help for a ${user}: sent to "${sentTo(v) || v.html.slice(0, 60)}"`); continue; }
+  if (user !== 'learner') { expect(/<h1>Help<\/h1>/.test(v.html) && asked(v.html).length >= 5 && !/How do I hand in an assignment\?|Dashboard Tour|help-tour/.test(v.html), `Help for a ${user}: "${sentTo(v) || asked(v.html).map(x => x[0] || x).join(' / ')}"`); continue; }
   qa = asked(v.html);
   expect(/<h1>Help<\/h1>/.test(v.html) && qa.length === 5 && /WhatsApp Us<\/a>/.test(v.html), `Help for a ${user} with no courses: ${qa.length} questions, "${sentTo(v) || v.html.slice(0, 60)}"`);
   expect((tourCard(v.html) !== '') === (user === 'learner') && /Dashboard Tour|Show Me Around|help-tour/.test(v.html) === (user === 'learner'), `the Dashboard Tour card on Help for a ${user}: "${tourCard(v.html)}"`);

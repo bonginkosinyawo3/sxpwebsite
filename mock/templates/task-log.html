@@ -89,6 +89,9 @@
   const lastOf=sheet=>(sheet.decisions||[]).slice(-1)[0]||null;
   const stateOf=(p,sheet)=>{ if(!sheet.submitted)return 'open'; const d=lastOf(sheet); if(!d||d.at<sheet.submitted)return 'wait';
     if(d.what==='rejected')return 'rejected'; return changedOf(p,sheet)>d.at?'wait':'approved'; };
+  // An administrator marks an approved month as paid (owner, 22 Dec: close the gaps). The mark counts for the approval it
+  // was made on: a month that is changed, rejected or approved again afterwards keeps the mark as a fact, and can be marked again.
+  const paidOf=(p,sheet)=>{ const x=sheet.paid; if(!x)return ''; return stateOf(p,sheet)==='approved'&&x.at>=lastOf(sheet).at?'paid':'before'; };
   const FILE_MAX=3, kind=n=>{ const e=(n.split('.').pop()||'').toUpperCase(); return e==='JPEG'?'JPG':e.slice(0,4); };
   const fileRows=(fs,drop)=>fs.map((f,i)=>`<li><span>${esc(f.t)}</span><b>${esc(f.n)}</b>${drop?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('');
   const cat=(kind,c)=>CFG[kind].cats.find(x=>x.c===c)||{c};
@@ -127,6 +130,9 @@
     const at=ts=>when(ts,long), st=stateOf(p,sheet), d=lastOf(sheet), changed=changedOf(p,sheet);
     let w=(sheet.again?'Submitted again ':'Submitted ')+at(sheet.submitted)+'.';
     if(st==='approved')w+=' Approved '+at(d.at)+' by '+d.name+'.';
+    const paid=paidOf(p,sheet);
+    if(paid==='paid')w+=' Marked as paid '+at(sheet.paid.at)+' by '+sheet.paid.name+'.';
+    if(paid==='before')w+=' A payment was marked '+at(sheet.paid.at)+', before the last decision.';
     if(st==='rejected')w+=' Rejected '+at(d.at)+' by '+d.name+'.';
     if(changed)w+=' Changed since, last '+at(changed)+'.';
     if(st==='wait'&&d&&d.what==='approved'&&d.at>=sheet.submitted)w+=' It waits to be approved again.';
@@ -134,7 +140,7 @@
   }
   function status(p,sheet,m,readonly){
     const st=stateOf(p,sheet);
-    if(st!=='open')return `<span class="state ${st==='rejected'?'wait':'ok'}">${st==='rejected'?'':TICK}${st==='approved'?'Approved':st==='rejected'?'Rejected':'Submitted'}</span>
+    if(st!=='open')return `<span class="state ${st==='rejected'?'wait':'ok'}">${st==='rejected'?'':TICK}${st==='approved'?(paidOf(p,sheet)==='paid'?'Paid':'Approved'):st==='rejected'?'Rejected':'Submitted'}</span>
       <span>${words(p,sheet)}${st==='rejected'&&!readonly?' Make the changes, then submit it again.':''}</span>`;
     const n=first(step(m,1)), due=new Date(n.getFullYear(),n.getMonth(),3), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     return `<span>Not submitted yet. ${due<today?'It was due on '+TEAM.day(due)+'.':+due===+today?(readonly?'It is due today.':'You have less than 24 hours left to submit.'):'Submit it by '+TEAM.day(due)+'.'}</span>`;
@@ -175,7 +181,9 @@
   }
 
   // ----- the page -----
-  let view={month:HERE,who:null};       // who: the person an administrator is looking at
+  // Home's rows lead here with a month in the address (?month=2027-01), as the live site's do.
+  const ASKED=new URLSearchParams(location.search).get('month');
+  let view={month:/^\d{4}-\d{2}$/.test(ASKED||'')&&ASKED>=T.first&&ASKED<=HERE?ASKED:HERE,who:null};       // who: the person an administrator is looking at
   const arrow=(dir,m,off)=>`<button class="btn btn-ghost" type="button" data-month="${m}" aria-label="${dir<0?'Previous month':'Next month'}"${off?' aria-disabled="true" disabled':''}><svg viewBox="0 0 24 24"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg></button>`;
   const tools=(m,pdf)=>`<div class="tt-tools tl-tools"><div class="tl-month">${arrow(-1,step(m,-1),m<=T.first)}<b>${monthName(m)}</b>${arrow(1,step(m,1),m>=HERE)}</div>
     ${pdf?'<button class="btn btn-ghost" type="button" id="tl-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button>':''}</div>`;
@@ -194,7 +202,7 @@
     // every decision on the month, the newest first: who, when, the comment and the supporting files
     const decs=(sheet.decisions||[]).slice().reverse().map(x=>`<div class="tl-dec-row"><p><b>${x.what==='approved'?'Approved':'Rejected'}</b> ${when(x.at)} by ${esc(x.name)}.</p>${x.comment?`<p class="say">${esc(x.comment)}</p>`:''}${(x.files||[]).length?`<ul class="tl-files">${x.files.map(f=>`<li><a href="#" data-proof>${esc(f.n)}</a> <span>${esc(f.t)}</span></li>`).join('')}</ul>`:''}</div>`).join('');
     const send=readonly
-      ?(st==='open'?'':`<div class="tl-send"><p>${st==='approved'?'This month is approved. If something is wrong after all, reject it with a comment.':st==='rejected'?'This month is rejected. '+esc(p.name.split(' ')[0])+' can change it and submit it again, or you can approve it as it is.':'Read the lines and the invoice, then approve the month or reject it with a comment.'}</p><div class="tl-pair">${st==='rejected'?'':'<button class="btn btn-ghost" type="button" data-decide="rejected">Reject</button>'}${st==='approved'?'':'<button class="btn btn-blue" type="button" data-decide="approved">Approve</button>'}</div></div>`)
+      ?(st==='open'?'':`<div class="tl-send"><p>${st==='approved'?(paidOf(p,sheet)==='paid'?'This month is approved and marked as paid. If something is wrong after all, reject it with a comment.':'This month is approved. Once the payment is made, mark it as paid. If something is wrong after all, reject it with a comment.'):st==='rejected'?'This month is rejected. '+esc(p.name.split(' ')[0])+' can change it and submit it again, or you can approve it as it is.':'Read the lines and the invoice, then approve the month or reject it with a comment.'}</p><div class="tl-pair">${st==='rejected'?'':'<button class="btn btn-ghost" type="button" data-decide="rejected">Reject</button>'}${st==='approved'?'':'<button class="btn btn-blue" type="button" data-decide="approved">Approve</button>'}${st==='approved'&&paidOf(p,sheet)!=='paid'?'<button class="btn btn-blue" type="button" data-paid>Mark As Paid</button>':''}</div></div>`)
       :(st==='open'?`<div class="tl-send"><p>When the month's lines are all in, submit the task log. The invoice goes with it.</p><button class="btn btn-blue" type="button" data-send>Submit Task Log</button></div>`
         :st==='rejected'?`<div class="tl-send"><p>When you have made the changes, submit the task log again.</p><button class="btn btn-blue" type="button" data-send>Submit Again</button></div>`:'');
     box.innerHTML=(readonly?'<a class="tl-back" href="#" data-all>All Task Logs</a>':'')+tools(m,true)+`<p class="tl-status">${status(p,sheet,m,readonly)}</p>
@@ -211,14 +219,14 @@
   }
 
   function drawAll(m){
-    const row=p=>{ const sheet=sheetOf(p,m), W=work(p.kind,sheet), c=SXP.courses[p.subject]||{grad:'linear-gradient(150deg,#19578f,#2a6aa6)'}, st=stateOf(p,sheet);
+    const row=p=>{ const sheet=sheetOf(p,m), W=work(p.kind,sheet), c=SXP.courses[p.subject]||{grad:'linear-gradient(150deg,#19578f,#2a6aa6)'}, was=stateOf(p,sheet), st=was==='approved'?(paidOf(p,sheet)==='paid'?'paid':'pay'):was;
       const n=W.count, word=st==='open'?(n?'Not submitted yet.':'Nothing logged yet.'):words(p,sheet);
       return {st,html:`<li class="as-row"><div class="ic" style="background:${c.grad}">${esc(p.name[0])}</div><div><h3>${esc(p.name)}</h3><p>${esc(title(p))}. ${n} ${n===1?'line':'lines'}. ${word}</p></div>
-        <div class="act"><span class="got">${money(W.total)}</span><button class="btn${st==='wait'?'':' btn-ghost'}" type="button" data-who="${p.id}">View</button></div></li>`}; };
+        <div class="act"><span class="got">${money(W.total)}</span><button class="btn${st==='wait'||st==='pay'?'':' btn-ghost'}" type="button" data-who="${p.id}">View</button></div></li>`}; };
     const rows=T.people.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(row), list=a=>a.length?`<ul class="card as-rows done">${a.map(r=>r.html).join('')}</ul>`:'';
     const of=st=>rows.filter(r=>r.st===st), sec=(h,a)=>a.length?`<section class="sec"><div class="sec-head"><h2>${h}</h2></div>${list(a)}</section>`:'';
     box.innerHTML=tools(m,false)+`<section class="sec"><div class="sec-head"><h2>To Approve</h2></div>${list(of('wait'))||`<div class="card ann-none">No task logs for ${monthName(m)} are waiting to be approved.</div>`}</section>`
-      +sec('Rejected',of('rejected'))+sec('Approved',of('approved'))+sec('Not Submitted Yet',of('open'))+MOCK;
+      +sec('Rejected',of('rejected'))+sec('To Pay',of('pay'))+sec('Paid',of('paid'))+sec('Not Submitted Yet',of('open'))+MOCK;
   }
 
   function draw(){
@@ -351,6 +359,8 @@
     if(who){ view.who=+who.dataset.who; draw(); window.scrollTo(0,0); return; }
     if(t.closest('[data-all]')){ e.preventDefault(); view.who=null; draw(); return; }
     if(t.closest('[data-proof]')){ e.preventDefault(); DASH.toast('The file opens on the live site.'); return; }
+    if(t.closest('[data-paid]')&&admin&&view.who){ const p=person(view.who), sheet=sheetOf(p,view.month);
+      if(paidOf(p,sheet)!=='paid'&&stateOf(p,sheet)==='approved'){ sheet.paid={at:tick(),name:TEAM.me.name}; saveSheet(p,view.month,sheet); draw(); DASH.toast('Task log marked as paid.'); } return; }
     const dec=t.closest('[data-decide]'); if(dec&&admin&&view.who){ decideForm(person(view.who),view.month,dec.dataset.decide); return; }
     if(admin)return;
     if(line){ lineForm(mine(),view.month,line.dataset.line); return; }

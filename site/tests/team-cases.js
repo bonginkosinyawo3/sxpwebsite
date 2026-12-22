@@ -105,7 +105,7 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,plans,reviews,tasklog,planner,courses,live,timetable,announcements,resources' && foot(v.html) === 'tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,reviews,tasklog,planner,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="live" href="\/live-lessons\/"><svg[\s\S]*?<\/svg>Live Lessons<\/a>/.test(v.html), 'Live Lessons is not in an administrator\'s menu');
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
@@ -118,23 +118,24 @@ expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Qui
 // of any course comes first, with View All and Join On Teams, which cannot be pressed yet and carries no link
 // (owner, 19 Dec: administrators "see and access everything, so courses, meeting links, timetables, everything")
 expect(/<div class="narrow" id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><a href="\/live-lessons\/">View All<\/a><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>The next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html) && !/<h2>Class Plans<\/h2>/.test(v.html), "the next live lesson on an administrator's Home, before joining opens");
-expect(!/sxp-tour|data-tour|tour-link/.test(v.html) && !/Account Settings|Subscription/.test(v.html) && /role="menuitem" href="[^"]*logout[^"]*"/.test(v.html), "an administrator's Home has a learner's things");
+// the profile circle: the team's own Account Settings (22 Dec), and no Subscription, which is a family's
+expect(!/sxp-tour|data-tour|tour-link/.test(v.html) && !/Subscription/.test(v.html) && /<a role="menuitem" href="\/account-settings\/"><svg[^>]*>.*?<\/svg>Account Settings<\/a>/.test(v.html) && /role="menuitem" href="[^"]*logout[^"]*"/.test(v.html), "an administrator's Home has a learner's things");
 // with nothing waiting, an administrator who may decide is told so
 expect(/<h2>Awaiting Your Action<\/h2><a href="\/demo-reviews\/">View All<\/a>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
 
 v = visit('dashboard', ['user=tutor']);
 expect(/rendered dash-team\.php/.test(v.log) && /<h1>Good afternoon, Sipho<\/h1>\s*<p class="sub">Tutor<\/p>/.test(v.html), "a tutor's Home");
-expect(menu(v.html) === 'home,plans,tasklog,planner,courses,timetable,announcements,resources' && foot(v.html) === 'tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,tasklog,planner,courses,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
 expect(r.map(x => x.name).join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 12 Mathematics' && r[0].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(LS)} | Open Course [btn] ${firstStep(LS)}`, `a tutor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
 expect(s.join(' | ') === 'Go To Tutor LMS /dashboard/my-courses | Quiz Attempts /dashboard/quiz-attempts | Add Resource /wp-admin/post-new.php?post_type=sxp_resource', `a tutor's shortcuts: ${JSON.stringify(s)}`);
-expect(!/Awaiting Your Action|Waiting For A Director|Demo Reviews/.test(v.html), 'a tutor is shown demo reviews');
+expect(!/Waiting For A Director|Demo Reviews|Waiting For The Office|Set-Up To Finish/.test(v.html), 'a tutor is shown demo reviews or the office\'s lists');
 
 v = visit('dashboard', ['user=advisor']);
 expect(/<h1>Good afternoon, Palesa<\/h1>\s*<p class="sub">Life Sciences Subject Advisor<\/p>/.test(v.html), "a Subject Advisor's Home");
 // a Subject Advisor has no way into Tutor LMS: no Go To Tutor LMS, and nothing to edit a course with
-expect(foot(v.html) === 'logout' && !/Tutor LMS/.test(text(v.html)), `a Subject Advisor's menu: ${foot(v.html)}`);
+expect(foot(v.html) === 'help /help/ | logout' && !/Tutor LMS/.test(text(v.html)), `a Subject Advisor's menu: ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
 expect(r.length === 1 && r[0].name === 'CAPS Grade 11 Life Sciences' && r[0].links.join() === `Open Course [btn] ${firstStep(LS)}`, `a Subject Advisor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
@@ -154,8 +155,25 @@ for (const who of ['learner', 'parent']) {
     expect(v.html.length > 2000 && !found, `a ${who} on ${page} is shown "${found}"`);
   }
 }
-// the pages that are not the team's send them Home; a learner's Account Settings is not in their menu
-for (const who of ['staff', 'tutor', 'advisor']) for (const page of ['assessments', 'help']) expect(sentTo(visit(page, [`user=${who}`])) === '/dashboard/', `${who} on ${page} was not sent Home`);
+// Assessments is not the team's, and sends them Home. Help is theirs since 22 Dec, with each role's own questions,
+// no tour, and Account Settings without the Subscription tab.
+for (const who of ['staff', 'tutor', 'advisor']) expect(sentTo(visit('assessments', [`user=${who}`])) === '/dashboard/', `${who} on assessments was not sent Home`);
+const asked = html => [...html.matchAll(/<details class="fold"><summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
+const HELP = {
+  staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'Where do I post an announcement?', 'How do I change my details or my password?'],
+  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Where do I add or change lessons, quizzes and assignments?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
+  advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
+};
+for (const who of ['staff', 'tutor', 'advisor']) {
+  v = visit('help', [`user=${who}`]);
+  expect(JSON.stringify(asked(v.html)) === JSON.stringify(HELP[who]) && /<h1>Help<\/h1>/.test(v.html) && /WhatsApp Us<\/a>/.test(v.html) && !/Dashboard Tour|help-tour|My Courses and choose the course|parent or guardian/.test(text(v.html).replace(/My Courses/, '')), `Help for ${who}: ${JSON.stringify(asked(v.html))}`);
+  expect(/<a data-key="help" href="\/help\/" class="active">/.test(v.html), `Help is not marked in the menu for ${who}`);
+  v = visit('account-settings', [`user=${who}`]);
+  expect(/<h1>Account Settings<\/h1>/.test(v.html) && /Change Password|Password/.test(v.html) && !/Subscription/.test(v.html), `Account Settings for ${who} has a Subscription tab, or did not draw`);
+}
+// a tutor with Tutor LMS off is not told about Tutor LMS
+v = visit('help', ['user=tutor'], undefined, false);
+expect(!/Tutor LMS/.test(asked(v.html).join()) && !/Go To Tutor LMS/.test(text(v.html)), `Help for a tutor with Tutor LMS off: ${JSON.stringify(asked(v.html))}`);
 // Tutor LMS off: the Home still draws, with no way into Tutor LMS offered
 M = team();
 begin("the team's Home, Tutor LMS off", M.site);
@@ -376,5 +394,130 @@ expect(topLink(v.html) === '' && !/wp-admin/.test(v.html) && /<caption>CAPS Grad
 M = team(X => { X.site.posts[X.ids['Life Sciences']].title = 'Life <script>alert(1)</script> Sciences'; });
 begin('code in a name', M.site);
 for (const page of ['dashboard', 'my-courses']) expect(!/<script>alert/.test(visit(page, ['user=tutor']).html), `a course's name reached ${page} as code`);
+
+// ---------- what waits, on Home (owner, 22 Dec: close the gaps) ----------
+// A row of a waiting list: its count (or - for a set-up row), heading, line and button.
+const waits = sec => [...sec.matchAll(/<li class="as-row(?: no-ic)?">(?:<div class="ic n">(\d+)<\/div>)?<div><h3>([^<]*)<\/h3><p>([^<]*)<\/p><\/div>\s*<div class="act"><a class="([^"]*)" href="([^"]*)">([^<]*)<\/a><\/div><\/li>/g)].map(m => `${m[1] || '-'} | ${un(m[2])} | ${un(m[3])} | ${m[6]} [${m[4]}] ${un(m[5])}`);
+const record = (X, id, type, fields, more = {}) => { X.site.posts[id] = { type, status: 'private', title: `${type} ${id}`, ...more }; X.site.meta[id] = Object.fromEntries(Object.entries(fields).map(([k, x]) => ['_sxp_' + k, x])); };
+const logged = (X, id, who, name, month, log) => { X.site.posts[id] = { type: 'sxp_task_log', status: 'publish', title: `${name}, ${month}`, author: who }; X.site.meta[id] = { _sxp_log_key: `${who}-${month}`, _sxp_log_month: month, _sxp_log: { kind: 'tutor', next: 2, changed: 0, rates: null, signed: name, lines: [{ id: 1, date: `${month}-12`, cat: 'Live lesson', desc: 'A lesson', qty: 1, rate: null, link: '', notes: '', at: 1, edited: 0, late: false, files: [] }], ...log } }; };
+const T = (d, h, mi = 0) => sast(new Date(2027, 1, d, h, mi));
+const busy = X => {
+  X.site.options.sxp_settings = { notify_email: 'office@example.com', packages_on: '1' };
+  X.site.options.sxp_log_first = '2027-01';
+  // two proofs to check and one confirmed registration
+  record(X, 701, 'sxp_registration', { status: 'proof_uploaded', learner_first: 'Ayanda', email: 'ayanda@example.com', year: '2027' });
+  record(X, 702, 'sxp_registration', { status: 'proof_uploaded', learner_first: 'Bongani', email: 'bongani@example.com', year: '2027' });
+  record(X, 703, 'sxp_registration', { status: 'confirmed', learner_first: 'Cebo', email: 'cebo@example.com', year: '2027', package: '1' });
+  // a new application, one that is shortlisted, and one approved and signed whose dashboard is not open
+  record(X, 711, 'sxp_application', { status: 'received', full_name: 'Dineo Radebe', job_title: 'Gr. 11 CAPS Mathematics Tutor' });
+  record(X, 712, 'sxp_application', { status: 'shortlisted', full_name: 'Elias Nkuna', job_title: 'Gr. 11 CAPS Mathematics Tutor' });
+  record(X, 713, 'sxp_application', { status: 'shortlisted', outcome: 'approved', signed_at: String(T(8, 9)), signed_name: 'Nandi Mthembu', full_name: 'Nandi Mthembu', job_title: 'Gr. 11 CAPS Life Sciences Tutor' });
+  // January's task logs: Sipho's waits, Kagiso's is approved and not paid
+  logged(X, 721, TUTOR, 'Sipho Mokoena', '2027-01', { submitted: T(1, 18) });
+  logged(X, 722, TUTOR2, 'Kagiso Molefe', '2027-01', { submitted: T(1, 19), decisions: [{ what: 'approved', at: T(3, 9), by: STAFF, name: 'Site Owner', comment: '', files: [] }] });
+  // a payment that failed on a running subscription, and a paid one whose classes were not opened two hours ago
+  record(X, 731, 'sxp_sub', { state: 'running', learner: String(LEARNER), holder: '41', ended: '' });
+  record(X, 732, 'sxp_payment', { status: 'failed', sub: '731', what: 'monthly' });
+  record(X, 733, 'sxp_payment', { status: 'paid', sub: '731', what: 'first', watch: '1', applied: '', paid_at: '2027-02-09 12:00' });
+};
+M = team(busy);
+begin('what waits for the office', M.site);
+v = visit('dashboard', ['user=staff']);
+const SETTINGS = '/wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings';
+const OFFICE = [
+  '2 | Proofs Of Payment To Check | Check each against the bank account, then choose Confirmed by Staff. | Open Registrations [btn] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=to_check',
+  '1 | New Tutor Application | Read it, then choose Shortlisted or Not Shortlisted. | Open Applications [btn] /wp-admin/edit.php?post_type=sxp_application',
+  '1 | Tutor Dashboard To Open | Nandi Mthembu has signed the tutor agreement. | Open Demo Reviews [btn] /demo-reviews/?id=713',
+  '1 | Task Log To Approve | A submitted month waits for an administrator to approve or reject it. | Open Task Log [btn] /task-log/?month=2027-01',
+  '1 | Task Log To Pay | An approved month is not marked as paid yet. Choose Mark As Paid once the payment is made. | Open Task Log [btn] /task-log/?month=2027-01',
+  '1 | Paid Package Not Set Up | The money is in and the classes are not open. Open the payment to see whose it is. | Open Package Payments [btn] /wp-admin/edit.php?post_type=sxp_payment',
+  '1 | Package Payment Failed | The card is tried again by itself and the family has been emailed. Classes close when the days of grace end. | Open Subscriptions [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_sub',
+  '2 | Registered With No Package | Each family is reminded twice by email. A call or a WhatsApp may help. | Open The List [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=no_package',
+];
+expect(JSON.stringify(waits(section(v.html, 'Waiting For The Office'))) === JSON.stringify(OFFICE), `what waits for the office: ${JSON.stringify(waits(section(v.html, 'Waiting For The Office')), null, 1)}`);
+// what is not set up: no Paystack key in this visit, no agreement, and only two of the year's courses published
+const SETUP = [
+  `- | Package Payments Are Switched Off | Families can register and choose a package, and cannot pay for it on the website. | Open Settings [btn btn-ghost] ${SETTINGS}`,
+  `- | The Tutor Agreement Is Not Uploaded | An approved applicant cannot sign it, so their tutor dashboard stays closed. | Open Settings [btn btn-ghost] ${SETTINGS}`,
+  '- | 20 Courses Are Not Published | CAPS Grade 10 Mathematics, CAPS Grade 10 Physical Sciences, CAPS Grade 10 Life Sciences and 17 more. A learner enrolled in one of them sees nothing. | Open Course Set-Up [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_registration&page=sxp-courses',
+];
+expect(JSON.stringify(waits(section(v.html, 'Set-Up To Finish'))) === JSON.stringify(SETUP), `what is not set up: ${JSON.stringify(waits(section(v.html, 'Set-Up To Finish')), null, 1)}`);
+// the sections sit after the reviews and before My Courses
+expect(v.html.indexOf('<h2>Awaiting Your Action</h2>') < v.html.indexOf('<h2>Waiting For The Office</h2>') && v.html.indexOf('<h2>Waiting For The Office</h2>') < v.html.indexOf('<h2>Set-Up To Finish</h2>') && v.html.indexOf('<h2>Set-Up To Finish</h2>') < v.html.indexOf('<h2>My Courses</h2>'), 'the order of the sections on an administrator\'s Home');
+// with the Paystack key saved, package payments are on; in January the first day of lessons is asked for
+v = visit('dashboard', ['user=staff', 'key=test'], '2027-01-20T10:00');
+a = waits(section(v.html, 'Set-Up To Finish')).map(x => x.split(' | ')[1]);
+expect(JSON.stringify(a) === JSON.stringify(['First Day Of Lessons Is Not Set', 'The Tutor Agreement Is Not Uploaded', '20 Courses Are Not Published']), `what is not set up in January, with the key saved: ${JSON.stringify(a)}`);
+// nobody else is shown the office's lists
+for (const who of ['tutor', 'advisor', 'learner']) expect(!/Waiting For The Office|Set-Up To Finish|Proofs Of Payment|Registered With No Package/.test(visit('dashboard', [`user=${who}`]).html), `a ${who} is shown the office's lists`);
+// the list in WP Admin that the first row opens holds the two proofs
+a = ask('staff', 'sxp_bill_record_find:sxp_registration,status,proof_uploaded');
+expect(JSON.stringify(a) === '[[701,702]]', `the registrations with a proof to check: ${JSON.stringify(a)}`);
+
+// nothing waiting, and everything set up that this site can show: the office's list says so, and Set-Up To Finish is left out
+M = team(X => { X.site.options.sxp_settings = { notify_email: 'office@example.com', packages_on: '1', first_day: '2027-01-18' }; });
+begin('nothing waits for the office', M.site);
+v = visit('dashboard', ['user=staff', 'key=test']);
+expect(/<h2>Waiting For The Office<\/h2><\/div>\s*<div class="card ann-none">Nothing is waiting for the office\.<\/div>/.test(v.html), 'the office\'s list with nothing waiting');
+a = waits(section(v.html, 'Set-Up To Finish')).map(x => x.split(' | ')[1]);
+expect(JSON.stringify(a) === JSON.stringify(['The Tutor Agreement Is Not Uploaded', '20 Courses Are Not Published']), `what is left to set up: ${JSON.stringify(a)}`);
+
+// ---------- what waits for a tutor and a Subject Advisor ----------
+M = team(X => {
+  X.site.options.sxp_log_first = '2027-01';
+  // Sipho's January was sent back; Kagiso's has a line and was never submitted; the Subject Advisor's too
+  logged(X, 721, TUTOR, 'Sipho Mokoena', '2027-01', { submitted: T(1, 18), decisions: [{ what: 'rejected', at: T(3, 9), by: STAFF, name: 'Site Owner', comment: 'One line is missing.', files: [] }] });
+  logged(X, 722, TUTOR2, 'Kagiso Molefe', '2027-01', { submitted: 0 });
+  logged(X, 723, ADVISOR, 'Palesa Khumalo', '2027-01', { kind: 'sa', submitted: 0, lines: [{ id: 1, date: '2027-01-12', cat: 'Tutor meeting', desc: 'Planning', qty: 0, rate: null, link: '', notes: '', at: 1, edited: 0, late: false, files: [] }] });
+});
+begin('what waits for a tutor', M.site);
+v = visit('dashboard', ['user=tutor']);
+r = waits(section(v.html, 'Awaiting Your Action'));
+const plansToPost = (section(v.html, 'Class Plans').match(/>Add Plan</g) || []).length;
+expect(plansToPost === 3 && JSON.stringify(r) === JSON.stringify([
+  '3 | Class Plans To Post | For your live lessons of the next seven days. The first is on Tuesday 9 February at 18:00. | Open Class Plans [btn] /class-plans/',
+  '1 | Task Log Sent Back | Your task log for January 2027 was not approved. Read the comment, change it, and submit it again. | Open Task Log [btn] /task-log/?month=2027-01',
+]), `what waits for a tutor (${plansToPost} plans to post): ${JSON.stringify(r, null, 1)}`);
+expect(v.html.indexOf('<h2>Awaiting Your Action</h2>') < v.html.indexOf('<h2>Class Plans</h2>'), 'what waits is not above Class Plans');
+// the row opens the month it is about
+expect(/<h2[^>]*>January 2027<\/h2>|>January 2027</.test(visit('task-log', ['user=tutor', 'get=month:2027-01']).html), 'the Task Log did not open on January');
+v = visit('dashboard', ['user=tutor2']);
+r = waits(section(v.html, 'Awaiting Your Action'));
+expect(r.length === 2 && /Class Plans? To Post/.test(r[0]) && r[1] === '1 | Task Log To Submit | Your task log for January 2027 was due on Wednesday 3 February and is not submitted yet. | Open Task Log [btn] /task-log/?month=2027-01', `what waits for a tutor with a month not submitted: ${JSON.stringify(r, null, 1)}`);
+// before the day it is due, the row says when
+v = visit('dashboard', ['user=tutor2'], '2027-02-02T09:00');
+expect(waits(section(v.html, 'Awaiting Your Action')).some(x => x.includes('| Task Log To Submit | Your task log for January 2027 is due on Wednesday 3 February. |')), 'the row before the due day');
+// a Subject Advisor's row sits with their reviews, in one list
+v = visit('dashboard', ['user=advisor']);
+r = waits(section(v.html, 'Awaiting Your Action'));
+expect(JSON.stringify(r) === JSON.stringify(['1 | Task Log To Submit | Your task log for January 2027 was due on Wednesday 3 February and is not submitted yet. | Open Task Log [btn] /task-log/?month=2027-01']) && !/You are all caught up/.test(section(v.html, 'Awaiting Your Action')), `what waits for a Subject Advisor: ${JSON.stringify(r, null, 1)}`);
+// a tutor with every plan posted and nothing else waiting is told so
+M = team();
+begin('nothing waits for a tutor', M.site);
+// (in the middle of the year's break in lessons there is no plan to post)
+const none = visit('dashboard', ['user=tutor'], '2027-06-30T14:10');
+expect(/<h2>Awaiting Your Action<\/h2><\/div>\s*(<ul|<div class="card ann-none">You are all caught up\.<\/div>)/.test(none.html), 'the tutor\'s list did not draw');
+
+// ---------- a tutor's courses, ticked on their profile in WP Admin (22 Dec) ----------
+M = team();
+begin("a tutor's courses on their profile", M.site);
+const md5 = x => require('crypto').createHash('md5').update(x).digest('hex');
+const boxOf = html => [...html.matchAll(/<input type="checkbox" name="sxp_office_courses\[\]" value="(\d+)"( checked)?( disabled)?> ([^<]*)<\/label>/g)].map(m => `${m[4]}${m[2] ? ' ticked' : ''}${m[3] ? ' fixed' : ''}`);
+v = visit('x', ['user=staff', `admin-page=sxp_office_profile_box:user${TUTOR2}`]);
+expect(/<h2>Courses This Tutor Teaches<\/h2>/.test(v.html) && JSON.stringify(boxOf(v.html).filter(x => /ticked/.test(x))) === JSON.stringify(['CAPS Grade 11 Mathematics ticked']) && boxOf(v.html).includes('CAPS Grade 11 Life Sciences'), `the box for a tutor: ${JSON.stringify(boxOf(v.html))}`);
+// nobody but an administrator is shown it, and it is not there for someone who is not a tutor
+expect(!/Courses This Tutor Teaches/.test(visit('x', ['user=tutor', `admin-page=sxp_office_profile_box:user${TUTOR2}`]).html) && !/Courses This Tutor Teaches/.test(visit('x', ['user=staff', `admin-page=sxp_office_profile_box:user${LEARNER}`]).html), 'the box is shown to a tutor, or for a learner');
+// ticking Life Sciences adds it; a save without the code, or by a tutor, changes nothing
+const tick = (who, ids, code) => visit('x', [`user=${who}`, `cron=edit_user_profile_update:${TUTOR2}`, `post=sxp_office_profile_nonce:${code === undefined ? md5('shim-nonce' + 'sxp_office_profile_' + TUTOR2) : code}`, ...ids.map(i => `post=sxp_office_courses[]:${i}`)]);
+const listed = () => (JSON.parse(fs.readFileSync(db, 'utf8')).usermeta[TUTOR2]._tutor_instructor_course_id || []).map(Number).sort((x, y) => x - y);
+tick('tutor', [MA, LS]); tick('staff', [MA, LS], 'wrong');
+expect(JSON.stringify(listed()) === JSON.stringify([MA]), `a save by a tutor or without the code changed the courses: ${JSON.stringify(listed())}`);
+tick('staff', [MA, LS]);
+expect(JSON.stringify(listed()) === JSON.stringify([MA, LS].sort((x, y) => x - y)), `the courses after ticking Life Sciences: ${JSON.stringify(listed())}`);
+r = rows(section(visit('dashboard', ['user=tutor2']).html, 'My Courses'));
+expect(r.map(x => x.name).sort().join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 11 Mathematics', `the tutor's Home after the tick: ${JSON.stringify(r.map(x => x.name))}`);
+// unticking takes a course away, and leaves the other
+tick('staff', [LS]);
+expect(JSON.stringify(listed()) === JSON.stringify([LS]), `the courses after unticking Mathematics: ${JSON.stringify(listed())}`);
 
 console.log(`team portal cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);

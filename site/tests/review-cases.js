@@ -321,7 +321,7 @@ same([sentTo(v), rec(v, 92).tutor_at || ''], ['/demo-reviews/?id=92', ''], 'the 
 M = school(signedUp);
 begin("the tutor's dashboard", M.site);
 v = open('staff', 92);
-expect(/<form method="post" action="\/demo-reviews\/\?id=92" class="card as-card" id="agree"><h2>Tutor Agreement<\/h2><p class="m">Signed as Nandi Mthembu on Friday 5 February at 10:00\. Opening the tutor dashboard makes the account a tutor and emails them\. Then add the tutor to their courses in Tutor LMS\.<\/p>/.test(v.html) && /<button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard<\/button>/.test(v.html), 'the agreement signed, with the button');
+expect(/<form method="post" action="\/demo-reviews\/\?id=92" class="card as-card" id="agree"><h2>Tutor Agreement<\/h2><p class="m">Signed as Nandi Mthembu on Friday 5 February at 10:00\. Opening the tutor dashboard makes the account a tutor and emails them\. The courses of this position are not made yet: tick the tutor&#039;s courses later on their profile in WP Admin, under Courses This Tutor Teaches\.<\/p>/.test(v.html) && /<button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard<\/button>/.test(v.html), 'the agreement signed, with the button');
 expect(!/Tutor Agreement|id="agree"/.test(open('advisor', 92).html), 'a Subject Advisor is shown the agreement');
 // a Subject Advisor cannot open it; nor can it be opened while Tutor LMS is off
 v = send('advisor', 92, 'tutor');
@@ -336,9 +336,22 @@ same([sentTo(v), Number(r.tutor_at), v.site.users[NEW_TUTOR].roles.join(), v.sit
 m = v.site.mail[v.site.mail.length - 1];
 expect(v.site.mail.length === 1 && m.to.join() === 'nandi@example.com', `the tutor's email went to ${m && m.to.join()}`);
 v = open('staff', 92, ['get=did:tutor']);
-same([saidOnLoad(v.html), cards(v.html)[8], /Open The Tutor Dashboard/.test(v.html)], ['The tutor dashboard is open, and the tutor has been emailed.', 'Tutor Agreement Signed as Nandi Mthembu on Friday 5 February at 10:00. The tutor dashboard was opened today at 14:10. Add the tutor to their courses in Tutor LMS.', false], 'the page after the dashboard is opened');
+same([saidOnLoad(v.html), cards(v.html)[8], /Open The Tutor Dashboard/.test(v.html)], ['The tutor dashboard is open, and the tutor has been emailed.', 'Tutor Agreement Signed as Nandi Mthembu on Friday 5 February at 10:00. The tutor dashboard was opened today at 14:10. The tutor has no course yet. Tick their courses on their profile in WP Admin, under Courses This Tutor Teaches.', false], 'the page after the dashboard is opened');
 v = send('staff', 92, 'tutor');
 same([sentTo(v), v.site.mail.length], ['/demo-reviews/?id=92', 1], 'the dashboard opened a second time');
+
+// A position whose course is made: the new tutor is added to it, the way Tutor LMS lists an instructor on a course.
+M = school(X => { signedUp(X); X.site.meta[92]._sxp_job_title = 'Gr. 11 CAPS Life Sciences Tutor'; });
+begin("the tutor's dashboard, with the position's course", M.site);
+v = open('staff', 92);
+expect(/Opening the tutor dashboard makes the account a tutor, adds them to CAPS Grade 11 Life Sciences, and emails them\.<\/p>/.test(v.html), 'the card does not say which course the tutor is added to');
+v = send('staff', 92, 'tutor');
+same([sentTo(v), v.site.users[NEW_TUTOR].roles.join(), (v.site.usermeta[NEW_TUTOR]._tutor_instructor_course_id || []).map(String)], ['/demo-reviews/?id=92&did=tutor', 'tutor_instructor', [String(M.ids['Life Sciences'])]], 'the tutor is added to the course of the position');
+v = open('staff', 92, ['get=did:tutor']);
+same(cards(v.html)[8], 'Tutor Agreement Signed as Nandi Mthembu on Friday 5 February at 10:00. The tutor dashboard was opened today at 14:10. The tutor teaches CAPS Grade 11 Life Sciences. Change this on their profile in WP Admin, under Courses This Tutor Teaches.', 'the page says what the tutor teaches');
+// The new tutor's Home has the course at once.
+v = visit('dashboard', [`user=made${NEW_TUTOR}`]);
+expect(/<h3>CAPS Grade 11 Life Sciences<\/h3>/.test(v.html), "the new tutor's Home does not have the course");
 
 // ---------- Home leads here ----------
 M = school(X => { withDirector(X); X.site.meta[104]._sxp_review_draft = JSON.stringify({ ratings: [4, 0, 0, 0, 0], notes: ['', '', '', '', ''], rec: -1, comment: '' }); });

@@ -474,7 +474,7 @@ expect(staffMail('c').includes('\nFirst look at the proof: check by eye. The sit
 expect(staffMail('d').includes('\nFirst look at the proof: check by eye. The site could not read the text in this PDF.\n'), `staff email for d: ${staffMail('d')}`);
 // the list in WP Admin: the marks, and the links that show only the marked ones
 v = visit('register', ['admin-page=shim_registration_list', 'user=staff']);
-expect(JSON.stringify(views(v.html)) === JSON.stringify([['sxp_first', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=first', false, 'Check This One First', 2], ['sxp_eye', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=eye', false, 'Check by Eye', 2]]), `the links above the list: ${JSON.stringify(views(v.html))}`);
+expect(JSON.stringify(views(v.html)) === JSON.stringify([['sxp_first', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=first', false, 'Check This One First', 2], ['sxp_eye', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=eye', false, 'Check by Eye', 2], ['sxp_no_package', '/wp-admin/edit.php?post_type=sxp_registration&sxp_mark=no_package', false, 'No Package Yet', 5]]), `the links above the list: ${JSON.stringify(views(v.html))}`);
 expect((v.html.match(/<tr data-id/g) || []).length === 5, 'the list does not show every registration');
 expect(!/Check This|Check by/.test(listRow(v.html, by('a').id)), `a proof with everything is marked: ${listRow(v.html, by('a').id)}`);
 expect(listRow(v.html, by('b').id).includes('<br><strong style="color:#b32d2e">Check This One First</strong><br>The PDF does not show the reference REG-3051. It does show R125 and our account number.<br>REG-3051</td>'), `row b: ${listRow(v.html, by('b').id)}`);

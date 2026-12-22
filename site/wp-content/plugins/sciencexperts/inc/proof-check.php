@@ -245,6 +245,18 @@ add_action(
 		if ( is_admin() && $query->is_main_query() && 'sxp_registration' === $query->get( 'post_type' ) && isset( sxp_proof_marks()[ $mark ] ) ) {
 			$query->set( 'meta_query', sxp_proof_mark_query( $mark ) );
 		}
+		// Home's row "Proofs Of Payment To Check" leads here: every registration with a proof that waits.
+		if ( is_admin() && $query->is_main_query() && 'sxp_registration' === $query->get( 'post_type' ) && 'to_check' === $mark ) {
+			$query->set(
+				'meta_query',
+				array(
+					array(
+						'key'   => '_sxp_status',
+						'value' => 'proof_uploaded',
+					),
+				)
+			);
+		}
 		if ( is_admin() && $query->is_main_query() && 'sxp_registration' === $query->get( 'post_type' ) && 'no_package' === $mark && function_exists( 'sxp_registrations_without_package' ) ) {
 			$ids = sxp_registrations_without_package();
 			$query->set( 'post__in', $ids ? $ids : array( 0 ) );

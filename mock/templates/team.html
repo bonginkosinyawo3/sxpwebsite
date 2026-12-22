@@ -52,7 +52,8 @@
       +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');
   }
-  box.innerHTML=html+TEAM.shortcuts()+TEAM.tools();
+  // An administrator and a director also see what waits for the office and what is not set up yet (owner, 22 Dec).
+  box.innerHTML=html+(sa?'':TEAM.office())+TEAM.shortcuts()+TEAM.tools();
 })();
 </script>
 </body>

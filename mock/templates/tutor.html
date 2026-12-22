@@ -133,6 +133,7 @@
       return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L(s)}</h3><p>${all.length} steps${hid?`, ${hid} hidden from learners`:''}.</p></div>
         <div class="act two"><a class="edit-link" href="#" data-lms>Edit In Tutor LMS</a><a class="btn" href="course.html?subject=${encodeURIComponent(s)}&as=tutor">Open Course</a></div></li>`; }).join('');
     box.innerHTML=`${TEAM.nextLesson(next)}
+      ${TEAM.tutorWaits()}
       <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="class-plans.html">View All</a></div><div class="card lessons">${rows||'<div class="empty">No Live Lessons In The Next 7 Days</div>'}</div></section>
       <section class="sec"><div class="sec-head"><h2>My Courses</h2></div><ul class="card as-rows">${courses}</ul></section>
       ${TEAM.shortcuts()}

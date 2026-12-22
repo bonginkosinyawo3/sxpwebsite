@@ -238,12 +238,12 @@ sxp_dash_topbar(
 				} else {
 					$sxp_line = 'Signed as ' . $sxp_record['signed_name'] . ' ' . sxp_demo_stamp( $sxp_record['signed_at'] ) . '.';
 					if ( (int) $sxp_record['tutor_at'] ) {
-						$sxp_line .= ' The tutor dashboard was opened ' . sxp_demo_stamp( $sxp_record['tutor_at'] ) . '. Add the tutor to their courses in Tutor LMS.';
+						$sxp_line .= ' The tutor dashboard was opened ' . sxp_demo_stamp( $sxp_record['tutor_at'] ) . '. ' . sxp_office_tutor_line( (int) $sxp_record['user'] );
 					}
 				}
 				$sxp_opens = (int) $sxp_record['signed_at'] && ! (int) $sxp_record['tutor_at'];
 				?>
-      <<?php echo $sxp_opens ? 'form method="post" action="' . esc_url( $sxp_action ) . '"' : 'div'; ?> class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m"><?php echo esc_html( $sxp_line . ( $sxp_opens ? ' Opening the tutor dashboard makes the account a tutor and emails them. Then add the tutor to their courses in Tutor LMS.' : '' ) ); ?></p>
+      <<?php echo $sxp_opens ? 'form method="post" action="' . esc_url( $sxp_action ) . '"' : 'div'; ?> class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m"><?php echo esc_html( $sxp_line . ( $sxp_opens ? ' ' . sxp_office_position_line( $sxp_record['job_title'] ) : '' ) ); ?></p>
 				<?php if ( $sxp_opens ) : ?>
         <input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
         <div class="as-foot"><button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard</button></div>

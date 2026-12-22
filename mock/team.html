@@ -12,7 +12,7 @@
 <!-- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director. tutor.html and
      class-plans.html belong to the tutor, who is an applicant until the dashboard is unlocked; the other pages take the role from
      ?as=sa|admin|director, kept in the browser. task-log.html and planner.html are everyone's (data-force-role="any"): there ?as=tutor shows the
-     tutor's. Menu links carry data-team with the roles that see them. -->
+     tutor's; so is team-help.html (22 Dec). Menu links carry data-team with the roles that see them. -->
 <script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','admin','director'];
 try{S=JSON.parse(localStorage.getItem('sxp-team-v1'))||{};}catch(e){}
 var q=null;try{q=new URLSearchParams(location.search).get('as');}catch(e){}
@@ -37,6 +37,8 @@ b.setAttribute('data-role',r);})();</script>
     <a data-team="admin director" href="planner.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
   </nav>
   <div class="side-foot">
+    <a data-team="tutor" href="team-help.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
+    <a data-team="sa admin director" href="team-help.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
     <a href="#" data-team="tutor admin director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>
     <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
   </div>
@@ -238,17 +240,21 @@ window.DASH = (function(){
   const IC={
     user:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
     card:'<svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
-    out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>'
+    out:'<svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>',
+    help:'<svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>'
   };
   document.querySelectorAll('.avatar').forEach(btn=>{
     btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
     const wrap=btn.parentElement; wrap.classList.add('has-acct');
     const menu=document.createElement('div'); menu.className='acct-menu'; menu.setAttribute('role','menu'); menu.hidden=true;
     menu.innerHTML=`<div class="acct-who"><b>${DASH.me.name}</b><span>${DASH.me.email}</span></div>
-      ${DASH.team?'':`<a role="menuitem" href="account.html">${IC.user}Account Settings</a>
+      ${DASH.team?(document.body.dataset.role==='applicant'?'':`<a role="menuitem" href="#" data-team-account>${IC.user}Account Settings</a>
+      <a role="menuitem" href="team-help.html${document.body.dataset.role==='tutor'?'?as=tutor':''}">${IC.help}Help</a>`):`<a role="menuitem" href="account.html">${IC.user}Account Settings</a>
       <a role="menuitem" href="${parent?'subscription.html':'account.html?tab=subscription'}">${IC.card}Subscription</a>`}
       <a role="menuitem" href="index.html">${IC.out}Log Out</a>`;
     wrap.appendChild(menu);
+    // The team's Account Settings is the live site's page: the same cards as a learner's, without Subscription.
+    menu.addEventListener('click',e=>{ if(e.target.closest('[data-team-account]')){ e.preventDefault(); DASH.toast('On the live site this opens your Account Settings: your details, profile picture and password.'); } });
     const set=o=>{menu.hidden=!o;btn.setAttribute('aria-expanded',o);};
     btn.addEventListener('click',e=>{e.stopPropagation();set(menu.hidden);});
     document.addEventListener('click',e=>{if(!menu.contains(e.target))set(false);});
@@ -330,6 +336,29 @@ window.TEAM=(function(){
   const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],
     admin:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications','WP Admin']};
   const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||SHORT.admin).map(w=>w==='Demo Reviews'?'<a class="btn btn-ghost" href="reviews.html">Demo Reviews</a>':`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
+  // What waits, on Home (owner, 22 Dec: close the gaps). A row that is not about a subject has its count in a quiet square,
+  // and its button opens the screen that deals with it. The office's rows and the set-up rows are samples in the mock:
+  // on the live site each shows only while something waits, with its real count.
+  const waitRow=r=>`<li class="as-row"><div class="ic n">${r.n}</div><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn${r.ghost?' btn-ghost':''}" href="${r.href||'#'}"${r.href?'':' data-lms'}>${r.b}</a></div></li>`;
+  const OFFICE=[
+    {n:2,t:'Proofs Of Payment To Check',p:'Check each against the bank account, then choose Confirmed by Staff.',b:'Open Registrations'},
+    {n:1,t:'New Tutor Application',p:'Read it, then choose Shortlisted or Not Shortlisted.',b:'Open Applications'},
+    {n:1,t:'Task Log To Approve',p:'A submitted month waits for an administrator to approve or reject it.',b:'Open Task Log',href:'task-log.html?as=admin&month=2027-01'},
+    {n:5,t:'Registered With No Package',p:'Each family is reminded twice by email. A call or a WhatsApp may help.',b:'Open The List',ghost:true}];
+  const SETUP=[
+    {t:'First Day Of Lessons Is Not Set',p:'A family that pays before lessons start is charged again a month after paying. With the date set, their first month starts on that day.',b:'Open Settings'},
+    {t:'The Tutor Agreement Is Not Uploaded',p:'An approved applicant cannot sign it, so their tutor dashboard stays closed.',b:'Open Settings'},
+    {t:'2 Live Lessons Have No Teams Link',p:'Learners and tutors see these lessons and cannot join.',b:'Open Timetable'}];
+  const office=()=>`<section class="sec"><div class="sec-head"><h2>Waiting For The Office</h2></div><ul class="card as-rows">${OFFICE.map(waitRow).join('')}</ul></section>
+    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>`;
+  // What waits for a tutor: the live lessons of the next seven days with no class plan, and a task log that was sent back.
+  function tutorWaits(){
+    const rows=[], up=lessons(7).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
+    if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'});
+    const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role==='tutor').id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
+    if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
+    return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
+  }
   document.addEventListener('click',e=>{
     const lms=e.target.closest('[data-lms]');
     if(lms){ e.preventDefault(); DASH.toast(/Tutor LMS|Quiz/.test(lms.textContent)?'On the live site this opens Tutor LMS, already logged in.':'On the live site this opens the screen in WP Admin, already logged in.'); return; }
@@ -339,7 +368,7 @@ window.TEAM=(function(){
   });
   // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
   const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,store,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,tutorWaits,store,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();
@@ -373,7 +402,8 @@ DASH.face();
       +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');
   }
-  box.innerHTML=html+TEAM.shortcuts()+TEAM.tools();
+  // An administrator and a director also see what waits for the office and what is not set up yet (owner, 22 Dec).
+  box.innerHTML=html+(sa?'':TEAM.office())+TEAM.shortcuts()+TEAM.tools();
 })();
 </script>
 </body>

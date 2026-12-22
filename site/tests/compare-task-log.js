@@ -404,6 +404,13 @@ const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3',
     await looks(`${at} a month just approved`, m, t, ['.tl-status', '.tl-status .state', '.tl-send p', '.tl-send .btn']);
     const jan = logOf(32, '2027-01') || { decisions: [] };
     expect(`${at} the decisions as kept`, jan.decisions.map(d => [d.what, d.name, d.comment, d.files.map(f => `${f.name}.${f.ext}`).join()]), [['rejected', 'Zanele Dube', 'The lesson on 20 January ran for 1.5 hours, not 2.', 'Teams attendance 20 Jan.xlsx'], ['approved', 'Zanele Dube', '', '']]);
+    // marked as paid (22 Dec): the mock's button, and the site's form of one button
+    await go('.tl-send .btn-blue');
+    await said(`${at} the month marked as paid`, 'Task log marked as paid.');
+    await same(`${at} a month marked as paid`, m, t);
+    await looks(`${at} a month marked as paid`, m, t, ['.tl-status', '.tl-status .state', '.tl-send p', '.tl-send .btn']);
+    expect(`${at} the mark as kept`, [!!(logOf(32, '2027-01') || {}).paid, ((logOf(32, '2027-01') || {}).paid || {}).name], [true, 'Zanele Dube']);
+    if (shot) await t.screenshot({ path: `${out}/task-log-paid-${w}.png`, fullPage: true });
     await go('.tl-back');
     await same(`${at} everyone's January after the decisions`, m, t);
     await looks(`${at} everyone's January after the decisions`, m, t, LIST);

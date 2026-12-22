@@ -320,6 +320,8 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - A tutor gets the Microsoft Teams link and Join for the lessons of their own courses, and a Subject Advisor for their subjects' (owner, 18 Dec). An administrator does not (question 8).
 - In the mock the same links show on the tutor's Home, the team's Home and the tutor's view of a course, and say where they lead on the live site.
 
+**Added 22 Dec (Proposed), in the mock and on the live site:** what waits on Home (Waiting For The Office and Set-Up To Finish for an administrator and a director; Awaiting Your Action for a tutor), Help for the team with each role's questions, Account Settings for the team, and Mark As Paid on the Task Log. How each goes is in `site/README.md`, "How Home's waiting lists go".
+
 **Not in the mock yet** (sections 4 to 7 list them)
 - Tutor: tutoring aids and the resources bank, how-to tutorials, recorded meetings, seminars and workshops, the collaborative space with Subject Advisors, adding and editing course steps on our own pages (today a link opens Tutor LMS for it), the ATP, posting announcements (today an administrator posts them). Hours with the monthly task log and invoice are in the mock since 19 Dec (`task-log.html`).
 - Subject Advisor: creating ATPs, reminders before a review is due. The task log is in the mock since 19 Dec.

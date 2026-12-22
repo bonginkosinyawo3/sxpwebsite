@@ -468,6 +468,10 @@ function sxp_demo_tutor_open( $id ) {
 			)
 		)
 	);
+	// The courses of the position, so that the new tutor's Home is not empty (22 Dec; inc/office.php).
+	if ( function_exists( 'sxp_office_give_courses' ) ) {
+		sxp_office_give_courses( $user->ID, array_values( sxp_office_position_courses( $record['job_title'] ) ) );
+	}
 	sxp_application_set( $id, array( 'tutor_at' => (string) sxp_now()->getTimestamp() ) );
 	sxp_applicant_mail_tutor( $record );
 	return 'tutor';
@@ -736,11 +740,11 @@ function sxp_demo_review_screen( $record, $did ) {
 		} else {
 			echo '<p>Signed as ' . esc_html( $record['signed_name'] ) . ' on ' . esc_html( sxp_demo_when( $record['signed_at'] ) ) . '.</p>';
 			if ( (int) $record['tutor_at'] ) {
-				echo '<p>The tutor dashboard was opened on ' . esc_html( sxp_demo_when( $record['tutor_at'] ) ) . '. Add the tutor to their courses in Tutor LMS.</p>';
+				echo '<p>The tutor dashboard was opened on ' . esc_html( sxp_demo_when( $record['tutor_at'] ) . '. ' . sxp_office_tutor_line( (int) $record['user'] ) ) . '</p>';
 			} else {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sxp_demo_tutor"><input type="hidden" name="id" value="' . (int) $record['id'] . '">';
 				wp_nonce_field( 'sxp_demo_tutor_' . (int) $record['id'] );
-				echo '<p class="description">This makes the account a tutor (an instructor in Tutor LMS) and emails them. Then add the tutor to their courses in Tutor LMS.</p>';
+				echo '<p class="description">' . esc_html( sxp_office_position_line( $record['job_title'] ) ) . '</p>';
 				echo '<p><button class="button button-primary" type="submit">Open The Tutor Dashboard</button></p></form>';
 			}
 		}

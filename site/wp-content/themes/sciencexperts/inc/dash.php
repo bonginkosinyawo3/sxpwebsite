@@ -257,8 +257,10 @@ function sxp_dash_foot_menu() {
 	}
 	if ( sxp_dash_is_team() ) {
 		// The way into Tutor LMS, for those who have one: it opens already logged in (the plugin's inc/portal.php).
+		// Help has the team's own questions (22 Dec), each role's about its own pages.
 		$lms  = sxp_team_tutor_lms_url();
-		$foot = '' !== $lms ? array( 'tutorlms' => array( 'Go To Tutor LMS', '', $lms, '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>' ) ) : array();
+		$foot = array( 'help' => array( 'Help', '', sxp_url( 'help' ), '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>' ) );
+		$foot = $foot + ( '' !== $lms ? array( 'tutorlms' => array( 'Go To Tutor LMS', '', $lms, '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>' ) ) : array() );
 		return $foot + array(
 			'logout' => array( 'Log Out', '', wp_logout_url( home_url( '/' ) ), '<path d="M10 17l5-5-5-5M15 12H3M21 4v16"/>' ),
 		);
@@ -491,7 +493,10 @@ function sxp_dash_topbar( $title, $sub = '', $more = array() ) {
     <div class="right has-acct"><?php if ( ! empty( $more['link'] ) ) : ?><a class="tour-link" href="<?php echo esc_url( $more['link'][1] ); ?>"><?php echo empty( $more['link'][2] ) ? esc_html( $more['link'][0] ) : '<span class="full">' . esc_html( $more['link'][0] ) . '</span><span class="short">' . esc_html( $more['link'][2] ) . '</span>'; ?></a><?php endif; ?><?php if ( ! empty( $more['tour'] ) ) : ?><button class="tour-link" type="button"<?php echo 'first' === $more['tour'] ? ' data-first="yes"' : ''; ?>><span class="full">Show Me Around</span><span class="short">Tour</span></button><?php endif; ?><?php if ( '' !== $pic ) : ?><button class="avatar has-pic" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false" style="background-image:url(&quot;<?php echo esc_attr( $pic ); ?>&quot;)"></button><?php else : ?><button class="avatar" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false"><?php echo esc_html( sxp_dash_initial() ); ?></button><?php endif; ?>
       <div class="acct-menu" role="menu" hidden>
         <div class="acct-who"><b><?php echo esc_html( (string) ( $user->display_name ?? '' ) ); ?></b><span><?php echo esc_html( (string) ( $user->user_email ?? '' ) ); ?></span></div>
-<?php if ( ! sxp_dash_is_applicant() && ! sxp_dash_is_team() ) : // Account Settings and Subscription belong to learners and parents. ?>
+<?php if ( sxp_dash_is_team() ) : // The team: their own details, picture and password (22 Dec). Subscription is a family's. ?>
+        <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
+        <a role="menuitem" href="<?php echo esc_url( sxp_url( 'help' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
+<?php elseif ( ! sxp_dash_is_applicant() ) : // Account Settings and Subscription belong to learners and parents. ?>
         <a role="menuitem" href="<?php echo esc_url( sxp_url( 'account' ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['user']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></svg>Account Settings</a>
         <a role="menuitem" href="<?php echo esc_url( sxp_dash_is_parent() ? sxp_url( 'subscription' ) : sxp_url( 'account', array( 'tab' => 'subscription' ) ) ); ?>"><svg class="nav-ic" viewBox="0 0 24 24"><?php echo $icons['card']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></svg>Subscription</a>
 <?php endif; ?>
@@ -685,9 +690,9 @@ add_action(
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}
-		// The team marks in Tutor LMS, and Help answers a learner's questions: neither page is the team's. Their Home
-		// has the ways into Tutor LMS.
-		if ( sxp_dash_is_team() && in_array( $own, array( 'assessments', 'help' ), true ) ) {
+		// The team marks in Tutor LMS, so Assessments is not the team's. Their Home has the ways into Tutor LMS.
+		// Help is theirs since 22 Dec, with the team's own questions.
+		if ( sxp_dash_is_team() && 'assessments' === $own ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

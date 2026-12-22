@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Help — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div><h1>Help</h1></div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="narrow">
+    <section class="sec"><div class="sec-head"><h2>Common Questions</h2></div><div class="card res-card" id="faq"></div></section>
+    <section class="sec"><div class="sec-head"><h2>Talk To Us</h2></div>
+      <div class="card info">
+        <dl class="info-list">
+          <div><dt>WhatsApp</dt><dd>063 881 8244</dd></div>
+          <div><dt>Email</dt><dd>sciencexpertstutoring@gmail.com</dd></div>
+        </dl>
+        <div class="info-foot help-acts"><a class="btn" href="https://wa.me/27638818244" target="_blank" rel="noopener">WhatsApp Us</a><a class="btn btn-ghost" href="mailto:sciencexpertstutoring@gmail.com">Email Us</a></div>
+      </div>
+    </section>
+    <div id="mock-foot"></div>
+  </div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// Help for the team (owner, 22 Dec: close the gaps; the team's menu had no Help). A tutor, a Subject Advisor and an
+// administrator (a director too) each get the questions about their own pages. The answers say what the dashboard does
+// today, and name its buttons as they are written. Proposed wording.
+(function(){
+  const role=TEAM.role, DOWN='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const account=['How do I change my details or my password?','Open your profile circle in the top corner and choose Account Settings. Your name, WhatsApp number, email, profile picture and password are all there.'];
+  const tutor=[
+    ['How do I join my live lesson?',`Look at the top of your Home page. Join On Teams opens ${DASH.JOIN_MIN} minutes before the lesson starts, and stays open until the lesson ends.`],
+    ['How do I post a class plan?','Open Class Plans and choose Add Plan beside the lesson. Learners see the topic in their list of live lessons, and the whole plan in Class Details.'],
+    ['Where do I add or change lessons, quizzes and assignments?','In Tutor LMS. Choose Go To Tutor LMS and it opens already logged in. Edit In Tutor LMS, beside each course on your Home page, opens that course.'],
+    ['Where do I mark work?','In Tutor LMS. Quiz Attempts, under Shortcuts on your Home page, lists the quizzes learners have written. Assignments to mark are under Assignments in Tutor LMS.'],
+    ['How do I log my hours and get paid?','Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. An administrator approves it, or sends it back with a comment. The month says Paid once the payment is made.'],
+    account
+  ];
+  const sa=[
+    ['How do I review a demo video?','Open Demo Reviews and choose Start Review. Rate each part, add your comments and your recommendation, then choose Submit Review. A review is due five days after the video comes in.'],
+    ['How do I join a live lesson of my subject?',`Look at the top of your Home page. Join On Teams opens ${DASH.JOIN_MIN} minutes before the lesson starts, and stays open until the lesson ends.`],
+    ['How do I log my tasks and get paid?','Open Task Log and choose Add Line for each task. A demo review that you submit adds its own line. Submit the month by the 3rd of the next month, and the invoice goes with it. The month says Paid once the payment is made.'],
+    ['How do I add an event to the planner?','Open Planner and choose Add Event. Say who it is for, and add a meeting link, files or tasks if it needs them. Everyone it is for gets an email.'],
+    account
+  ];
+  const admin=[
+    ['Where do I check a Proof of Payment?','Choose Registrations under Shortcuts on your Home page. Open the registration, check the proof against the bank account, then choose Confirmed by Staff. The family gets an email.'],
+    ['How does an applicant become a tutor?','Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there.'],
+    ['How do I approve a task log?','Open Task Logs and choose the person. Choose Approve, or Reject with a comment and any supporting files. Once the payment is made, choose Mark As Paid.'],
+    ['Where do I change the timetable or a Teams link?','Choose Edit Timetable under Shortcuts on your Home page.'],
+    ['Where do I post an announcement?','Choose Post Announcement under Shortcuts on your Home page.'],
+    account
+  ];
+  document.getElementById('faq').innerHTML=(role==='tutor'?tutor:role==='sa'?sa:admin).map(q=>`<details class="fold"><summary><span>${q[0]}</span>${DOWN}</summary><div class="ans"><p>${q[1]}</p></div></details>`).join('');
+  document.getElementById('mock-foot').innerHTML=TEAM.tools();
+})();
+</script>
+</body>
+</html>

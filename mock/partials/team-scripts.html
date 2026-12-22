@@ -71,6 +71,29 @@ window.TEAM=(function(){
   const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],
     admin:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications','WP Admin']};
   const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||SHORT.admin).map(w=>w==='Demo Reviews'?'<a class="btn btn-ghost" href="reviews.html">Demo Reviews</a>':`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
+  // What waits, on Home (owner, 22 Dec: close the gaps). A row that is not about a subject has its count in a quiet square,
+  // and its button opens the screen that deals with it. The office's rows and the set-up rows are samples in the mock:
+  // on the live site each shows only while something waits, with its real count.
+  const waitRow=r=>`<li class="as-row"><div class="ic n">${r.n}</div><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn${r.ghost?' btn-ghost':''}" href="${r.href||'#'}"${r.href?'':' data-lms'}>${r.b}</a></div></li>`;
+  const OFFICE=[
+    {n:2,t:'Proofs Of Payment To Check',p:'Check each against the bank account, then choose Confirmed by Staff.',b:'Open Registrations'},
+    {n:1,t:'New Tutor Application',p:'Read it, then choose Shortlisted or Not Shortlisted.',b:'Open Applications'},
+    {n:1,t:'Task Log To Approve',p:'A submitted month waits for an administrator to approve or reject it.',b:'Open Task Log',href:'task-log.html?as=admin&month=2027-01'},
+    {n:5,t:'Registered With No Package',p:'Each family is reminded twice by email. A call or a WhatsApp may help.',b:'Open The List',ghost:true}];
+  const SETUP=[
+    {t:'First Day Of Lessons Is Not Set',p:'A family that pays before lessons start is charged again a month after paying. With the date set, their first month starts on that day.',b:'Open Settings'},
+    {t:'The Tutor Agreement Is Not Uploaded',p:'An approved applicant cannot sign it, so their tutor dashboard stays closed.',b:'Open Settings'},
+    {t:'2 Live Lessons Have No Teams Link',p:'Learners and tutors see these lessons and cannot join.',b:'Open Timetable'}];
+  const office=()=>`<section class="sec"><div class="sec-head"><h2>Waiting For The Office</h2></div><ul class="card as-rows">${OFFICE.map(waitRow).join('')}</ul></section>
+    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>`;
+  // What waits for a tutor: the live lessons of the next seven days with no class plan, and a task log that was sent back.
+  function tutorWaits(){
+    const rows=[], up=lessons(7).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
+    if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'});
+    const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role==='tutor').id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
+    if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
+    return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
+  }
   document.addEventListener('click',e=>{
     const lms=e.target.closest('[data-lms]');
     if(lms){ e.preventDefault(); DASH.toast(/Tutor LMS|Quiz/.test(lms.textContent)?'On the live site this opens Tutor LMS, already logged in.':'On the live site this opens the screen in WP Admin, already logged in.'); return; }
@@ -80,7 +103,7 @@ window.TEAM=(function(){
   });
   // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
   const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,store,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,tutorWaits,store,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

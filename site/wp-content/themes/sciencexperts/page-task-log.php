@@ -42,8 +42,13 @@ $sxp_lines = array(
 	'again'     => 'Task log submitted again.',
 	'approved'  => 'Task log approved.',
 	'rejected'  => 'Task log rejected.',
+	'paid'      => 'Task log marked as paid.',
 );
 $sxp_said  = $sxp_lines[ sxp_asked( 'did' ) ] ?? '';
+// Mark As Paid has no form to show a refusal in, so the page says it.
+if ( 'paid' === ( $sxp_try['form'] ?? '' ) && ! empty( $sxp_try['errors']['form'] ) ) {
+	$sxp_said = (string) $sxp_try['errors']['form'];
+}
 $sxp_tick  = '<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // The month, with the way to the one before and the one after.
@@ -73,14 +78,17 @@ if ( ! $sxp_sheet ) :
 	$sxp_rows = array(
 		'wait'     => array(),
 		'rejected' => array(),
-		'approved' => array(),
+		'pay'      => array(),
+		'paid'     => array(),
 		'open'     => array(),
 	);
 	foreach ( sxp_log_list( $sxp_month ) as $sxp_row ) {
 		$sxp_look = sxp_subject_look( $sxp_row['subject'] );
-		$sxp_rows[ $sxp_row['state'] ][] = '<li class="as-row"><div class="ic" style="background:' . esc_attr( $sxp_look['grad'] ) . '">' . esc_html( strtoupper( function_exists( 'mb_substr' ) ? mb_substr( $sxp_row['name'], 0, 1 ) : substr( $sxp_row['name'], 0, 1 ) ) ) . '</div>'
+		// An approved month is To Pay until an administrator marks it as paid (22 Dec).
+		$sxp_group = 'approved' === $sxp_row['state'] ? ( $sxp_row['paid'] ? 'paid' : 'pay' ) : $sxp_row['state'];
+		$sxp_rows[ $sxp_group ][] = '<li class="as-row"><div class="ic" style="background:' . esc_attr( $sxp_look['grad'] ) . '">' . esc_html( strtoupper( function_exists( 'mb_substr' ) ? mb_substr( $sxp_row['name'], 0, 1 ) : substr( $sxp_row['name'], 0, 1 ) ) ) . '</div>'
 			. '<div><h3>' . esc_html( $sxp_row['name'] ) . '</h3><p>' . esc_html( $sxp_row['title'] . '. ' . $sxp_row['count'] . ( 1 === $sxp_row['count'] ? ' line. ' : ' lines. ' ) . $sxp_row['words'] ) . '</p></div>'
-			. '<div class="act"><span class="got">' . esc_html( sxp_log_money( $sxp_row['total'] ) ) . '</span><a class="btn' . ( 'wait' === $sxp_row['state'] ? '' : ' btn-ghost' ) . '" href="' . esc_url( sxp_url( 'tasklog', array( 'who' => (string) $sxp_row['user'], 'month' => $sxp_month ) ) ) . '">View</a></div></li>';
+			. '<div class="act"><span class="got">' . esc_html( sxp_log_money( $sxp_row['total'] ) ) . '</span><a class="btn' . ( in_array( $sxp_group, array( 'wait', 'pay' ), true ) ? '' : ' btn-ghost' ) . '" href="' . esc_url( sxp_url( 'tasklog', array( 'who' => (string) $sxp_row['user'], 'month' => $sxp_month ) ) ) . '">View</a></div></li>';
 	}
 	?>
   <div class="tl" id="log">
@@ -92,7 +100,7 @@ if ( ! $sxp_sheet ) :
 	?>
     </section>
 	<?php
-	foreach ( array( 'rejected' => 'Rejected', 'approved' => 'Approved', 'open' => 'Not Submitted Yet' ) as $sxp_state => $sxp_head ) {
+	foreach ( array( 'rejected' => 'Rejected', 'pay' => 'To Pay', 'paid' => 'Paid', 'open' => 'Not Submitted Yet' ) as $sxp_state => $sxp_head ) {
 		if ( $sxp_rows[ $sxp_state ] ) {
 			echo '    <section class="sec"><div class="sec-head"><h2>' . esc_html( $sxp_head ) . '</h2></div><ul class="card as-rows done">' . implode( "\n", $sxp_rows[ $sxp_state ] ) . "</ul></section>\n";
 		}
@@ -114,6 +122,7 @@ $sxp_details = sxp_log_details( $sxp_who );
 $sxp_ready   = sxp_log_details_done( $sxp_details );
 $sxp_name    = sxp_log_month_name( $sxp_month );
 $sxp_state   = sxp_log_state( $sxp_sheet, $sxp_details );
+$sxp_paid    = 'paid' === sxp_log_paid( $sxp_sheet, $sxp_details );
 $sxp_fname   = (string) strtok( trim( (string) $sxp_owner->display_name ), ' ' );
 // A file's kind as its row says it, and the files of a line or a decision as links.
 $sxp_tag     = function ( $file ) {
@@ -171,7 +180,7 @@ sxp_dash_topbar( 'Task Log', $sxp_own ? '' : $sxp_owner->display_name . ', ' . s
     <a class="tl-back" href="<?php echo esc_url( sxp_url( 'tasklog', array( 'month' => $sxp_month ) ) ); ?>">All Task Logs</a>
 <?php endif; ?>
 <?php $sxp_tools( true ); ?>
-    <p class="tl-status"><?php echo 'open' === $sxp_state ? '' : '<span class="state ' . ( 'rejected' === $sxp_state ? 'wait' : 'ok' ) . '">' . ( 'rejected' === $sxp_state ? '' : $sxp_tick ) . ( 'approved' === $sxp_state ? 'Approved' : ( 'rejected' === $sxp_state ? 'Rejected' : 'Submitted' ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><span><?php echo esc_html( sxp_log_status( $sxp_sheet, $sxp_details, false, $sxp_own ) . ( 'rejected' === $sxp_state && $sxp_own ? ' Make the changes, then submit it again.' : '' ) ); ?></span></p>
+    <p class="tl-status"><?php echo 'open' === $sxp_state ? '' : '<span class="state ' . ( 'rejected' === $sxp_state ? 'wait' : 'ok' ) . '">' . ( 'rejected' === $sxp_state ? '' : $sxp_tick ) . ( 'approved' === $sxp_state ? ( $sxp_paid ? 'Paid' : 'Approved' ) : ( 'rejected' === $sxp_state ? 'Rejected' : 'Submitted' ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><span><?php echo esc_html( sxp_log_status( $sxp_sheet, $sxp_details, false, $sxp_own ) . ( 'rejected' === $sxp_state && $sxp_own ? ' Make the changes, then submit it again.' : '' ) ); ?></span></p>
 <?php if ( $sxp_sheet['decisions'] ) : ?>
     <section class="sec"><div class="sec-head"><h2>Decisions</h2></div><div class="card tl-decs">
 	<?php
@@ -223,7 +232,7 @@ foreach ( $sxp_sheet['lines'] as $sxp_line ) :
 <?php elseif ( $sxp_own && 'rejected' === $sxp_state ) : ?>
     <div class="tl-send"><p>When you have made the changes, submit the task log again.</p><a class="btn btn-blue" href="<?php echo esc_url( $sxp_here( array( 'sheet' => 'submit' ) ) ); ?>">Submit Again</a></div>
 <?php elseif ( $sxp_admin && ! $sxp_own && 'open' !== $sxp_state ) : ?>
-    <div class="tl-send"><p><?php echo esc_html( 'approved' === $sxp_state ? 'This month is approved. If something is wrong after all, reject it with a comment.' : ( 'rejected' === $sxp_state ? 'This month is rejected. ' . $sxp_fname . ' can change it and submit it again, or you can approve it as it is.' : 'Read the lines and the invoice, then approve the month or reject it with a comment.' ) ); ?></p><div class="tl-pair"><?php echo 'rejected' === $sxp_state ? '' : '<a class="btn btn-ghost" href="' . esc_url( $sxp_here( array( 'sheet' => 'reject' ) ) ) . '">Reject</a>'; ?><?php echo 'approved' === $sxp_state ? '' : '<a class="btn btn-blue" href="' . esc_url( $sxp_here( array( 'sheet' => 'approve' ) ) ) . '">Approve</a>'; ?></div></div>
+    <div class="tl-send"><p><?php echo esc_html( 'approved' === $sxp_state ? ( $sxp_paid ? 'This month is approved and marked as paid. If something is wrong after all, reject it with a comment.' : 'This month is approved. Once the payment is made, mark it as paid. If something is wrong after all, reject it with a comment.' ) : ( 'rejected' === $sxp_state ? 'This month is rejected. ' . $sxp_fname . ' can change it and submit it again, or you can approve it as it is.' : 'Read the lines and the invoice, then approve the month or reject it with a comment.' ) ); ?></p><div class="tl-pair"><?php echo 'rejected' === $sxp_state ? '' : '<a class="btn btn-ghost" href="' . esc_url( $sxp_here( array( 'sheet' => 'reject' ) ) ) . '">Reject</a>'; ?><?php echo 'approved' === $sxp_state ? '' : '<a class="btn btn-blue" href="' . esc_url( $sxp_here( array( 'sheet' => 'approve' ) ) ) . '">Approve</a>'; ?><?php if ( 'approved' === $sxp_state && ! $sxp_paid ) : ?><form class="tl-paid" method="post" action="<?php echo esc_url( $sxp_here() ); ?>"><input type="hidden" name="sxp_log" value="paid"><input type="hidden" name="code" value="<?php echo esc_attr( wp_create_nonce( 'sxp_log_paid_' . $sxp_me . '_' . $sxp_who . '_' . $sxp_month ) ); ?>"><button class="btn btn-blue" type="submit">Mark As Paid</button></form><?php endif; ?></div></div>
 <?php endif; ?>
   </div>
 <noscript><div class="toast show" role="status"<?php echo '' !== $sxp_said ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_said ); ?></div><style>#tl-pdf{display:none}</style></noscript>

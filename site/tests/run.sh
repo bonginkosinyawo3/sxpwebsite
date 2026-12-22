@@ -151,6 +151,11 @@
 #      Proof of Payment; "send the link again" on Checkout after the payment (nudge-cases.js); the email when the
 #      year's subscription ends (billing-cases.js); the email to an applicant who is not shortlisted
 #      (applicant-cases.js); the reminders about a demo video's review (review-cases.js)
+#  35. what waits, on Home (owner, 22 Dec): the office's rows with their counts and where each leads, what is not
+#      set up, a tutor's and a Subject Advisor's rows, the team's Help and Account Settings, and a tutor's courses
+#      ticked on their profile (team-cases.js); a new tutor is added to the course of their position
+#      (review-cases.js); a month marked as paid, by an administrator only and once (task-log-cases.js); the rows'
+#      look and spacing against the mock's (compare-reviews.js), and the paid month's (compare-task-log.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run.

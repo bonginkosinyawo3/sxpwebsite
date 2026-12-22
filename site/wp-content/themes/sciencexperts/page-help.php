@@ -9,6 +9,9 @@
  * Dashboard Tour sends a learner to Home with ?tour=1, which starts the tour there (assets/js/tour.js). Staff and
  * tutors have Tutor LMS's own dashboard as their Home, with no tour, so the card is left out for them; it is hidden
  * with JavaScript off, when the tour cannot run. A parent has no tour, as in the mock.
+ *
+ * The team has its own questions since 22 Dec (the mock: mock/templates/team-help.html): a tutor's, a Subject
+ * Advisor's and an administrator's, each about their own pages and naming the buttons as they are written.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -42,6 +45,37 @@ if ( sxp_dash_is_parent() ) {
 	// With no package on the website, the answers about the Subscription page would lead nowhere.
 	if ( ! $sxp_view ) {
 		array_splice( $sxp_questions, 1, 3 );
+	}
+}
+if ( sxp_dash_is_team() ) {
+	$sxp_account = $sxp_questions[4];
+	$sxp_join    = 'Look at the top of your Home page. Join On Teams opens ' . $sxp_minutes . ' minutes before the lesson starts, and stays open until the lesson ends.';
+	if ( current_user_can( 'manage_options' ) ) {
+		$sxp_questions = array(
+			array( array(), 'Where do I check a Proof of Payment?', 'Choose Registrations under Shortcuts on your Home page. Open the registration, check the proof against the bank account, then choose Confirmed by Staff. The family gets an email.' ),
+			array( array( 'reviews' ), 'How does an applicant become a tutor?', 'Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there.' ),
+			array( array( 'tasklog' ), 'How do I approve a task log?', 'Open Task Logs and choose the person. Choose Approve, or Reject with a comment and any supporting files. Once the payment is made, choose Mark As Paid.' ),
+			array( array(), 'Where do I change the timetable or a Teams link?', 'Choose Edit Timetable under Shortcuts on your Home page.' ),
+			array( array(), 'Where do I post an announcement?', 'Choose Post Announcement under Shortcuts on your Home page.' ),
+			$sxp_account,
+		);
+	} elseif ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) ) {
+		$sxp_questions = array(
+			array( array( 'reviews' ), 'How do I review a demo video?', 'Open Demo Reviews and choose Start Review. Rate each part, add your comments and your recommendation, then choose Submit Review. A review is due five days after the video comes in.' ),
+			array( array(), 'How do I join a live lesson of my subject?', $sxp_join ),
+			array( array( 'tasklog' ), 'How do I log my tasks and get paid?', 'Open Task Log and choose Add Line for each task. A demo review that you submit adds its own line. Submit the month by the 3rd of the next month, and the invoice goes with it. The month says Paid once the payment is made.' ),
+			array( array( 'planner' ), 'How do I add an event to the planner?', 'Open Planner and choose Add Event. Say who it is for, and add a meeting link, files or tasks if it needs them. Everyone it is for gets an email.' ),
+			$sxp_account,
+		);
+	} else {
+		$sxp_questions = array(
+			array( array(), 'How do I join my live lesson?', $sxp_join ),
+			array( array( 'plans' ), 'How do I post a class plan?', 'Open Class Plans and choose Add Plan beside the lesson. Learners see the topic in their list of live lessons, and the whole plan in Class Details.' ),
+			array( array( 'tutorlms' ), 'Where do I add or change lessons, quizzes and assignments?', 'In Tutor LMS. Choose Go To Tutor LMS and it opens already logged in. Edit In Tutor LMS, beside each course on your Home page, opens that course.' ),
+			array( array( 'tutorlms' ), 'Where do I mark work?', 'In Tutor LMS. Quiz Attempts, under Shortcuts on your Home page, lists the quizzes learners have written. Assignments to mark are under Assignments in Tutor LMS.' ),
+			array( array( 'tasklog' ), 'How do I log my hours and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. An administrator approves it, or sends it back with a comment. The month says Paid once the payment is made.' ),
+			$sxp_account,
+		);
 	}
 }
 $sxp_shown     = array();

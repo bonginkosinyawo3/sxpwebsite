@@ -58,7 +58,7 @@ const whose = html => text(part(html, '<div class="tl-who">', '</div>'));
 const said = html => un((html.match(/<div class="tl" id="log" data-said="([^"]*)"/) || [])[1] || '');
 const month = html => text(part(html, '<div class="tl-month">', '</div>'));
 const arrows = html => [...part(html, '<div class="tl-month">', '</div></div>').matchAll(/<(a|span) class="btn btn-ghost"(?: href="([^"]*)")?[^>]*aria-label="(Previous|Next) month"/g)].map(m => `${m[3]}: ${m[1] === 'a' ? un(m[2]) : 'off'}`);
-const can = html => ['Add Line', 'Edit', 'Edit Details', 'Add Details', 'Submit Task Log', 'Download PDF', 'All Task Logs', 'Submit Again', 'Reject', 'Approve'].filter(w => new RegExp(`>(?:<svg[^>]*>.*?</svg><span>)?${w}<`).test(part(html, '<div class="tl" id="log"', '</main>')));
+const can = html => ['Add Line', 'Edit', 'Edit Details', 'Add Details', 'Submit Task Log', 'Download PDF', 'All Task Logs', 'Submit Again', 'Reject', 'Approve', 'Mark As Paid'].filter(w => new RegExp(`>(?:<svg[^>]*>.*?</svg><span>)?${w}<`).test(part(html, '<div class="tl" id="log"', '</main>')));
 // the form over the page
 const form = html => {
   const sheet = part(html, 'id="tl-sheet"', '</main>') || part(html, 'id="tl-sheet"', '</body>');
@@ -815,6 +815,8 @@ M = school();
 begin('approving and rejecting a month', M.site);
 disk0 = disk0.concat(onDisk());
 const decideCode = (who, owner, m) => md5(`sxp_log_decide_${ID[who]}_${owner}_${m}`);
+const paidCode = (who, owner, m) => md5(`sxp_log_paid_${ID[who]}_${owner}_${m}`);
+const paid = (who, owner, m, now, code) => visit([`user=${who}`, `get=month:${m}`, `get=who:${owner}`, 'post=sxp_log:paid', `post=code:${code === undefined ? paidCode(who, owner, m) : code}`], now);
 const decide = (who, owner, m, what, boxes = {}, now, code, more = []) => visit([`user=${who}`, `get=month:${m}`, `get=who:${owner}`, 'post=sxp_log:decide', `post=what:${what}`, `post=code:${code === undefined ? decideCode(who, owner, m) : code}`, ...Object.entries(boxes).map(([k, x]) => `post=${k}:${x}`), ...more], now);
 add('tutor', FEB, { date: '2027-02-02', cat: 'Live lesson', desc: 'Human impact', qty: '1.5' }, '2027-02-09T14:10');
 add('tutor', FEB, { date: '2027-02-04', cat: 'Marking', desc: 'Class test', qty: '52' }, '2027-02-09T14:11');
@@ -922,10 +924,11 @@ same(status(v.html), 'Approved Submitted again on Thursday 11 February at 08:10.
 expect(/<span class="state ok"><svg class="tick"/.test(v.html), 'an approved month has no blue tick');
 same(decisions(v.html).map(x => x.split(' | ')[0]), ['Approved today at 10:00 by Thandi Director.', 'Rejected on Wednesday 10 February at 09:30 by Site Owner.'], 'the decisions, the newest first');
 v = open('staff', FEB, [`get=who:${TUTOR}`], '2027-02-12T11:00');
-same(can(v.html), ['Download PDF', 'All Task Logs', 'Reject'], 'what an administrator can do on an approved month');
-expect(/This month is approved\. If something is wrong after all, reject it with a comment\./.test(v.html), 'the box of an approved month');
+same(can(v.html), ['Download PDF', 'All Task Logs', 'Reject', 'Mark As Paid'], 'what an administrator can do on an approved month');
+expect(/This month is approved\. Once the payment is made, mark it as paid\. If something is wrong after all, reject it with a comment\./.test(v.html), 'the box of an approved month');
+expect(new RegExp(`<form class="tl-paid" method="post" action="[^"]*who=${TUTOR}[^"]*month=${FEB}"><input type="hidden" name="sxp_log" value="paid"><input type="hidden" name="code" value="${paidCode('staff', TUTOR, FEB)}"><button class="btn btn-blue" type="submit">Mark As Paid</button></form>`).test(v.html), 'the Mark As Paid form');
 v = open('staff', FEB, [], '2027-02-12T11:00');
-same([list(v.html, 'To Approve'), list(v.html, 'Approved')], [[], [`S Sipho Mokoena | CAPS Grade 11 Life Sciences Tutor. 2 lines. Submitted again on Thursday 11 February at 08:10. Approved today at 10:00 by Thandi Director. | R265.00 | ${HERE}?who=${TUTOR}&month=${FEB} | btn btn-ghost`]], 'the list after approving');
+same([list(v.html, 'To Approve'), list(v.html, 'To Pay'), list(v.html, 'Paid')], [[], [`S Sipho Mokoena | CAPS Grade 11 Life Sciences Tutor. 2 lines. Submitted again on Thursday 11 February at 08:10. Approved today at 10:00 by Thandi Director. | R265.00 | ${HERE}?who=${TUTOR}&month=${FEB} | btn`], []], 'the list after approving');
 expect(/No task logs for February 2027 are waiting to be approved\./.test(v.html), 'the To Approve list when it is empty');
 got = answer(open('tutor', FEB, [`get=pdf:${pdfCode(TUTOR, TUTOR, FEB)}`], '2027-02-12T11:05'));
 same(got.data.invoice.status, 'Submitted again on Thursday 11 February 2027 at 08:10. Approved on Friday 12 February 2027 at 10:00 by Thandi Director.', "the PDF's status once approved");
@@ -939,8 +942,31 @@ same(list(v.html, 'To Approve').length, 1, 'a month changed after it was approve
 v = decide('staff', TUTOR, FEB, 'approved', { comment: 'Thank you.' }, '2027-02-13T10:00');
 v = open('tutor', FEB, [], '2027-02-13T10:05');
 same([status(v.html), decisions(v.html)[0]], ['Approved Submitted again on Thursday 11 February at 08:10. Approved today at 10:00 by Site Owner. Changed since, last today at 09:00.', 'Approved today at 10:00 by Site Owner. | Thank you.'], 'approved again');
-// an approved month can still be rejected
+// Marked as paid (22 Dec): only an administrator, only an approved month, and once. The person is emailed.
+const paidBefore = mailOf().length, paidTotal = list(open('staff', FEB, [], '2027-02-13T10:08').html, 'To Pay')[0].split(' | ')[2];
+v = paid('tutor', TUTOR, FEB, '2027-02-13T10:10');
+expect(!logOf(kept(), TUTOR, FEB).paid && mailOf().length === paidBefore, 'a tutor marked their own month as paid');
+v = paid('staff', TUTOR, FEB, '2027-02-13T10:12', paidCode('staff', TUTOR2, FEB));
+expect(!logOf(kept(), TUTOR, FEB).paid && said(v.html) === 'Something went wrong while sending the form. Please try again.', `a month marked as paid with another month's code: "${said(v.html)}"`);
+v = paid('staff', TUTOR2, FEB, '2027-02-13T10:13');
+expect(!(logOf(kept(), TUTOR2, FEB) || {}).paid && said(v.html) === 'This task log is not approved, so it cannot be marked as paid.', `a month that is not approved was marked as paid: "${said(v.html)}"`);
+v = paid('staff', TUTOR, FEB, '2027-02-13T10:15');
+log = logOf(kept(), TUTOR, FEB);
+same([sentTo(v), log.paid && log.paid.by, log.paid && log.paid.name, !!(log.paid && log.paid.at > log.decisions[2].at)], [`${HERE}?who=${TUTOR}&month=${FEB}&did=paid`, ID.staff, 'Site Owner', true], 'a month marked as paid');
+const paidMail = mailOf().slice(paidBefore);
+expect(/^R\d/.test(paidTotal) && paidMail.length === 1 && paidMail[0].to.join() === 'sipho@example.com' && paidMail[0].subject === 'Your task log for February 2027 is marked as paid' && paidMail[0].message === `Hello Sipho,\n\nYour task log and invoice for February 2027 are marked as paid: ${paidTotal}.\n\nA payment can take a day or two to show in your account. If it has not arrived by then, reply to this email.\n\nSee it here:\n${HERE}?month=${FEB}\n\nScienceXperts eTutoring` && !/account|branch|bank/i.test(paidMail[0].message.replace('your account', '')), `the email when a month is marked as paid: ${JSON.stringify(paidMail)}`);
+v = open('staff', FEB, [`get=who:${TUTOR}`, 'get=did:paid'], '2027-02-13T10:16');
+same([said(v.html), can(v.html)], ['Task log marked as paid.', ['Download PDF', 'All Task Logs', 'Reject']], 'the page after a month is marked as paid');
+expect(/This month is approved and marked as paid\. If something is wrong after all, reject it with a comment\./.test(v.html) && !/tl-paid/.test(v.html), 'the box of a paid month');
+v = open('tutor', FEB, [], '2027-02-13T10:20');
+same(status(v.html), 'Paid Submitted again on Thursday 11 February at 08:10. Approved today at 10:00 by Site Owner. Marked as paid today at 10:15 by Site Owner. Changed since, last today at 09:00.', 'a paid month says');
+v = open('staff', FEB, [], '2027-02-13T10:20');
+same([list(v.html, 'To Pay').length, list(v.html, 'Paid').map(x => x.split(' | ').pop())], [0, ['btn btn-ghost']], 'the list once a month is paid');
+v = paid('staff', TUTOR, FEB, '2027-02-13T10:25');
+expect(said(v.html) === 'This task log is already marked as paid.' && mailOf().length === paidBefore + 1 && logOf(kept(), TUTOR, FEB).paid.at === log.paid.at, `a month marked as paid twice: "${said(v.html)}"`);
+// an approved month can still be rejected: the mark stays as a fact, and no longer counts
 v = decide('staff', TUTOR, FEB, 'rejected', { comment: 'The invigilation was not ours.' }, '2027-02-14T10:00');
+same(status(open('tutor', FEB, [], '2027-02-14T10:02').html).replace(/ Make the changes.*/, ''), 'Rejected Submitted again on Thursday 11 February at 08:10. Rejected today at 10:00 by Site Owner. A payment was marked on Saturday 13 February at 10:15, before the last decision. Changed since, last on Saturday 13 February at 09:00.', 'a paid month that is rejected says');
 expect(sentTo(v) === `${HERE}?who=${TUTOR}&month=${FEB}&did=rejected` && logOf(kept(), TUTOR, FEB).decisions.length === 4 && can(open('tutor', FEB, [], '2027-02-14T10:05').html).includes('Submit Again'), 'an approved month could not be rejected');
 
 // ---------- reminders to submit ----------

@@ -487,6 +487,12 @@ function sxp_log_sheet( $post, $user_id, $month ) {
 			$decisions[] = $one;
 		}
 	}
+	// The mark an administrator puts on an approved month once the payment is made (22 Dec).
+	$paid      = is_array( $kept['paid'] ?? null ) && ! empty( $kept['paid']['at'] ) ? array(
+		'at'   => (int) $kept['paid']['at'],
+		'by'   => (int) ( $kept['paid']['by'] ?? 0 ),
+		'name' => is_string( $kept['paid']['name'] ?? null ) ? $kept['paid']['name'] : '',
+	) : null;
 	$submitted = (int) ( $kept['submitted'] ?? 0 );
 	$rates     = '' !== $kind ? sxp_log_rates( $user_id, $kind ) : array();
 	// A submitted month counts with the rates it was submitted with.
@@ -510,6 +516,7 @@ function sxp_log_sheet( $post, $user_id, $month ) {
 		'signed'    => is_string( $kept['signed'] ?? null ) ? $kept['signed'] : '',
 		'again'     => ! empty( $kept['again'] ),
 		'decisions' => $decisions,
+		'paid'      => $paid,
 		'refs'      => array_values( array_filter( (array) ( $kept['refs'] ?? array() ), 'is_string' ) ),
 	);
 }
@@ -561,6 +568,7 @@ function sxp_log_keep( $sheet ) {
 				'signed'    => (string) $sheet['signed'],
 				'again'     => ! empty( $sheet['again'] ),
 				'decisions' => array_values( $sheet['decisions'] ?? array() ),
+				'paid'      => is_array( $sheet['paid'] ?? null ) ? $sheet['paid'] : null,
 				'refs'      => array_values( $sheet['refs'] ?? array() ),
 			)
 		)
@@ -749,6 +757,19 @@ function sxp_log_state( $sheet, $details ) {
 }
 
 /**
+ * Is a month marked as paid? 'paid' when it is approved and the mark was made on that approval; 'before' when a
+ * mark is there from earlier (the month was changed, rejected or approved again since: the mark stays as a fact,
+ * and the month can be marked again); '' when there is none.
+ */
+function sxp_log_paid( $sheet, $details ) {
+	if ( empty( $sheet['paid'] ) ) {
+		return '';
+	}
+	$last = sxp_log_last( $sheet );
+	return 'approved' === sxp_log_state( $sheet, $details ) && $last && $sheet['paid']['at'] >= $last['at'] ? 'paid' : 'before';
+}
+
+/**
  * The day a month is due: the 3rd of the next month.
  */
 function sxp_log_due( $month ) {
@@ -771,6 +792,12 @@ function sxp_log_status( $sheet, $details, $long = false, $own = true ) {
 		$say     = ( $sheet['again'] ? 'Submitted again ' : 'Submitted ' ) . sxp_log_on( $sheet['submitted'], $long ) . '.';
 		if ( 'approved' === $state || 'rejected' === $state ) {
 			$say .= ( 'approved' === $state ? ' Approved ' : ' Rejected ' ) . sxp_log_on( $last['at'], $long ) . ' by ' . $last['name'] . '.';
+		}
+		$paid = sxp_log_paid( $sheet, $details );
+		if ( 'paid' === $paid ) {
+			$say .= ' Marked as paid ' . sxp_log_on( $sheet['paid']['at'], $long ) . ' by ' . $sheet['paid']['name'] . '.';
+		} elseif ( 'before' === $paid ) {
+			$say .= ' A payment was marked ' . sxp_log_on( $sheet['paid']['at'], $long ) . ', before the last decision.';
 		}
 		if ( $changed ) {
 			$say .= ' Changed since, last ' . sxp_log_on( $changed, $long ) . '.';
@@ -977,6 +1004,7 @@ function sxp_log_list( $month ) {
 			'count'     => $work['count'],
 			'total'     => $work['total'],
 			'state'     => $state,
+			'paid'      => 'paid' === sxp_log_paid( $sheet, $details ),
 			'words'     => 'open' === $state ? ( $work['count'] ? 'Not submitted yet.' : 'Nothing logged yet.' ) : sxp_log_status( $sheet, $details ),
 		);
 	}
@@ -1157,6 +1185,8 @@ function sxp_log_words( $which ) {
 		'say_len'  => 'Keep the comment under ' . $limits['say'] . ' characters.',
 		'decided'  => 'That has been done already.',
 		'unsent'   => 'This task log has not been submitted.',
+		'unapproved' => 'This task log is not approved, so it cannot be marked as paid.',
+		'paid'     => 'This task log is already marked as paid.',
 		'cat'      => 'Choose a category.',
 		'many'     => 'A task log takes up to ' . $limits['lines'] . ' lines a month.',
 		'gone'     => 'That line is no longer there.',
@@ -1249,8 +1279,58 @@ function sxp_log_handle() {
 	}
 
 	$form = sxp_posted( 'sxp_log' );
-	if ( ! sxp_is_post() || ! in_array( $form, array( 'line', 'remove', 'details', 'submit', 'decide' ), true ) ) {
+	if ( ! sxp_is_post() || ! in_array( $form, array( 'line', 'remove', 'details', 'submit', 'decide', 'paid' ), true ) ) {
 		return;
+	}
+
+	// An administrator marks an approved month as paid, once the payment is made. The person is told by email.
+	if ( 'paid' === $form ) {
+		$owner = (int) sxp_asked( 'who' );
+		$month = sxp_asked( 'month' );
+		if ( ! user_can( $me, 'manage_options' ) || ! $owner || ! sxp_log_is_month( $month ) ) {
+			return;
+		}
+		$fail = function ( $line ) {
+			sxp_log_try(
+				array(
+					'form'   => 'paid',
+					'errors' => array( 'form' => $line ),
+					'values' => array(),
+				)
+			);
+		};
+		if ( ! wp_verify_nonce( sxp_posted( 'code' ), 'sxp_log_paid_' . $me . '_' . $owner . '_' . $month ) ) {
+			$fail( sxp_log_words( 'again' ) );
+			return;
+		}
+		$sheet   = sxp_log_read( $owner, $month );
+		$details = sxp_log_details( $owner );
+		if ( '' === $sheet['kind'] || 'approved' !== sxp_log_state( $sheet, $details ) ) {
+			$fail( sxp_log_words( 'unapproved' ) );
+			return;
+		}
+		if ( 'paid' === sxp_log_paid( $sheet, $details ) ) {
+			$fail( sxp_log_words( 'paid' ) );
+			return;
+		}
+		if ( ! sxp_within_limit( 'task-log-' . $me, 240 ) ) {
+			$fail( sxp_log_words( 'often' ) );
+			return;
+		}
+		$user          = get_userdata( $me );
+		$sheet['paid'] = array(
+			'at'   => sxp_now()->getTimestamp(),
+			'by'   => $me,
+			'name' => $user ? (string) $user->display_name : '',
+		);
+		if ( ! sxp_log_keep( $sheet ) ) {
+			$fail( sxp_log_words( 'keep' ) );
+			return;
+		}
+		sxp_log_mail_paid( $sheet );
+		nocache_headers();
+		wp_safe_redirect( sxp_page_url( 'tasklog', array( 'who' => (string) $owner, 'month' => $month, 'did' => 'paid' ) ) );
+		exit;
 	}
 
 	// An administrator approves or rejects a submitted month: a comment (needed to reject) and supporting files.
@@ -1669,6 +1749,32 @@ function sxp_log_mail_decided( $sheet, $decision ) {
 	$text[] = '';
 	$text[] = 'ScienceXperts eTutoring';
 	wp_mail( $user->user_email, 'Your task log for ' . $when . ' was ' . ( $good ? 'approved' : 'rejected' ), implode( "\n", $text ) );
+}
+
+/**
+ * To the person: their month is marked as paid. The amount is the invoice's total; no banking details.
+ */
+function sxp_log_mail_paid( $sheet ) {
+	$user = get_userdata( (int) $sheet['user'] );
+	if ( ! $user || ! is_email( $user->user_email ) ) {
+		return;
+	}
+	$when  = sxp_log_month_name( $sheet['month'] );
+	$first = '' !== (string) $user->first_name ? (string) $user->first_name : (string) strtok( trim( (string) $user->display_name ), ' ' );
+	$work  = sxp_log_work( $sheet );
+	$text  = array(
+		'Hello ' . $first . ',',
+		'',
+		'Your task log and invoice for ' . $when . ' are marked as paid: ' . sxp_log_money( $work['total'] ) . '.',
+		'',
+		'A payment can take a day or two to show in your account. If it has not arrived by then, reply to this email.',
+		'',
+		'See it here:',
+		sxp_page_url( 'tasklog', array( 'month' => $sheet['month'] ) ),
+		'',
+		'ScienceXperts eTutoring',
+	);
+	wp_mail( $user->user_email, 'Your task log for ' . $when . ' is marked as paid', implode( "\n", $text ) );
 }
 
 // ---------- Reminders to submit: 5 days before, 2 days before, and on the day the month is due ----------
