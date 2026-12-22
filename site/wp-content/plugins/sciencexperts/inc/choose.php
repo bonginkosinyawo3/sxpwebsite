@@ -60,6 +60,52 @@ function sxp_choose_state( $set = null ) {
 }
 
 /**
+ * The name of the cookie that remembers which registration this browser made.
+ */
+function sxp_registered_cookie_name() {
+	return 'sxp_registered';
+}
+
+if ( ! function_exists( 'sxp_registered_cookie' ) ) {
+	/**
+	 * Remembers, for a week, the registration this browser has just made: its private code, the one in the
+	 * address of Register's last step. Scripts cannot read it. (The test stand-in has one of its own in place of
+	 * this, to see what is kept.)
+	 *
+	 * @param string $token The registration's private code.
+	 */
+	function sxp_registered_cookie( $token ) {
+		if ( headers_sent() ) {
+			return;
+		}
+		setcookie(
+			sxp_registered_cookie_name(),
+			(string) $token,
+			array(
+				'expires'  => time() + WEEK_IN_SECONDS,
+				'path'     => '/',
+				'domain'   => defined( 'COOKIE_DOMAIN' ) && COOKIE_DOMAIN ? (string) COOKIE_DOMAIN : '',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+	}
+}
+
+/**
+ * The registration this browser made, from its cookie: this year's, with its fee paid or a Proof of Payment sent.
+ * Null when there is none. Only the browser that registered holds the code, so its details may be shown to it;
+ * a typed email alone never shows anyone's details (sxp_choose_find_registration()).
+ */
+function sxp_registered_here() {
+	$name   = sxp_registered_cookie_name();
+	$token  = ( isset( $_COOKIE[ $name ] ) && is_string( $_COOKIE[ $name ] ) ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $name ] ) ) : '';
+	$record = '' !== $token ? sxp_registration_by_token( $token ) : null;
+	return ( $record && $record['year'] === sxp_fact( 'year' ) && sxp_registration_settled( $record ) ) ? $record : null;
+}
+
+/**
  * The boxes of the details step, each with the message shown when it is left empty.
  * The parent's boxes are asked for only when the parent fills in the form.
  */
@@ -226,6 +272,14 @@ function sxp_choose_handle() {
 	if ( $sent ) {
 		sxp_choose_submit( $plan, $order );
 		return;
+	}
+	if ( ! $order ) {
+		// The family registered in this browser: their details are filled in already, to check and change
+		// (22 Dec, closing gap F4: they were typed twice).
+		$mine = sxp_registered_here();
+		if ( $mine ) {
+			sxp_choose_state( array( 'values' => array_merge( sxp_choose_state()['values'], array_intersect_key( $mine, sxp_choose_fields() ) ) ) );
+		}
 	}
 	if ( $order ) {
 		// Back from Checkout: show the summary of what was saved, ready to change.

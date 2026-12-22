@@ -11,7 +11,9 @@
  * Tutor LMS's builder keeps a new single choice question as "multiple_choice" with its "several right answers"
  * setting off (19 Dec, read in its assets/src/js/v3/shared/utils/quiz.ts): that counts as single choice here, and
  * its answer is handed to Tutor LMS as a list of one, which is how Tutor LMS marks that kind.
- * On our page every question shows, in the tutor's order, and a quiz is taken once (Proposed).
+ * On our page every question shows, in the tutor's order (Proposed). A quiz is taken once, unless the tutor gave
+ * it more tries in Tutor LMS's quiz settings: then our page offers Try Again until they are used (22 Dec, closing
+ * gap L5; before, staff had to delete the first try). The rule is Tutor LMS's own, sxp_quiz_tries().
  *
  * An assignment is handed in as files: photos, a PDF or a Word document (Proposed: up to 10 files, 8 MB each).
  * The record is the note Tutor LMS reads (its is_assignment_submitted()): a note of the kind "tutor_assignment"
@@ -196,6 +198,43 @@ function sxp_quiz_picks( $quiz_id, $user_id ) {
 		}
 	}
 	return $picks;
+}
+
+/**
+ * How many times a learner has handed a quiz in, and whether the tutor's settings give them another try.
+ *
+ * The rule is Tutor LMS's own (Quiz::can_retry_quiz(), read in Tutor LMS 4.2.4): a quiz is taken once unless the
+ * tutor switched on its limit on attempts; then it is taken until that many are used, and a limit of 0 is as
+ * many as the learner likes. Which try's mark counts is Tutor LMS's setting too (quiz_grade_method: the highest
+ * unless staff changed it); sxp_quiz_result() already reads the mark by it.
+ *
+ * @return array done (tries handed in), allowed (1 when tries are not limited by the tutor; 0 for no limit),
+ *               again (true when another try is open), counts ('best', 'latest', 'first' or 'average').
+ */
+function sxp_quiz_tries( $quiz_id, $user_id ) {
+	$model = sxp_quiz_model();
+	$rows  = ( $model && is_callable( array( $model, 'quiz_attempts' ) ) ) ? $model->quiz_attempts( (int) $quiz_id, (int) $user_id ) : array();
+	$done  = 0;
+	foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+		if ( is_object( $row ) && 'attempt_started' !== (string) ( $row->attempt_status ?? '' ) ) {
+			++$done;
+		}
+	}
+	$tools   = sxp_tutor_tools( 'get_quiz_option' ) ? tutor_utils() : null;
+	$limited = $tools && '1' === (string) $tools->get_quiz_option( (int) $quiz_id, 'limit_attempts_allowed', '0' );
+	$allowed = $limited ? max( 0, (int) $tools->get_quiz_option( (int) $quiz_id, 'attempts_allowed', 0 ) ) : 1;
+	$method  = function_exists( 'get_tutor_option' ) ? (string) get_tutor_option( 'quiz_grade_method', 'highest_grade' ) : 'highest_grade';
+	$counts  = array(
+		'last_attempt'  => 'latest',
+		'first_attempt' => 'first',
+		'average_grade' => 'average',
+	);
+	return array(
+		'done'    => $done,
+		'allowed' => $allowed,
+		'again'   => $done > 0 && $limited && ( 0 === $allowed || $done < $allowed ),
+		'counts'  => $counts[ $method ] ?? 'best',
+	);
 }
 
 /**
@@ -530,7 +569,8 @@ function sxp_assignment_paper( $assignment_id ) {
  * @return array|null id, kind, title, topic, course_id, subject, course (the course in words), about (HTML),
  *                    step (the step's own address, on the course page), and where the learner is with it:
  *                    sent, waiting, mark, due, marked (as sxp_quiz_result() and sxp_assignment_result()).
- *                    A quiz adds questions and picks; an assignment adds marks, paper, files and feedback.
+ *                    A quiz adds questions, picks and tries (sxp_quiz_tries()); an assignment adds marks, paper,
+ *                    files and feedback.
  */
 function sxp_assess_view( $step_id, $user_id ) {
 	$step_id = (int) $step_id;
@@ -558,6 +598,7 @@ function sxp_assess_view( $step_id, $user_id ) {
 		return $view + array(
 			'questions' => null === $paper ? array() : $paper,
 			'picks'     => sxp_quiz_picks( $step_id, $user_id ),
+			'tries'     => sxp_quiz_tries( $step_id, $user_id ),
 			'due'       => 0,
 			'marked'    => 0,
 		) + sxp_quiz_result( $step_id, $user_id );
@@ -635,8 +676,10 @@ function sxp_assess_handle() {
 	$from = 'assessments' === sxp_asked( 'from' ) ? 'assessments' : '';
 	$here = sxp_assess_url( $id, $from );
 	// Handed in already (the form sent twice, or an old copy of the page): the page shows what was handed in.
-	$sent = 'quiz' === $kind ? sxp_quiz_result( $id, $user_id )['sent'] : sxp_assignment_result( $id, $user_id, sxp_step_course_id( $id ) )['sent'];
-	if ( $sent ) {
+	// A quiz the tutor gave more tries is taken again from the page's Try Again (its address then carries again=1).
+	$sent  = 'quiz' === $kind ? sxp_quiz_result( $id, $user_id )['sent'] : sxp_assignment_result( $id, $user_id, sxp_step_course_id( $id ) )['sent'];
+	$again = $sent && 'quiz' === $kind && '1' === sxp_asked( 'again' ) && sxp_quiz_tries( $id, $user_id )['again'];
+	if ( $sent && ! $again ) {
 		wp_safe_redirect( $here );
 		exit;
 	}
@@ -654,7 +697,9 @@ function sxp_assess_handle() {
 		);
 		return;
 	}
-	if ( 'quiz' === $kind ) {
+	if ( 'quiz' === $kind && $again && ! sxp_within_limit( 'quiz-' . $user_id, 30 ) ) {
+		$result = new WP_Error( 'sxp_limit', 'Too many tries. Please try again in an hour.' );
+	} elseif ( 'quiz' === $kind ) {
 		$result = sxp_quiz_hand_in( $id, $user_id, $picks );
 	} elseif ( ! sxp_within_limit( 'work-' . $user_id, 20 ) ) {
 		$result = new WP_Error( 'sxp_limit', 'Too many tries. Please try again in an hour.' );

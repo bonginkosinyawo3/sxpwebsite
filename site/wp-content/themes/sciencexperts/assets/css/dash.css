@@ -719,6 +719,7 @@ body.dash .as-foot .btn{background:var(--blue);color:#fff}
 body.dash .as-foot .btn:hover{background:var(--deep)}
 body.dash .as-foot .btn:disabled{background:#e6ebf4;color:#9aa3b8;cursor:not-allowed}
 .as-result{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.as-acts{display:flex;gap:12px;flex-shrink:0}
 .as-result h2{font-size:26px;color:var(--deep);margin:0 0 4px}
 /* handing in work */
 .as-files{list-style:none;display:grid;margin:18px 0 0;padding:0;border-top:1px solid #edf1f8}
@@ -742,6 +743,7 @@ body.dash .as-foot .btn:disabled{background:#e6ebf4;color:#9aa3b8;cursor:not-all
   .as-foot{flex-direction:column-reverse;align-items:stretch;gap:12px;text-align:center}
   body.dash .as-foot .btn{width:100%}
   .as-result{flex-direction:column;align-items:stretch}
+  .as-acts{flex-direction:column}
   .as-result h2{font-size:23px}
   body.dash .as-result .btn,body.dash .as-work-foot .btn{width:100%}
 }

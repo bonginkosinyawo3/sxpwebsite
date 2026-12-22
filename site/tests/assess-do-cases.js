@@ -144,7 +144,8 @@ let A = site().attempts.filter(a => a.quiz_id === QUIZ);
 expect(A.length === 1 && A[0].user_id === LEARNER && A[0].attempt_status === 'attempt_ended' && Number(A[0].earned_marks) === 4 && Number(A[0].total_marks) === 5 && A[0].attempt_ended_at === '2027-02-09 14:10:00', `the attempt Tutor LMS holds: ${JSON.stringify(A)}`);
 expect(site().attempt_answers.filter(a => a.quiz_id === QUIZ).map(a => `${a.question_id % 100}:${a.given_answer % 10}:${a.is_correct}`).join() === '1:1:1,2:2:1,3:1:0,4:4:1,5:2:1', `the answers Tutor LMS holds: ${JSON.stringify(site().attempt_answers.filter(a => a.quiz_id === QUIZ))}`);
 v = visit('assessment', ['user=learner', `get=id:${QUIZ}`, 'get=did:quiz']);
-expect(result(v.html) === 'You Got 4 Out Of 5 | Submitted today at 14:10.' && toast(v.html) === 'Your quiz was submitted.' && !holdsForm(v.html) && !/<input/.test(v.html.split('id="as-box"')[1]), `the page after the quiz: "${result(v.html)}", "${toast(v.html)}"`);
+// (the mock gives this quiz three tries, so the line about tries and Try Again follow the mark: the story further down)
+expect(result(v.html) === 'You Got 4 Out Of 5 | Submitted today at 14:10. You have used 1 of 3 tries. Your best mark counts.' && toast(v.html) === 'Your quiz was submitted.' && !holdsForm(v.html) && !/<input/.test(v.html.split('id="as-box"')[1]), `the page after the quiz: "${result(v.html)}", "${toast(v.html)}"`);
 const rowsOf = html => [...html.matchAll(/<div class="row( right| wrong)?"><span class="mark">(<svg[^>]*>.*?<\/svg>)?<\/span>([^<]*)(?:<small>([^<]*)<\/small>)?<\/div>/g)].map(m => `${(m[1] || '').trim()}:${unescape(m[3])}:${unescape(m[4] || '')}`);
 expect(rowsOf(v.html).slice(8, 12).join(' / ') === 'wrong:Diploblastic:Your answer / :Acoelomate: / right:Triploblastic:Correct answer / :Asymmetrical:' && rowsOf(v.html).slice(0, 2).join(' / ') === 'right:Porifera:Your answer / :Cnidaria:', `the answers shown: ${rowsOf(v.html).slice(0, 12).join(' / ')}`);
 expect((v.html.match(/<p class="why">[^<]+<\/p>/g) || []).length === 5 && v.html.includes('<p class="why">Triploblastic animals have an ectoderm, a mesoderm and an endoderm.</p>'), 'the line under each question');
@@ -172,7 +173,7 @@ v = visit('assessment', ['user=learner', ...sendQuiz(QUIZ, [0, 1, 2, 3, 1])]);
 A = site().attempts.filter(a => a.quiz_id === QUIZ);
 expect(goes(v) === `/assessment/?id=${QUIZ}&did=quiz` && A.length === 1 && A[0].attempt_id === 55 && A[0].attempt_status === 'attempt_ended' && Number(A[0].earned_marks) === 5, `the attempt carried on: ${JSON.stringify(A)}`);
 v = visit('assessment', ['user=learner', `get=id:${QUIZ}`]);
-expect(result(v.html) === 'You Got 5 Out Of 5 | Submitted today at 14:10.', `full marks: "${result(v.html)}"`);
+expect(result(v.html) === 'You Got 5 Out Of 5 | Submitted today at 14:10. You have used 1 of 3 tries. Your best mark counts.', `full marks: "${result(v.html)}"`);
 
 // ---------- the quizzes our page cannot show keep Tutor LMS's own page ----------
 const kinds = empty(), nextK = { id: 200 };
@@ -405,6 +406,68 @@ expect(notes(v.html).join(' / ') === 'Add clear photos of each page, or one PDF 
 expect(box(visit(`step:${idOf(bare, 'Nothing set')}`, ['user=learner']).html) === `No due date | Hand in clear photos or one PDF of your written work. | Open Assignment | full | /assessment/?id=${idOf(bare, 'Nothing set')}`, `nothing set, on the step: "${box(visit(`step:${idOf(bare, 'Nothing set')}`, ['user=learner']).html)}"`);
 v = visit('assessment', ['user=learner', `get=id:${idOf(bare, 'Handed in on Tutor LMS')}`]);
 expect(notes(v.html).join(' / ') === '10 marks. / Submitted on Monday 8 February at 08:00. Your tutor will mark it and return it here.' && listed(v.html).length === 0 && !holdsForm(v.html), `handed in on Tutor LMS's own page: ${notes(v.html).join(' / ')}`);
+
+// ---------- a quiz the tutor gave more tries (owner, 22 Dec: close the gaps) ----------
+// Tutor LMS's own rule: a quiz is taken once unless the tutor switched on its limit on attempts. Then our page
+// offers Try Again until the tries are used, and the mark that counts is Tutor LMS's (the highest by default).
+{
+  const tryAgain = html => (html.match(/<div class="as-acts"><a class="btn btn-ghost" id="as-again" href="([^"]*)">Try Again<\/a><a class="btn" href="[^"]*">Back To Course<\/a><\/div>/) || [])[1] || '';
+  const taken = () => site().attempts.filter(a => a.quiz_id === QUIZ);
+  begin('a quiz with three tries', withParent(siteFromMock()).site);
+  // before the first try the page is the usual one, and again=1 in the address changes nothing
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`, 'get=again:1']);
+  expect(notes(v.html).join() === '5 multiple choice questions. Your mark shows as soon as you submit.' && holdsForm(v.html) && tryAgain(v.html) === '', `before the first try: ${notes(v.html).join()}`);
+  visit('assessment', ['user=learner', ...sendQuiz(QUIZ, [0, 0, 0, 0, 0])]);
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`]);
+  expect(result(v.html) === 'You Got 1 Out Of 5 | Submitted today at 14:10. You have used 1 of 3 tries. Your best mark counts.' && unescape(tryAgain(v.html)) === `/assessment/?id=${QUIZ}&again=1` && !holdsForm(v.html), `after the first try: "${result(v.html)}", Try Again to "${tryAgain(v.html)}"`);
+  // Try Again: the questions again, with nothing picked
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`, 'get=again:1']);
+  expect(notes(v.html).join() === '5 multiple choice questions. Your mark shows as soon as you submit. This is try 2 of 3.' && holdsForm(v.html) && !/ checked/.test(v.html) && new RegExp(`<form id="as-form" method="post" action="/assessment/\\?id=${QUIZ}&amp;again=1"`).test(v.html), `the second try's page: ${notes(v.html).join()}`);
+  // a question left open on the second try: the page stays on the try, with the answers kept
+  v = visit('assessment', ['user=learner', 'get=again:1', ...sendQuiz(QUIZ, [0, 1, null, 3, 1])]);
+  expect(lineBy(v.html) === 'Please answer question 3 first.' && (v.html.match(/ checked/g) || []).length === 4 && taken().length === 1, `a question left open on the second try: "${lineBy(v.html)}"`);
+  // without again=1 a second sending changes nothing, as before
+  v = visit('assessment', ['user=learner', ...sendQuiz(QUIZ, [0, 1, 0, 3, 1])]);
+  expect(goes(v) === `/assessment/?id=${QUIZ}` && taken().length === 1, `a second sending without Try Again: "${goes(v)}", ${taken().length} tries`);
+  // the second try, better: its mark and its answers show
+  v = visit('assessment', ['user=learner', 'get=again:1', ...sendQuiz(QUIZ, [0, 1, 0, 3, 1])]);
+  expect(goes(v) === `/assessment/?id=${QUIZ}&did=quiz` && taken().length === 2 && taken().every(a => a.attempt_status === 'attempt_ended'), `after the second try: "${goes(v)}", ${taken().length} tries`);
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`, 'get=did:quiz']);
+  expect(result(v.html) === 'You Got 4 Out Of 5 | Submitted today at 14:10. You have used 2 of 3 tries. Your best mark counts.' && tryAgain(v.html) !== '' && toast(v.html) === 'Your quiz was submitted.', `the page after the second try: "${result(v.html)}"`);
+  // the third try, worse: the best mark stays, the tries are used, and Try Again goes
+  visit('assessment', ['user=learner', 'get=again:1', ...sendQuiz(QUIZ, [1, 0, 1, 0, 0])]);
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`]);
+  expect(result(v.html) === 'You Got 4 Out Of 5 | Submitted today at 14:10. You have used all 3 tries. Your best mark counts.' && tryAgain(v.html) === '' && /<a class="btn" href="[^"]*">Back To Course<\/a><\/div>/.test(v.html) && taken().length === 3, `after the third try: "${result(v.html)}", ${taken().length} tries`);
+  // no fourth try: the address alone opens nothing, and a sending is not taken
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`, 'get=again:1']);
+  expect(!holdsForm(v.html) && result(v.html).startsWith('You Got 4 Out Of 5'), 'again=1 opens a fourth try');
+  v = visit('assessment', ['user=learner', 'get=again:1', ...sendQuiz(QUIZ, [0, 1, 2, 3, 1])]);
+  expect(goes(v) === `/assessment/?id=${QUIZ}` && taken().length === 3, `a fourth sending: "${goes(v)}", ${taken().length} tries`);
+  // the parent sees the mark that counts, without the line about tries or Try Again
+  v = visit('assessment', ['user=parent', `get=id:${QUIZ}`, 'get=again:1']);
+  expect(result(v.html) === 'Thabo Got 4 Out Of 5 | Submitted today at 14:10.' && tryAgain(v.html) === '' && !holdsForm(v.html), `the parent's page: "${result(v.html)}"`);
+  // a quiz without the tutor's limit is taken once: no line, no Try Again, and again=1 opens nothing
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ_SENT}`, 'get=again:1']);
+  expect(/^You Got \d Out Of 5 \| Submitted on [^.]*\.$/.test(result(v.html)) && tryAgain(v.html) === '' && !holdsForm(v.html), `a quiz that is taken once: "${result(v.html)}"`);
+
+  // as many tries as the learner likes (the tutor's limit is on, and set to 0)
+  S = withParent(siteFromMock());
+  S.site.meta[QUIZ].tutor_quiz_option.attempts_allowed = 0;
+  begin('a quiz with as many tries as you like', S.site);
+  visit('assessment', ['user=learner', ...sendQuiz(QUIZ, [0, 0, 0, 0, 0])]);
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`]);
+  expect(result(v.html) === 'You Got 1 Out Of 5 | Submitted today at 14:10. You can take this quiz again. Your best mark counts.' && tryAgain(v.html) !== '', `no limit: "${result(v.html)}"`);
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`, 'get=again:1']);
+  expect(notes(v.html).join() === '5 multiple choice questions. Your mark shows as soon as you submit. This is try 2.', `no limit, the second try's page: ${notes(v.html).join()}`);
+  // the latest mark counts when staff set Tutor LMS that way
+  S = withParent(siteFromMock());
+  S.site.options = { ...(S.site.options || {}), tutor_option: { ...((S.site.options || {}).tutor_option || {}), quiz_grade_method: 'last_attempt' } };
+  begin('a quiz where the latest mark counts', S.site);
+  visit('assessment', ['user=learner', ...sendQuiz(QUIZ, [0, 1, 0, 3, 1])]);
+  visit('assessment', ['user=learner', 'get=again:1', ...sendQuiz(QUIZ, [0, 0, 0, 0, 0])]);
+  v = visit('assessment', ['user=learner', `get=id:${QUIZ}`]);
+  expect(result(v.html) === 'You Got 1 Out Of 5 | Submitted today at 14:10. You have used 2 of 3 tries. Your latest mark counts.', `the latest mark counts: "${result(v.html)}"`);
+}
 
 console.log(`quiz and assignment cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

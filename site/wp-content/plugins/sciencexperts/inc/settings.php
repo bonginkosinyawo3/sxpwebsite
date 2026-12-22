@@ -168,6 +168,20 @@ function sxp_settings_page() {
 					</td>
 				</tr>
 			</table>
+			<?php if ( function_exists( 'sxp_jobs_all' ) ) : ?>
+			<h2>Tutor Positions</h2>
+			<p>The positions on the Join Our Team page. Take the tick off to close a position: it leaves the page and the application form, and nobody can apply for it. Applications already sent stay as they are.</p>
+			<input type="hidden" name="jobs_listed" value="1">
+			<fieldset>
+				<legend class="screen-reader-text">Open positions</legend>
+				<?php
+				$sxp_open = sxp_jobs();
+				foreach ( sxp_jobs_all() as $sxp_job ) :
+					?>
+				<label style="display:block;margin:6px 0"><input type="checkbox" name="jobs_open[]" value="<?php echo esc_attr( $sxp_job['key'] ); ?>"<?php checked( isset( $sxp_open[ $sxp_job['key'] ] ) ); ?>> <?php echo esc_html( $sxp_job['title'] ); ?></label>
+				<?php endforeach; ?>
+			</fieldset>
+			<?php endif; ?>
 			<?php submit_button( 'Save Settings' ); ?>
 		</form>
 	</div>
@@ -196,6 +210,13 @@ add_action(
 			),
 			false
 		);
+
+		// The tutor positions that are closed: every position whose tick was taken off (the theme's inc/jobs.php).
+		if ( '1' === sxp_posted( 'jobs_listed' ) && function_exists( 'sxp_jobs_all' ) ) {
+			// Every tick is read, however many positions there are (the form's code was checked above).
+			$open = isset( $_POST['jobs_open'] ) && is_array( $_POST['jobs_open'] ) ? array_map( 'sanitize_key', array_filter( wp_unslash( $_POST['jobs_open'] ), 'is_string' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- each value is cleaned by sanitize_key().
+			update_option( 'sxp_jobs_closed', array_values( array_diff( array_keys( sxp_jobs_all() ), $open ) ), false );
+		}
 
 		$result = 'yes';
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- a key, checked against its exact shape below and never printed.

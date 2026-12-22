@@ -34,6 +34,10 @@ $sxp_back_w = $sxp_from ? 'Back To Assessments' : 'Back To Course';
 $sxp_tick   = '<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 $sxp_about  = '' !== $sxp_as['about'] ? '<div class="prose">' . $sxp_as['about'] . '</div>' : '';
 $sxp_form   = false; // true once the page has something to send
+// A quiz the tutor gave more tries: what the learner is told, and whether this visit is another try (Try Again).
+$sxp_tries  = ( $sxp_quiz && ! $sxp_parent && $sxp_as['sent'] ) ? (array) ( $sxp_as['tries'] ?? array() ) : array();
+$sxp_again  = ! empty( $sxp_tries['again'] ) && '1' === sxp_asked( 'again' );
+$sxp_here   = sxp_assess_url( $sxp_as['id'], $sxp_from );
 
 get_header( 'dash' );
 ?>
@@ -45,10 +49,11 @@ get_header( 'dash' );
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- $sxp_about is the tutor's own text, made ready by the plugin's sxp_lesson_text(); $sxp_tick is written above; every other part is escaped where it is printed.
 if ( $sxp_quiz ) :
 	$sxp_n = count( $sxp_as['questions'] );
-	if ( $sxp_as['sent'] ) :
+	if ( $sxp_as['sent'] && ! $sxp_again ) :
 		// Handed in: the mark, then each question with the learner's answer and the correct one.
+		$sxp_tries_line = sxp_assess_tries_line( $sxp_tries );
 		?>
-      <div class="card as-card as-result"><div><h2><?php echo esc_html( '' !== $sxp_as['mark'] ? sxp_assess_got( $sxp_as['mark'], true ) : 'Submitted' ); ?></h2><p class="m"><?php echo esc_html( 'Submitted ' . sxp_assess_stamp( $sxp_as['sent'] ) . '.' ); ?></p></div><a class="btn" href="<?php echo esc_url( $sxp_back ); ?>"><?php echo esc_html( $sxp_back_w ); ?></a></div>
+      <div class="card as-card as-result"><div><h2><?php echo esc_html( '' !== $sxp_as['mark'] ? sxp_assess_got( $sxp_as['mark'], true ) : 'Submitted' ); ?></h2><p class="m"><?php echo esc_html( 'Submitted ' . sxp_assess_stamp( $sxp_as['sent'] ) . '.' . ( '' !== $sxp_tries_line ? ' ' . $sxp_tries_line : '' ) ); ?></p></div><?php if ( ! empty( $sxp_tries['again'] ) ) : ?><div class="as-acts"><a class="btn btn-ghost" id="as-again" href="<?php echo esc_url( add_query_arg( 'again', '1', $sxp_here ) ); ?>">Try Again</a><a class="btn" href="<?php echo esc_url( $sxp_back ); ?>"><?php echo esc_html( $sxp_back_w ); ?></a></div><?php else : ?><a class="btn" href="<?php echo esc_url( $sxp_back ); ?>"><?php echo esc_html( $sxp_back_w ); ?></a><?php endif; ?></div>
 		<?php
 		foreach ( $sxp_as['questions'] as $sxp_at => $sxp_q ) :
 			$sxp_mine = (int) ( $sxp_as['picks'][ $sxp_q['id'] ] ?? 0 );
@@ -70,7 +75,7 @@ if ( $sxp_quiz ) :
 	else :
 		$sxp_form = true;
 		?>
-      <div class="card as-card"><?php echo $sxp_about; ?><p class="m"><?php echo esc_html( sxp_assess_questions( $sxp_n ) . '. Your mark shows as soon as you submit.' ); ?></p></div>
+      <div class="card as-card"><?php echo $sxp_about; ?><p class="m"><?php echo esc_html( sxp_assess_questions( $sxp_n ) . '. Your mark shows as soon as you submit.' . ( $sxp_again ? ' This is try ' . ( (int) $sxp_tries['done'] + 1 ) . ( (int) $sxp_tries['allowed'] ? ' of ' . (int) $sxp_tries['allowed'] : '' ) . '.' : '' ) ); ?></p></div>
 		<?php
 		foreach ( $sxp_as['questions'] as $sxp_at => $sxp_q ) :
 			$sxp_mine = (int) ( $sxp_state['picks'][ $sxp_q['id'] ] ?? 0 );
@@ -131,7 +136,7 @@ endif;
 ?>
     </div>
 <?php if ( $sxp_form ) : ?>
-    <form id="as-form" method="post" action="<?php echo esc_url( sxp_assess_url( $sxp_as['id'], $sxp_from ) ); ?>"<?php echo $sxp_quiz ? '' : ' enctype="multipart/form-data"'; ?> hidden><?php wp_nonce_field( 'sxp_assess_' . $sxp_as['id'] . '_' . get_current_user_id(), 'sxp_assess_nonce', false ); ?></form>
+    <form id="as-form" method="post" action="<?php echo esc_url( $sxp_again ? add_query_arg( 'again', '1', $sxp_here ) : $sxp_here ); ?>"<?php echo $sxp_quiz ? '' : ' enctype="multipart/form-data"'; ?> hidden><?php wp_nonce_field( 'sxp_assess_' . $sxp_as['id'] . '_' . get_current_user_id(), 'sxp_assess_nonce', false ); ?></form>
 <?php endif; ?>
   </div>
 <?php if ( '' !== $sxp_state['said'] && $sxp_as['sent'] ) : ?>

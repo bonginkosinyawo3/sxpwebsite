@@ -3,20 +3,22 @@
  * Join Our Team: the tutor positions that are open.
  *
  * The list is the one on the previous website's Join Our Team page (10 Dec 2026), except that IEB Grade 12 has
- * Life Sciences instead of Accounting since 17 Dec (owner: IEB Grade 12 has no Accounting). To open or close a
- * position, change the list in sxp_jobs(): the Join Our Team page, each position's page and the list in
- * the application form all follow it. Staff cannot change it from WP Admin yet (site/README.md).
+ * Life Sciences instead of Accounting since 17 Dec (owner: IEB Grade 12 has no Accounting).
+ *
+ * An administrator opens or closes a position under WP Admin, Registrations, Settings, Tutor Positions (22 Dec,
+ * closing gap A7): the Join Our Team page, each position's page and the list in the application form all follow
+ * it. A position that is not in the list at all is added to sxp_jobs_all() here.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Every open position. Its key is what the address carries (?job=caps-12-maths); its title is written
- * the way the previous website wrote it: "Gr. 12 CAPS Maths Tutor".
+ * Every position we have, open or closed. Its key is what the address carries (?job=caps-12-maths); its title is
+ * written the way the previous website wrote it: "Gr. 12 CAPS Maths Tutor".
  *
  * @return array[] key => array( key, curric, grade, subject, title ).
  */
-function sxp_jobs() {
+function sxp_jobs_all() {
 	static $jobs = null;
 	if ( null !== $jobs ) {
 		return $jobs;
@@ -52,7 +54,17 @@ function sxp_jobs() {
 }
 
 /**
- * One position by its key, or null when there is no such position.
+ * The positions that are open: every position but the ones an administrator closed in Settings.
+ *
+ * @return array[] As sxp_jobs_all().
+ */
+function sxp_jobs() {
+	$closed = get_option( 'sxp_jobs_closed', array() );
+	return array_diff_key( sxp_jobs_all(), array_flip( array_filter( is_array( $closed ) ? $closed : array(), 'is_string' ) ) );
+}
+
+/**
+ * One open position by its key, or null when there is no such position or it is closed.
  */
 function sxp_job( $key ) {
 	$jobs = sxp_jobs();

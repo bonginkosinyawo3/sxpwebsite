@@ -389,5 +389,38 @@ expect(sentTo(v) === '/packages/', `a cancelled order's Checkout goes to "${sent
 v = visit('choose-subjects', ['get=plan:caps-2', `get=o:${paid.token}`]);
 expect(sentTo(v) === '/packages/', `a cancelled order's choices go to "${sentTo(v)}"`);
 
+// ---------- the details are not typed twice (owner, 22 Dec: close the gaps) ----------
+// Register's last step leaves a cookie with the registration's private code in the browser that registered.
+// Choose Subjects fills in the details from it, to check and change. A typed email alone still shows nothing.
+begin('the details are filled in for the browser that registered');
+{
+  const filled = html => ['parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email'].map(n => (html.match(new RegExp(`name="${n}"[^>]*value="([^"]*)"`)) || [, ''])[1]).join('|');
+  const reg = register();
+  v = visit('register', ['get=step:done', `get=r:${reg.token}`]);
+  expect(v.log.includes(`cookie sxp_registered: ${reg.token}`), `Register's last step does not leave the cookie (${v.log.trim().slice(0, 120)})`);
+  v = visit('choose-subjects', ['get=plan:caps-2', `cookie=sxp_registered:${reg.token}`]);
+  expect(filled(v.html) === 'Nomsa Nkosi|nomsa@example.com|Thabo|Nkosi|thabo@example.com' && shown(v.html) === 'who' && !/<p class="err" role="alert">/.test(v.html), `the boxes of the browser that registered hold "${filled(v.html)}", on "${shown(v.html)}"`);
+  // any other browser gets empty boxes: no cookie, a code nobody has, a code that is not a code
+  for (const [what, cookie] of [['no cookie', []], ['a code nobody has', ['cookie=sxp_registered:' + 'ab12'.repeat(8)]], ['a cookie that is not a code', ['cookie=sxp_registered:<script>alert(1)</script>']], ['a cookie that is a list', ['cookie=sxp_registered[]:' + reg.token]]]) {
+    v = visit('choose-subjects', ['get=plan:caps-2', ...cookie]);
+    expect(filled(v.html) === '||||', `with ${what} the boxes hold "${filled(v.html)}"`);
+  }
+  // what the person types wins over what was kept
+  v = visit('choose-subjects', [...post({ ...base(), sxp_at: 'details', who: 'learner', sxp_go: 'who', learner_first: 'Thabiso', learner_last: 'Nkosi', learner_email: 'thabo@example.com' }), `cookie=sxp_registered:${reg.token}`]);
+  expect(/name="learner_first"[^>]*value="Thabiso"/.test(v.html), 'a changed name was put back to the registered one');
+  // a fee still to be paid: Register leaves no cookie, and a cookie for it fills in nothing
+  const open = register({ learner_first: 'Lindi', learner_email: 'lindi@example.com' });
+  expect(open && open.id !== reg.id && open.learner_first === 'Lindi', 'the second registration was not saved');
+  change(open.id, 'status', 'awaiting_payment');
+  v = visit('register', ['get=step:done', `get=r:${open.token}`]);
+  expect(!v.log.includes('cookie sxp_registered'), 'a registration whose fee is not paid leaves the cookie');
+  v = visit('choose-subjects', ['get=plan:caps-2', `cookie=sxp_registered:${open.token}`]);
+  expect(filled(v.html) === '||||', `a registration whose fee is not paid fills in "${filled(v.html)}"`);
+  // last year's registration fills in nothing
+  change(reg.id, 'year', '2026');
+  v = visit('choose-subjects', ['get=plan:caps-2', `cookie=sxp_registered:${reg.token}`]);
+  expect(filled(v.html) === '||||', `a registration for another year fills in "${filled(v.html)}"`);
+}
+
 console.log(`choose and checkout cases: ${stories} stories, ${visits} visits, errors`, JSON.stringify(errors, null, 1));
 process.exit(errors.length ? 1 : 0);

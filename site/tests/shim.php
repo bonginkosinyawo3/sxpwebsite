@@ -840,6 +840,11 @@ function wp_set_current_user( $user_id ) {
 function wp_set_auth_cookie( $user_id, $remember = false ) {
 	fwrite( STDERR, 'logged in as ' . (int) $user_id . ( $remember ? ', remembered' : '' ) . "\n" );
 }
+// The plugin's cookie that remembers which registration this browser made: written to the log in place of being sent.
+function sxp_registered_cookie( $token ) {
+	fwrite( STDERR, 'cookie sxp_registered: ' . $token . "\n" );
+}
+
 // The theme's cookie for a link to set a password: written to the log in place of being sent.
 function sxp_login_reset_cookie( $value ) {
 	fwrite( STDERR, 'cookie ' . sxp_login_reset_cookie_name() . ': ' . ( '' === $value ? '(removed)' : $value ) . "\n" );
@@ -2463,8 +2468,10 @@ function language_attributes() {
 function bloginfo( $what ) {
 	echo 'charset' === $what ? 'UTF-8' : 'ScienceXperts eTutoring';
 }
-function wp_date( $format ) {
-	return date( $format );
+function wp_date( $format, $timestamp = null ) {
+	$at = new DateTime( '@' . ( null === $timestamp ? time() : (int) $timestamp ) );
+	$at->setTimezone( new DateTimeZone( 'Africa/Johannesburg' ) );
+	return $at->format( $format );
 }
 // WordPress's toolbar shows when the visit asks for it (admin-bar) and the theme does not leave it out.
 function shim_bar() {

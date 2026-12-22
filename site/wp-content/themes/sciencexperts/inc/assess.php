@@ -96,6 +96,32 @@ function sxp_assess_got( $mark, $heading = false ) {
 }
 
 /**
+ * What a learner is told about a quiz's tries, from the plugin's sxp_quiz_tries(): "You have used 1 of 3 tries.
+ * Your best mark counts." Nothing for a quiz that is taken once.
+ */
+function sxp_assess_tries_line( $tries ) {
+	$done    = (int) ( $tries['done'] ?? 0 );
+	$allowed = (int) ( $tries['allowed'] ?? 1 );
+	if ( ! $done || 1 === $allowed ) {
+		return '';
+	}
+	$counts = array(
+		'best'    => 'Your best mark counts.',
+		'latest'  => 'Your latest mark counts.',
+		'first'   => 'Your first mark counts.',
+		'average' => 'Your mark is the average of your tries.',
+	);
+	if ( 0 === $allowed ) {
+		$used = 'You can take this quiz again.';
+	} elseif ( $done >= $allowed ) {
+		$used = 'You have used all ' . $allowed . ' tries.';
+	} else {
+		$used = 'You have used ' . $done . ' of ' . $allowed . ' tries.';
+	}
+	return $used . ' ' . ( $counts[ $tries['counts'] ?? 'best' ] ?? $counts['best'] );
+}
+
+/**
  * "Your" for a learner, "Thabo's" for a parent.
  */
 function sxp_assess_whose() {

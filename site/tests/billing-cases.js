@@ -178,15 +178,38 @@ at('2027-03-03T16:45');
 o = order(['Life Sciences'], 'learner');
 v = payFirst(o);
 s = sub(v.site);
-same([Object.keys(v.site.users).length, s.learner, s.holder, s.price, s.day, s.next, s.card_email, started(v.site)[0].body.email], [1, '61', '61', '300', '3', '2027-04-03', 'lerato@example.com', 'lerato@example.com'], 'a learner\'s own package');
-same([mails(v.site, 'You are enrolled: CAPS 1 Subject at').flatMap(x => x.to).join(), mails(v.site, 'Your ScienceXperts eTutoring account').flatMap(x => x.to).join()], ['lerato@example.com', 'lerato@example.com'], 'the learner\'s emails');
+// the parent named on the registration gets an account as well, linked to the learner; the package stays the learner's
+// (owner, 22 Dec: close the gaps; we added the parent by hand before)
+same([Object.keys(v.site.users).length, s.learner, s.holder, s.price, s.day, s.next, s.card_email, started(v.site)[0].body.email], [2, '61', '61', '300', '3', '2027-04-03', 'lerato@example.com', 'lerato@example.com'], 'a learner\'s own package');
+same([v.site.users[62].user_email, v.site.users[62].roles.join(), v.site.users[62].first_name, v.site.users[62].last_name, String((v.site.usermeta[62] || {}).sxp_parent_of)], ['mpho@example.com', 'sxp_parent', 'Mpho', 'Dlamini', '61'], 'the parent\'s account made with a learner\'s own package');
+same([mails(v.site, 'You are enrolled: CAPS 1 Subject at').flatMap(x => x.to).join(), mails(v.site, 'Your ScienceXperts eTutoring account').flatMap(x => x.to).join()], ['lerato@example.com', 'lerato@example.com,mpho@example.com'], 'the learner\'s emails');
 m = mail1(v.site, 'You are enrolled').message;
-for (const line of ['Hello Lerato,', 'We received R300 for your package, and you are enrolled.', 'We have sent you a separate email with a link to choose your password.'])
+for (const line of ['Hello Lerato,', 'We received R300 for your package, and you are enrolled.', 'We have sent you a separate email with a link to choose your password. Your parent has an account too, to follow your progress: we have sent them an email with a link to choose a password.'])
   has(m, line, 'the email to a learner who pays');
 t = text(page(KID).html);
 for (const line of ['Package CAPS 1 Subject R300 per month Active', 'Change Package Cancel Subscription', 'Next payment R300 on 3 April 2027'])
   has(t, line, 'the tab of a learner who pays');
 hasNot(t, 'Managed by', 'the tab of a learner who pays');
+
+// when the parent's account is not made with a learner's own package: the email is an account that is not a
+// parent's, or it is the parent of another learner. (Register does not take one email for both, so the two
+// emails are never one.) And a parent's account with no learner
+// yet is linked, not made again.
+for (const [why, people, before, want] of [
+  ['the parent\'s email is a staff account', { parent_email: 'owner@example.com' }, null, { users: 1, linked: [] }],
+  ['the parent\'s email is the parent of another learner', { parent_email: 'nomsa@example.com' }, 21, { users: 1, linked: ['41:21'] }],
+  ['the parent\'s email is a parent\'s account with no learner yet', { parent_email: 'nomsa@example.com' }, null, { users: 1, linked: ['41:61'] }],
+]) {
+  begin(`a learner's own package: ${why}`);
+  at('2027-03-03T16:45');
+  if (before) { const site = JSON.parse(fs.readFileSync(db, 'utf8')); site.usermeta = { ...(site.usermeta || {}), 41: { sxp_parent_of: before } }; fs.writeFileSync(db, JSON.stringify(site)); }
+  o = order(['Life Sciences'], 'learner', people);
+  v = payFirst(o);
+  s = sub(v.site);
+  const linked = Object.entries(v.site.usermeta || {}).filter(([, m2]) => m2 && m2.sxp_parent_of).map(([id, m2]) => `${id}:${m2.sxp_parent_of}`);
+  same([Object.keys(v.site.users).length, s && s.learner, s && s.holder, linked, mails(v.site, 'Your ScienceXperts eTutoring account').flatMap(x => x.to).join()], [want.users, '61', '61', want.linked, 'lerato@example.com'], why);
+  hasNot(mail1(v.site, 'You are enrolled').message, 'Your parent has an account too', why);
+}
 
 begin('paying in December for lessons that start in January', { first_day: '2027-01-18' });
 at('2026-12-20T09:00');
@@ -1297,6 +1320,79 @@ for (let i = 1; i <= visits; i++) {
   const file = path.join(out, `visit-${i}.html`);
   if (fs.existsSync(file) && /AUTH_shim|sk_test_|sk_live_/.test(fs.readFileSync(file, 'utf8'))) errors.push(`visit ${i}: a card code or the key is on the page`);
 }
+
+// ---------- one screen for a family (owner, 22 Dec: close the gaps) ----------
+// The box "This Family" on a registration's screen in WP Admin: the accounts, the package, its payments, the
+// courses and the marks, each with a link to where it is changed. It only reads.
+begin('one screen for a family'); at('2027-01-20T10:00');
+o = order();
+const famBox = (more = ['user=staff']) => visit('x', [`admin-page=sxp_family_box:${o.registration}`, ...more]);
+v = famBox();
+t = text(v.html);
+has(t, "Learner's Account None yet. The learner gets an account with the first package payment.", 'the box before any package');
+has(t, 'Package None yet.', 'the box before any package');
+hasNot(t, 'Payments', 'the box before any package');
+v = payFirst(o);
+const famBefore = JSON.stringify([v.site.posts, v.site.meta, v.site.usermeta]);
+v = famBox();
+t = text(v.html).replace(/ ([,:])/g, '$1');   // a name is a link, so its comma or colon follows the link's end
+for (const line of ["Learner's Account Lerato Dlamini, lerato@example.com", "Parent's Account Mpho Dlamini, mpho@example.com", 'Package CAPS 2 Subjects, R500 a month Active. Next payment: R500 on 20 February 2027.', 'Payments January 2027: R500, Paid', 'Courses CAPS Grade 11 Mathematics: No steps in this course yet.', 'CAPS Grade 11 Accounting: No steps in this course yet.'])
+  has(t, line, 'the box for a family with a package');
+hasNot(t, 'Marks', 'the box for a family with no quiz or assignment');
+expect(/<a href="[^"]*user-edit\.php\?user_id=61[^"]*">Lerato Dlamini<\/a>/.test(v.html) && /<a href="[^"]*post=\d+[^"]*action=edit[^"]*">CAPS 2 Subjects, R500 a month<\/a>/.test(v.html) && /<a href="[^"]*post=\d+[^"]*action=edit[^"]*">January 2027: R500, Paid<\/a>/.test(v.html) && /<a href="\/my-courses\/\?class=caps-11-mathematics">CAPS Grade 11 Mathematics<\/a>/.test(v.html), `the box's links: ${(v.html.match(/<a href="[^"]*"/g) || []).join(' ')}`);
+same(JSON.stringify([v.site.posts, v.site.meta, v.site.usermeta]), famBefore, 'the box changed something');
+// a registration that is not there prints nothing
+same(visit('x', ['admin-page=sxp_family_box:99999', 'user=staff']).html.trim(), '', 'the box for a registration that is not there');
+
+// ---------- the year at a glance (owner, 22 Dec: close the gaps) ----------
+// WP Admin, Registrations, Overview: counts of registrations and packages, who is behind, what the package
+// payments brought in each month, and the learners in each class. It only reads.
+begin('the year at a glance'); at('2027-01-20T10:00');
+const glance = (more = ['user=staff']) => visit('x', ['admin-page=sxp_overview_page', ...more]);
+t = text(glance().html);
+for (const line of ['Overview Of 2027', 'No registrations for 2027 yet.', 'No packages for 2027 yet.', 'Nobody is behind with a payment.', 'No package payment has been received yet.', 'No class has a learner yet.'])
+  has(t, line, 'the overview of an empty site');
+same(glance(['user=tutor']).html.trim(), '', 'the overview for someone who is not an administrator');
+// two families: one pays and stays paid, the other's second payment fails
+payFirst(order());
+payFirst(order(['Mathematics'], 'parent', OTHER));
+at('2027-02-20T00:40'); v = hourly(['charge=failed', 'paystack=abandoned']);
+const glanceBefore = JSON.stringify([v.site.posts, v.site.meta, v.site.usermeta, v.site.options]);
+v = glance();
+t = text(v.html);
+for (const line of [
+  'Registrations Where The Fee Stands Registrations Awaiting Payment 0 Proof Uploaded, To Check 2 Paid Online 0 Confirmed by Staff 0 All 2',
+  'Packages Where The Package Stands Packages Active 0 Payment Failed 2 Classes Closed 0 Cancelled 0 Ended 0 All 2',
+  'Behind With A Payment Learner Where It Stands Owed Lerato Dlamini February\'s payment is not paid. Classes close after',
+  'Package Payments Received Month Paid Payments Amount January 2027 2 R800 All R800',
+  'The R125 registration fee is not in these amounts',
+  'Learners In Each Class Class Learners CAPS Grade 11 Mathematics 2 CAPS Grade 11 Accounting 1',
+  '2 learners are in at least one class.',
+])
+  has(t, line, 'the overview with two families');
+expect(/<a href="[^"]*post=\d+[^"]*action=edit[^"]*">Lerato Dlamini<\/a>/.test(v.html) && /<a href="\/my-courses\/\?class=caps-11-mathematics">CAPS Grade 11 Mathematics<\/a>/.test(v.html) && /edit\.php\?post_type=sxp_registration">All Registrations<\/a>/.test(v.html), 'the overview\'s links');
+same(JSON.stringify([v.site.posts, v.site.meta, v.site.usermeta, v.site.options]), glanceBefore, 'the overview changed something');
+
+// ---------- the 7 days to change their mind (owner, 22 Dec: close the gaps) ----------
+// Checkout says, above Pay, that access starts as soon as they pay and that they have 7 days to change their
+// mind (the Cancellation Policy's section 3.1). The first press of Pay is kept on the order.
+begin('the 7 days to change their mind'); at('2027-01-20T10:02');
+o = order();
+v = visit('package-checkout', [`get=o:${o.token}`]);
+expect(/<p class="sub cooling">Access to the courses starts as soon as you pay\. You have 7 days to change your mind and get your money back in full, as long as the learner has not attended a live lesson or watched a recording\. See our <a href="\/cancellation-policy\/">Cancellation Policy<\/a>\.<\/p>\s*<form method="post"/.test(v.html), 'Checkout does not hold the line about the 7 days above Pay');
+same(orders(v.site).pop().start_told || '', '', 'the order before Pay is pressed');
+// a press that is not a person's is not kept
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' })]);
+same(orders(v.site).pop().start_told || '', '', 'a press without the form\'s guard');
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' }), drawn()]);
+const toldAt = String(Math.floor(Date.parse('2027-01-20T10:02:00+02:00') / 1000));
+same(orders(v.site).pop().start_told, toldAt, 'the order once Pay is pressed');
+// the first press stays, whatever follows
+at('2027-01-21T09:00');
+v = visit('package-checkout', [`get=o:${o.token}`, ...post({ sxp_form: 'pay' }), drawn()]);
+same(orders(v.site).pop().start_told, toldAt, 'the order after a second press');
+t = text(visit('x', [`admin-page=sxp_order_box:${o.id}`, 'user=staff']).html);
+has(t, 'Asked To Start Now Wednesday 20 January 2027 at 10:02, by pressing Pay under the line about the 7 days to change their mind', 'the order\'s screen');
 
 console.log(`billing cases: ${stories} stories, ${visits} visits, errors`, JSON.stringify(errors, null, 1));
 process.exit(errors.length ? 1 : 0);

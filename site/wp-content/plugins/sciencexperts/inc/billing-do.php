@@ -193,6 +193,11 @@ function sxp_bill_checkout_pay( $order ) {
 	if ( ! sxp_form_ok() || ! sxp_checkout_ready() || ! sxp_within_limit( 'checkout', 12 ) ) {
 		$go( 'unavailable' );
 	}
+	// The page says, above this button, that access starts as soon as they pay and that they have 7 days to
+	// change their mind. The first press is kept on the order as the moment they asked to start (22 Dec, gap F10).
+	if ( '' === (string) $order['start_told'] ) {
+		sxp_order_set( (int) $order['id'], array( 'start_told' => (string) sxp_now()->getTimestamp() ) );
+	}
 	if ( sxp_bill_today() > sxp_billing_last_date( $order['year'] ) || ( function_exists( 'sxp_fact' ) && sxp_fact( 'year' ) !== $order['year'] ) ) {
 		$go( 'closed' );
 	}

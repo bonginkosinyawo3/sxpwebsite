@@ -127,6 +127,8 @@ function sxp_register_handle() {
 			if ( 'done' !== $step ) {
 				sxp_register_go( array( 'step' => 'done', 'r' => $record['token'] ) );
 			}
+			// This browser is remembered as the one that registered, so Choose Subjects need not ask again (inc/choose.php).
+			sxp_registered_cookie( $record['token'] );
 			sxp_register_state( array( 'step' => 'done' ) );
 			return;
 		}

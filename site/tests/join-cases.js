@@ -270,5 +270,52 @@ begin('emails cannot be sent');
 v = visit('tutor-application', [...whole(), 'mail=down']);
 expect(sentTo(v) === '/tutor-application/?sent=1' && records(v).length === 1 && kept().length === 3, 'an application was lost because the emails could not be sent');
 
+// ---------- positions opened and closed in Settings (owner, 22 Dec: close the gaps) ----------
+// An administrator takes the tick off a position under Registrations, Settings: it leaves Join Our Team and the
+// application form, and nobody can apply for it.
+{
+  const code = crypto.createHash('md5').update('shim-nonce' + 'sxp_save_settings').digest('hex');
+  const ALL = cards.map(c => c[0]);
+  const save = (open, more = ['user=staff', 'post=jobs_listed:1']) => visit('x', ['admin-post=sxp_save_settings', `post=_wpnonce:${code}`, ...open.map(k => `post=jobs_open[]:${k}`), ...more]);
+  const listed = html => [...html.matchAll(/<a class="job" href="\/join-our-team\/\?job=([a-z0-9-]+)">/g)].map(m => m[1]);
+  begin('positions opened and closed');
+  v = visit('x', ['admin-page=sxp_settings_page', 'user=staff']);
+  const ticks = [...v.html.matchAll(/<input type="checkbox" name="jobs_open\[\]" value="([a-z0-9-]+)"( checked=['"]checked['"])?> ([^<]*)<\/label>/g)];
+  expect(/<h2>Tutor Positions<\/h2>/.test(v.html) && ticks.length === 15 && ticks.every(t => t[2]) && ticks.map(t => t[1]).join() === ALL.join() && unescape(ticks[0][3]) === 'Gr. 12 CAPS Maths Tutor' && /<input type="hidden" name="jobs_listed" value="1">/.test(v.html), `the positions in Settings: ${ticks.length}, ticked ${ticks.filter(t => t[2]).length}`);
+  // Geography and every IEB position are closed
+  const CLOSED = ['caps-11-geography', ...ALL.filter(k => k.startsWith('ieb-'))];
+  v = save(ALL.filter(k => !CLOSED.includes(k)));
+  expect(/^REDIRECT .*sxp_saved=yes/.test(v.html) && JSON.stringify(v.site.options.sxp_jobs_closed) === JSON.stringify(CLOSED), `closing positions: ${v.html.slice(0, 90)}, kept ${JSON.stringify(v.site.options.sxp_jobs_closed)}`);
+  v = visit('x', ['admin-page=sxp_settings_page', 'user=staff']);
+  expect([...v.html.matchAll(/name="jobs_open\[\]" value="([a-z0-9-]+)" checked/g)].length === 9 && /name="jobs_open\[\]" value="caps-11-geography"> Gr\. 11 CAPS Geography Tutor/.test(v.html), 'Settings does not show the closed positions without their tick');
+  v = visit('join-our-team');
+  expect(listed(v.html).length === 9 && !listed(v.html).includes('caps-11-geography') && /<p class="count">9 positions available for CAPS\.<\/p>/.test(v.html) && /<div class="jobs-set" data-curric="ieb" hidden>\s*<p class="count">No IEB positions are open at the moment\.<\/p>\s*<div class="jobs">\s*<\/div>/.test(v.html), `Join Our Team with positions closed: ${listed(v.html).length} listed`);
+  // a closed position has no page, is not offered on the form, and cannot be applied for
+  v = visit('join-our-team', ['get=job:caps-11-geography']);
+  expect(/<h1>Become Part Of The ScienceXperts Team<\/h1>/.test(v.html) && !/Geography Tutor/.test(v.html), 'a closed position still has a page');
+  v = visit('tutor-application', ['get=job:ieb-12-life-sciences']);
+  expect(!/<option value="ieb-12-life-sciences"/.test(v.html) && !/<option value="caps-11-geography"/.test(v.html) && /<option value="caps-12-maths"/.test(v.html) && !/<option value="[a-z0-9-]+" selected>Gr\./.test(v.html), 'the form offers a closed position, or opens with it chosen');
+  const sentBefore = (v.site.mail || []).length;
+  v = visit('tutor-application', whole());   // the answers ask for ieb-12-life-sciences, which is closed now
+  expect(!/^REDIRECT/.test(v.html) && line(v.html, 'job') !== '' && (v.site.mail || []).length === sentBefore && !Object.values(v.site.posts || {}).some(p => p.type === 'sxp_application'), `an application for a closed position: ${v.html.slice(0, 60)}, line "${line(v.html, 'job')}"`);
+  // a form without the list (an older copy of the screen) changes nothing; someone who is not an administrator changes nothing
+  v = save([], ['user=staff']);
+  expect(JSON.stringify(v.site.options.sxp_jobs_closed) === JSON.stringify(CLOSED), 'a form without the list of positions changed them');
+  v = save(ALL, ['user=tutor', 'post=jobs_listed:1']);
+  expect(/^DIED/.test(v.html) && JSON.stringify(v.site.options.sxp_jobs_closed) === JSON.stringify(CLOSED), `a tutor saving Settings: ${v.html.slice(0, 60)}`);
+  // every tick back on, with one that is not a position: all open again
+  v = save([...ALL, 'made-up']);
+  expect(JSON.stringify(v.site.options.sxp_jobs_closed) === '[]' && listed(visit('join-our-team').html).length === 15, `opening every position again: ${JSON.stringify(v.site.options.sxp_jobs_closed)}`);
+  // every tick off: nothing is open, and the page says so for both
+  v = save([]);
+  v = visit('join-our-team');
+  expect(listed(v.html).length === 0 && /No CAPS positions are open at the moment\./.test(v.html) && /No IEB positions are open at the moment\./.test(v.html), 'with every position closed the page still lists one');
+  // saved junk closes nothing
+  const junk = JSON.parse(fs.readFileSync(db, 'utf8')); junk.options.sxp_jobs_closed = 'caps-12-maths'; fs.writeFileSync(db, JSON.stringify(junk));
+  expect(listed(visit('join-our-team').html).length === 15, 'a closed list that is not a list closed a position');
+  junk.options.sxp_jobs_closed = [['x'], 7, 'caps-12-maths']; fs.writeFileSync(db, JSON.stringify(junk));
+  expect(listed(visit('join-our-team').html).length === 14, 'a list with junk in it did not close the one real position');
+}
+
 console.log(`join our team cases: ${stories} stories, ${visits} visits, errors`, JSON.stringify(errors, null, 1));
 process.exit(errors.length ? 1 : 0);

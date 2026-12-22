@@ -92,7 +92,7 @@ else :
 		$sxp_list = sxp_jobs_for( $sxp_curric );
 		?>
     <div class="jobs-set" data-curric="<?php echo esc_attr( $sxp_curric ); ?>"<?php echo $sxp_curric === $sxp_want ? '' : ' hidden'; ?>>
-      <p class="count"><?php echo esc_html( sxp_position_words( count( $sxp_list ) ) . ' available for ' . sxp_curric_label( $sxp_curric ) . '.' ); ?></p>
+      <p class="count"><?php echo esc_html( $sxp_list ? sxp_position_words( count( $sxp_list ) ) . ' available for ' . sxp_curric_label( $sxp_curric ) . '.' : 'No ' . sxp_curric_label( $sxp_curric ) . ' positions are open at the moment.' ); ?></p>
       <div class="jobs">
 		<?php foreach ( $sxp_list as $sxp_one ) : ?>
         <a class="job" href="<?php sxp_link( 'join', array( 'job' => $sxp_one['key'] ) ); ?>"><h2><?php echo esc_html( $sxp_one['title'] ); ?></h2><span>View Job<?php echo $sxp_arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></a>

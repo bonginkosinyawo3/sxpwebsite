@@ -5,6 +5,8 @@
  * With the first payment (inc/billing.php) the learner gets an account, and so does the parent when the parent
  * filled in the Choose Subjects form; the parent's account is linked to the learner's (inc/parents.php). Each
  * new account gets WordPress's email with a link to choose a password, in our words (the theme's inc/login.php).
+ * When the learner filled in the form, the parent named on the registration gets an account as well, linked to
+ * the learner (22 Dec, closing gap F7: we added it by hand before). The package stays the learner's.
  *
  * The learner's classes follow the subscription: sxp_family_sync() enrols the learner in the Tutor LMS courses
  * of the package's subjects while the classes are open, and closes those enrolments when the subjects change,
@@ -118,12 +120,49 @@ function sxp_family_accounts( $order ) {
 			}
 			$holder = $parent;
 		}
+	} else {
+		// The learner filled in the form: the parent named on the registration gets an account too.
+		list( $parent, $new ) = sxp_family_registered_parent( $order, $learner );
+		if ( $parent && $new ) {
+			$made[] = $parent;
+		}
 	}
 	return array(
 		'learner' => $learner,
 		'holder'  => $holder,
 		'made'    => $made,
 	);
+}
+
+/**
+ * For an order the learner filled in: finds or makes the account of the parent named on the order's registration,
+ * and links it to the learner. Nothing is done when the registration names no parent's email, when that email is
+ * the learner's own, or when it belongs to an account that is not a parent's or is the parent of another learner
+ * (staff sort those out, as before).
+ *
+ * @param array $order      From sxp_order_get().
+ * @param int   $learner_id The learner's account.
+ * @return array( int account number or 0, bool whether it was made now )
+ */
+function sxp_family_registered_parent( $order, $learner_id ) {
+	$record = (int) ( $order['registration'] ?? 0 ) ? sxp_registration_get( (int) $order['registration'] ) : null;
+	$email  = $record ? trim( (string) $record['parent_email'] ) : '';
+	if ( '' === $email || ! is_email( $email ) || 0 === strcasecmp( $email, (string) $order['learner_email'] ) ) {
+		return array( 0, false );
+	}
+	$have = get_user_by( 'email', $email );
+	if ( $have ) {
+		$child = sxp_is_parent( $have ) ? (int) get_user_meta( (int) $have->ID, 'sxp_parent_of', true ) : -1;
+		if ( -1 === $child || ( $child && $child !== (int) $learner_id ) ) {
+			return array( 0, false );
+		}
+	}
+	$parts                = preg_split( '/\s+/', trim( (string) $record['parent_name'] ), 2 );
+	list( $parent, $new ) = sxp_family_account( $email, (string) ( $parts[0] ?? '' ), (string) ( $parts[1] ?? '' ), sxp_parent_role() );
+	if ( $parent && sxp_is_parent( $parent ) && ! (int) get_user_meta( $parent, 'sxp_parent_of', true ) ) {
+		update_user_meta( $parent, 'sxp_parent_of', (int) $learner_id );
+	}
+	return array( (int) $parent, (bool) $new );
 }
 
 /**

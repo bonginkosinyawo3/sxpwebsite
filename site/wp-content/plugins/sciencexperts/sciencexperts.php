@@ -64,4 +64,6 @@ require SXP_PLUGIN_DIR . '/inc/announce-mail.php';
 require SXP_PLUGIN_DIR . '/inc/joined.php';
 require SXP_PLUGIN_DIR . '/inc/recordings.php';
 require SXP_PLUGIN_DIR . '/inc/class-list.php';
+require SXP_PLUGIN_DIR . '/inc/family-page.php';
+require SXP_PLUGIN_DIR . '/inc/overview.php';
 require SXP_PLUGIN_DIR . '/inc/examples.php';

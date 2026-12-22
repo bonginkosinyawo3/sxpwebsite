@@ -51,6 +51,7 @@ get_header();
 <?php if ( '' !== $sxp_dates ) : ?>
       <p class="sub dates"><?php echo esc_html( $sxp_dates ); ?></p>
 <?php endif; ?>
+      <p class="sub cooling">Access to the courses starts as soon as you pay. You have 7 days to change your mind and get your money back in full, as long as the learner has not attended a live lesson or watched a recording. See our <a href="<?php sxp_link( 'cancellation' ); ?>">Cancellation Policy</a>.</p>
       <form method="post" action="<?php sxp_link( 'checkout', array( 'o' => $sxp_order['token'] ) ); ?>" id="pay-form">
         <input type="hidden" name="sxp_form" value="pay">
         <?php sxp_form_guard_fields(); ?>

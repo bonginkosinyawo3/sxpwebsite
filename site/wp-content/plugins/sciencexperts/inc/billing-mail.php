@@ -94,6 +94,10 @@ function sxp_mail_package_paid( $sub, $payment, $made, $report ) {
 	} elseif ( $for_child ) {
 		$log_in = 'We have sent ' . $p['learner'] . ' an email with a link to choose a password.';
 	}
+	// The learner filled in the form and their parent's account was made with it (inc/family.php).
+	if ( $p['own'] && array_diff( $made, array( (int) $sub['holder'], (int) $sub['learner'] ) ) ) {
+		$log_in = trim( $log_in . ' Your parent has an account too, to follow your progress: we have sent them an email with a link to choose a password.' );
+	}
 	$lines = array_merge(
 		array(
 			$p['hello'],

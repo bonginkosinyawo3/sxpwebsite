@@ -228,7 +228,8 @@ SXP.assessments = {
     due:new Date(2027,1,8,18,0), marks:25,
     paper:{ t:'PDF', n:'Question paper' },
     done:{ at:new Date(2027,1,7,17,5).getTime(), files:['Number patterns page 1.jpg','Number patterns page 2.jpg'] } },
-  'ls-q1': { kind:'quiz', subject:'Life Sciences', topic:'Biodiversity of animals', title:'Body plans quiz',
+  // tries: how many times the tutor lets the quiz be taken (one when it is left out). The best mark counts. Proposed.
+  'ls-q1': { kind:'quiz', subject:'Life Sciences', topic:'Biodiversity of animals', title:'Body plans quiz', tries:3,
     about:['Five quick questions on symmetry, tissue layers, the gut and the body cavity. Use it to check what you remember after the two lessons.'],
     questions:[
       { q:'Which phylum has animals with no true tissues and, in most cases, no symmetry?',

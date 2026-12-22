@@ -29,9 +29,11 @@ function sxp_order_statuses() {
  * 'subjects' is the chosen subjects with an upright bar between them; 'registration' is the number of the
  * learner's registration. Every order has one: nobody chooses a package before registering (inc/choose.php).
  * 'charge' is the answer to "When would you like to be charged?": 16, 26, 1 or own (sxp_charge_options()).
+ * 'start_told' is the moment Pay was first pressed at Checkout, under the line that says access starts as soon as
+ * they pay and that they have 7 days to change their mind (the Cancellation Policy's section 3.1), in seconds.
  */
 function sxp_order_fields() {
-	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token', 'charge', 'made_at', 'nudged' );
+	return array( 'plan', 'curric', 'size', 'price', 'grade', 'subjects', 'who', 'parent_name', 'parent_email', 'learner_first', 'learner_last', 'learner_email', 'year', 'status', 'registration', 'token', 'charge', 'made_at', 'nudged', 'start_told' );
 }
 
 /**
@@ -257,6 +259,8 @@ function sxp_order_box( $post ) {
 		'Account Holder Email' => $email,
 		'Learner'              => trim( $record['learner_first'] . ' ' . $record['learner_last'] ),
 		'Learner Email'        => $record['learner_email'],
+		// Pay was pressed under Checkout's line about access starting at once and the 7 days to change their mind.
+		'Asked To Start Now'   => (int) $record['start_told'] ? wp_date( 'l j F Y', (int) $record['start_told'] ) . ' at ' . wp_date( 'H:i', (int) $record['start_told'] ) . ', by pressing Pay under the line about the 7 days to change their mind' : '',
 	);
 	wp_nonce_field( 'sxp_order_' . $post->ID, 'sxp_order_nonce' );
 	echo '<table class="form-table" role="presentation">';

@@ -467,7 +467,8 @@ footer{background:
 .total{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;align-items:center;margin-top:18px;padding:16px 18px;background:var(--pale);border-radius:12px;font-size:17px;color:var(--muted)}
 .total strong{color:var(--deep);font-size:22px}
 .total[hidden]{display:none}
-.panel .sub.dates{margin-top:10px}
+.panel .sub.dates,.panel .sub.cooling{margin-top:10px}
+.panel .sub.cooling a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .btn-paystack{background:#011b33;color:#fff}
 .btn-paystack b{font-weight:800;letter-spacing:.01em;margin-left:4px}
 .btn-paystack:hover{background:#0b2f52}

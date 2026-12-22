@@ -53,7 +53,8 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
           return { question_id: qid, question_title: q.q, question_description: q.more || '', answer_explanation: q.why ? `<p>${esc(q.why)}</p>` : '', question_type: q.type || 'single_choice', question_settings: q.settings === undefined ? '' : q.settings, question_mark: q.mark == null ? '1.00' : Number(q.mark).toFixed(2),
             answers: q.options.map((o, oi) => ({ answer_id: qid * 10 + oi + 1, answer_title: o, is_correct: (q.right ? q.right.includes(oi) : oi === q.answer) ? '1' : '0', answer_view_format: q.format || 'text' })) };
         });
-        (site.meta[sid] = site.meta[sid] || {}).tutor_quiz_option = { time_limit: { time_value: step.time || 0, time_type: 'minutes' }, attempts_allowed: 10, passing_grade: 80, max_questions_for_answer: 10, questions_order: 'rand' };
+        // `allowed`: the tutor switched on the quiz's limit on attempts and set it to this many ('any' is a limit of 0: no limit)
+        (site.meta[sid] = site.meta[sid] || {}).tutor_quiz_option = { time_limit: { time_value: step.time || 0, time_type: 'minutes' }, attempts_allowed: step.allowed === 'any' ? 0 : step.allowed || 10, ...(step.allowed ? { limit_attempts_allowed: '1' } : {}), passing_grade: 80, max_questions_for_answer: 10, questions_order: 'rand' };
       }
       // An assignment's question paper and anything else attached: files in the media library.
       if (step.kind === 'tutor_assignments' && step.paperFiles && step.paperFiles.length) (site.meta[sid] = site.meta[sid] || {})._tutor_assignment_attachments = step.paperFiles.map(f => {
@@ -140,7 +141,7 @@ function mockAssessment(a) {
   const quiz = a.kind === 'quiz', at = ms => sast(new Date(ms));
   const step = { title: a.title, kind: quiz ? 'tutor_quiz' : 'tutor_assignments', content: textHtml(a.about || []) };
   // The mock's questions are ones our own page can show, so the quiz is saved with its questions and answers.
-  if (quiz) Object.assign(step, { questions: a.questions.length, paper: a.questions });
+  if (quiz) Object.assign(step, { questions: a.questions.length, paper: a.questions, allowed: a.tries || 0 });
   else Object.assign(step, { due: sast(a.due), marks: a.marks, paperFiles: a.paper ? mockFiles([a.paper]) : [] });
   step.sent = !a.done ? false : quiz
     ? { at: at(a.done.at), earned: a.questions.filter((q, n) => a.done.picks[n] === q.answer).length, total: a.questions.length, picks: a.done.picks }
