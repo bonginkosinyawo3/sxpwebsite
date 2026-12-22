@@ -252,6 +252,9 @@ foreach ( $argv as $shim_arg ) {
 	if ( 0 === strpos( $shim_arg, 'admin-post=' ) ) {
 		$shim['adminpost'] = substr( $shim_arg, 11 );
 	}
+	if ( 0 === strpos( $shim_arg, 'ajax=' ) ) {
+		$shim['ajax'] = substr( $shim_arg, 5 );
+	}
 	if ( 0 === strpos( $shim_arg, 'admin-page=' ) ) {
 		$shim['adminpage'] = substr( $shim_arg, 11 );
 	}
@@ -1292,6 +1295,14 @@ function wp_insert_post( $post ) {
 		if ( isset( $post['menu_order'] ) ) {
 			$shim['db']['posts'][ $id ]['order'] = (int) $post['menu_order'];
 		}
+		// As WordPress does: the details handed over with the record are saved first, then a record that starts
+		// out published says so (an announcement the timetable posts about a change for one day).
+		foreach ( (array) ( $post['meta_input'] ?? array() ) as $key => $value ) {
+			update_post_meta( $id, $key, $value );
+		}
+		if ( 'publish' === $post['post_status'] ) {
+			do_action( 'publish_' . $post['post_type'], $id );
+		}
 		return $id;
 	}
 	$shim['made'][] = $post['post_name'] . ' "' . $post['post_title'] . '" ' . $post['post_status'];
@@ -2003,6 +2014,13 @@ function wp_create_nonce( $action ) {
 function wp_verify_nonce( $nonce, $action ) {
 	return md5( 'shim-nonce' . $action ) === $nonce ? 1 : false;
 }
+function check_ajax_referer( $action, $name = '_wpnonce', $stop = true ) {
+	$right = ( $_POST[ $name ] ?? $_GET[ $name ] ?? '' ) === md5( 'shim-nonce' . $action );
+	if ( ! $right && $stop ) {
+		wp_die( '-1' );
+	}
+	return $right ? 1 : false;
+}
 function check_admin_referer( $action ) {
 	if ( ( $_POST['_wpnonce'] ?? $_GET['_wpnonce'] ?? '' ) !== md5( 'shim-nonce' . $action ) ) {
 		wp_die( 'The link you followed has expired.' );
@@ -2597,6 +2615,16 @@ if ( $shim['adminpage'] ) {
 	}
 	file_put_contents( $shim['out'], ob_get_clean() );
 	fwrite( STDERR, 'admin screen ' . $shim['adminpage'] . ', notices: ' . ( $GLOBALS['shim_notices'] ?? 0 ) . "\n" );
+	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
+}
+
+// A page's script says something in the background (admin-ajax.php): the answer goes to the out file.
+if ( ! empty( $shim['ajax'] ) ) {
+	// WordPress runs this for people who are signed in only.
+	if ( is_user_logged_in() ) {
+		do_action( 'wp_ajax_' . $shim['ajax'] );
+	}
+	file_put_contents( $shim['out'], "0\n" );
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 }
 

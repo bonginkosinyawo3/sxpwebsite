@@ -279,6 +279,9 @@ function sxp_eye_said( $did ) {
 		'hidden' => 'This step is hidden from learners.',
 		'shown'  => 'Learners can see this step again.',
 		'eye'    => 'That did not save. Please try again.',
+		// which live lesson a recording is of (inc/recordings.php)
+		'tied'   => 'Learners now see which live lesson this is the recording of.',
+		'untied' => 'This recording is no longer tied to a live lesson.',
 	);
 	return $lines[ $did ] ?? '';
 }

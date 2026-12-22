@@ -162,6 +162,8 @@
 #  37. formulas in a lesson's text (owner, 22 Dec): a formula comes through WordPress's tidying as typed, the
 #      browser draws it with KaTeX from the theme and nothing from another site, and a lesson without one fetches
 #      nothing more (formula-cases.js, which serves the theme's files itself on a spare port)
+#  38. changes to the timetable for one day, who pressed Join and a recording tied to its live lesson (owner,
+#      22 Dec): told inside timetable-cases.js, live-cases.js and eye-cases.js
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.

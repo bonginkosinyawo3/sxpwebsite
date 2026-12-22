@@ -52,7 +52,7 @@ const L1 = TEAMS(1), L2 = TEAMS(2);
 begin('the screen');
 let v = screen('');
 let tabs = [...v.html.matchAll(/<a class="nav-tab( nav-tab-active)?" href="([^"]*)">([^<]*)<\/a>/g)].map(m => [m[3], unescape(m[2]), !!m[1]]);
-expect(tabs.map(t => t[0]).join() === 'CAPS Grade 10,CAPS Grade 11,CAPS Grade 12,IEB Grade 10,IEB Grade 11,IEB Grade 12,Dates And Breaks', `the tabs: ${tabs.map(t => t[0])}`);
+expect(tabs.map(t => t[0]).join() === 'CAPS Grade 10,CAPS Grade 11,CAPS Grade 12,IEB Grade 10,IEB Grade 11,IEB Grade 12,Dates And Breaks,Changes For One Day', `the tabs: ${tabs.map(t => t[0])}`);
 expect(tabs[0][2] && tabs.filter(t => t[2]).length === 1 && tabs[1][1] === `${ADMIN}&set=caps-11` && tabs[6][1] === `${ADMIN}&set=dates`, `the first tab is not the open one, or the tabs lead elsewhere: ${JSON.stringify(tabs.slice(0, 2))}`);
 v = screen('caps-11');
 let r = formRows(v.html);
@@ -303,6 +303,136 @@ expect(!/<script>alert|javascript:/.test(v.html), 'saved junk reached the page')
 a = answer(visit(['now=2027-02-09T14:10', 'ask=sxp_timetable', `ask=sxp_learner_lessons:${LEARNER},7`]));
 expect(a[0].slots.length === 3 && a[0].first === '' && a[0].last === '' && a[0].breaks.length === 0 && a[0].slots[2].join === '' && a[0].slots[2].link === '', `what is kept of saved junk: ${JSON.stringify(a[0]).slice(0, 300)}`);
 expect(a[1].map(l => `${l.subject} ${l.start.date.slice(5, 16)} opens ${l.opens.date.slice(11, 16)}`).join('; ') === 'Economics 02-10 18:00 opens 17:45; Mathematics 02-15 18:00 opens 17:45', `the learner's lessons ahead: ${a[1].map(l => `${l.subject} ${l.start.date.slice(5, 16)} opens ${l.opens.date.slice(11, 16)}`).join('; ')}`);
+
+// ---------- changes for one day (owner, 22 Dec: close the gaps) ----------
+// A lesson cancelled, added once or moved, set under the screen's last tab; the standing week stays as it is.
+{
+  const NOW = 'now=2027-02-09T14:10';
+  const code = action => crypto.createHash('md5').update('shim-nonce' + action).digest('hex');
+  const add = (boxes, more = ['user=staff']) => visit(['admin-post=sxp_add_change', `post=_wpnonce:${code('sxp_add_change')}`, NOW, ...Object.entries({ kind: '', course: '', date: '', to: '', start: '', end: '', link: '', ...boxes }).map(([k, val]) => `post=${k}:${val}`), ...more]);
+  const remove = (id, more = ['user=staff']) => visit(['admin-post=sxp_remove_change', `post=_wpnonce:${code('sxp_remove_change')}`, `post=id:${id}`, NOW, ...more]);
+  const kept = v2 => v2.site.options.sxp_timetable_changes || [];
+  // the announcements a change posted: the ones the site did not start with
+  const HAD = Object.keys(siteFromMock().site.posts);
+  const news = v2 => Object.entries(v2.site.posts).filter(([id, p]) => p.type === 'sxp_announcement' && !HAD.includes(id)).map(([id, p]) => ({ id: Number(id), ...p, ...(v2.site.meta[id] || {}) }));
+  const ahead = (days = 7) => told(answer(visit([NOW, `ask=sxp_learner_lessons:${LEARNER},${days}`]))[0]);
+  const listed = html => [...html.matchAll(/<tr>\s*<td>([^<]*)<\/td>\s*<td style="width:110px">\s*<form[^>]*>\s*<input type="hidden" name="action" value="sxp_remove_change">\s*<input type="hidden" name="id" value="([^"]*)">/g)].map(m => [unescape(m[1]), m[2]]);
+  const LS = 'caps-11-life-sciences', MA = 'caps-11-mathematics';
+
+  begin('changes for one day: the screen', siteFromMock().site);
+  v = screen('changes', [NOW]);
+  expect(/<a class="nav-tab nav-tab-active" href="[^"]*set=changes">Changes For One Day<\/a>/.test(v.html) && /<h2>Changes Ahead<\/h2>\s*<p>None\. Every lesson runs as the week says\.<\/p>/.test(v.html) && !/name="day\[\]"/.test(v.html), 'the tab with no change does not say so, or shows a week');
+  expect([...v.html.matchAll(/<option value="(off|extra|moved)"( selected='selected'| selected="selected")?>([^<]*)<\/option>/g)].map(m => m[3]).join('; ') === 'No lesson on this day; An extra lesson on this day; The lesson of this day moves', 'the kinds of change offered');
+  expect(/<option value="caps-11-life-sciences">CAPS Grade 11 Life Sciences<\/option>/.test(v.html) && /name="date"/.test(v.html) && /name="to"/.test(v.html) && /name="start"/.test(v.html) && /name="end"/.test(v.html) && /name="link"/.test(v.html), 'a box of the form is missing');
+  expect(/<input type="checkbox" name="tell" value="1" checked=['"]checked['"]> Post an announcement about it/.test(v.html), 'Tell The Class is not ticked to begin with');
+
+  begin('a lesson cancelled, added once and moved', siteFromMock().site);
+  const before = ahead();
+  const pdfBefore = JSON.stringify(pdf(visit(['user=learner', NOW]).html).pages);
+  expect(before.includes('2027-02-09 18:00 19:30 Life Sciences') && before.includes('2027-02-12 19:50 21:30 Mathematics') && !before.some(l => /^2027-02-10 16:00/.test(l)), `the week before any change: ${before.slice(0, 4).join('; ')}`);
+  // 1. no Life Sciences today, and the class is told
+  v = add({ kind: 'off', course: LS, date: '2027-02-09', tell: '1' });
+  expect(sentTo(v) === `${ADMIN}&set=changes&sxp_saved=told` && kept(v).length === 1 && kept(v)[0].kind === 'off' && kept(v)[0].course === LS && kept(v)[0].date === '2027-02-09' && /^[0-9a-f]{10}$/.test(kept(v)[0].id), `a cancelled lesson: sent to ${sentTo(v) || v.html.slice(0, 80)}, kept ${JSON.stringify(kept(v))}`);
+  let n = news(v);
+  expect(n.length === 1 && n[0].status === 'publish' && n[0].title === 'No Life Sciences Lesson On Tuesday 9 February' && n[0]._sxp_for === `course:${LS}` && n[0]._sxp_to === 'both' && n[0]._sxp_email === '1'
+    && n[0]._sxp_text === 'The CAPS Grade 11 Life Sciences live lesson on Tuesday 9 February, 18:00 to 19:30, will not take place.\nThe lessons after it go on as the timetable says.', `the announcement of a cancelled lesson: ${JSON.stringify(n)}`);
+  expect((v.site.cron || []).filter(j => j.hook === 'sxp_announce_mail_run' && j.args[0] === n[0].id).length === 1, `its email is not booked once: ${JSON.stringify(v.site.cron || [])}`);
+  let now2 = ahead();
+  expect(!now2.includes('2027-02-09 18:00 19:30 Life Sciences') && now2.includes('2027-02-13 16:45 18:15 Life Sciences') && now2.length === before.length - 1, `after the cancellation: ${now2.slice(0, 4).join('; ')}`);
+  // 2. an extra Mathematics lesson tomorrow, with the course's usual link, and nobody told
+  v = add({ kind: 'extra', course: MA, date: '2027-02-10', start: '16:00', end: '17:00' });
+  expect(sentTo(v) === `${ADMIN}&set=changes&sxp_saved=change` && kept(v).length === 2 && news(v).length === 1, `an extra lesson: sent to ${sentTo(v) || v.html.slice(0, 80)}, ${kept(v).length} kept, ${news(v).length} announcements`);
+  let got = answer(visit([NOW, `ask=sxp_learner_lessons:${LEARNER},7`]))[0];
+  const extra = got.find(l => l.start.date.slice(0, 16) === '2027-02-10 16:00');
+  const usual = mock.site.options.sxp_timetable.slots.find(x => x.course === MA).link;
+  expect(extra && extra.subject === 'Mathematics' && extra.end.date.slice(11, 16) === '17:00' && extra.opens.date.slice(11, 16) === '15:45' && extra.once === true && extra.from === '' && extra.link === usual && usual !== '', `the extra lesson: ${JSON.stringify(extra).slice(0, 400)}`);
+  // 3. Friday's Mathematics moves to Sunday morning, with a link of its own, and the class is told
+  v = add({ kind: 'moved', course: MA, date: '2027-02-12', to: '2027-02-14', start: '10:00', end: '11:30', link: L2, tell: '1' });
+  n = news(v);
+  expect(sentTo(v) === `${ADMIN}&set=changes&sxp_saved=told` && kept(v).length === 3 && n.length === 2 && n[1].title === 'Mathematics Lesson Moved To Sunday 14 February'
+    && n[1]._sxp_text === 'The CAPS Grade 11 Mathematics live lesson of Friday 12 February has moved to Sunday 14 February, from 10:00 to 11:30.\nJoin it from your dashboard, as you join every lesson.', `a moved lesson: ${sentTo(v)}, ${JSON.stringify(n[1])}`);
+  got = answer(visit([NOW, `ask=sxp_learner_lessons:${LEARNER},7`]))[0];
+  const moved = got.find(l => l.start.date.slice(0, 16) === '2027-02-14 10:00');
+  expect(moved && moved.subject === 'Mathematics' && moved.from === '2027-02-12' && moved.link === L2 && !told(got).includes('2027-02-12 19:50 21:30 Mathematics') && told(got).length === before.length, `the moved lesson: ${JSON.stringify(moved).slice(0, 300)}; ${told(got).length} lessons ahead, ${before.length} before`);
+  expect(told(got).join() === [...told(got)].sort().join(), `the lessons ahead are not in time order: ${told(got).join('; ')}`);
+  // the screen lists them by date, each with Remove
+  v = screen('changes', [NOW, 'get=sxp_saved:told']);
+  let rows2 = listed(v.html);
+  expect(rows2.map(x => x[0]).join(' | ') === 'No CAPS Grade 11 Life Sciences lesson on Tuesday 9 February. | An extra CAPS Grade 11 Mathematics lesson on Wednesday 10 February, 16:00 to 17:00. | The CAPS Grade 11 Mathematics lesson of Friday 12 February has moved to Sunday 14 February, 10:00 to 11:30.', `the changes ahead: ${rows2.map(x => x[0]).join(' | ')}`);
+  expect(/<div class="notice notice-success"><p>Change added\. It is on the dashboard now, and an announcement was posted to the class: it leaves by email in five minutes\.<\/p><\/div>/.test(v.html), 'the notice after telling the class');
+  // the Timetable page is the week as it runs; its PDF stays the standing week
+  v = visit(['user=learner', NOW]);
+  c = cells(v.html);
+  const day = name => { const i = c.findIndex(x => x.day === name); return c.slice(i, i + Number(c[i].span)).map(x => `${x.start} ${x.subject}`).join(', '); };
+  expect(day('Tuesday') === '19:50 Physical Sciences' && day('Wednesday') === '16:00 Mathematics, 19:50 Physical Sciences' && day('Friday') === '18:00 Accounting' && day('Sunday').startsWith('10:00 Mathematics, 16:45 Accounting'), `the changed days: Tue ${day('Tuesday')}; Wed ${day('Wednesday')}; Fri ${day('Friday')}; Sun ${day('Sunday')}`);
+  const note = (v.html.match(/<p class="tt-note tt-changes"><svg[\s\S]*?<\/svg><span><b>This week is different\.<\/b> ([^<]*)<\/span><\/p>/) || [])[1] || '';
+  expect(note === 'No Life Sciences lesson on Tuesday 9 February. An extra Mathematics lesson on Wednesday 10 February, 16:00 to 17:00. The Mathematics lesson of Friday 12 February has moved to Sunday 14 February, 10:00 to 11:30.', `the sentence above the week: "${note}"`);
+  expect(v.html.indexOf('tt-changes') < v.html.indexOf('tt-card') && JSON.stringify(pdf(v.html).pages) === pdfBefore, 'the sentence is not above the table, or the PDF changed');
+  // the week after has no change
+  v = visit(['user=learner', 'now=2027-02-16T14:10']);
+  expect(!/tt-changes/.test(v.html) && cells(v.html).length === 14, `the week after: ${cells(v.html).length} rows${/tt-changes/.test(v.html) ? ', and a sentence about changes' : ''}`);
+  // a parent and the team read the same week
+  for (const who of ['advisor', 'staff']) { const seen = visit([`user=${who}`, NOW]).html; expect(/This week is different\./.test(seen), `${who} does not see the changed week: ${(seen.match(/<caption>[^<]*|class="card empty">[^<]*|^REDIRECT.*/m) || [seen.slice(0, 80)])[0]}`); }
+  // removing the cancellation brings the lesson back
+  v = remove(rows2[0][1]);
+  expect(sentTo(v) === `${ADMIN}&set=changes&sxp_saved=removed` && kept(v).length === 2 && ahead().includes('2027-02-09 18:00 19:30 Life Sciences'), `removing a change: ${sentTo(v)}, ${kept(v).length} kept`);
+  v = remove('nothing');
+  expect(kept(v).length === 2, 'removing a change that is not there took one away');
+
+  begin('a change that is refused', siteFromMock().site);
+  const refused = (boxes, want, had = 0) => {
+    const r2 = add(boxes);
+    const said = problems(screen('changes', [NOW, 'get=sxp_err:1']).html);
+    expect(sentTo(r2) === `${ADMIN}&set=changes&sxp_err=1` && kept(r2).length === had && said.join(' | ') === want.join(' | '), `${JSON.stringify(boxes)}: sent to ${sentTo(r2) || r2.html.slice(0, 60)}, said "${said.join(' | ')}"`);
+  };
+  refused({}, ['Choose what changes.', 'Choose the course.', 'Choose the date.']);
+  refused({ kind: 'off', course: 'caps-11-history', date: '2027-02-09' }, ['Choose the course.']);
+  refused({ kind: 'off', course: MA, date: '2027-02-08' }, ['The date has passed. Choose today or a later day.']);
+  refused({ kind: 'off', course: MA, date: '2027-02-31' }, ['Choose the date.']);
+  refused({ kind: 'off', course: MA, date: '2027-02-10' }, ['CAPS Grade 11 Mathematics has no lesson on Wednesday 10 February.']);
+  refused({ kind: 'moved', course: MA, date: '2027-02-10', to: '2027-02-11', start: '16:00', end: '17:00' }, ['CAPS Grade 11 Mathematics has no lesson on Wednesday 10 February.']);
+  refused({ kind: 'moved', course: MA, date: '2027-02-12', start: '16:00', end: '17:00' }, ['Choose the date the lesson moves to.']);
+  refused({ kind: 'moved', course: MA, date: '2027-02-12', to: '2027-02-01', start: '16:00', end: '17:00' }, ['The date the lesson moves to has passed.']);
+  refused({ kind: 'extra', course: MA, date: '2027-02-10' }, ['Give the time the lesson starts and the time it ends.']);
+  refused({ kind: 'extra', course: MA, date: '2027-02-10', start: '17:00', end: '16:00' }, ['The lesson ends before it starts. Check the two times.']);
+  refused({ kind: 'extra', course: MA, date: '2027-02-10', start: '16:00', end: '17:00', link: 'javascript:alert(1)' }, ['The Microsoft Teams link must be a whole address that starts with https://']);
+  // what was typed is shown again
+  v = screen('changes', [NOW, 'get=sxp_err:1']);
+  expect(/<strong>Nothing was saved\.<\/strong>/.test(v.html) && /<option value="extra" selected=['"]selected['"]>/.test(v.html) && /<option value="caps-11-mathematics" selected=['"]selected['"]>/.test(v.html) && /name="date" value="2027-02-10"/.test(v.html) && /name="start" value="16:00"/.test(v.html) && !/javascript:alert\(1\)"?>/.test(v.html.replace(/value="javascript:alert\(1\)"/, '')), 'the form does not show what was typed');
+  expect(!/name="tell" value="1" checked/.test(v.html), 'Tell The Class came back ticked though it was not');
+  // who may add or remove, and a form without its code
+  v = add({ kind: 'off', course: LS, date: '2027-02-09' }, ['user=tutor']);
+  expect(/^DIED You are not allowed to change the timetable\./.test(v.html) && kept(v).length === 0, `a tutor adding a change: ${v.html.slice(0, 80)}`);
+  v = remove('x', ['user=advisor']);
+  expect(/^DIED You are not allowed to change the timetable\./.test(v.html), `a Subject Advisor removing a change: ${v.html.slice(0, 80)}`);
+  v = visit(['admin-post=sxp_add_change', 'post=_wpnonce:wrong', 'post=kind:off', `post=course:${LS}`, 'post=date:2027-02-09', NOW, 'user=staff']);
+  expect(/^DIED/.test(v.html) && kept(v).length === 0, `a form without its code: ${v.html.slice(0, 80)}`);
+  // one lesson takes one change, and the same change is not kept twice
+  v = add({ kind: 'off', course: LS, date: '2027-02-09' });
+  expect(sentTo(v) === `${ADMIN}&set=changes&sxp_saved=change` && kept(v).length === 1 && news(v).length === 0, `a change without telling the class: ${sentTo(v)}, ${news(v).length} announcements`);
+  add({ kind: 'moved', course: LS, date: '2027-02-09', to: '2027-02-10', start: '16:00', end: '17:00' });
+  expect(problems(screen('changes', [NOW, 'get=sxp_err:1']).html).join() === 'The CAPS Grade 11 Life Sciences lesson of Tuesday 9 February already has a change. Remove that one first.', 'a second change to one lesson was not refused');
+  add({ kind: 'extra', course: MA, date: '2027-02-10', start: '16:00', end: '17:00' });
+  v = add({ kind: 'extra', course: MA, date: '2027-02-10', start: '16:00', end: '17:00' });
+  expect(kept(v).length === 2 && problems(screen('changes', [NOW, 'get=sxp_err:1']).html).join() === 'That change is saved already.', `the same change twice: ${kept(v).length} kept`);
+
+  // saved junk is left out, a break keeps its days free, and old changes are let go
+  const old = siteFromMock().site;
+  old.options.sxp_timetable.breaks = [{ from: '2027-02-12', to: '2027-02-12' }];
+  old.options.sxp_timetable_changes = ['x', { id: 'a', kind: 'sideways', course: MA, date: '2027-02-10' }, { id: 'b', kind: 'off', course: 'caps-11-history', date: '2027-02-10' }, { id: 'c', kind: 'extra', course: MA, date: '2027-02-10', start: '<script>', end: '17:00' },
+    { id: 'd', kind: 'moved', course: MA, date: '2027-02-12', start: '16:00', end: '17:00' }, { id: 'e', kind: 'off', course: MA, date: '2026-11-02' }, { id: 'f', kind: 'extra', course: MA, date: '2027-01-20', start: '16:00', end: '17:00', link: 'http://plain.example.com' },
+    { id: 'g', kind: 'extra', course: MA, date: '2027-02-12', start: '09:00', end: '10:00', link: '' }];
+  begin('saved junk, a break and old changes', old);
+  got = answer(visit([NOW, 'ask=sxp_timetable_changes', `ask=sxp_learner_lessons:${LEARNER},7`]));
+  expect(got[0].map(x => x.id).join() === 'e,f,g' && got[0][1].link === '', `what is kept of saved junk: ${JSON.stringify(got[0])}`);
+  // in a break the standing lessons do not run, and an extra lesson on that day still does
+  expect(told(got[1]).filter(l => /^2027-02-12/.test(l)).join() === '2027-02-12 09:00 10:00 Mathematics', `the break's day: ${told(got[1]).filter(l => /^2027-02-12/.test(l))}`);
+  refused({ kind: 'off', course: MA, date: '2027-02-12' }, ['CAPS Grade 11 Mathematics has no lesson on Friday 12 February.'], 8);
+  v = screen('changes', [NOW]);
+  expect(listed(v.html).map(x => x[1]).join() === 'g', `only the changes ahead are listed: ${listed(v.html).map(x => x[1])}`);
+  v = add({ kind: 'off', course: MA, date: '2027-02-15' });
+  expect(kept(v).map(x => x.id).slice(0, 2).join() === 'f,g' && kept(v).length === 3, `after adding one, the changes kept: ${kept(v).map(x => x.id)}`);
+}
 
 console.log(`timetable cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

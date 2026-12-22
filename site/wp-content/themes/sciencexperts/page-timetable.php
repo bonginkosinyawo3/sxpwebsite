@@ -29,7 +29,6 @@ foreach ( $sxp_sets as $sxp_set ) {
 	$sxp_plain = array();
 	foreach ( $sxp_days as $sxp_number => $sxp_name ) {
 		$sxp_date = $sxp_monday->modify( '+' . ( $sxp_number - 1 ) . ' days' );
-		$sxp_runs = sxp_lessons_run_on( $sxp_date->format( 'Y-m-d' ) );
 		$sxp_day  = array(
 			'name'  => $sxp_name,
 			'date'  => $sxp_date,
@@ -44,21 +43,22 @@ foreach ( $sxp_sets as $sxp_set ) {
 			}
 			$sxp_mine             = in_array( $sxp_slot['subject'], $sxp_set['subjects'], true );
 			$sxp_print['slots'][] = array( 'times' => $sxp_slot['start'] . ' to ' . $sxp_slot['end'], 'subject' => $sxp_slot['subject'], 'mine' => $sxp_mine );
-			if ( $sxp_runs ) {
-				$sxp_lesson         = sxp_lesson_on( $sxp_slot, $sxp_date->format( 'Y-m-d' ) );
-				$sxp_day['slots'][] = array(
-					'start'   => $sxp_slot['start'],
-					'end'     => $sxp_slot['end'],
-					'subject' => $sxp_slot['subject'],
-					'mine'    => $sxp_mine,
-					'past'    => $sxp_lesson['end'] < $sxp_now,
-				);
-			}
+		}
+		// The page is this week as it really runs: the standing week with any change for one day (a lesson
+		// cancelled, moved or added once; the plugin's inc/timetable-changes.php).
+		foreach ( sxp_timetable_day( $sxp_set['curric'], $sxp_set['grade'], $sxp_date->format( 'Y-m-d' ) ) as $sxp_slot ) {
+			$sxp_day['slots'][] = array(
+				'start'   => $sxp_slot['start'],
+				'end'     => $sxp_slot['end'],
+				'subject' => $sxp_slot['subject'],
+				'mine'    => in_array( $sxp_slot['subject'], $sxp_set['subjects'], true ),
+				'past'    => $sxp_slot['ends'] < $sxp_now,
+			);
 		}
 		$sxp_week[]  = $sxp_day;
 		$sxp_plain[] = $sxp_print;
 	}
-	$sxp_tables[] = array( 'title' => $sxp_title, 'week' => $sxp_week );
+	$sxp_tables[] = array( 'title' => $sxp_title, 'week' => $sxp_week, 'changes' => sxp_timetable_week_changes( $sxp_set['curric'], $sxp_set['grade'], $sxp_monday ) );
 	$sxp_pdf[]    = array( 'title' => $sxp_title, 'week' => $sxp_plain );
 }
 
@@ -94,6 +94,9 @@ else :
 	?>
   <div class="tt-tools"><p><?php echo esc_html( sxp_dash_whose( 'Your subjects are in bold.', '{first}\'s subjects are in bold.' ) ); ?></p><button class="btn btn-ghost" type="button" id="tt-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button></div>
 	<?php foreach ( $sxp_tables as $sxp_table ) : ?>
+		<?php if ( $sxp_table['changes'] ) : ?>
+  <p class="tt-note tt-changes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><b>This week is different.</b> <?php echo esc_html( implode( ' ', $sxp_table['changes'] ) ); ?></span></p>
+		<?php endif; ?>
   <div class="card tt-card"><table class="tt"><caption><?php echo esc_html( $sxp_table['title'] ); ?></caption><thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Subject</th></tr></thead><tbody>
 		<?php
 		foreach ( $sxp_table['week'] as $sxp_day ) :

@@ -151,7 +151,8 @@ for (const who of ['learner', 'parent']) {
   fs.writeFileSync(db, JSON.stringify(M.site));
   for (const page of ['dashboard', 'my-courses', 'timetable', 'announcements', 'resources', `step:${stepsOf(M, 'lesson', LS)[0]}`]) {
     v = visit(page, [`user=${who}`]);
-    const found = (text(v.html).match(PORTAL) || v.html.match(/edit-link|edit-step|wp-admin|data-role="team"/) || [''])[0];
+    // (the address a learner's press of Join is told to, admin-ajax.php, is not a screen of WP Admin: inc/joined.php)
+    const found = (text(v.html).match(PORTAL) || v.html.replace(/\\\/wp-admin\\\/admin-ajax\.php/g, '').match(/edit-link|edit-step|wp-admin|data-role="team"/) || [''])[0];
     expect(v.html.length > 2000 && !found, `a ${who} on ${page} is shown "${found}"`);
   }
 }
@@ -160,8 +161,8 @@ for (const who of ['learner', 'parent']) {
 for (const who of ['staff', 'tutor', 'advisor']) expect(sentTo(visit('assessments', [`user=${who}`])) === '/dashboard/', `${who} on assessments was not sent Home`);
 const asked = html => [...html.matchAll(/<details class="fold"><summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
 const HELP = {
-  staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'How do I change my details or my password?'],
-  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'How do I type a formula?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
+  staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'How do I cancel, move or add one lesson?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'How do I change my details or my password?'],
+  tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'How do I type a formula?', 'What if one of my lessons must move or be cancelled?', 'How do I say which live lesson a recording is of?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
   advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I see who is in a class?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
 };
 for (const who of ['staff', 'tutor', 'advisor']) {
@@ -539,7 +540,9 @@ const lsAll = stepsOf(M, 'lesson', M.ids['Life Sciences']).length + stepsOf(M, '
 v = visit('my-courses', ['user=tutor', 'get=class:caps-11-life-sciences']);
 let cl = listOf(v.html);
 expect(/<h1>Class List<\/h1>/.test(v.html) && /CAPS Grade 11 Life Sciences/.test(part(v.html, '<header class="topbar">', '</header>')) && /<a class="tl-back" href="\/my-courses\/">My Courses<\/a>/.test(v.html) && /<h2>3 Learners<\/h2>/.test(v.html), `a tutor's class list: the page (${text(part(v.html, '<header class="topbar">', '</ul>')).slice(0, 200)})`);
-expect(cl.length === 3 && cl[0] === 'B&lt; | Bongani &lt;b&gt;Cele&lt;/b&gt; | No steps done yet.' && /^TN \| Thabo Nkosi \| \d+ of \d+ steps done\.$/.test(cl[1]) && /^ZD \| zanele Dube \| \d+ of \d+ steps done\.$/.test(cl[2]), `the learners by name, each with how far they are: ${JSON.stringify(cl)}`);
+// each with the sentence about live lessons too (who pressed Join: inc/joined.php, told in live-cases.js)
+const JOINED = ' Pressed Join for none of the 5 live lessons in the last 14 days.';
+expect(cl.length === 3 && cl[0] === 'B&lt; | Bongani &lt;b&gt;Cele&lt;/b&gt; | No steps done yet.' + JOINED && /^TN \| Thabo Nkosi \| \d+ of \d+ steps done\. /.test(cl[1]) && cl[1].endsWith(JOINED) && /^ZD \| zanele Dube \| \d+ of \d+ steps done\. /.test(cl[2]) && cl[2].endsWith(JOINED), `the learners by name, each with how far they are: ${JSON.stringify(cl)}`);
 expect(!/<b>Cele<\/b>/.test(v.html), 'code in a name is shown as text');
 const zan = (cl[2] || '').match(/(\d+) of (\d+)/) || [];
 expect(+zan[1] === stepsOf(M, 'lesson', M.ids['Life Sciences']).length && +zan[2] >= +zan[1], `a learner who finished every lesson: ${zan[1]} of ${zan[2]} (the course has ${lsAll} steps)`);

@@ -3,6 +3,8 @@
    Written for the theme after the mock's own (mock/partials/dash-scripts.html and dash-tabbar.html), which
    draw the mock's pages from sample data. Here the pages come drawn from the server, so only the moving parts are left. */
 (function(){
+  // A choice that saves as it is made (the course page's Recording Of): its form is sent when the choice changes.
+  document.addEventListener('change',function(e){ var el=e.target; if(el&&el.matches&&el.matches('select[data-submit]')&&el.form)el.form.submit(); });
   // What the file viewer (viewer.js, shared with the mock) needs from the page, as the mock's DASH gives it.
   // A short message at the foot of the screen, and saving a file to the device with an ordinary download link.
   let toastTimer;

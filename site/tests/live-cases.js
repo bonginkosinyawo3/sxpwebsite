@@ -236,5 +236,84 @@ begin('the course page around a break', away);
 h = visit(`step:${idOf('Body plans')}`, '2027-02-09T14:10');
 expect(!live(h) && /<div class="player">/.test(h), 'with no lesson in the next 7 days the box still shows');
 
+// ---------- who pressed Join (owner, 22 Dec: close the gaps) ----------
+// A learner's Join button carries the lesson's name, and a press is told to the site in the background. The
+// button stays the Teams link; the note is kept against the learner and read by the team's Class List.
+{
+  const crypto = require('crypto');
+  const CODE = crypto.createHash('md5').update('shim-nonce' + 'sxp_joined').digest('hex');
+  const LSKEY = `caps-11-life-sciences@${at('2027-02-09T18:00')}`;
+  const said = (now, args) => { const h = visit('x', now, ['ajax=sxp_joined', ...args]); return { answer: h.trim(), site: JSON.parse(fs.readFileSync(db, 'utf8')) }; };
+  const noted = r => ((r.site.usermeta || {})[21] || {}).sxp_joined || {};
+  const clockOf = h => JSON.parse((h.match(/<script type="application\/json" id="live-clock">([\s\S]*?)<\/script>/) || ['', '{}'])[1]);
+  const joinLinks = h => [...h.matchAll(/<a class="[^"]*" href="https:\/\/teams[^"]*" target="_blank" rel="noopener noreferrer"([^>]*)>/g)].map(m => (m[1].match(/data-joined="([^"]*)"/) || [])[1] || '');
+
+  begin('who pressed Join: the button', mock.site);
+  let h = visit('dashboard', '2027-02-09T17:50');
+  expect(joinLinks(h).length > 0 && joinLinks(h).every(x => x === LSKEY), `a learner's open Join buttons carry: ${JSON.stringify(joinLinks(h))}`);
+  expect(clockOf(h).joined && /\/wp-admin\/admin-ajax\.php$/.test(clockOf(h).joined.to) && clockOf(h).joined.code === CODE, `the page's clock for a learner: ${JSON.stringify(clockOf(h))}`);
+  h = visit('live-lessons', '2027-02-09T17:50');
+  expect(joinLinks(h).length > 0 && joinLinks(h).every(x => x === LSKEY), `Upcoming Live Lessons: ${JSON.stringify(joinLinks(h))}`);
+  h = visit('dashboard', '2027-02-09T14:10');
+  expect(joinLinks(h).length === 0 && !/data-joined/.test(h), 'a button that is not open yet carries the lesson');
+  // the team joins too, and is not noted; a parent has no button
+  h = visit('live-lessons', '2027-02-09T17:50', ['user=staff']);
+  expect(joinLinks(h).length > 0 && joinLinks(h).every(x => x === '') && !clockOf(h).joined, `an administrator's buttons: ${JSON.stringify(joinLinks(h))}, clock ${JSON.stringify(clockOf(h))}`);
+  h = visit('dashboard', '2027-02-09T17:50', ['user=parent']);
+  expect(!/data-joined/.test(h) && !clockOf(h).joined, 'a parent is given a way to be noted');
+
+  begin('who pressed Join: the note', mock.site);
+  let r = said('2027-02-09T17:50', ['user=learner', `post=code:${CODE}`, `post=lesson:${LSKEY}`]);
+  const first = noted(r)['caps-11-life-sciences-20270209-1800'];
+  expect(r.answer === 'JSON {"noted":true}' && Object.keys(noted(r)).length === 1 && Number.isInteger(first) && first > 1700000000, `a press during the lesson's joining time: ${r.answer}, ${JSON.stringify(noted(r))}`);
+  // a second press keeps the first moment
+  fs.writeFileSync(db, JSON.stringify({ ...r.site, usermeta: { ...r.site.usermeta, 21: { ...r.site.usermeta[21], sxp_joined: { 'caps-11-life-sciences-20270209-1800': 1800000000 } } } }));
+  r = said('2027-02-09T18:40', ['user=learner', `post=code:${CODE}`, `post=lesson:${LSKEY}`]);
+  expect(r.answer === 'JSON {"noted":true}' && noted(r)['caps-11-life-sciences-20270209-1800'] === 1800000000 && Object.keys(noted(r)).length === 1, `a second press: ${r.answer}, ${JSON.stringify(noted(r))}`);
+  // what is not noted: before joining opens, after the lesson, a wrong code, a lesson that is not theirs or not real, the team, a parent, nobody
+  begin('who pressed Join: what is not noted', mock.site);
+  for (const [why, now, args] of [
+    ['before joining opens', '2027-02-09T17:30', ['user=learner', `post=code:${CODE}`, `post=lesson:${LSKEY}`]],
+    ['after the lesson', '2027-02-09T19:31', ['user=learner', `post=code:${CODE}`, `post=lesson:${LSKEY}`]],
+    ['a wrong code', '2027-02-09T17:50', ['user=learner', 'post=code:wrong', `post=lesson:${LSKEY}`]],
+    ['no code', '2027-02-09T17:50', ['user=learner', `post=lesson:${LSKEY}`]],
+    ['a lesson that is not on', '2027-02-09T17:50', ['user=learner', `post=code:${CODE}`, `post=lesson:caps-11-life-sciences@${at('2027-02-09T18:01')}`]],
+    ['another grade\'s lesson', '2027-02-09T17:50', ['user=learner', `post=code:${CODE}`, `post=lesson:caps-12-mathematics@${at('2027-02-09T18:00')}`]],
+    ['an administrator', '2027-02-09T17:50', ['user=staff', `post=code:${CODE}`, `post=lesson:${LSKEY}`]],
+    ['a tutor', '2027-02-09T17:50', ['user=tutor', `post=code:${CODE}`, `post=lesson:${LSKEY}`]],
+    ['a parent', '2027-02-09T17:50', ['user=parent', `post=code:${CODE}`, `post=lesson:${LSKEY}`]],
+  ]) {
+    r = said(now, args);
+    expect(r.answer === 'JSON {"noted":false}' && !Object.values(r.site.usermeta || {}).some(m => m && m.sxp_joined), `${why}: ${r.answer}, ${JSON.stringify(Object.entries(r.site.usermeta || {}).filter(([, m]) => m && m.sxp_joined))}`);
+  }
+  r = said('2027-02-09T17:50', [`post=code:${CODE}`, `post=lesson:${LSKEY}`]);
+  expect(r.answer === '0' && !Object.values(r.site.usermeta || {}).some(m => m && m.sxp_joined), `nobody logged in: ${r.answer}`);
+
+  // the Class List's sentence: the course's live lessons of the last 14 days, since presses were first noted
+  const counted = (since, joined, now = '2027-02-09T19:40') => {
+    const site = JSON.parse(JSON.stringify(mock.site));
+    if (since) site.options.sxp_joined_since = since;
+    site.usermeta = { ...(site.usermeta || {}), 21: { ...((site.usermeta || {})[21] || {}), sxp_joined: joined } };
+    begin(`who pressed Join: the Class List since ${since}`, site);
+    const page = visit('my-courses', now, ['user=staff', 'get=class:caps-11-life-sciences']);
+    return plain((page.match(/<li class="as-row"><div class="ic n">TN<\/div><div><h3>Thabo Nkosi<\/h3><p>([\s\S]*?)<\/p>/) || ['', page.slice(0, 80)])[1]);
+  };
+  const ONE = { 'caps-11-life-sciences-20270209-1800': 1802188000, 'caps-11-mathematics-20270208-1800': 1802100000, 'caps-11-life-sciences-20261101-1800': 1790000000, junk: 'x' };
+  let line = counted(0, ONE);
+  expect(/ Pressed Join for 1 of the 6 live lessons in the last 14 days\.$/.test(line), `six lessons in 14 days, one joined: "${line}"`);
+  line = counted(at('2027-02-08T00:00'), ONE);
+  expect(/ Pressed Join for 1 of the 2 live lessons in the last 14 days\.$/.test(line), `noting began on Monday: "${line}"`);
+  line = counted(at('2027-02-09T17:00'), ONE);
+  expect(/ Pressed Join for the live lesson in the last 14 days\.$/.test(line), `noting began this afternoon: "${line}"`);
+  line = counted(at('2027-02-09T17:00'), {});
+  expect(/ Did not press Join for the live lesson in the last 14 days\.$/.test(line), `one lesson, not joined: "${line}"`);
+  line = counted(at('2027-02-09T19:00'), ONE);
+  expect(/steps? (is )?done\.$|steps (in this course )?yet\.$/.test(line) && !/Join/.test(line), `no lesson to count yet: "${line}"`);
+  line = counted(at('2027-02-08T00:00'), { 'caps-11-life-sciences-20270209-1800': 1, 'caps-11-life-sciences-20270208-1950': 2 });
+  expect(/ Pressed Join for all 2 live lessons in the last 14 days\.$/.test(line), `both joined: "${line}"`);
+  line = counted(at('2027-02-08T00:00'), {});
+  expect(/ Pressed Join for none of the 2 live lessons in the last 14 days\.$/.test(line), `none joined: "${line}"`);
+}
+
 console.log(`live lesson cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

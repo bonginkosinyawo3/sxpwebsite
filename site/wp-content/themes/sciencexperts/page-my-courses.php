@@ -29,7 +29,7 @@ if ( $sxp_class_id ) :
 	<?php else : ?>
       <ul class="card as-rows">
 		<?php foreach ( $sxp_rows as $sxp_row ) : ?>
-        <li class="as-row"><div class="ic n"><?php echo esc_html( $sxp_row['initials'] ); ?></div><div><h3><?php echo esc_html( $sxp_row['name'] ); ?></h3><p><?php echo esc_html( sxp_class_line( $sxp_row ) ); ?></p></div></li>
+        <li class="as-row"><div class="ic n"><?php echo esc_html( $sxp_row['initials'] ); ?></div><div><h3><?php echo esc_html( $sxp_row['name'] ); ?></h3><p><?php echo esc_html( trim( sxp_class_line( $sxp_row ) . ' ' . sxp_joined_line( $sxp_row['joined'], $sxp_row['lessons'] ) ) ); ?></p></div></li>
 		<?php endforeach; ?>
       </ul>
 	<?php endif; ?>

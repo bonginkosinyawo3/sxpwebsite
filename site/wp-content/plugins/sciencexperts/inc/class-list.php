@@ -61,7 +61,10 @@ function sxp_class_initials( $name ) {
 function sxp_class_list( $course_id ) {
 	$steps = sxp_course_steps( (int) $course_id );
 	$rows  = array();
-	foreach ( array_slice( sxp_course_learner_ids( (int) $course_id ), 0, sxp_class_list_most() ) as $learner ) {
+	$ids   = array_slice( sxp_course_learner_ids( (int) $course_id ), 0, sxp_class_list_most() );
+	// For how many of the class's recent live lessons each learner pressed Join (inc/joined.php).
+	$live = sxp_joined_counts( (string) get_post_meta( (int) $course_id, '_sxp_course_key', true ), $ids );
+	foreach ( $ids as $learner ) {
 		$user = get_userdata( $learner );
 		if ( ! $user ) {
 			continue;
@@ -79,6 +82,8 @@ function sxp_class_list( $course_id ) {
 			'initials' => sxp_class_initials( $name ),
 			'done'     => $done,
 			'total'    => count( $steps ),
+			'joined'   => (int) $live['joined'][ (int) $learner ],
+			'lessons'  => (int) $live['lessons'],
 		);
 	}
 	usort(

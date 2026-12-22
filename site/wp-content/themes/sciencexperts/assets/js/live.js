@@ -4,6 +4,7 @@
    2. When joining opens, a lesson starts or ends, or the day turns, the page is asked for again, because only the
       server hands out the Teams link.
    3. A row of a lesson list opens its Class Details, as mock/partials/dash-class.html does.
+   4. A learner's press of Join is told to the site, in the background.
    Time is the server's: the moment the page was drawn plus the time passed since, so a device with a wrong clock
    counts right. */
 (function(){
@@ -35,6 +36,19 @@
       if(node&&node.nodeType===3){ if(node.nodeValue!==text)node.nodeValue=text; }
       else el.appendChild(document.createTextNode(text));
     });
+  }
+
+  // ----- Who pressed Join -----
+  // A learner's Join button is the Teams link itself. This only tells the site, in the background, that it was
+  // pressed (the plugin's inc/joined.php); joining never waits for it, and nothing shows if it does not arrive.
+  if(clock.joined&&navigator.sendBeacon){
+    document.addEventListener('click',function(e){
+      var a=e.target&&e.target.closest?e.target.closest('a[data-joined]'):null; if(!a)return;
+      try{
+        var said=new FormData(); said.append('action','sxp_joined'); said.append('code',clock.joined.code); said.append('lesson',a.getAttribute('data-joined'));
+        navigator.sendBeacon(clock.joined.to,said);
+      }catch(err){}
+    },true);
   }
 
   // ----- Class Details -----

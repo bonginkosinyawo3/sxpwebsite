@@ -304,5 +304,84 @@ begin('nobody else and nothing made up', school());
   same([sentTo(press('tutor', at, `hide:${next}`, tutorCode)), hiddenNow()], [`${link(at)}?did=hidden`, [next]], 'the eye with everything right');
 }
 
+// ---------- a recording tied to its live lesson (owner, 22 Dec: close the gaps) ----------
+// On a lesson with a recording, someone who may change the course chooses which live lesson it is the recording
+// of, from the course's live lessons of the last 14 days; learners and parents read it under the lesson's name.
+{
+  const MON = 'caps-11-life-sciences-20270208-1950', SAT = 'caps-11-life-sciences-20270206-1645';
+  const rec = html => ({
+    form: /<form class="rec-of" method="post"/.test(html),
+    options: [...part(html, '<form class="rec-of"', '</form>').matchAll(/<option value="([^"]*)"( selected=['"]selected['"])?>([^<]*)<\/option>/g)].map(m => `${m[3]}${m[2] ? ' (chosen)' : ''}`),
+    values: [...part(html, '<form class="rec-of"', '</form>').matchAll(/<option value="([^"]*)"/g)].map(m => m[1]),
+    code: (part(html, '<form class="rec-of"', '</form>').match(/name="code" value="([^"]*)"/) || [])[1] || '',
+    step: (part(html, '<form class="rec-of"', '</form>').match(/name="sxp_rec_step" value="(\d+)"/) || [])[1] || '',
+    line: un((html.match(/<p class="where rec">([^<]*)<\/p>/) || [])[1] || ''),
+    said: un((html.match(/<div id="main" data-said="([^"]*)"/) || [])[1] || ''),
+  });
+  const tied = () => Object.fromEntries(Object.entries(kept().meta).filter(([, m]) => m && m._sxp_live_key).map(([i, m]) => [i, m._sxp_live_key]));
+  // two lessons of Life Sciences with a recording, and one step without
+  let A, B, QUIZ;
+  const withTwo = m => {
+    const ls = steps[LS].filter(i => m.site.posts[i].type === 'lesson');
+    A = ls.find(i => (m.site.meta[i] || {})._video);
+    B = ls.find(i => i !== A);
+    m.site.meta[B] = Object.assign(m.site.meta[B] || {}, { _video: m.site.meta[A]._video });
+    QUIZ = steps[LS].find(i => m.site.posts[i].type === 'tutor_quiz');
+  };
+  const choose = (who, open, wish, more = {}) => {
+    const r = rec(page(open, who).html);
+    return page(open, who, [`post=sxp_rec:${wish}`, `post=sxp_rec_step:${more.step || open}`, `post=code:${more.code === undefined ? r.code : more.code}`]);
+  };
+
+  begin('a recording tied to its live lesson', school(withTwo));
+  let v = page(A, 'tutor'), r = rec(v.html);
+  same([r.form, r.options, r.step, r.line], [true, ['No live lesson', 'Monday 8 February, 19:50 to 21:30', 'Saturday 6 February, 16:45 to 18:15', 'Tuesday 2 February, 18:00 to 19:30', 'Monday 1 February, 19:50 to 21:30', 'Saturday 30 January, 16:45 to 18:15'], String(A), ''], 'what the tutor is offered on a lesson with a recording');
+  expect(r.values[1] === MON && r.values[2] === SAT && /<label for="rec-of">Recording Of<\/label><select id="rec-of" name="sxp_rec" data-submit>/.test(v.html) && /<noscript><button class="btn btn-ghost" type="submit">Save<\/button><\/noscript><\/form>/.test(v.html), `the control: ${r.values.slice(0, 3)}`);
+  expect(rec(page(A, 'staff').html).form, 'an administrator is not offered the choice');
+  for (const who of ['learner', 'parent', 'tutor2']) expect(!/rec-of|sxp_rec/.test(page(A, who).html), `${who} is offered the choice`);
+  expect(!/rec-of|sxp_rec/.test(page(QUIZ, 'tutor').html), 'the choice is offered on a quiz');
+  // the tutor chooses Monday's lesson
+  v = choose('tutor', A, MON);
+  same([sentTo(v), tied()], [`${link(A)}?did=tied`, { [A]: MON }], 'a recording is tied');
+  v = page(A, 'tutor', ['get=did:tied']); r = rec(v.html);
+  same([r.said, r.options[1], r.options[0], r.line], ['Learners now see which live lesson this is the recording of.', 'Monday 8 February, 19:50 to 21:30 (chosen)', 'No live lesson', 'Recording of the live lesson on Monday 8 February at 19:50'], 'the page after a recording is tied');
+  for (const who of ['learner', 'parent']) same(rec(page(A, who).html).line, 'Recording of the live lesson on Monday 8 February at 19:50', `what ${who} reads under the lesson's name`);
+  expect(rec(page(B, 'learner').html).line === '', 'another lesson says it is a recording too');
+  // one live lesson has one recording: tying another step to it moves the tie
+  v = choose('staff', B, MON);
+  same([sentTo(v), tied()], [`${link(B)}?did=tied`, { [B]: MON }], 'the tie moves to the other step');
+  choose('tutor', A, SAT);
+  same(tied(), { [A]: SAT, [B]: MON }, 'two recordings of two lessons');
+  // and it can be taken off
+  v = choose('tutor', A, '');
+  same([sentTo(v), tied(), rec(page(A, 'tutor', ['get=did:untied']).html).said], [`${link(A)}?did=untied`, { [B]: MON }, 'This recording is no longer tied to a live lesson.'], 'a tie taken off');
+
+  begin('a tie that is refused', school(withTwo));
+  for (const [why, who, open, wish, more] of [
+    ['a wrong code', 'tutor', A, MON, { code: 'wrong' }],
+    ['a lesson that has not been given yet', 'tutor', A, 'caps-11-life-sciences-20270209-1800', {}],
+    ['a lesson of another course', 'tutor', A, 'caps-11-mathematics-20270208-1800', {}],
+    ['a made-up lesson', 'tutor', A, 'caps-11-life-sciences-<script>', {}],
+    ['another step than the open one', 'tutor', A, MON, { step: 0 }],
+    ['a quiz', 'tutor', QUIZ, MON, { code: '' }],
+    ['the tutor of another course', 'tutor2', A, MON, { code: '' }],
+    ['a learner', 'learner', A, MON, { code: '' }],
+    ['a parent', 'parent', A, MON, { code: '' }],
+  ]) {
+    if (more.step === 0) more.step = B;
+    v = choose(who, open, wish, more);
+    same([sentTo(v), tied()], [`${link(open)}?did=eye`, {}], `${why}`);
+  }
+  expect(rec(page(A, 'tutor', ['get=did:eye']).html).said === 'That did not save. Please try again.', 'the line after a tie that did not save');
+  expect(sentTo(page(A, 'tutor', [`post=sxp_rec_step:${A}`, `post=sxp_rec:${MON}`])) === `${link(A)}?did=eye`, 'a form without its code was saved');
+  // an old tie stays among the choices; a tie that is not a lesson's name says nothing
+  const olds = school(m => { withTwo(m); m.site.meta[A]._sxp_live_key = 'caps-11-life-sciences-20270105-1800'; m.site.meta[B]._sxp_live_key = '<b>x</b>'; });
+  begin('an old tie and a broken one', olds);
+  r = rec(page(A, 'tutor').html);
+  same([r.options.length, r.options[6], r.line, rec(page(A, 'learner').html).line], [7, 'Tuesday 5 January at 18:00 (chosen)', 'Recording of the live lesson on Tuesday 5 January at 18:00', 'Recording of the live lesson on Tuesday 5 January at 18:00'], 'a tie older than 14 days');
+  r = rec(page(B, 'tutor').html);
+  same([r.line, r.options[0], r.options.length], ['', 'No live lesson', 6], 'a broken tie');
+}
+
 console.log(`the eye: ${stories} stories, ${visits} visits; errors`, JSON.stringify(errors, null, 1));
 if (errors.length) process.exit(1);

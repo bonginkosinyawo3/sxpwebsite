@@ -220,6 +220,11 @@ function sxp_live_join( $lesson, $class, $off_class, $off, $inside = '', $title 
 	$state = sxp_live_state( $lesson );
 	$title = '' !== $title ? ' title="' . esc_attr( $title ) . '"' : '';
 	if ( '' !== $state['link'] ) {
+		// A learner's button also carries the lesson's name, so that live.js can tell the site it was pressed
+		// (the plugin's inc/joined.php). The button stays the Teams link itself.
+		if ( function_exists( 'sxp_joined_for_page' ) && sxp_joined_for_page() ) {
+			$title .= ' data-joined="' . esc_attr( $lesson['course'] . '@' . $lesson['start']->getTimestamp() ) . '"';
+		}
 		echo '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $state['link'] ) . '" target="_blank" rel="noopener noreferrer"' . $title . '>' . $inside . 'Join On Teams</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped; the icon is written in this theme.
 		return;
 	}
@@ -312,5 +317,10 @@ function sxp_live_foot() {
 	if ( $waits ) {
 		$change = min( $change, $now->getTimestamp() + 60 );
 	}
-	echo '<script type="application/json" id="live-clock">' . wp_json_encode( array( 'now' => $now->getTimestamp(), 'change' => $change ) ) . "</script>\n";
+	$clock = array( 'now' => $now->getTimestamp(), 'change' => $change );
+	// For a learner: where live.js says that Join was pressed (the plugin's inc/joined.php).
+	if ( function_exists( 'sxp_joined_for_page' ) && sxp_joined_for_page() ) {
+		$clock['joined'] = sxp_joined_for_page();
+	}
+	echo '<script type="application/json" id="live-clock">' . wp_json_encode( $clock ) . "</script>\n";
 }

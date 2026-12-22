@@ -6,6 +6,7 @@
  * a day, when it starts and ends, from when learners may join (15 minutes before the start when left empty)
  * and the Microsoft Teams link for it. The dates lessons run between, and the breaks, are set once for every grade.
  * The dashboard reads all of it from here: the Timetable page, Upcoming Live Lessons and the strip on Home.
+ * A change for one day (a lesson cancelled, moved or added once) is kept apart, in inc/timetable-changes.php.
  *
  * Every time is South African time, whatever the site's own timezone setting says.
  */
@@ -197,26 +198,13 @@ function sxp_lesson_on( $slot, $date ) {
  * @return array[] Each from sxp_lesson_on().
  */
 function sxp_lessons_ahead( $courses, $days ) {
-	$now   = sxp_now();
-	$slots = array();
-	foreach ( sxp_timetable()['slots'] as $slot ) {
-		if ( in_array( $slot['course'], $courses, true ) ) {
-			$slots[] = $slot;
-		}
-	}
+	$now = sxp_now();
 	$out = array();
-	for ( $d = 0; $slots && $d < $days; $d++ ) {
-		$day  = $now->modify( '+' . $d . ' days' );
-		$date = $day->format( 'Y-m-d' );
-		if ( ! sxp_lessons_run_on( $date ) ) {
-			continue;
-		}
-		foreach ( $slots as $slot ) {
-			if ( $slot['day'] === (int) $day->format( 'N' ) ) {
-				$lesson = sxp_lesson_on( $slot, $date );
-				if ( $lesson['end'] > $now ) {
-					$out[] = $lesson;
-				}
+	// Each day as it really runs: the standing week with the changes for that one day (inc/timetable-changes.php).
+	for ( $d = 0; $courses && $d < $days; $d++ ) {
+		foreach ( sxp_lessons_on( $courses, $now->modify( '+' . $d . ' days' )->format( 'Y-m-d' ) ) as $lesson ) {
+			if ( $lesson['end'] > $now ) {
+				$out[] = $lesson;
 			}
 		}
 	}
@@ -346,15 +334,23 @@ function sxp_timetable_page() {
 	}
 	$sets = sxp_timetable_sets();
 	$tab  = sxp_asked( 'set' );
-	$tab  = ( 'dates' === $tab || isset( $sets[ $tab ] ) ) ? $tab : (string) array_key_first( $sets );
+	$tab  = ( 'dates' === $tab || 'changes' === $tab || isset( $sets[ $tab ] ) ) ? $tab : (string) array_key_first( $sets );
 	$try  = ( '1' === sxp_asked( 'sxp_err' ) ) ? sxp_timetable_try() : array();
 	$try  = ( ( $try['tab'] ?? '' ) === $tab ) ? $try : array();
 	$all  = sxp_timetable();
 	?>
 	<div class="wrap">
 		<h1>Timetable</h1>
-		<?php if ( '1' === sxp_asked( 'sxp_saved' ) ) : ?>
-			<div class="notice notice-success"><p>Saved. Learners see the change straight away.</p></div>
+		<?php
+		$said = array(
+			'1'       => 'Saved. Learners see the change straight away.',
+			'change'  => 'Change added. It is on the dashboard now.',
+			'told'    => 'Change added. It is on the dashboard now, and an announcement was posted to the class: it leaves by email in five minutes.',
+			'removed' => 'Change removed: the lesson runs as the week says. If the class was told, post an announcement to say so.',
+		);
+		if ( isset( $said[ sxp_asked( 'sxp_saved' ) ] ) ) :
+			?>
+			<div class="notice notice-success"><p><?php echo esc_html( $said[ sxp_asked( 'sxp_saved' ) ] ); ?></p></div>
 		<?php endif; ?>
 		<?php if ( ! empty( $try['errors'] ) ) : ?>
 			<div class="notice notice-error"><p><strong>Nothing was saved.</strong> Please fix these and save again:</p><ul style="list-style:disc;margin-left:22px"><?php foreach ( $try['errors'] as $error ) : ?><li><?php echo esc_html( $error ); ?></li><?php endforeach; ?></ul></div>
@@ -365,7 +361,15 @@ function sxp_timetable_page() {
 				<a class="nav-tab<?php echo $tab === $key ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( sxp_timetable_admin_url( $key ) ); ?>"><?php echo esc_html( $set[2] ); ?></a>
 			<?php endforeach; ?>
 			<a class="nav-tab<?php echo 'dates' === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( sxp_timetable_admin_url( 'dates' ) ); ?>">Dates And Breaks</a>
+			<a class="nav-tab<?php echo 'changes' === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( sxp_timetable_admin_url( 'changes' ) ); ?>">Changes For One Day</a>
 		</h2>
+		<?php
+		if ( 'changes' === $tab ) {
+			sxp_timetable_changes_form( $try );
+			echo '</div>';
+			return;
+		}
+		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="sxp_save_timetable">
 			<input type="hidden" name="set" value="<?php echo esc_attr( $tab ); ?>">

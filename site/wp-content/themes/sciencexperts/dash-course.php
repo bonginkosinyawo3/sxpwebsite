@@ -58,6 +58,10 @@ $sxp_video = $sxp_as ? null : sxp_lesson_video( $sxp_lesson->ID );
 $sxp_files = $sxp_as ? array() : sxp_lesson_files( $sxp_lesson->ID );
 $sxp_text  = $sxp_as ? $sxp_as['about'] : sxp_lesson_text( $sxp_lesson );
 $sxp_doc   = $sxp_as ? '' : sxp_dash_doc( $sxp_now, $sxp_files );
+// Which live lesson this lesson is the recording of, and, for someone who may change the course, the live lessons
+// to choose from (owner, 22 Dec: close the gaps; the plugin's inc/recordings.php).
+$sxp_rec      = ( $sxp_video && function_exists( 'sxp_recording_of' ) ) ? sxp_recording_of( $sxp_lesson->ID ) : null;
+$sxp_rec_list = ( $sxp_video && $sxp_eyes && function_exists( 'sxp_recording_choices' ) ) ? sxp_recording_choices( $sxp_view['id'], $sxp_lesson->ID ) : array();
 $sxp_where = $sxp_as ? ( 'quiz' === $sxp_as['kind'] ? 'Quiz' : 'Assignment' ) . ' in ' . $sxp_now['topic'] : 'Lesson ' . $sxp_now['n'] . ' in ' . $sxp_now['topic'];
 $sxp_live  = $sxp_video ? sxp_live_next_in( (string) get_post_meta( $sxp_view['id'], '_sxp_course_key', true ) ) : null;
 
@@ -124,7 +128,10 @@ foreach ( $sxp_topics as $sxp_topic ) :
   <section class="card lesson-main">
     <button class="icon-btn focus-btn desk" type="button"><?php echo $sxp_full; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></button>
     <div id="main"<?php echo '' !== $sxp_said ? ' data-said="' . esc_attr( $sxp_said ) . '"' : ''; ?>>
-      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( $sxp_where ); ?></p><?php echo ( $sxp_team && ! empty( $sxp_now['hidden'] ) ) ? '<p class="hid"><span class="state off">' . sxp_dash_eye_off() . 'Hidden From Learners</span></p>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written in this theme. ?></div><?php echo $sxp_eyes ? $sxp_eye( $sxp_now, 'icon-btn eye-btn' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made, above. ?></div>
+      <div class="lesson-head"><div><h2><?php echo esc_html( $sxp_now['title'] ); ?></h2><p class="where"><?php echo esc_html( $sxp_where ); ?></p><?php echo $sxp_rec ? '<p class="where rec">' . esc_html( 'Recording of the live lesson on ' . $sxp_rec['words'] ) . '</p>' : ''; ?><?php echo ( $sxp_team && ! empty( $sxp_now['hidden'] ) ) ? '<p class="hid"><span class="state off">' . sxp_dash_eye_off() . 'Hidden From Learners</span></p>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written in this theme. ?></div><?php echo $sxp_eyes ? $sxp_eye( $sxp_now, 'icon-btn eye-btn' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made, above. ?></div>
+<?php if ( $sxp_rec_list ) : ?>
+      <form class="rec-of" method="post" action="<?php echo esc_url( get_permalink( $sxp_lesson->ID ) ); ?>"><input type="hidden" name="code" value="<?php echo esc_attr( sxp_recording_code( get_current_user_id(), $sxp_view['id'] ) ); ?>"><input type="hidden" name="sxp_rec_step" value="<?php echo (int) $sxp_lesson->ID; ?>"><label for="rec-of">Recording Of</label><select id="rec-of" name="sxp_rec" data-submit><option value="">No live lesson</option><?php foreach ( $sxp_rec_list as $sxp_key => $sxp_words ) : ?><option value="<?php echo esc_attr( $sxp_key ); ?>"<?php selected( $sxp_rec ? $sxp_rec['key'] : '', $sxp_key ); ?>><?php echo esc_html( $sxp_words ); ?></option><?php endforeach; ?></select><noscript><button class="btn btn-ghost" type="submit">Save</button></noscript></form>
+<?php endif; ?>
 <?php if ( $sxp_video && 'frame' === $sxp_video['kind'] ) : ?>
       <div class="player"><iframe src="<?php echo esc_url( $sxp_video['src'] ); ?>" title="Lesson recording" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
 <?php elseif ( $sxp_video ) : ?>
