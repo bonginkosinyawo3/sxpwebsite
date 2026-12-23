@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATPs — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1>ATPs</h1>
+      <p class="sub">The annual teaching plan of each course, week by week.</p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">L</button></div>
+  </header>
+  <div id="atp"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// The annual teaching plan (ATP) of each course (the owner, 5 Dec: a Subject Advisor creates the ATPs; a tutor views the ATP and
+// requests amendments. 23 Dec: "build these too, properly"). Proposed: a Subject Advisor writes the plan of each course of
+// their subject, a week on each row, and shares it with the course's tutors. A tutor reads it and asks for a change to a
+// week; the Subject Advisor answers each request. A VA reads the shared plans and a director reads and changes them all.
+// The live page is page-atp.php, which tests/compare-atp.js holds beside this one.
+(function(){
+  const role=TEAM.role, esc=TEAM.esc, box=document.getElementById('atp'), q=new URLSearchParams(location.search);
+  const edits=role==='sa'||role==='director', asksFor=role==='tutor', me=SXP.team[role].name;
+  const st=TEAM.store('atps')||JSON.parse(JSON.stringify(SXP.atps)), keep=()=>TEAM.store('atps',st);
+  // The courses this person has: a tutor's own, a Subject Advisor's subject, and every course for the office
+  const own=role==='tutor'?SXP.team.tutor.subjects:role==='sa'?[SXP.team.sa.subject]:Object.keys(SXP.courses);
+  const planOf=s=>st.plans.find(p=>p.subject===s);
+  const seen=s=>{ const p=planOf(s); return edits||!!(p&&p.shared); };          // a draft is the writer's alone
+  const list=own.filter(s=>edits||seen(s));
+  let subject=list.includes(q.get('course'))?q.get('course'):(list.find(s=>planOf(s))||list[0]);
+  const mon=iso=>new Date(iso+'T00:00:00'), sun=iso=>{ const d=mon(iso); d.setDate(d.getDate()+6); return d; };
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  // Weeks in the order of the year, each with its number within its term
+  function weeks(p){ const n={}; return (p?p.weeks:[]).slice().sort((a,b)=>a.from<b.from?-1:1).map(w=>({...w,n:(n[w.term]=(n[w.term]||0)+1)})); }
+  const name=w=>`Term ${w.term} Week ${w.n}`;
+  const SAID={asked:['wait','Waiting'],changed:['ok','Changed'],kept:['off','Kept As It Is']};
+  function draw(){
+    if(!list.length){ box.innerHTML='<div class="card empty">No ATP has been shared for your course yet.</div>'+TEAM.tools(); return; }
+    const p=planOf(subject), ws=weeks(p), today=iso(DASH.now), now=ws.find(w=>w.from<=today&&iso(sun(w.from))>=today);
+    const pick=list.length>1?`<div class="field pay-find"><label for="atp-course">Course</label><select id="atp-course">${list.map(s=>`<option value="${esc(s)}"${s===subject?' selected':''}>${TEAM.course(s)}</option>`).join('')}</select></div>`:'';
+    const said=!p||!ws.length?'':p.shared?`Shared with the tutors on ${TEAM.day(new Date(p.shared))}.${p.changed>p.shared?` Last changed ${TEAM.stamp(new Date(p.changed))} by ${esc(p.by)}.`:''}`
+      :'A draft. The tutors see it once you choose Share With Tutors.';
+    const tools=edits?`<div class="pl-acts">${p&&ws.length&&!p.shared?'<button class="btn btn-ghost" type="button" id="atp-share">Share With Tutors</button>':''}<button class="btn btn-blue" type="button" data-week="new">Add A Week</button></div>`:'';
+    const head=`<div class="pl-tools atp-tools"><div><h2>${TEAM.course(subject)}</h2>${said?`<p class="atp-said">${said}</p>`:''}</div>${tools}</div>`;
+    const top=now?`<section class="next atp-now"><div><h2>${esc(now.topic)}</h2><p>This week, ${name(now)}<br>${esc(now.covers)}${now.assess?`<br>Assessment: ${esc(now.assess)}`:''}</p></div></section>`:'';
+    // What tutors asked for: the waiting ones first, then the newest
+    const mine=st.asks.filter(a=>a.subject===subject&&(!asksFor||a.by===me)).sort((a,b)=>(a.state==='asked'?0:1)-(b.state==='asked'?0:1)||b.at-a.at);
+    const asks=mine.length&&(edits||asksFor)?`<section class="sec"><div class="sec-head"><h2>${asksFor?'Your Requests':'Changes Asked For'}</h2></div><ul class="card as-rows">${mine.map(a=>{
+        const w=ws.find(x=>x.id===a.week), t=SAID[a.state];
+        return `<li class="as-row no-ic"><div><h3>${w?`${name(w)}, ${esc(w.topic)}`:'A week no longer in the plan'}</h3><p>${asksFor?'You':esc(a.by)} asked ${TEAM.stamp(new Date(a.at))}: ${esc(a.text)}</p>${a.reply?`<p>${esc(a.reply.by)} answered ${TEAM.stamp(new Date(a.reply.at))}: ${esc(a.reply.text)}</p>`:''}</div>
+          <div class="act">${edits&&a.state==='asked'?`<button class="btn" type="button" data-ask="${a.id}">Answer</button>`:`<span class="state ${t[0]}">${t[1]}</span>`}</div></li>`; }).join('')}</ul></section>`:'';
+    const terms=[...new Set(ws.map(w=>w.term))];
+    const rows=terms.map(t=>{ const tw=ws.filter(w=>w.term===t);
+      return `<section class="sec"><div class="sec-head"><h2>Term ${t}</h2><span class="date">${DASH.dayMonth(mon(tw[0].from))} to ${DASH.dayMonth(sun(tw[tw.length-1].from))}</span></div><ul class="card as-rows">${tw.map(w=>
+        `<li class="as-row${edits||asksFor?'':' atp-read'}"><div class="ic n">${w.n}</div><div><h3>${esc(w.topic)}</h3><p>Week of ${TEAM.day(mon(w.from))}. ${esc(w.covers)}</p>${w.assess?`<p class="atp-as">Assessment: ${esc(w.assess)}</p>`:''}</div>
+          ${edits?`<div class="act"><button class="btn btn-ghost" type="button" data-week="${w.id}">Edit</button></div>`:asksFor?`<div class="act"><button class="btn btn-ghost" type="button" data-change="${w.id}">Ask For A Change</button></div>`:''}</li>`).join('')}</ul></section>`; }).join('');
+    const none=ws.length?'':`<div class="card empty">${edits?'No weeks yet. Choose Add A Week to start the plan.':'No ATP has been shared for this course yet.'}</div>`;
+    box.innerHTML=pick+head+top+asks+rows+none
+      +`<p class="mock-tools">Mock only. On the live site the course's tutors are emailed when a plan is shared, the Subject Advisor when a tutor asks for a change, and the tutor when it is answered. View this page as <a href="atp.html?as=tutor">the tutor</a>, <a href="atp.html?as=sa">the Subject Advisor</a>, <a href="atp.html?as=va">a VA</a> or <a href="atp.html?as=director">a director</a>.</p>`+TEAM.tools();
+  }
+  const touch=p=>{ p.changed=DASH.now.getTime(); p.by=me; };
+  // Add or edit a week
+  function week(id){
+    let p=planOf(subject); const ws=weeks(p), w=id==='new'?null:ws.find(x=>x.id===+id), last=ws[ws.length-1];
+    const next=last?(()=>{ const d=mon(last.from); d.setDate(d.getDate()+7); return iso(d); })():'';
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${w?'Edit Week':'Add A Week'}</h2><p class="when">${TEAM.course(subject)}${w?', '+name(w):''}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <div class="field"><label for="w-term">Term</label><select id="w-term">${[1,2,3,4].map(t=>`<option${t===(w?w.term:last?last.term:1)?' selected':''}>${t}</option>`).join('')}</select></div>
+        <div class="field" data-f="from"><label for="w-from">Week Starts</label><input id="w-from" type="date" value="${w?w.from:next}"><small class="f-err" hidden></small><p class="f-hint">Any day of the week. The plan keeps its Monday.</p></div>
+        <div class="field" data-f="topic"><label for="w-topic">Topic</label><input id="w-topic" value="${esc(w?w.topic:'')}"><small class="f-err" hidden></small></div>
+        <div class="field"><label for="w-covers">What Is Covered</label><textarea id="w-covers" rows="3">${esc(w?w.covers:'')}</textarea></div>
+        <div class="field"><label for="w-assess">Assessment</label><input id="w-assess" value="${esc(w?w.assess:'')}"><p class="f-hint">Leave it empty when the week has none.</p></div>
+        <div class="sheet-foot">${w?'<button class="quiet warn" type="button" id="w-drop">Remove Week</button>':''}<button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Week</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, v=i=>b.querySelector(i).value.trim();
+    const bad=(f,t)=>{ const x=b.querySelector(`[data-f="${f}"]`), e=x.querySelector('.f-err'); x.classList.add('bad'); e.hidden=false; e.textContent=t; x.querySelector('input').focus(); };
+    b.querySelectorAll('[data-f] input').forEach(i=>i.addEventListener('input',()=>{ const x=i.closest('[data-f]'); x.classList.remove('bad'); x.querySelector('.f-err').hidden=true; }));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      if(!v('#w-from'))return bad('from','Choose the day the week starts.');
+      const d=mon(v('#w-from')); d.setDate(d.getDate()-((d.getDay()+6)%7)); const from=iso(d);
+      if(ws.some(x=>x.from===from&&(!w||x.id!==w.id)))return bad('from','That week is already in the plan. Edit it instead.');
+      if(!v('#w-topic'))return bad('topic','Add the topic first.');
+      if(!p){ p={subject,shared:null,changed:0,by:me,weeks:[]}; st.plans.push(p); }
+      const row={id:w?w.id:Math.max(0,...p.weeks.map(x=>x.id))+1,term:+v('#w-term'),from,topic:v('#w-topic'),covers:v('#w-covers'),assess:v('#w-assess')};
+      if(w)p.weeks[p.weeks.findIndex(x=>x.id===w.id)]=row; else p.weeks.push(row);
+      touch(p); keep(); TEAM.sheet.close(); draw(); DASH.toast(w?'Week saved.':'Week added.'); });
+    const drop=b.querySelector('#w-drop');
+    if(drop)drop.addEventListener('click',()=>{ if(drop.dataset.sure){ p.weeks=p.weeks.filter(x=>x.id!==w.id); touch(p); keep(); TEAM.sheet.close(); draw(); DASH.toast('Week removed.'); } else { drop.dataset.sure='1'; drop.textContent='Remove It For Good'; } });
+  }
+  // A tutor asks for a change to a week
+  function change(id){
+    const w=weeks(planOf(subject)).find(x=>x.id===+id); if(!w)return;
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Ask For A Change</h2><p class="when">${name(w)}, ${esc(w.topic)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <div class="field" data-f="text"><label for="c-text">What Should Change, And Why</label><textarea id="c-text" rows="5"></textarea><small class="f-err" hidden></small><p class="f-hint">It goes to the Subject Advisor, who answers here and by email.</p></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Send Request</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, f=b.querySelector('[data-f="text"]'), t=b.querySelector('#c-text'), err=f.querySelector('.f-err');
+    t.addEventListener('input',()=>{ f.classList.remove('bad'); err.hidden=true; });
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      if(!t.value.trim()){ f.classList.add('bad'); err.hidden=false; err.textContent='Say what should change first.'; t.focus(); return; }
+      st.asks.push({id:Math.max(0,...st.asks.map(a=>a.id))+1,subject,week:w.id,by:me,at:DASH.now.getTime(),state:'asked',text:t.value.trim()});
+      keep(); TEAM.sheet.close(); draw(); DASH.toast('Your request was sent to the Subject Advisor.'); });
+  }
+  // The Subject Advisor answers a request
+  function answer(id){
+    const a=st.asks.find(x=>x.id===+id), w=weeks(planOf(subject)).find(x=>x.id===a.week);
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Answer The Request</h2><p class="when">${esc(a.by)}, ${w?name(w):'a week no longer in the plan'}</p></div></div>
+      <dl class="pl-facts"><div><dt>Asked</dt><dd>${esc(a.text)}</dd></div></dl>
+      <form class="sheet-form" novalidate>
+        <div class="field" data-f="what"><label>Your Answer</label><div class="as-ans"><label><input type="radio" name="what" value="changed">I Changed The Plan</label><label><input type="radio" name="what" value="kept">The Plan Stays As It Is</label></div><small class="f-err" hidden></small><p class="f-hint">To change the plan, close this, edit the week, then answer.</p></div>
+        <div class="field" data-f="reply"><label for="a-reply">Reply To The Tutor</label><textarea id="a-reply" rows="4"></textarea><small class="f-err" hidden></small></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Send Answer</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, t=b.querySelector('#a-reply');
+    const bad=(f,m)=>{ const x=b.querySelector(`[data-f="${f}"]`), e=x.querySelector('.f-err'); x.classList.add('bad'); e.hidden=false; e.textContent=m; (x.querySelector('textarea')||x.querySelector('input')).focus(); };
+    b.querySelectorAll('[data-f]').forEach(x=>x.addEventListener('input',()=>{ x.classList.remove('bad'); x.querySelector('.f-err').hidden=true; }));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      const what=(b.querySelector('[name=what]:checked')||{}).value;
+      if(!what)return bad('what','Choose your answer first.');
+      if(!t.value.trim())return bad('reply','Write a reply to the tutor first.');
+      a.state=what; a.reply={at:DASH.now.getTime(),by:me,text:t.value.trim()};
+      keep(); TEAM.sheet.close(); draw(); DASH.toast('Your answer was sent to the tutor.'); });
+  }
+  box.addEventListener('click',e=>{
+    const w=e.target.closest('[data-week]'), c=e.target.closest('[data-change]'), a=e.target.closest('[data-ask]');
+    if(w)week(w.dataset.week); else if(c)change(c.dataset.change); else if(a)answer(a.dataset.ask);
+    else if(e.target.closest('#atp-share')){ const p=planOf(subject); p.shared=DASH.now.getTime(); touch(p); p.changed=p.shared; keep(); draw(); DASH.toast('The plan was shared. The course\'s tutors were emailed.'); }
+  });
+  box.addEventListener('change',e=>{ if(e.target.id==='atp-course'){ subject=e.target.value; q.set('course',subject); history.replaceState(null,'','?'+q); draw(); } });
+  draw();
+})();
+</script>
+</body>
+</html>

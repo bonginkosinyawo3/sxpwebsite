@@ -567,6 +567,61 @@ SXP.reviewForm = {
   };
 })();
 
+// ---- Annual teaching plans (ATPs) ----
+// The owner, 5 Dec: a Subject Advisor creates the ATPs, and a tutor views the ATP and requests amendments. Proposed: one plan for
+// each course, week by week: the term, the Monday the week starts, the topic, what is covered and any assessment. shared: when
+// the course's tutors were given it (null: still a draft, which tutors and VAs do not see). asks: the changes tutors asked
+// for, each answered by the Subject Advisor (state: asked, changed or kept). Everyone and everything here is made up.
+SXP.atps = (function(){
+  const t=(y,m,d,h,mi)=>new Date(y,m-1,d,h||0,mi||0).getTime();
+  const wk=(id,term,from,topic,covers,assess)=>({id,term,from,topic,covers,assess:assess||''});
+  return {
+    plans:[
+      { subject:'Mathematics', shared:t(2027,1,12,10,0), changed:t(2027,1,12,10,0), by:'Thandiwe Sibiya', weeks:[
+        wk(1,1,'2027-01-18','Exponents and surds','The laws of exponents, rational exponents and simplifying surds.'),
+        wk(2,1,'2027-01-25','Exponents and surds','Exponential equations and equations with surds.','Class test on exponents'),
+        wk(3,1,'2027-02-01','Equations and inequalities','Quadratic equations by factorising, completing the square and the formula.'),
+        wk(4,1,'2027-02-08','Equations and inequalities','Quadratic inequalities, simultaneous equations and the nature of roots.'),
+        wk(5,1,'2027-02-15','Number patterns','Quadratic patterns: the second difference and the general term.','Investigation'),
+        wk(6,1,'2027-02-22','Analytical geometry','Gradient, inclination, and the equation of a straight line.'),
+        wk(7,1,'2027-03-01','Analytical geometry','Parallel and perpendicular lines, and properties of polygons.'),
+        wk(8,1,'2027-03-08','Revision','Revision of the term\'s work with past papers.','Term 1 control test')
+      ]},
+      { subject:'Life Sciences', shared:t(2027,1,11,9,0), changed:t(2027,2,3,16,20), by:'Palesa Mokoena', weeks:[
+        wk(1,1,'2027-01-18','Biodiversity of microorganisms','Viruses, bacteria, protists and fungi: basic structure and characteristics.'),
+        wk(2,1,'2027-01-25','Biodiversity of microorganisms','The roles of microorganisms in the environment, diseases they cause and immunity.','Practical task on bread mould'),
+        wk(3,1,'2027-02-01','Biodiversity of plants','Bryophytes, pteridophytes, gymnosperms and angiosperms: how the groups differ.'),
+        wk(4,1,'2027-02-08','Biodiversity of animals','Body plans: symmetry, tissue layers, a coelom and a through-gut.','Assignment: comparing body plans'),
+        wk(5,1,'2027-02-15','Biodiversity of animals','The six phyla, and the role of invertebrates in agriculture and ecosystems.'),
+        wk(6,1,'2027-02-22','Photosynthesis','The process, its requirements and products, and factors that affect its rate.'),
+        wk(7,1,'2027-03-01','Photosynthesis','Investigations: starch test, light and carbon dioxide. ATP as the energy carrier.','Practical investigation'),
+        wk(8,1,'2027-03-08','Animal nutrition','The human digestive system: ingestion, digestion, absorption, assimilation and egestion.'),
+        wk(9,1,'2027-03-15','Animal nutrition','Homeostatic control of blood glucose, and a balanced diet.'),
+        wk(10,1,'2027-03-22','Revision','Revision of the term\'s work with past papers.','Term 1 control test'),
+        wk(11,2,'2027-04-12','Cellular respiration','Aerobic respiration: glycolysis, the Krebs cycle and oxidative phosphorylation.'),
+        wk(12,2,'2027-04-19','Cellular respiration','Anaerobic respiration in plants and animals, and its uses in industry.','Class test on respiration'),
+        wk(13,2,'2027-04-26','Gas exchange','Requirements of an efficient gas exchange surface, and the human system.'),
+        wk(14,2,'2027-05-03','Gas exchange','Ventilation, gas transport, and homeostatic control of breathing.')
+      ]},
+      { subject:'Physical Sciences', shared:null, changed:t(2027,2,8,15,5), by:'Sizwe Ndlovu', weeks:[
+        wk(1,1,'2027-01-18','Vectors in two dimensions','Resultant of perpendicular vectors, and resolving a vector into components.'),
+        wk(2,1,'2027-01-25','Newton\'s laws','Different kinds of forces, and force diagrams and free-body diagrams.'),
+        wk(3,1,'2027-02-01','Newton\'s laws','Newton\'s first, second and third laws, and the law of universal gravitation.')
+      ]}
+    ],
+    asks:[
+      { id:1, subject:'Life Sciences', week:5, by:'Lerato Khumalo', at:t(2027,2,8,16,40), state:'asked',
+        text:'The class found body plans hard. Could the six phyla move a week later, so that we have one more week on body plans before the assignment is due?' },
+      { id:2, subject:'Life Sciences', week:2, by:'Lerato Khumalo', at:t(2027,1,20,11,15), state:'changed',
+        text:'The practical on bread mould needs a week to grow. Could it be set in week 1 and handed in during week 2?',
+        reply:{ at:t(2027,1,21,8,30), by:'Palesa Mokoena', text:'Agreed. I have moved the hand-in to the end of week 2.' } },
+      { id:3, subject:'Life Sciences', week:10, by:'Lerato Khumalo', at:t(2027,1,27,14,5), state:'kept',
+        text:'Could the control test move to the first week of Term 2?',
+        reply:{ at:t(2027,1,28,9,0), by:'Palesa Mokoena', text:'The test stays in the last week of term, so that the marks are in before the reports.' } }
+    ]
+  };
+})();
+
 // ----- The office (the owner, 23 Dec): what the VA Dashboard and the directors' show. Everyone and every amount here is made up. -----
 // proofs: registration fee proofs to check, with what the site's first look at the file found (file: pdf or jpg).
 // behind: package payments that failed, in their 7 days of grace (tried again on day 2 and day 5; R60 late fee). failed: the billing

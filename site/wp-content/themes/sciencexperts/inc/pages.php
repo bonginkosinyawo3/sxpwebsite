@@ -42,6 +42,7 @@ function sxp_pages() {
 		'planner'           => 'Year Planner',
 		'payments'          => 'Payments',
 		'overview'          => 'Overview',
+		'atp'               => 'ATPs',
 	) + sxp_legal_pages();
 }
 

@@ -54,6 +54,8 @@ function sxp_url( $key, $args = array() ) {
 		'payments'     => '/payments/',
 		// The directors' page: the year's totals, the team and what the office did (?tab=, ?kind=).
 		'overview'     => '/overview/',
+		// The team's annual teaching plans, one course at a time (?course=, and ?week=, ?change=, ?ask= for its forms).
+		'atp'          => '/atp/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

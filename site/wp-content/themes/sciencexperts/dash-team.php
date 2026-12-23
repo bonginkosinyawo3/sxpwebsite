@@ -61,6 +61,11 @@ $sxp_own     = $sxp_tutor ? array_values(
 
 // What else waits for a tutor and a Subject Advisor (not for a director or a VA, whose list is the office's).
 $sxp_mine = ! $sxp_admin && function_exists( 'sxp_tutor_waiting' ) ? sxp_tutor_waiting( $sxp_me ) : array();
+// The changes tutors asked for to the ATPs this person writes (the plugin's inc/atp.php).
+$sxp_asks = function_exists( 'sxp_atp_waiting' ) ? sxp_atp_waiting( $sxp_me ) : array();
+if ( ! $sxp_admin ) {
+	$sxp_mine = array_merge( $sxp_mine, $sxp_asks );
+}
 if ( $sxp_waiting && ! $sxp_admin ) {
 	// A Subject Advisor: with the reviews, in one list.
 	$sxp_waiting['rows'] = array_merge( $sxp_waiting['rows'], $sxp_mine );
@@ -76,7 +81,7 @@ $sxp_has    = array(
 $sxp_shared = (bool) $sxp_has['office']; // there are VAs to wait for
 $sxp_theirs = array();
 if ( $sxp_dir ) {
-	$sxp_own_rows = function_exists( 'sxp_pay_director_rows' ) ? sxp_pay_director_rows() : array();
+	$sxp_own_rows = array_merge( function_exists( 'sxp_pay_director_rows' ) ? sxp_pay_director_rows() : array(), $sxp_asks );
 	foreach ( $sxp_office as $sxp_at => $sxp_one ) {
 		$sxp_one['line'] = trim( $sxp_one['line'] . ' ' . sxp_office_ago( $sxp_one['at'] ) );
 		if ( $sxp_shared && $sxp_has[ $sxp_one['for'] ] ) {

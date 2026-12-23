@@ -107,7 +107,7 @@ same(a, [true, true, false, false, true], 'whose task logs each may see');
 begin('a VA\'s Home', M.site);
 let v = visit('dashboard', ['user=va']);
 expect(/Zanele/.test(text(v.html)) && text(v.html).includes('Virtual Assistant') && !text(v.html).includes('Payments Virtual Assistant'), 'the greeting and what a VA is called');
-same(menu(v.html), 'home,reviews,planner,courses,live,timetable,announcements,resources', 'a VA\'s menu');
+same(menu(v.html), 'home,reviews,planner,atp,courses,live,timetable,announcements,resources', 'a VA\'s menu');
 expect(!/tutorlms/.test(foot(v.html)), `a VA is offered Tutor LMS: ${foot(v.html)}`);
 same(waits(section(v.html, 'Awaiting Your Action')), [
   '1 | New Tutor Application | Read it, then choose Shortlisted or Not Shortlisted. | Open Applications [btn] /wp-admin/edit.php?post_type=sxp_application',
@@ -124,7 +124,7 @@ expect(!/Edit In Tutor LMS/.test(v.html), 'a VA is offered Edit In Tutor LMS');
 begin('a Payments VA\'s Home', M.site);
 v = visit('dashboard', ['user=pva']);
 expect(text(v.html).includes('Payments Virtual Assistant'), 'what a Payments VA is called');
-same(menu(v.html), 'home,reviews,payments,tasklog,planner,courses,live,timetable,announcements,resources', 'a Payments VA\'s menu');
+same(menu(v.html), 'home,reviews,payments,tasklog,planner,atp,courses,live,timetable,announcements,resources', 'a Payments VA\'s menu');
 expect(/<a data-key="tasklog"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Task Logs<\/a>/.test(v.html), 'Task Logs in a Payments VA\'s menu');
 a = waits(section(v.html, 'Awaiting Your Action')).map(x => x.split(' | ')[1]);
 same(a, ['Proofs Of Payment To Check', 'New Tutor Application', 'Tutor Dashboard To Open', 'Task Log To Approve', 'Package Payment Failed', 'Registered With No Package'], 'what waits for a Payments VA: both kinds of rows');

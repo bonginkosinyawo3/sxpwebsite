@@ -1276,4 +1276,16 @@ body.dash .card.ov-bars{padding:14px 32px}
   .pl-seg.pay-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
   .pl-seg.pay-seg a{font-size:15px}
 }
-
+/* ATPs (23 Dec): the plan's name with what was said about it and its buttons; the week of today in the one highlighted box */
+.pl-tools.atp-tools{align-items:flex-start;margin:0 0 30px}
+.atp-tools h2{font-size:24px;line-height:1.25;color:var(--deep)}
+.atp-said{margin-top:6px;font-size:15px;line-height:1.5;color:var(--muted);max-width:60ch}
+body.dash .atp-tools .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;box-shadow:none;white-space:nowrap}
+body.dash .atp-tools .btn-blue{background:var(--blue);color:#fff}
+body.dash .atp-tools .btn-blue:hover{background:var(--deep)}
+.next.atp-now{grid-template-columns:1fr;margin-bottom:48px}
+.as-row p.atp-as{color:var(--ink);font-weight:600}
+.as-row.atp-read{grid-template-columns:52px minmax(0,1fr)}
+@media (max-width:900px){
+  .next.atp-now{margin-bottom:36px}
+}

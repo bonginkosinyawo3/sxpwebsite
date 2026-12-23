@@ -86,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner', 'payments', 'overview' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner', 'payments', 'overview', 'atp' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -162,6 +162,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/overview.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/overview.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// ATPs: the line after a save, the course chosen and the form over the page (page-atp.php).
+		if ( is_page( 'atp' ) ) {
+			wp_enqueue_script(
+				'sxp-atp',
+				get_theme_file_uri( 'assets/js/atp.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/atp.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

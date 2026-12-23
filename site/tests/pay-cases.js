@@ -90,7 +90,7 @@ function office(more = () => {}) {
 begin('who gets the page', office().site);
 {
   const pva = visit('payments', [as(PVA)]).html;
-  same(menu(pva), 'home,reviews,payments,tasklog,planner,courses,live,timetable,announcements,resources', 'a Payments VA has Payments in the menu, before Task Logs');
+  same(menu(pva), 'home,reviews,payments,tasklog,planner,atp,courses,live,timetable,announcements,resources', 'a Payments VA has Payments in the menu, before Task Logs');
   expect(/<h1>Payments<\/h1>/.test(pva), 'the page is headed Payments');
   same(tabs(pva), 'To Check 2* | Behind 1 | Refunds | History', 'the four parts, with what waits in each');
   const dir = visit('payments', [as(STAFF)]).html;

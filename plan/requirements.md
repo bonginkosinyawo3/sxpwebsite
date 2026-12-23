@@ -341,7 +341,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 10. The eye: is it right that only the course's tutor and an administrator can hide a step?
 
 ## 5. Subject Advisor dashboard
-- Same as tutor, plus creating ATPs.
+- Same as tutor, plus creating ATPs. **Built 23 Dec** (how it works: `site/README.md`, "How the ATPs go"). Claude's choices, for the owner to confirm: a plan is a list of weeks (term, Monday, topic, what is covered, assessment); a director may write any plan; a draft is hidden until Share With Tutors; a VA reads the shared plans; tutors are emailed when a plan is shared and not at each later change; a tutor's request is answered in words (changed, or kept as it is) and changes nothing by itself; with no Subject Advisor for the subject, requests go to the directors. Not built: a PDF, attaching the department's ATP document, copying last year's plan, showing the plan to learners and parents.
 - **Demo video reviews** for tutor applicants in their own subject: notification, a task with a 5 day deadline, and a review page with the video, ratings and comments (see 4b).
 - Task log categories: Session observation, Test paper set, Recruitment (demo video review), Marking, pre-approved additional work. Monthly base fee plus per-item rates. Built 19 Dec with the tutor's (section 4, "Built 19 Dec as the Task Log"), with every category of the Subject Advisor's spreadsheet.
 

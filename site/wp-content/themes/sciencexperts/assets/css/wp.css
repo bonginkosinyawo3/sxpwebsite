@@ -308,3 +308,6 @@ body.dash .topbar h1,body.dash .topbar .sub,body.dash .as-result h2{overflow-wra
 .rec-of{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-10px 0 24px;font-size:16px}
 .rec-of label{font-weight:700;color:var(--ink)}
 .rec-of select{font:inherit;color:var(--ink);background:#fff;border:1px solid #d5dfee;border-radius:12px;min-height:46px;padding:0 14px;max-width:100%}
+
+/* ATPs (page-atp.php): Share With Tutors is a form of its own, and sits in the row of buttons as its button alone */
+.pl-acts form{display:contents}

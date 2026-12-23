@@ -177,6 +177,11 @@
 #      hand, and the month on a director's Home; Team, with when each last logged in; Activity, with the line kept
 #      for each thing the office does and what a line leaves out (over-cases.js); the three parts against the
 #      mock's overview.html at five screen sizes, and Show with JavaScript off (compare-overview.js)
+#  42. The ATPs (owner, 5 and 23 Dec): who gets the page and which courses each person has; a plan written week by
+#      week and everything the form refuses; a draft that stays its writers' until it is shared; a tutor's request
+#      and its answer, with Home's row and each email; a subject with no Subject Advisor (atp-cases.js); the page
+#      and each of its forms against the mock's atp.html at five screen sizes as the tutor, the Subject Advisor, a
+#      VA and a director, and the course chosen and a week added with JavaScript off (compare-atp.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -240,6 +245,7 @@ node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
 node "$HERE/va-cases.js" "$THEME" "$OUT/va-cases" || true
 node "$HERE/pay-cases.js" "$THEME" "$OUT/pay-cases" || true
 node "$HERE/over-cases.js" "$THEME" "$OUT/over-cases" || true
+node "$HERE/atp-cases.js" "$THEME" "$OUT/atp-cases" || true
 node "$HERE/formula-cases.js" "$THEME" "$OUT/formula-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
@@ -283,6 +289,7 @@ node "$HERE/compare-reviews.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-task-log.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-payments.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-overview.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-atp.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-planner.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true

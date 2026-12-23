@@ -130,15 +130,15 @@ const FEB = '2027-02', JAN = '2027-01';
 let M = school();
 begin('who gets the Task Log', M.site);
 let v = visit(['user=tutor']);
-same(menu(v.html), 'home,plans,tasklog,planner,courses,timetable,announcements,resources', "a tutor's menu");
+same(menu(v.html), 'home,plans,tasklog,planner,atp,courses,timetable,announcements,resources', "a tutor's menu");
 expect(/<h1>Task Log<\/h1>/.test(v.html) && part(v.html, 'data-key="tasklog"', '</a>').endsWith('</svg>Task Log') && /href="\/task-log\/"/.test(part(v.html, 'data-key="tasklog"', '>')), `a tutor's page and menu link: ${part(v.html, 'data-key="tasklog"', '</a>')}`);
 same(month(v.html), 'February 2027', 'the month a tutor lands on');
 v = visit(['user=advisor']);
-same(menu(v.html), 'home,reviews,tasklog,planner,courses,timetable,announcements,resources', "a Subject Advisor's menu");
+same(menu(v.html), 'home,reviews,tasklog,planner,atp,courses,timetable,announcements,resources', "a Subject Advisor's menu");
 expect(/<h1>Task Log<\/h1>/.test(v.html) && /<h2>Tasks<\/h2>/.test(v.html), "a Subject Advisor's page");
 for (const who of ['staff', `made${DIRECTOR}`]) {
   v = visit([`user=${who}`]);
-  same(menu(v.html), 'home,plans,reviews,payments,tasklog,planner,overview,courses,live,timetable,announcements,resources', `the menu of ${who}`);
+  same(menu(v.html), 'home,plans,reviews,payments,tasklog,planner,atp,overview,courses,live,timetable,announcements,resources', `the menu of ${who}`);
   expect(/<h1>Task Logs<\/h1>/.test(v.html) && part(v.html, 'data-key="tasklog"', '</a>').endsWith('</svg>Task Logs'), `the page and menu link of ${who}`);
 }
 // on a phone the Task Log is under More: it is not in the bar

@@ -63,6 +63,7 @@ require SXP_PLUGIN_DIR . '/inc/nudges.php';
 require SXP_PLUGIN_DIR . '/inc/activity.php';
 require SXP_PLUGIN_DIR . '/inc/payments.php';
 require SXP_PLUGIN_DIR . '/inc/oversight.php';
+require SXP_PLUGIN_DIR . '/inc/atp.php';
 require SXP_PLUGIN_DIR . '/inc/office.php';
 require SXP_PLUGIN_DIR . '/inc/announce-mail.php';
 require SXP_PLUGIN_DIR . '/inc/joined.php';

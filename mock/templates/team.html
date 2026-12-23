@@ -48,8 +48,12 @@
   let html=TEAM.nextLesson(TEAM.lessons(7)[0]);
   if(sa){
     const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due);
+    const rows=todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review'));
+    // The changes tutors asked for to the ATPs of this Subject Advisor's courses (atp.html)
+    const asks=(TEAM.store('atps')||SXP.atps).asks.filter(a=>a.state==='asked'&&a.subject===SXP.team.sa.subject);
+    if(asks.length)rows.push(`<li class="as-row"><div class="ic n">${asks.length}</div><div><h3>${asks.length===1?'ATP Change To Answer':'ATP Changes To Answer'}</h3><p>${asks.length===1?`${esc(asks[0].by)} asked for a change to the plan of ${TEAM.course(asks[0].subject)}.`:'Tutors asked for changes to the plans of your courses.'}</p></div><div class="act"><a class="btn" href="atp.html">Open ATPs</a></div></li>`);
     html+=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
-      ${list(todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review')))}</section>`;
+      ${list(rows)}</section>`;
   } else if(dir){
     const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), ask=TEAM.office.refunds().filter(r=>r.state==='asked');
     const rows=todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. Decide the final outcome.`,'View Review'));
