@@ -38,6 +38,8 @@ $sxp_lines = array(
 	'outcome'  => 'The outcome was recorded.',
 	'tutor'    => 'The tutor dashboard is open, and the tutor has been emailed.',
 	'notutor'  => 'Tutor LMS is switched off, so the account could not be made a tutor.',
+	'cosigned' => 'The agreement is signed for ScienceXperts.',
+	'nosign'   => 'The agreement was not signed. Open Sign For ScienceXperts and fill in each box.',
 	'again'    => 'That did not save. Please try again.',
 );
 $sxp_said  = $sxp_lines[ $sxp_did ] ?? '';
@@ -221,7 +223,7 @@ sxp_dash_topbar(
 			<?php elseif ( ! $sxp_director ) : ?>
       <div class="card as-card"><h2>Final Outcome</h2><p class="m">A director records the final outcome. <?php echo esc_html( $sxp_name ); ?> is then told the outcome only, not the ratings or the comments.</p></div>
 			<?php else : ?>
-      <form class="card as-card" id="out" method="post" action="<?php echo esc_url( $sxp_action ); ?>" novalidate><h2>Final Outcome</h2><p class="m"><?php echo esc_html( $sxp_name ); ?> is told the outcome only, not the ratings or the comments.<?php echo '' === sxp_agreement_url() ? ' No tutor agreement is saved yet, so an approved applicant cannot sign until one is.' : ''; ?></p>
+      <form class="card as-card" id="out" method="post" action="<?php echo esc_url( $sxp_action ); ?>" novalidate><h2>Final Outcome</h2><p class="m"><?php echo esc_html( $sxp_name ); ?> is told the outcome only, not the ratings or the comments.<?php echo ! sxp_agreement_now() ? ' No tutor agreement is uploaded yet, so an approved applicant cannot sign until one is.' : ''; ?></p>
         <input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
         <div class="as-ans rv-out">
 				<?php foreach ( $sxp_form['outcomes'] as $sxp_key => $sxp_label ) : ?>
@@ -231,24 +233,46 @@ sxp_dash_topbar(
         <div class="as-foot"><p class="say" id="out-say" role="status"><?php echo 'choose' === $sxp_did ? 'Please choose the outcome first.' : ''; ?></p><button class="btn" type="submit" name="sxp_review" value="outcome" id="out-send">Record Outcome</button></div></form>
 				<?php
 			endif;
-			// After Approved: the agreement, and opening the tutor's dashboard once it is signed (an administrator).
+			// After Approved: the agreement. Once it is signed the office opens the tutor's dashboard; a director downloads
+			// the signed copy and signs it for the company (owner, 23 Dec; the company's side is Proposed).
 			if ( 'approved' === $sxp_record['outcome'] ) :
+				$sxp_note = function_exists( 'sxp_agreement_of' ) ? sxp_agreement_of( $sxp_record ) : array();
+				$sxp_dir  = current_user_can( 'manage_options' );
 				if ( ! (int) $sxp_record['signed_at'] ) {
-					$sxp_line = '' === sxp_agreement_url() ? 'No tutor agreement is saved yet. Choose the PDF under Registrations, Settings in WP Admin; the applicant can sign once it is there.' : 'Waiting for ' . $sxp_name . ' to sign.';
+					$sxp_line = ! sxp_agreement_now() ? 'No tutor agreement is uploaded yet. Upload it under Registrations, Settings in WP Admin; the applicant can sign once it is there.' : 'Waiting for ' . $sxp_name . ' to sign.';
 				} else {
 					$sxp_line = 'Signed as ' . $sxp_record['signed_name'] . ' ' . sxp_demo_stamp( $sxp_record['signed_at'] ) . '.';
+					if ( ! empty( $sxp_note['company']['at'] ) ) {
+						$sxp_line .= ' Signed for ScienceXperts by ' . $sxp_note['company']['name'] . ' ' . sxp_demo_stamp( $sxp_note['company']['at'] ) . '.';
+					}
 					if ( (int) $sxp_record['tutor_at'] ) {
 						$sxp_line .= ' The tutor dashboard was opened ' . sxp_demo_stamp( $sxp_record['tutor_at'] ) . '. ' . sxp_office_tutor_line( (int) $sxp_record['user'] );
 					}
+					if ( $sxp_note && ! $sxp_dir ) {
+						$sxp_line .= ' Only a director opens the signed agreement.';
+					}
 				}
-				$sxp_opens = (int) $sxp_record['signed_at'] && ! (int) $sxp_record['tutor_at'];
+				$sxp_opens  = (int) $sxp_record['signed_at'] && ! (int) $sxp_record['tutor_at'];
+				$sxp_asks   = $sxp_note ? sxp_agreement_asks( $sxp_note['found'] ?? array() ) : array();
+				$sxp_cosign = $sxp_dir && $sxp_note && empty( $sxp_note['company'] ) && ! empty( $sxp_asks['company'] );
 				?>
-      <<?php echo $sxp_opens ? 'form method="post" action="' . esc_url( $sxp_action ) . '"' : 'div'; ?> class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m"><?php echo esc_html( $sxp_line . ( $sxp_opens ? ' ' . sxp_office_position_line( $sxp_record['job_title'] ) : '' ) ); ?></p>
-				<?php if ( $sxp_opens ) : ?>
-        <input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
-        <div class="as-foot"><button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard</button></div>
+      <div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m"><?php echo esc_html( $sxp_line . ( $sxp_opens ? ' ' . sxp_office_position_line( $sxp_record['job_title'] ) : '' ) ); ?></p>
+				<?php if ( $sxp_opens || ( $sxp_dir && $sxp_note ) ) : ?>
+        <div class="as-foot ag-done">
+					<?php
+					if ( $sxp_dir && $sxp_note ) {
+						echo sxp_agreement_button( (int) $sxp_record['id'], 'btn btn-ghost' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped in sxp_agreement_button().
+					}
+					if ( $sxp_cosign ) {
+						echo '<button class="btn" type="button" data-ag-open>Sign For ScienceXperts</button>';
+					}
+					?>
+					<?php if ( $sxp_opens ) : ?>
+          <form method="post" action="<?php echo esc_url( $sxp_action ); ?>"><input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>"><button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard</button></form>
+					<?php endif; ?>
+        </div>
 				<?php endif; ?>
-      </<?php echo $sxp_opens ? 'form' : 'div'; ?>>
+      </div>
 				<?php
 			endif;
 		endif;
@@ -268,4 +292,60 @@ sxp_dash_topbar(
   </div>
 <noscript><div class="toast show" role="status"<?php echo '' !== $sxp_said ? '' : ' hidden'; ?>><?php echo esc_html( $sxp_said ); ?></div></noscript>
 <?php
-get_footer( 'dash' );
+// Sign For ScienceXperts: the sheet a director signs the agreement in, after the mock's (mock/review.html).
+ob_start();
+if ( ! empty( $sxp_cosign ) ) :
+	$sxp_t    = $sxp_note['tutor'];
+	$sxp_mine = (string) wp_get_current_user()->display_name;
+	$sxp_box  = function ( $f, $name, $label, $need, $line, $value = '', $attrs = '', $hint = '', $more = '' ) {
+		return '<div class="field' . ( 'initials' === $f ? ' ag-short' : '' ) . '" data-f="' . esc_attr( $f ) . '" data-need="' . esc_attr( $need ) . '" data-line="' . esc_attr( sxp_agreement_words( $line ) ) . '"' . $more . '><label for="c-' . esc_attr( $f ) . '">' . esc_html( $label ) . '</label>'
+			. '<input id="c-' . esc_attr( $f ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" ' . $attrs . '>' . ( '' !== $hint ? '<p class="f-hint">' . esc_html( $hint ) . '</p>' : '' ) . '<small class="f-err" hidden></small></div>';
+	};
+	$sxp_pad  = function ( $f, $name, $label, $line ) {
+		return '<div class="field" data-f="' . esc_attr( $f ) . '" data-need="sig" data-line="' . esc_attr( sxp_agreement_words( $line ) ) . '"><div class="sign-pad" data-name="' . esc_attr( $name ) . '" data-label="' . esc_attr( $label ) . '"></div><small class="f-err" hidden></small></div>';
+	};
+	// SN for Sizwe Ndlovu: the director's initials, to change if they sign otherwise.
+	$sxp_ini = '';
+	foreach ( preg_split( '/[\s-]+/', trim( $sxp_mine ) ) as $sxp_word ) {
+		$sxp_ini .= strtoupper( substr( $sxp_word, 0, 1 ) );
+	}
+	$sxp_ini = substr( preg_replace( '/[^A-Z]/', '', $sxp_ini ), 0, 5 );
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each box is built and escaped by the two helpers above.
+	?>
+<div class="sheet-bg" id="ag-bg" hidden></div>
+<div class="sheet team-sheet sheet-wide" id="company-sheet" role="dialog" aria-modal="true" aria-labelledby="company-title" hidden>
+  <button class="sheet-close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body">
+    <div class="sheet-head"><div><h2 id="company-title">Sign For ScienceXperts</h2><p class="when">Tutor agreement, <?php echo esc_html( (string) ( $sxp_t['name'] ?? '' ) ); ?></p></div></div>
+      <form class="sheet-form" id="company-form" method="post" action="<?php echo esc_url( $sxp_action ); ?>" novalidate data-ag-form>
+        <input type="hidden" name="sxp_review" value="company"><input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
+        <p class="about">Your signature and initials go beside the tutor's on the agreement. Check Annexure A first.</p>
+	<?php if ( $sxp_asks['annex'] ) : ?>
+        <h3 class="tl-sub">Annexure A</h3>
+        <div class="pair"><?php echo $sxp_box( 'subjects', 'subjects', 'Agreed Subjects', 'text', 'subjects', (string) ( $sxp_t['subjects'] ?? '' ) ) . $sxp_box( 'grades', 'grades', 'Grades', 'text', 'grades', (string) ( $sxp_t['grades'] ?? '' ) ); ?></div>
+	<?php endif; ?>
+        <h3 class="tl-sub">Your Signature</h3>
+	<?php if ( $sxp_asks['company_place'] ) : ?>
+        <?php echo $sxp_box( 'place', 'place', 'Signed At', 'text', 'place', '', 'autocomplete="address-level2"', 'The town or city you are in.' ); ?>
+
+	<?php endif; ?>
+        <?php echo $sxp_pad( 'sig', 'sig_company', 'Your signature', 'sig' ); ?>
+
+        <?php echo $sxp_box( 'initials', 'initials', 'Initials', 'letters', 'initials', $sxp_ini, 'maxlength="5" autocomplete="off" autocapitalize="characters"', 'They go at the bottom of every page.' ); ?>
+
+	<?php if ( $sxp_asks['company_witness'] ) : ?>
+        <h3 class="tl-sub">Witness</h3>
+        <p class="tl-dec">Ask someone to witness your signature. They sign here, on your device.</p>
+        <?php echo $sxp_box( 'wname', 'witness_name', 'Witness Full Name', 'two', 'wname', '', 'autocomplete="off"', '', ' data-unlike="=' . esc_attr( $sxp_mine ) . '" data-line2="' . esc_attr( sxp_agreement_words( 'wself' ) ) . '"' ); ?>
+
+        <?php echo $sxp_pad( 'wsig', 'sig_company_witness', 'The signature of the witness', 'wsig' ); ?>
+
+	<?php endif; ?>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Sign Agreement</button></div>
+      </form>
+  </div>
+</div>
+	<?php
+	// phpcs:enable
+endif;
+get_footer( 'dash', array( 'after' => ob_get_clean() ) );

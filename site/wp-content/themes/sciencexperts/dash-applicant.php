@@ -3,7 +3,9 @@
  * A tutor applicant's Home, at the dashboard's address: the stages of their application with the moment each was
  * done, and what they must do next (owner, 5 Dec and 18 Dec). The mock: mock/tutor.html, as the applicant.
  * What happens at each stage, and the forms this page sends, are in the plugin's inc/applicants.php.
- * The demo video goes up in pieces from assets/js/applicant.js; the agreement's form works without JavaScript.
+ * The demo video goes up in pieces from assets/js/applicant.js. The agreement is read, filled in and signed in a
+ * sheet (owner, 23 Dec): assets/js/agreement.js and the mock's own agreement-sign.js; the plugin's inc/agreement-sign.php
+ * checks and keeps what is signed.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,6 +17,11 @@ $sxp_greet  = $sxp_hour < 12 ? 'Good morning' : ( $sxp_hour < 18 ? 'Good afterno
 $sxp_first  = sxp_dash_first_name();
 $sxp_try    = function_exists( 'sxp_applicant_try' ) ? sxp_applicant_try() : array( 'errors' => array() );
 $sxp_code   = function_exists( 'sxp_applicant_code' ) ? sxp_applicant_code( get_current_user_id() ) : '';
+// The agreement to sign: its words, what it asks for, and what is known before anything is typed.
+$sxp_ag     = ( $sxp_view && 'sign' === $sxp_view['act'] && function_exists( 'sxp_agreement_now' ) ) ? sxp_agreement_now() : null;
+$sxp_asks   = $sxp_ag ? sxp_agreement_asks( $sxp_ag['found'] ) : array();
+$sxp_pol    = function_exists( 'sxp_agreement_policies_url' ) ? sxp_agreement_policies_url() : '';
+$sxp_signed = ( $sxp_record && function_exists( 'sxp_agreement_mine' ) ) ? sxp_agreement_mine( get_current_user_id() ) : null;
 $sxp_tick   = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 $sxp_cross  = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 $sxp_did    = function_exists( 'sxp_asked' ) ? sxp_asked( 'did' ) : '';
@@ -92,6 +99,14 @@ if ( isset( $sxp_tasks[ $sxp_view['act'] ] ) ) {
 }
 ?>
         </section>
+<?php
+// Signed, and waiting for the dashboard to be opened: the signed copy is here to keep (afterwards it is on Help).
+if ( $sxp_signed ) :
+	?>
+        <section class="card act-card" id="docs"><h2>Your Documents</h2>
+          <div class="act-row"><div><h3>Tutor Agreement</h3><p>Your details, the signatures and your initials on every page, as a PDF.</p></div><?php echo sxp_agreement_button( (int) $sxp_signed['id'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped in sxp_agreement_button(). ?></div>
+        </section>
+<?php endif; ?>
       </div>
 <?php
 ob_start();
@@ -116,23 +131,99 @@ ob_start();
   </div>
 </div>
 <?php endif; ?>
-<?php if ( 'sign' === $sxp_view['act'] ) : ?>
-<div class="sheet team-sheet" id="sign-sheet" role="dialog" aria-modal="true" aria-labelledby="sign-title"<?php echo $sxp_sign_open ? '' : ' hidden'; ?>>
-  <a class="sheet-close" href="<?php echo esc_url( sxp_dash_home_url() ); ?>" data-close aria-label="Close"><?php echo $sxp_cross; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?></a>
+<?php
+if ( 'sign' === $sxp_view['act'] && $sxp_ag ) :
+	$sxp_e = (array) ( $sxp_try['errors'] ?? array() );
+	$sxp_v = (array) ( $sxp_try['values'] ?? array() );
+	// Details the Task Log already holds are not typed again.
+	$sxp_had = function_exists( 'sxp_log_details' ) ? sxp_log_details( get_current_user_id() ) : array( 'at' => 0 );
+	if ( ! $sxp_v && ! empty( $sxp_had['at'] ) ) {
+		$sxp_v = array(
+			'full_name' => $sxp_had['name'],
+			'idno'      => $sxp_had['idno'],
+			'holder'    => $sxp_had['holder'],
+			'bank'      => $sxp_had['bank'],
+			'account'   => $sxp_had['account'],
+			'branch'    => $sxp_had['branch'],
+			'type'      => $sxp_had['type'],
+		);
+	}
+	// One box: its place in the form, the name it is sent under, its label, what it needs and the line when it is not right.
+	$sxp_box = function ( $f, $name, $label, $need, $line, $attrs = '', $hint = '', $more = '' ) use ( $sxp_e, $sxp_v ) {
+		$bad = ! empty( $sxp_e[ $name ] );
+		return '<div class="field' . ( 'initials' === $f ? ' ag-short' : '' ) . ( $bad ? ' bad' : '' ) . '" data-f="' . esc_attr( $f ) . '" data-need="' . esc_attr( $need ) . '" data-line="' . esc_attr( sxp_agreement_words( $line ) ) . '"' . $more . '><label for="s-' . esc_attr( $f ) . '">' . esc_html( $label ) . '</label>'
+			. '<input id="s-' . esc_attr( $f ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) ( $sxp_v[ $name ] ?? '' ) ) . '" ' . $attrs . '>'
+			. ( '' !== $hint ? '<p class="f-hint">' . esc_html( $hint ) . '</p>' : '' )
+			. '<small class="f-err"' . ( $bad ? '' : ' hidden' ) . '>' . esc_html( (string) ( $sxp_e[ $name ] ?? '' ) ) . '</small></div>';
+	};
+	$sxp_pad = function ( $f, $name, $label, $line ) use ( $sxp_e ) {
+		$bad = ! empty( $sxp_e[ $f ] );
+		return '<div class="field' . ( $bad ? ' bad' : '' ) . '" data-f="' . esc_attr( $f ) . '" data-need="sig" data-line="' . esc_attr( sxp_agreement_words( $line ) ) . '"><div class="sign-pad" data-name="' . esc_attr( $name ) . '" data-label="' . esc_attr( $label ) . '"></div>'
+			. '<small class="f-err"' . ( $bad ? '' : ' hidden' ) . '>' . esc_html( (string) ( $sxp_e[ $f ] ?? '' ) ) . '</small></div>';
+	};
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- each box is built and escaped by the two helpers above.
+	?>
+<div class="sheet team-sheet sheet-wide" id="sign-sheet" role="dialog" aria-modal="true" aria-labelledby="sign-title"<?php echo $sxp_sign_open ? '' : ' hidden'; ?>>
+  <a class="sheet-close" href="<?php echo esc_url( sxp_dash_home_url() ); ?>" data-close aria-label="Close"><?php echo $sxp_cross; ?></a>
   <div class="sheet-body">
     <div class="sheet-head"><div><h2 id="sign-title">Tutor Agreement</h2><p class="when">ScienceXperts eTutoring, <?php echo esc_html( $sxp_record['year'] ); ?></p></div></div>
-      <form class="sheet-form" id="sign-form" method="post" action="<?php echo esc_url( sxp_dash_home_url() ); ?>" novalidate>
+      <form class="sheet-form" id="sign-form" method="post" action="<?php echo esc_url( sxp_dash_home_url() ); ?>" novalidate data-ag-form data-fill="<?php echo esc_attr( wp_json_encode( sxp_agreement_fill_start( $sxp_record ) ) ); ?>">
         <input type="hidden" name="sxp_applicant" value="sign"><input type="hidden" name="code" value="<?php echo esc_attr( $sxp_code ); ?>">
-        <p class="about">Read the agreement, then sign it with your full name.</p>
-        <ul class="resources"><li><a href="<?php echo esc_url( $sxp_view['agreement'] ); ?>" target="_blank" rel="noopener"><span class="ft">PDF</span>Tutor agreement <?php echo esc_html( $sxp_record['year'] ); ?></a></li></ul>
-<?php if ( ! empty( $sxp_try['errors']['form'] ) ) : ?>
-        <small class="f-err" role="alert"><?php echo esc_html( $sxp_try['errors']['form'] ); ?></small>
-<?php endif; ?>
-        <div class="field<?php echo ! empty( $sxp_try['errors']['full_name'] ) ? ' bad' : ''; ?>" data-f="name"><label for="s-name">Full Name</label><input id="s-name" name="full_name" autocomplete="name" value="<?php echo esc_attr( (string) ( $sxp_try['name'] ?? '' ) ); ?>"><small class="f-err"<?php echo ! empty( $sxp_try['errors']['full_name'] ) ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $sxp_try['errors']['full_name'] ?? '' ) ); ?></small></div>
+	<?php if ( '' !== $sxp_pol ) : ?>
+        <p class="about">Read the agreement and the policies that go with it. Then fill in your details and sign.</p>
+        <ul class="resources"><li><a href="<?php echo esc_url( $sxp_pol ); ?>" target="_blank" rel="noopener"><span class="ft">PDF</span>Important Policies for Tutors</a></li></ul>
+	<?php else : ?>
+        <p class="about">Read the agreement. Then fill in your details and sign.</p>
+	<?php endif; ?>
+        <div class="agree-read" id="s-read" tabindex="0" role="group" aria-label="Tutor agreement" data-ag-read></div>
+        <script type="application/json" id="ag-blocks"><?php echo wp_json_encode( sxp_agreement_blocks( $sxp_ag['hash'] ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
+        <noscript><p class="m">Signing needs JavaScript. Switch it on in your browser, then open this page again.</p></noscript>
+	<?php if ( ! empty( $sxp_e['form'] ) ) : ?>
+        <small class="f-err" role="alert"><?php echo esc_html( $sxp_e['form'] ); ?></small>
+	<?php endif; ?>
+        <h3 class="tl-sub">Your Details</h3>
+	<?php if ( $sxp_asks['idno'] ) : ?>
+        <div class="pair"><?php echo $sxp_box( 'name', 'full_name', 'Full Name', 'two', 'name', 'autocomplete="name"', 'As it is on your ID.' ) . $sxp_box( 'idno', 'idno', 'ID Or Passport Number', 'id', 'idno', 'autocomplete="off"' ); ?></div>
+	<?php else : ?>
+        <?php echo $sxp_box( 'name', 'full_name', 'Full Name', 'two', 'name', 'autocomplete="name"', 'As it is on your ID.' ); ?>
+
+	<?php endif; ?>
+	<?php if ( $sxp_asks['place'] ) : ?>
+        <?php echo $sxp_box( 'place', 'place', 'Signed At', 'text', 'place', 'autocomplete="address-level2"', 'The town or city you are in.' ); ?>
+
+	<?php endif; ?>
+	<?php if ( $sxp_asks['banking'] ) : ?>
+        <h3 class="tl-sub">Banking Details</h3>
+        <div class="pair"><?php echo $sxp_box( 'holder', 'holder', 'Account Holder', 'text', 'holder' ) . $sxp_box( 'bank', 'bank', 'Bank', 'text', 'bank' ); ?></div>
+        <div class="pair"><?php echo $sxp_box( 'account', 'account', 'Account Number', 'acct', 'account', 'inputmode="numeric"' ) . $sxp_box( 'branch', 'branch', 'Branch Code', 'branch', 'branch', 'inputmode="numeric"' ); ?></div>
+        <div class="field" data-f="type"><label for="s-type">Account Type</label><select id="s-type" name="type">
+		<?php foreach ( sxp_log_account_types() as $sxp_type ) : ?>
+<option<?php selected( (string) ( $sxp_v['type'] ?? '' ), $sxp_type ); ?>><?php echo esc_html( $sxp_type ); ?></option>
+		<?php endforeach; ?>
+        </select><small class="f-err" hidden></small></div>
+	<?php endif; ?>
+        <h3 class="tl-sub">Your Signature</h3>
+        <?php echo $sxp_pad( 'sig', 'sig_tutor', 'Your signature', 'sig' ); ?>
+
+        <?php echo $sxp_box( 'initials', 'initials', 'Initials', 'letters', 'initials', 'maxlength="5" autocomplete="off" autocapitalize="characters"', 'They go at the bottom of every page.' ); ?>
+
+	<?php if ( $sxp_asks['witness'] ) : ?>
+        <h3 class="tl-sub">Witness</h3>
+        <p class="tl-dec">Ask someone to witness your signature. They sign here, on your device.</p>
+        <?php echo $sxp_box( 'wname', 'witness_name', 'Witness Full Name', 'two', 'wname', 'autocomplete="off"', '', ' data-unlike="full_name" data-line2="' . esc_attr( sxp_agreement_words( 'wself' ) ) . '"' ); ?>
+
+        <?php echo $sxp_pad( 'wsig', 'sig_witness', 'The signature of the witness', 'wsig' ); ?>
+
+	<?php endif; ?>
+        <div class="field<?php echo ! empty( $sxp_e['agree'] ) ? ' bad' : ''; ?>" data-f="agree" data-need="tick" data-line="<?php echo esc_attr( sxp_agreement_words( '' !== $sxp_pol ? 'agree' : 'agree1' ) ); ?>"><label class="tl-tick" for="s-agree"><input type="checkbox" id="s-agree" name="agree" value="1"><span><?php echo '' !== $sxp_pol ? 'I have read the agreement and the Important Policies for Tutors, and I agree to them.' : 'I have read the agreement, and I agree to it.'; ?></span></label><small class="f-err"<?php echo ! empty( $sxp_e['agree'] ) ? '' : ' hidden'; ?>><?php echo esc_html( (string) ( $sxp_e['agree'] ?? '' ) ); ?></small></div>
+        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you and the directors see your ID number, your banking details and the signatures.</span></p>
         <div class="sheet-foot"><a class="btn btn-ghost" href="<?php echo esc_url( sxp_dash_home_url() ); ?>" data-close>Close</a><button class="btn btn-blue" type="submit">Sign Agreement</button></div>
       </form>
   </div>
 </div>
-<?php endif; ?>
+	<?php
+	// phpcs:enable
+endif;
+?>
 <?php
 get_footer( 'dash', array( 'after' => ob_get_clean() ) );

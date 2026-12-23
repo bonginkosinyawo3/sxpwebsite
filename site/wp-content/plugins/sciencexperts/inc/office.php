@@ -379,7 +379,7 @@ function sxp_office_setup() {
 			'link'   => $settings,
 		);
 	}
-	if ( function_exists( 'sxp_agreement_url' ) && '' === sxp_agreement_url() ) {
+	if ( function_exists( 'sxp_agreement_now' ) && ! sxp_agreement_now() ) {
 		$rows[] = array(
 			'title'  => 'The Tutor Agreement Is Not Uploaded',
 			'line'   => 'An approved applicant cannot sign it, so their tutor dashboard stays closed.',

@@ -199,8 +199,14 @@
 #      price and late payment fee on every page that names them; values that cannot be right; a family already
 #      paying keeps its price and a registration keeps its fee; the contact details on the pages, in the
 #      policies and in the emails (settings-cases.js)
-# Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
-# the Year Planner's PDF.
+#  46. The tutor agreement (owner, 23 Dec), with a made-up sample agreement: uploaded in Settings and the files that
+#      are refused; kept locked and out of the Media Library; an approved applicant signs, and every refusal; who
+#      may open a signed agreement and the policies; a director signs for ScienceXperts; a signed agreement keeps
+#      its words when a newer one is uploaded; a shorter agreement asks for less; Your Documents on Help; and a
+#      deleted application takes its signatures along (agreement-cases.js). The signing itself in a browser, with
+#      drawn signatures and the signed PDF read: compare-applicant.js
+# Needs php, python3, node with Playwright, and pdfinfo, pdftotext and pdfimages (poppler-utils) to read the Task
+# Log's, the Year Planner's and the signed agreement's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -274,6 +280,7 @@ node "$HERE/task-log-cases.js" "$THEME" "$OUT/task-log-cases" || true
 node "$HERE/planner-cases.js" "$THEME" "$OUT/planner-cases" || true
 node "$HERE/nudge-cases.js" "$THEME" "$OUT/nudge-cases" || true
 node "$HERE/settings-cases.js" "$THEME" "$OUT/settings-cases" || true
+node "$HERE/agreement-cases.js" "$THEME" "$OUT/agreement-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)

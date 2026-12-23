@@ -19,13 +19,7 @@
   });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape')close(); });
 
-  // The agreement: the full name is checked here first, and again by the server.
-  if(sign){
-    const f=sign.querySelector('[data-f="name"]'), err=f.querySelector('.f-err'), box=sign.querySelector('#s-name');
-    sign.querySelector('form').addEventListener('submit',e=>{
-      if(box.value.trim().split(/\s+/).length<2){ e.preventDefault(); f.classList.add('bad'); err.hidden=false; err.textContent='Type your first name and surname.'; box.focus(); }
-    });
-  }
+  // The agreement's form (what it asks, the places to sign, the checks before it is sent) is in agreement.js.
   if(!video)return;
 
   // The demo video

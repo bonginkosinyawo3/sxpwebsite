@@ -35,9 +35,8 @@ function site() {
   M.site.usermeta[SA] = { sxp_advisor_subjects: ['Life Sciences'] };
   M.site.usermeta[DIRECTOR] = { sxp_director: '1' };
   addMockApplications(M, { advisor: SA, director: DIRECTOR });
-  // a tutor agreement is saved, as it will be: without one the director's card says so (review-cases.js)
-  M.site.posts[900] = { type: 'attachment', status: 'inherit', title: 'Tutor agreement 2027', url: '/wp-content/uploads/2027/01/tutor-agreement-2027.pdf' };
-  M.site.options.sxp_settings = { notify_email: 'admin@example.com', agreement: '900' };
+  // a tutor agreement is uploaded, as it will be (see put): without one the director's card says so (review-cases.js)
+  M.site.options.sxp_settings = { notify_email: 'admin@example.com' };
   // a Proof of Payment to check, so that a VA's Home has a row under Awaiting Your Action to hold against the mock's
   M.site.posts[901] = { type: 'sxp_registration', status: 'private', title: 'A registration' };
   M.site.meta[901] = { _sxp_status: 'proof_uploaded', _sxp_year: '2027', _sxp_email: 'family@example.com' };
@@ -47,7 +46,16 @@ function site() {
 // ---------- this script's own server: the theme's files as they are, and the dashboard's pages answered by the stand-in ----------
 const db = path.join(work, 'site.json');
 let visits = 0, posts = [], who = `made${SA}`, failNext = false;
-const put = () => { fs.writeFileSync(db, JSON.stringify(site())); posts = []; };
+// The agreement is uploaded under Registrations, Settings, as a director does it: a made-up sample (agreement-kit.js).
+const kit = require('./agreement-kit.js');
+let sample = null;
+const put = () => {
+  fs.writeFileSync(db, JSON.stringify(site()));
+  sample = sample || kit.files(work);
+  const run = spawnSync('php', [shim, theme, 'named', path.join(work, 'upload.html'), 'slug=x', `db=${db}`, 'tutor', 'now=2027-02-09T09:00', ...kit.uploadArgs(sample)], { encoding: 'utf8' });
+  if (run.status !== 0) errors.push(`the agreement could not be uploaded: ${run.stderr.trim().slice(0, 240)}`);
+  posts = [];
+};
 const now = () => JSON.parse(fs.readFileSync(db, 'utf8'));
 const kept = (id, name) => { const v = (now().meta[id] || {})['_sxp_' + name]; try { return typeof v === 'string' && /^[\[{]/.test(v) ? JSON.parse(v) : v; } catch (e) { return v; } };
 const PAGES = { '/demo-reviews/': 'demo-reviews', '/dashboard/': 'dashboard' };
@@ -94,8 +102,8 @@ async function settle(p) {
   await p.waitForTimeout(150);
 }
 // What is left out on both pages: the picture in the mock's player and the video in the live one (the box itself is
-// compared) and the mock's "Mock only" lines. The live page's Tutor Agreement card, which the mock does not have,
-// is looked at and then taken off the page (agreement()).
+// compared) and the mock's "Mock only" lines. The Tutor Agreement card is on both pages since
+// 23 Dec, and is compared with the rest; what the live one holds is also read by itself (agreement()).
 // A form counts as the box it stands for: on the live site the review and the outcome are forms, so they work with
 // JavaScript off; a button and a link that look the same count as the same too.
 const boxes = (p, roots) => p.evaluate(roots => [...document.querySelectorAll(roots.split(',').map(r => `${r}, ${r} *`).join(','))]
@@ -139,7 +147,7 @@ async function same(label, m, t, roots = '.content') {
   const wide = await t.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) errors.push(`${label} scrolls sideways by ${wide}px`);
 }
-const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length && !e.closest('#agree')).map(e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.backgroundImage.slice(0, 60), s.fontFamily.split(',')[0], s.fontSize, s.fontWeight, s.borderRadius, s.borderColor, s.boxShadow, s.opacity].join('|'); }), sel);
+const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length).map(e => { const s = getComputedStyle(e); return [s.color, s.backgroundColor, s.backgroundImage.slice(0, 60), s.fontFamily.split(',')[0], s.fontSize, s.fontWeight, s.borderRadius, s.borderColor, s.boxShadow, s.opacity].join('|'); }), sel);
 async function looks(label, m, t, sels) {
   // the pointer rests where the last click left it, and what is under it would show its hover colour on one page only
   await m.mouse.move(1, 1); await t.mouse.move(1, 1);
@@ -153,8 +161,8 @@ async function looks(label, m, t, sels) {
 const expect = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(`${label}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); };
 // the line a page says after something was done (it fades after a few seconds, so it is read as soon as it shows)
 const toast = async p => { try { await p.waitForFunction(() => { const x = document.querySelector('.toast.show'); return x && x.textContent.trim(); }, null, { timeout: 4000 }); } catch (e) { return ''; } return p.evaluate(() => document.querySelector('.toast.show').textContent.trim()); };
-// the live page's Tutor Agreement card: what it holds, and then it is taken off the page
-const agreement = p => p.evaluate(() => { const a = document.getElementById('agree'); if (!a) return null; const got = [a.tagName, a.querySelector('h2').textContent, a.querySelector('.m').textContent, !!a.querySelector('button')]; a.remove(); return got; });
+// the live page's Tutor Agreement card: what it holds
+const agreement = p => p.evaluate(() => { const a = document.getElementById('agree'); if (!a) return null; const got = [a.tagName, a.querySelector('h2').textContent, a.querySelector('.m').textContent, !!a.querySelector('button')]; return got; });
 const said = (p, id) => p.evaluate(id => document.getElementById(id).textContent, id);
 
 const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3', '.as-row p', '.as-row .ic', '.as-row .btn'];

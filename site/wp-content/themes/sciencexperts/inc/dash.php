@@ -854,3 +854,25 @@ add_action(
 		}
 	}
 );
+
+// The signed agreement and the policies are asked for from the dashboard's own address.
+add_filter( 'sxp_agreement_base', 'sxp_dash_home_url' );
+
+/**
+ * The Download Signed Agreement button for an application's agreement. assets/js/agreement.js asks the plugin for
+ * the agreement's words and draws the PDF; the plugin answers only the tutor it belongs to and a director.
+ *
+ * @param int    $id    The application.
+ * @param string $class The button's classes.
+ */
+function sxp_agreement_button( $id, $class = 'btn' ) {
+	if ( ! function_exists( 'sxp_agreement_data_url' ) ) {
+		return '';
+	}
+	$libs = array(
+		get_theme_file_uri( 'assets/js/vendor/jspdf.umd.min.js' ),
+		get_theme_file_uri( 'assets/js/vendor/logo-print.js' ),
+		add_query_arg( 'ver', sxp_asset_version( 'assets/js/agreement-pdf.js' ), get_theme_file_uri( 'assets/js/agreement-pdf.js' ) ),
+	);
+	return '<button class="' . esc_attr( $class ) . '" type="button" data-ag-get data-src="' . esc_url( sxp_agreement_data_url( get_current_user_id(), $id ) ) . '" data-libs="' . esc_attr( implode( '|', $libs ) ) . '"><span>Download Signed Agreement</span></button>';
+}

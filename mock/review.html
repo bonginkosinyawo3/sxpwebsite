@@ -351,7 +351,7 @@ window.TEAM=(function(){
   }
   // The sheet: one form over the page
   const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
-  function open(html){ body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
+  function open(html,wide){ sheet.classList.toggle('sheet-wide',!!wide); body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
   function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow=''; }
   bg.addEventListener('click',close); document.getElementById('team-close').addEventListener('click',close);
   sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
@@ -473,6 +473,294 @@ DASH.face();
 </script>
 
 <script>
+// Signing the tutor agreement (owner, 23 Dec): "add a functionality to draw signature or add a signature from their
+// device and then a text box to put in their initials … same for signature of a witness". Three things the mock
+// and the live site share: the agreement's words for reading on the page (the same list of blocks the PDF is drawn
+// from, see agreement-pdf), the place to sign, and the initials a name gives.
+window.SXP_AGREEMENT=(function(){
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const runs=r=>(r||[]).map(x=>x[1]?'<b>'+esc(x[0])+'</b>':esc(x[0])).join('');
+  const blank=b=>'<span class="ag-blank" data-b="'+esc(b)+'"></span>';
+  const left=b=>{ const l=(b.l||0)-(b.n?(b.h||0):0); return l>0?' style="padding-left:'+Math.round(l*1.2)+'px"':''; };
+  const line=c=>'<div class="ag-sign" data-who="'+esc(c.who)+'"><span class="ag-ink"></span><b>'+esc(c.label)+'</b>'+(c.date!=null?'<span class="ag-date">Date: '+blank(c.date)+'</span>':'')+'</div>';
+
+  // The agreement to read. Each blank is an empty line until fillIn() writes in it.
+  function html(blocks){
+    return (blocks||[]).map(b=>{
+      if(b.k==='br')return '<hr class="ag-break">';
+      if(b.k==='gap')return '<div class="ag-gap"></div>';
+      if(b.k==='p'){ const big=(b.pt||0)>13, head=(b.pt||0)>10.6;
+        return '<p class="ag-p'+(big?' ag-title':head?' ag-head':'')+(b.a==='c'?' ag-c':'')+(b.u?' ag-u':'')+(b.n?' ag-num':'')+'"'+left(b)+'>'+(b.n?'<span class="ag-n" style="min-width:'+Math.round((b.h||30)*1.2)+'px">'+(b.nb===0?esc(b.n):'<b>'+esc(b.n)+'</b>')+'</span>':'')+'<span>'+runs(b.runs)+'</span></p>'; }
+      if(b.k==='f')return '<p class="ag-p ag-fill"'+left(b)+'>'+(b.parts||[]).map(p=>p&&typeof p==='object'?blank(p.b):esc(p)).join('')+'</p>';
+      if(b.k==='s')return line(b);
+      if(b.k==='s2')return '<div class="ag-two">'+(b.cols||[]).map(line).join('')+'</div>';
+      if(b.k==='t')return '<table class="ag-table"><tbody>'+(b.rows||[]).map(r=>'<tr><th scope="row">'+esc(r[0])+'</th><td>'+(r[1]&&typeof r[1]==='object'?blank(r[1].b):esc(r[1]))+'</td></tr>').join('')+'</tbody></table>';
+      return '';
+    }).join('');
+  }
+  // Writes what was typed into the agreement's blanks, and shows each signature above its line.
+  function fillIn(root,fill,sign){
+    root.querySelectorAll('.ag-blank').forEach(s=>{ const v=String((fill||{})[s.dataset.b]||''); s.textContent=v; s.classList.toggle('on',v!==''); });
+    root.querySelectorAll('.ag-sign').forEach(d=>{ const s=(sign||{})[d.dataset.who], ink=d.querySelector('.ag-ink');
+      ink.style.backgroundImage=s&&s.img?'url("'+s.img+'")':''; });
+  }
+  // LNK for Lerato Nomvula Khumalo.
+  const initials=name=>String(name||'').trim().split(/[\s-]+/).map(w=>w.charAt(0)).join('').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);
+
+  // A place to sign: draw with a finger, a pen or a mouse, or add a picture of a signature from the device.
+  // What it keeps is a small PNG with a clear background, in a hidden box the form sends (data-name).
+  const W=900, H=340, INK='#1b2a5c';
+  function pad(root){
+    const name=root.dataset.name||'signature', what=root.dataset.label||'signature';
+    root.innerHTML='<div class="sign-ways" role="group" aria-label="How to sign"><button type="button" data-way="draw" aria-pressed="true">Draw</button><button type="button" data-way="add" aria-pressed="false">Add From Your Device</button></div>'
+      +'<div class="sign-box"><canvas width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(what)+'"></canvas><span class="sign-hint">Sign here</span></div>'
+      +'<div class="sign-acts"><button class="btn btn-ghost" type="button" data-pick hidden>Choose Picture</button><button class="sign-clear" type="button" data-clear disabled>Clear</button></div>'
+      +'<p class="f-hint" data-add-hint hidden>A JPG or PNG picture. A photo of your signature on white paper works best.</p>'
+      +'<input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden><input type="hidden" name="'+esc(name)+'">';
+    const cv=root.querySelector('canvas'), x=cv.getContext('2d'), hint=root.querySelector('.sign-hint'), box=root.querySelector('.sign-box'),
+      clearB=root.querySelector('[data-clear]'), pickB=root.querySelector('[data-pick]'), file=root.querySelector('input[type=file]'),
+      out=root.querySelector('input[type=hidden]'), addHint=root.querySelector('[data-add-hint]');
+    let way='draw', drawn=0, has=false, last=null, mid=null, down=false;
+    // What is kept is cut to the ink, so the signature sits on its line in the PDF.
+    function cut(){ let d; try{ d=x.getImageData(0,0,W,H).data; }catch(_){ return cv.toDataURL('image/png'); }
+      let x0=W, y0=H, x1=-1, y1=-1;
+      for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++)if(d[(yy*W+xx)*4+3]>24){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; }
+      if(x1-x0<24&&y1-y0<24)return '';
+      x0=Math.max(0,x0-8); y0=Math.max(0,y0-8); x1=Math.min(W-1,x1+8); y1=Math.min(H-1,y1+8);
+      const c=document.createElement('canvas'); c.width=x1-x0+1; c.height=y1-y0+1; c.getContext('2d').drawImage(cv,x0,y0,c.width,c.height,0,0,c.width,c.height);
+      return c.toDataURL('image/png'); }
+    const changed=()=>{ const full=way==='draw'?drawn>60:has; out.value=full?cut():''; clearB.disabled=!(drawn>0||has);
+      hint.hidden=drawn>0||has; root.dispatchEvent(new CustomEvent('sign-change',{bubbles:true})); };
+    const wipe=()=>{ x.clearRect(0,0,W,H); drawn=0; has=false; last=mid=null; file.value=''; };
+    function show(w){ way=w; root.querySelectorAll('[data-way]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.way===w?'true':'false'));
+      pickB.hidden=addHint.hidden=w!=='add'; box.classList.toggle('adding',w==='add'); hint.textContent=w==='add'?'Your picture shows here':'Sign here'; wipe(); changed(); }
+    root.querySelectorAll('[data-way]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.way!==way)show(b.dataset.way); }));
+    clearB.addEventListener('click',()=>{ wipe(); changed(); });
+
+    // Drawing: a smooth line through the middle of each two points.
+    const at=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}; };
+    x.lineCap=x.lineJoin='round';
+    cv.addEventListener('pointerdown',e=>{ if(way!=='draw'||(e.pointerType==='mouse'&&e.button!==0))return; e.preventDefault(); down=true; try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+      last=mid=at(e); x.fillStyle=INK; x.beginPath(); x.arc(last.x,last.y,1.9,0,7); x.fill(); drawn+=1; hint.hidden=true; });
+    cv.addEventListener('pointermove',e=>{ if(!down)return; e.preventDefault(); const p=at(e), m={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
+      x.strokeStyle=INK; x.lineWidth=3.8; x.beginPath(); x.moveTo(mid.x,mid.y); x.quadraticCurveTo(last.x,last.y,m.x,m.y); x.stroke();
+      drawn+=Math.hypot(p.x-last.x,p.y-last.y); last=p; mid=m; });
+    const up=()=>{ if(!down)return; down=false; changed(); };
+    cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse')up(); });
+
+    // A picture: made to fit, its paper taken away so only the ink is kept.
+    pickB.addEventListener('click',()=>file.click());
+    file.addEventListener('change',()=>{ const f=file.files[0]; if(!f)return;
+      const bad=line=>{ wipe(); changed(); root.dispatchEvent(new CustomEvent('sign-problem',{bubbles:true,detail:line})); };
+      if(!/^image\/(png|jpeg)$/.test(f.type))return bad('Choose a JPG or PNG picture.');
+      if(f.size>8*1024*1024)return bad('The picture is too big. The limit is 8 MB.');
+      const img=new Image(), url=URL.createObjectURL(f);
+      img.onerror=()=>{ URL.revokeObjectURL(url); bad('The picture could not be opened. Choose another one.'); };
+      img.onload=()=>{ URL.revokeObjectURL(url); drawn=0;
+        const k=Math.min((W-40)/img.width,(H-30)/img.height), w=Math.max(1,Math.round(img.width*k)), h=Math.max(1,Math.round(img.height*k));
+        const off=document.createElement('canvas'); off.width=w; off.height=h; const o=off.getContext('2d'); o.drawImage(img,0,0,w,h);
+        try{ const d=o.getImageData(0,0,w,h), p=d.data, lum=[]; let clear=0;
+          for(let i=0;i<p.length;i+=4){ if(p[i+3]<250)clear++; else lum.push(.299*p[i]+.587*p[i+1]+.114*p[i+2]); }
+          // A picture that already has a clear background is kept as it is.
+          if(clear<w*h*.4){ lum.sort((a,b)=>a-b); const paper=lum[Math.floor(lum.length*.8)]||255;
+            for(let i=0;i<p.length;i+=4){ const l=.299*p[i]+.587*p[i+1]+.114*p[i+2], a=Math.max(0,Math.min(1,(paper-l-28)/70))*(p[i+3]/255);
+              p[i]=27; p[i+1]=42; p[i+2]=92; p[i+3]=Math.round(a*255); }
+            o.putImageData(d,0,0); }
+        }catch(_){}
+        x.clearRect(0,0,W,H); x.drawImage(off,Math.round((W-w)/2),Math.round((H-h)/2));
+        has=true; changed(); };
+      img.src=url; });
+    changed();
+    return {value:()=>out.value, clear:()=>{ wipe(); changed(); }, way:()=>way};
+  }
+  return {html:html,fillIn:fillIn,initials:initials,pad:pad};
+})();
+</script>
+
+<script>
+// The tutor agreement as a PDF (owner, 23 Dec): the agreement's own words, the details filled in where the
+// agreement leaves a blank, each signature above its line, and the initials at the bottom of every page.
+// The page hands over the agreement as a list of blocks, read from the owner's Word file, with what was filled in
+// and signed; nothing is worked out here. Needs jsPDF (vendor/jspdf.umd.min.js); the logo (vendor/logo-print.js) is
+// printed when it is there. Returns the file.
+//   data.blocks   p: a paragraph of runs [text, bold] (a: 'c' centred, pt: size, l: indent, n: its number, u: underlined)
+//                 f: a line with blanks, parts as text or {b: name of the blank}
+//                 s: a line to sign on (who, label)        s2: two side by side (cols: who, label, date)
+//                 t: a table of two columns (rows: label, text or {b: name})    br: a new page    gap: an empty line
+//   data.fill     what goes in each blank, by name         data.sign  who signed: {img, name, line}
+//   data.initials the initials for the foot of every page  data.file  the file's name
+window.SXP_AGREEMENT_PDF=function(data){
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
+  const ink=[35,38,58], muted=[95,97,122], rule=[150,157,176], pen=[24,52,120], line=[206,212,224];
+  const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
+  const ML=62, MR=62, TOP=98, BOT=H-62, TW=W-ML-MR, lg=window.SXP_LOGO;
+  const fill=data.fill||{}, sign=data.sign||{}, BASE=10.5;
+  const font=(bold,pt,c)=>{ doc.setFont('helvetica',bold?'bold':'normal'); doc.setFontSize(pt); c=c||ink; doc.setTextColor(c[0],c[1],c[2]); };
+  const stroke=(c,w)=>{ doc.setDrawColor(c[0],c[1],c[2]); doc.setLineWidth(w); };
+  // A text's width as the PDF draws it: jsPDF measures with kerning and draws without.
+  const tw=t=>doc.getStringUnitWidth(String(t),{doKerning:false})*doc.getFontSize();
+  let y=TOP;
+  function head(){ font(false,10,muted); doc.text(data.header||'ScienceXperts eTutoring',ML,58);
+    if(lg){ const lh=46, lw=lh*lg.w/lg.h; doc.addImage(lg.data,'PNG',W-MR-lw,26,lw,lh,undefined,'FAST'); } }
+  function next(){ doc.addPage(); head(); y=TOP; }
+  const room=h=>{ if(y+h>BOT)next(); };
+  const said=v=>String(v==null?'':v);
+
+  // Words keep the weight of the run they came from; a word is whatever stands between two spaces.
+  function words(runs,pt){ const out=[]; let cur=null;
+    runs.forEach(r=>{ said(r[0]).split(/(\s+)/).forEach(s=>{ if(s==='')return; if(/^\s+$/.test(s)){ cur=null; return; }
+      font(r[1],pt); const p={t:s,b:!!r[1],w:tw(s)};
+      if(cur){ cur.p.push(p); cur.w+=p.w; } else { cur={p:[p],w:p.w}; out.push(cur); } }); });
+    return out; }
+  // A blank: what was filled in, over a line; an empty line while nothing was.
+  function blank(name,pt){ const v=said(fill[name]).trim(), wide={name:250,idno:250,tutor_place:130,company_place:130,tutor_day:46,company_day:46,tutor_month:92,company_month:92,tutor_year:26,company_year:26}[name]||150;
+    font(false,pt); return {blank:true,v:v,w:Math.max(wide,v?tw(v)+10:0)}; }
+  function broken(list,w,pt){ font(false,pt); const sp=tw(' '), ls=[]; let l=[], lw=0;
+    list.forEach(wd=>{ const g=wd.glue?0:sp; if(l.length&&!wd.glue&&lw+g+wd.w>w){ ls.push(l); l=[]; lw=0; } lw+=(l.length?g:0)+wd.w; l.push(wd); });
+    if(l.length)ls.push(l); return {ls:ls,sp:sp,width:l=>l.reduce((a,wd,i)=>a+wd.w+(i&&!wd.glue?sp:0),0)}; }
+  function put(l,x,sp,pt,underline){ const from=x;
+    l.forEach((wd,i)=>{ if(i&&!wd.glue)x+=sp;
+      if(wd.blank){ if(wd.v){ font(false,pt,pen); doc.text(wd.v,x+(wd.glue?1:5),y); } stroke(rule,.7); doc.line(x,y+2.5,x+wd.w,y+2.5); x+=wd.w; return; }
+      wd.p.forEach(p=>{ font(p.b,pt); doc.text(p.t,x,y); x+=p.w; }); });
+    if(underline){ stroke(ink,.8); doc.line(from,y+2,x,y+2); } }
+  // A paragraph, line by line, going on to the next page when this one is full.
+  function flow(list,b){ const pt=b.pt||BASE, lh=pt*1.4, left=ML+(b.l||0), w=TW-(b.l||0), got=broken(list,w,pt);
+    got.ls.forEach((l,i)=>{ room(lh); y+=pt;
+      if(i===0&&b.n){ font(b.nb!==0,pt); doc.text(said(b.n),left-(b.h||0),y); }
+      put(l,b.a==='c'?ML+(TW-got.width(l))/2:left,got.sp,pt,!!b.u); y+=lh-pt; });
+    y+=b.sa==null?6:b.sa; }
+
+  // A line to sign on: the signature above it, who it is under it.
+  function signed(who,x,w){ const s=sign[who]||{};
+    if(s.img){ try{ const p=doc.getImageProperties(s.img), k=Math.min((w-16)/p.width,44/p.height), iw=p.width*k, ih=p.height*k;
+      doc.addImage(s.img,'PNG',x+8,y+47-ih,iw,ih,undefined,'FAST'); }catch(e){} }
+    stroke(rule,.8); doc.line(x,y+50,x+w,y+50); }
+  function under(col,x,w){ let at=y+64; font(true,BASE); doc.splitTextToSize(said(col.label),w).forEach(t=>{ doc.text(t,x,at); at+=13; });
+    const s=sign[col.who]||{}; font(false,9,muted);
+    [s.name,s.line].filter(Boolean).forEach(t=>{ doc.splitTextToSize(said(t),w).forEach(u=>{ doc.text(u,x,at); at+=11.5; }); });
+    if(col.date!=null){ at+=4; font(false,BASE); doc.text('Date:',x,at); const dw=tw('Date: '), v=said(fill[col.date]);
+      if(v){ font(false,BASE,pen); doc.text(v,x+dw+5,at); } stroke(rule,.7); doc.line(x+dw,at+2.5,x+Math.min(w,dw+150),at+2.5); at+=13; }
+    return at; }
+
+  head();
+  const list=(data.blocks||[]).filter(Boolean), after=i=>{ for(let j=i+1;j<list.length;j++)if(list[j].k!=='gap')return j; return -1; };
+  function start(i,deep){ const b=list[i]; if(!b||deep>3)return 0; const pt=b.pt||BASE, j=after(i), nx=j<0?null:list[j];
+    if(b.k==='s')return 104; if(b.k==='s2')return 118; if(b.k==='t')return 34;
+    if(b.k==='f')return pt*1.4+6+(nx&&(nx.k==='s'||nx.k==='s2')?start(j,deep+1)+8:0);
+    if(b.k==='p')return pt>BASE+.6?pt*1.4+(b.sb||0)+8+(nx?start(j,deep+1):0):pt*1.4;
+    return 0; }
+  list.forEach((b,i)=>{
+    if(b.k==='f'||(b.k==='p'&&(b.pt||BASE)>BASE+.6))room(start(i,0));
+    if(b.k==='br'){ next(); return; }
+    if(b.k==='gap'){ y+=8; return; }
+    if(b.k==='p'){ y+=y>TOP?(b.sb||0):0; flow(words(b.runs||[],b.pt||BASE),b); return; }
+    if(b.k==='f'){ const pt=b.pt||BASE, list=[];
+      let tight=false;
+      (b.parts||[]).forEach(p=>{ if(p&&typeof p==='object'){ const k=blank(p.b,pt); k.glue=tight; list.push(k); tight=false; } else { words([[p,0]],pt).forEach(wd=>list.push(wd)); tight=/\S$/.test(said(p)); } });
+      flow(list,b); return; }
+    if(b.k==='s'){ room(104); signed(b.who,ML,230); y=under(b,ML,230)+10; return; }
+    if(b.k==='s2'){ room(118); const cw=(TW-34)/2; let low=y;
+      (b.cols||[]).slice(0,2).forEach((c,i)=>{ const x=ML+i*(cw+34); signed(c.who,x,cw); low=Math.max(low,under(c,x,cw)); });
+      y=low+10; return; }
+    if(b.k==='t'){ const c1=TW*.44, c2=TW-c1, P=6, pt=10, lh=13;
+      (b.rows||[]).forEach(r=>{ const filled=r[1]&&typeof r[1]==='object', v=filled?said(fill[r[1].b]):said(r[1]);
+        font(true,pt); const a=doc.splitTextToSize(said(r[0]),c1-2*P); font(false,pt); const c=v?doc.splitTextToSize(v,c2-2*P):[''];
+        const h=Math.max(a.length,c.length)*lh+2*P-2; room(h);
+        stroke(line,.7); doc.rect(ML,y,c1,h,'S'); doc.rect(ML+c1,y,c2,h,'S');
+        font(true,pt); a.forEach((t,i)=>doc.text(t,ML+P,y+P+pt-1+i*lh));
+        font(false,pt,filled?pen:ink); c.forEach((t,i)=>doc.text(t,ML+c1+P,y+P+pt-1+i*lh));
+        y+=h; });
+      y+=12; return; }
+  });
+
+  // The foot of every page: its number, and the initials of whoever has signed.
+  const pages=doc.getNumberOfPages(), marks=(data.initials||[]).map(said);
+  for(let i=1;i<=pages;i++){ doc.setPage(i); font(false,9,muted); doc.text('Page '+i+' of '+pages,ML,H-40);
+    let x=W-MR; const slots=Math.max(marks.length,1);
+    for(let k=slots-1;k>=0;k--){ const m=marks[k]||''; stroke(rule,.7); doc.line(x-46,H-37.5,x,H-37.5);
+      if(m){ font(true,11,pen); doc.text(m,x-23,H-41,{align:'center'}); } x-=54; }
+    font(false,9,muted); doc.text('Initials:',x+2,H-40,{align:'right'}); }
+  return doc.output('blob');
+};
+</script>
+
+<script>
+// Mock only: a made-up agreement in the shape the live site reads from the Word file a director uploads
+// (WP Admin, Registrations, Settings). Its words are sample text, not the real agreement's.
+window.SXP_AGREEMENT_SAMPLE={name:'Tutor agreement 2027',policies:'Important Policies for Tutors',blocks:[
+  {k:'p',a:'c',u:1,pt:15.3,sa:4,runs:[['TUTOR AGREEMENT',1]]},
+  {k:'p',a:'c',pt:11.5,sa:14,runs:[['Sample Agreement For The Mock (2027)',1]]},
+  {k:'p',sa:8,runs:[['This agreement is entered into between:',0]]},
+  {k:'p',sa:8,runs:[['ScienceXperts eTutoring',1],[' (the Company)',0]]},
+  {k:'p',sa:8,runs:[['and',0]]},
+  {k:'f',parts:['Full Name: ',{b:'name'}]},
+  {k:'f',parts:['ID No.: ',{b:'idno'}]},
+  {k:'p',sa:8,runs:[['(the ',0],['Tutor',1],[')',0]]},
+  {k:'gap'},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['1. About This Sample',1]]},
+  {k:'p',n:'1.1',h:36,l:36,sa:7,runs:[['This is sample text. On the real site the agreement a director uploads is shown here in its place, word for word.',0]]},
+  {k:'p',n:'1.2',h:36,l:36,sa:7,runs:[['The Tutor reads the agreement and the Important Policies for Tutors before signing.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['2. The Work',1]]},
+  {k:'p',n:'2.1',h:36,l:36,sa:7,runs:[['The Tutor gives live lessons online for the subjects and grades in Annexure A, and keeps each course on the dashboard up to date.',0]]},
+  {k:'p',n:'2.2',h:36,l:36,sa:7,runs:[['The Tutor:',0]]},
+  {k:'p',n:'(a)',nb:0,h:18,l:64,sa:5,runs:[['posts a class plan before each live lesson;',0]]},
+  {k:'p',n:'(b)',nb:0,h:18,l:64,sa:5,runs:[['joins each live lesson on time; and',0]]},
+  {k:'p',n:'(c)',nb:0,h:18,l:64,sa:7,runs:[['logs each lesson in the Task Log by the end of the month.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['3. Payment',1]]},
+  {k:'p',n:'3.1',h:36,l:36,sa:7,runs:[['The Company pays the Tutor for the lessons and tasks in an approved Task Log, into the bank account in Annexure A.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['4. Signing',1]]},
+  {k:'p',n:'4.1',h:36,l:36,sa:7,runs:[['Each party signs before a witness and initials every page of this agreement and of Annexure A.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['SIGNATURES',1]]},
+  {k:'f',parts:['Signed at ',{b:'tutor_place'},' on this ',{b:'tutor_day'},' day of ',{b:'tutor_month'},' 20',{b:'tutor_year'}]},
+  {k:'s',who:'tutor',label:'Tutor'},
+  {k:'s',who:'tutor_witness',label:'Witness'},
+  {k:'f',parts:['Signed at ',{b:'company_place'},' on this ',{b:'company_day'},' day of ',{b:'company_month'},' 20',{b:'company_year'}]},
+  {k:'s',who:'company',label:'For and on behalf of ScienceXperts eTutoring'},
+  {k:'s',who:'company_witness',label:'Witness'},
+  {k:'br'},
+  {k:'p',a:'c',pt:13.4,sa:4,runs:[['ANNEXURE A',1]]},
+  {k:'p',a:'c',pt:11.5,sa:12,runs:[['Role Schedule: Tutor',1]]},
+  {k:'t',rows:[['Tutor (full names)',{b:'name'}],['Agreed subject(s)',{b:'subjects'}],['Grades',{b:'grades'}],['Rates',"As set out in the Company's schedule of rates"],['Effective date','18 January 2027'],['Email address for notices, Tutor',{b:'email'}],['Banking details for EFT payment',{b:'banking'}]]},
+  {k:'s2',cols:[{who:'tutor',label:'Tutor',date:'tutor_date'},{who:'company',label:'For and on behalf of the Company',date:'company_date'}]}
+]};
+</script>
+<script>
+// Mock only: what the agreement is filled with, from what was signed in this browser, and its download.
+(function(){
+  const S=window.SXP_AGREEMENT_SAMPLE;
+  const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+  // A made-up signature for the sample people: a few loops, drawn here.
+  S.ink=seed=>{ const c=document.createElement('canvas'); c.width=420; c.height=130; const x=c.getContext('2d'); x.lineWidth=3.4; x.lineCap='round'; x.strokeStyle='#1b2a5c'; x.beginPath(); x.moveTo(14,80);
+    for(let i=1;i<10;i++)x.quadraticCurveTo(i*42-20,80+(i%2?-58:44)*Math.sin(seed+i*1.7),14+i*42,74+18*Math.cos(seed*i)); x.stroke(); return c.toDataURL('image/png'); };
+  S.when=t=>{ const d=new Date(t); return {day:ord(d.getDate()),month:DASH.MONTHS_LONG[d.getMonth()],year:String(d.getFullYear()).slice(2),date:DASH.longDate(d),line:'Signed on '+DASH.longDate(d)+' at '+DASH.time(d)}; };
+  // "Gr. 11 CAPS Life Sciences Tutor": the subject and the grade Annexure A starts with.
+  S.role=p=>{ const m=/^Gr\. (\S+) (CAPS|IEB) (.+) Tutor$/.exec(p||''); return m?{subjects:m[3]+' ('+m[2]+')',grades:'Grade '+m[1]}:{subjects:'',grades:''}; };
+  S.banking=d=>[d.bank,d.type+' account '+d.account,'branch code '+d.branch,'account holder '+d.holder].join(', ');
+  // What a tutor signed. One who signed before this browser has the sample's own details and made-up signatures.
+  S.signed=app=>{ if(app.agreement)return app.agreement;
+    const d=(SXP.taskLogs.people.find(p=>p.name===app.name)||{details:{}}).details, r=S.role(app.position);
+    return {at:(app.signed||DASH.now).getTime(),name:app.name,idno:d.idno||'',place:'Cape Town',initials:SXP_AGREEMENT.initials(app.name),sig:S.ink(1),wname:'Thandi Khumalo',wsig:S.ink(2),
+      email:SXP.team.tutor.email,banking:d.bank?S.banking(d):'',subjects:r.subjects,grades:r.grades}; };
+  // What the page and the PDF are filled with.
+  S.data=app=>{ const g=S.signed(app), t=S.when(g.at), sign={tutor:{img:g.sig,name:g.name,line:t.line},tutor_witness:{img:g.wsig,name:g.wname}}, initials=[g.initials];
+    const fill={name:g.name,idno:g.idno,subjects:g.subjects,grades:g.grades,email:g.email,banking:g.banking,tutor_place:g.place,tutor_day:t.day,tutor_month:t.month,tutor_year:t.year,tutor_date:t.date};
+    if(g.company){ const c=g.company, u=S.when(c.at);
+      Object.assign(fill,{company_place:c.place,company_day:u.day,company_month:u.month,company_year:u.year,company_date:u.date});
+      sign.company={img:c.sig,name:c.by+', Director',line:u.line}; sign.company_witness={img:c.wsig,name:c.wname}; initials.push(c.initials); }
+    return {file:'Tutor Agreement '+g.name+'.pdf',header:'ScienceXperts eTutoring',blocks:S.blocks,fill:fill,sign:sign,initials:initials}; };
+  const load=src=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.appendChild(s); });
+  let libs; const ready=()=>libs||(libs=Promise.all([window.jspdf?0:load('vendor/jspdf.umd.min.js'),window.SXP_LOGO?0:load('vendor/logo-print.js')]).catch(e=>{ libs=null; throw e; }));
+  S.download=async function(btn,app){
+    if(btn.disabled)return; const label=btn.querySelector('span')||btn, was=label.textContent; btn.disabled=true; label.textContent='Preparing';
+    const data=S.data(app); let blob=null;
+    try{ await ready(); blob=window.SXP_AGREEMENT_PDF(data); }catch(e){ DASH.toast('The PDF could not be made. Please try again.'); }
+    if(blob)await DASH.saveFile(blob,data.file,{saved:'Agreement saved.',started:'Your agreement is downloading.'});
+    btn.disabled=false; label.textContent=was;
+  };
+})();
+</script>
+
+<script>
 // One applicant's demo video with its review (owner, 8 Dec; plan/requirements.md, 4b). The video stays in view while the page
 // is rated: beside the form on a laptop, above it on a phone.
 // A Subject Advisor rates the five things the owner's form asks, from 1 to 5, each level in the owner's words, with observations,
@@ -521,11 +809,66 @@ DASH.face();
     const sent=`Application ${A.id}, ${A.position}. Video submitted ${TEAM.stamp(A.video)}.`;
     document.getElementById('rv-sub').textContent=sent;
     let right;
-    if(A.review)right=result(A.review)+(sa?'':outcome());
+    if(A.review)right=result(A.review)+(sa?'':outcome()+agreement());
     else if(sa)right=form();
     else right=`<div class="card as-card"><h2>With The Subject Advisor</h2><p class="m">The ${A.subject} Subject Advisor has not sent the review yet. ${A.late?`It was due ${TEAM.day(A.due)}.`:`It is due ${TEAM.day(A.due)}, in ${DASH.until(A.due)}.`}</p></div>`;
     box.innerHTML=video+`<div class="as-list rv-form">${right}</div>`;
     document.getElementById('rv-tools').innerHTML=(A.review&&sa&&!A.outcome&&TEAM.app(id).review.mine?'<p class="mock-tools">Mock only. <button type="button" id="rv-undo">Take The Review Back</button> to fill it in again.</p>':'')+TEAM.tools();
+  }
+  // After Approved: the tutor's agreement (owner, 23 Dec). A director downloads the signed copy, and signs it for the company:
+  // a signature that is drawn or added from the device, initials for the foot of every page, and a witness. Proposed: the
+  // owner asked for the tutor's side; the company's side follows the agreement, which has a line for each.
+  const G=window.SXP_AGREEMENT, S=window.SXP_AGREEMENT_SAMPLE;
+  function agreement(){
+    if(!A.outcome||A.outcome.what!=='Approved')return '';
+    if(!A.signed)return `<div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m">Waiting for ${esc(A.name)} to sign.</p></div>`;
+    const g=S.signed(A), c=g.company;
+    const line=`Signed as ${esc(g.name)} ${TEAM.stamp(A.signed)}.`+(c?` Signed for ScienceXperts by ${esc(c.by)} ${TEAM.stamp(new Date(c.at))}.`:'');
+    if(TEAM.role!=='director')return `<div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m">${line} Only a director opens the signed agreement.</p></div>`;
+    return `<div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m">${line}</p>
+      <div class="as-foot ag-done"><button class="btn btn-ghost" type="button" id="ag-get"><span>Download Signed Agreement</span></button>${c?'':'<button class="btn" type="button" id="ag-sign">Sign For ScienceXperts</button>'}</div></div>`;
+  }
+  function companySheet(){
+    const g=S.signed(A);
+    const field=(k,l,inner,hint,c)=>`<div class="field${c?' '+c:''}" data-f="${k}"><label for="c-${k}">${l}</label>${inner}${hint?`<p class="f-hint">${hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+    const inp=(k,more)=>`<input id="c-${k}" ${more||''}>`;
+    const pad=(k,name,label)=>`<div class="field" data-f="${k}"><div class="sign-pad" data-name="${name}" data-label="${label}"></div><small class="f-err" hidden></small></div>`;
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Sign For ScienceXperts</h2><p class="when">Tutor agreement, ${esc(g.name)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <p class="about">Your signature and initials go beside the tutor's on the agreement. Check Annexure A first.</p>
+        <h3 class="tl-sub">Annexure A</h3>
+        <div class="pair">${field('subjects','Agreed Subjects',inp('subjects',`value="${esc(g.subjects)}"`))}${field('grades','Grades',inp('grades',`value="${esc(g.grades)}"`))}</div>
+        <h3 class="tl-sub">Your Signature</h3>
+        ${field('place','Signed At',inp('place','autocomplete="address-level2"'),'The town or city you are in.')}
+        ${pad('sig','sig_company','Your signature')}
+        ${field('initials','Initials',inp('initials',`maxlength="5" autocomplete="off" autocapitalize="characters" value="${G.initials(TEAM.me.name)}"`),'They go at the bottom of every page.','ag-short')}
+        <h3 class="tl-sub">Witness</h3>
+        <p class="tl-dec">Ask someone to witness your signature. They sign here, on your device.</p>
+        ${field('wname','Witness Full Name',inp('wname','autocomplete="off"'))}
+        ${pad('wsig','sig_company_witness','The signature of the witness')}
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Sign Agreement</button></div>
+      </form>`,true);
+    const b=TEAM.sheet.body, el=k=>b.querySelector('#c-'+k), val=k=>el(k).value.trim(), pads={};
+    b.querySelectorAll('.sign-pad').forEach(p=>{ pads[p.dataset.name]=G.pad(p); });
+    const bad=(k,line)=>{ const f=b.querySelector(`[data-f="${k}"]`), e=f.querySelector('.f-err'); f.classList.add('bad'); const p=f.querySelector('.sign-pad'); if(p)p.classList.add('bad'); e.textContent=line; e.hidden=false; return f; };
+    const clear=f=>{ f.classList.remove('bad'); const p=f.querySelector('.sign-pad'); if(p)p.classList.remove('bad'); f.querySelector('.f-err').hidden=true; };
+    b.addEventListener('input',e=>{ const f=e.target.closest('.field'); if(f)clear(f); });
+    b.addEventListener('sign-change',e=>clear(e.target.closest('.field')));
+    b.addEventListener('sign-problem',e=>bad(e.target.closest('.field').dataset.f,e.detail));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      const wrong=[], no=(k,line)=>wrong.push(bad(k,line));
+      if(!val('subjects'))no('subjects','Type the agreed subjects.');
+      if(!val('grades'))no('grades','Type the grades.');
+      if(!val('place'))no('place','Type the town or city you are in.');
+      if(!pads.sig_company.value())no('sig','Draw your signature, or add a picture of it.');
+      if(!val('initials'))no('initials','Type your initials.');
+      if(val('wname').split(/\s+/).length<2)no('wname','Type the first name and surname of your witness.');
+      else if(val('wname').toLowerCase()===TEAM.me.name.toLowerCase())no('wname','Your witness is someone other than you.');
+      if(!pads.sig_company_witness.value())no('wsig','Your witness draws their signature, or adds a picture of it.');
+      if(wrong.length){ wrong[0].scrollIntoView({block:'center',behavior:'smooth'}); const first=wrong[0].querySelector('input'); if(first)first.focus({preventScroll:true}); return; }
+      TEAM.set(id,{agreement:{...g,subjects:val('subjects'),grades:val('grades'),company:{at:DASH.now.getTime(),by:TEAM.me.name,place:val('place'),initials:val('initials').toUpperCase(),
+        sig:pads.sig_company.value(),wname:val('wname'),wsig:pads.sig_company_witness.value()}}});
+      TEAM.sheet.close(); draw(); DASH.toast('The agreement is signed for ScienceXperts.'); });
   }
   // what is on the form now
   function read(){
@@ -536,6 +879,8 @@ DASH.face();
     if(at){ at.classList.add('miss'); at.scrollIntoView({behavior:'smooth',block:'center'}); } };
   box.addEventListener('change',()=>{ const s=document.getElementById('rv-say'); if(s&&s.textContent)say(''); });
   box.addEventListener('click',e=>{
+    const get=e.target.closest('#ag-get'); if(get){ S.download(get,A); return; }
+    if(e.target.closest('#ag-sign')&&TEAM.role==='director'){ companySheet(); return; }
     if(e.target.closest('#rv-draft')){ TEAM.set(id,{draft:read()}); DASH.toast('Draft saved.'); return; }
     if(e.target.closest('#rv-send')){
       const v=read();

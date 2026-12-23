@@ -156,10 +156,28 @@ function sxp_file_is_kept( $kept ) {
  * @return array|null Where it is kept (file, ext, type), or null when it could not be kept.
  */
 function sxp_file_lock( $checked, $folder ) {
-	$key = sxp_file_key();
 	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file PHP just received, read from this server's own disk.
 	$plain = is_array( $checked ) ? file_get_contents( $checked['tmp'] ) : false;
-	if ( '' === $key || false === $plain || '' === $plain ) {
+	return false === $plain ? null : sxp_file_lock_bytes( $plain, $checked['ext'], $checked['type'], $folder );
+}
+
+/**
+ * Locks what a file holds and keeps it, as sxp_file_lock() does for a file a form sent. For a file the site made
+ * itself from what a form sent and checked: a signature that was drawn (inc/agreement-sign.php).
+ *
+ * @param string $plain  What the file holds.
+ * @param string $ext    Its ending, without the dot.
+ * @param string $type   Its kind, as 'image/png'.
+ * @param string $folder See sxp_file_dir().
+ * @return array|null file, ext and type, or null when it could not be kept.
+ */
+function sxp_file_lock_bytes( $plain, $ext, $type, $folder ) {
+	$key     = sxp_file_key();
+	$checked = array(
+		'ext'  => (string) $ext,
+		'type' => (string) $type,
+	);
+	if ( '' === $key || ! is_string( $plain ) || '' === $plain ) {
 		return null;
 	}
 	$nonce  = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );

@@ -42,7 +42,7 @@ function sxp_application_files() {
  * shortlisted (inc/applicants.php): the applicant's account, the demo video, its review, the outcome, the agreement.
  */
 function sxp_application_fields() {
-	return array( 'job', 'job_title', 'full_name', 'birth_date', 'gender', 'pronouns', 'whatsapp_phone', 'cell_phone', 'personal_email', 'citizen', 'university', 'degree', 'study_year', 'residence', 'school_email', 'curriculum', 'subject_mark', 'average', 'can_tutor', 'experience', 'experience_text', 'start_date', 'year', 'status', 'terms_at', 'file_id_copy', 'file_photo', 'file_certificate', 'user', 'shortlisted_at', 'video', 'video_at', 'video_try', 'review', 'review_draft', 'earlier', 'outcome', 'outcome_at', 'outcome_by', 'signed_at', 'signed_name', 'signed_file', 'tutor_at', 'not_told', 'review_nudged' );
+	return array( 'job', 'job_title', 'full_name', 'birth_date', 'gender', 'pronouns', 'whatsapp_phone', 'cell_phone', 'personal_email', 'citizen', 'university', 'degree', 'study_year', 'residence', 'school_email', 'curriculum', 'subject_mark', 'average', 'can_tutor', 'experience', 'experience_text', 'start_date', 'year', 'status', 'terms_at', 'file_id_copy', 'file_photo', 'file_certificate', 'user', 'shortlisted_at', 'video', 'video_at', 'video_try', 'review', 'review_draft', 'earlier', 'outcome', 'outcome_at', 'outcome_by', 'signed_at', 'signed_name', 'signed_file', 'agreement', 'company_signed_at', 'tutor_at', 'not_told', 'review_nudged' );
 }
 
 add_action(

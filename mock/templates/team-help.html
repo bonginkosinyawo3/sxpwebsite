@@ -17,6 +17,12 @@
   </header>
   <div class="narrow">
     <section class="sec"><div class="sec-head"><h2>Common Questions</h2></div><div class="card res-card" id="faq"></div></section>
+    <section class="sec" id="docs" hidden><div class="sec-head"><h2>Your Documents</h2></div>
+      <div class="card info">
+        <dl class="info-list" id="docs-list"></dl>
+        <div class="info-foot help-acts"><button class="btn" type="button" id="ag-get"><span>Download Signed Agreement</span></button><a class="btn btn-ghost" href="#" id="ag-pol">Important Policies For Tutors</a></div>
+      </div>
+    </section>
     <section class="sec"><div class="sec-head"><h2>Talk To Us</h2></div>
       <div class="card info">
         <dl class="info-list">
@@ -33,6 +39,9 @@
 {{team-tabbar}}
 {{dash-scripts}}
 {{team-scripts}}
+{{agreement-sign}}
+{{agreement-pdf}}
+{{agreement-sample}}
 <script>
 // Help for the team (owner, 22 Dec: close the gaps; the team's menu had no Help). A tutor, a Subject Advisor, a
 // VA, a Payments VA and a director each get the questions about their own pages. The answers say what the dashboard does
@@ -50,6 +59,7 @@
     ['What if one of my lessons must move or be cancelled?','Tell the admin team as early as you can. They change that one day on the timetable, and your class is told on the dashboard and by email.'],
     ['How do I say which live lesson a recording is of?','Open the lesson with the recording on your dashboard. Under its name, choose the live lesson beside Recording Of. Learners then see which live lesson it is the recording of.'],
     ['Where do I mark work?','In Tutor LMS. Quiz Attempts, under Shortcuts on your Home page, lists the quizzes learners have written. Assignments to mark are under Assignments in Tutor LMS.'],
+    ['Where is my signed tutor agreement?','Here on Help, under Your Documents. Download Signed Agreement gives you the agreement with your details, the signatures, and the initials at the bottom of every page. The Important Policies for Tutors are there too.'],
     ['How do I log my hours and get paid?','Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. The admin team approves it, or sends it back with a comment. The month says Paid once the payment is made.'],
     account
   ];
@@ -63,7 +73,7 @@
   ];
   // A VA's questions; a Payments VA's add the money's, and a director's add their own (owner, 23 Dec)
   const va=[
-    ['How does an applicant become a tutor?','Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there.'],
+    ['How does an applicant become a tutor?','Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there. A director downloads the signed agreement on the same page, and signs it for ScienceXperts.'],
     ['Where do I change the timetable or a Teams link?','Choose Edit Timetable under Shortcuts on your Home page.'],
     ['How do I cancel, move or add one lesson?','Choose Edit Timetable under Shortcuts on your Home page, then the tab Changes For One Day. The change is for that date only: the week stays as it is. With the tick on, the class is told by an announcement, which also goes by email.'],
     ['Where do I post an announcement?','Choose Post Announcement under Shortcuts on your Home page. With the Email tick on, it also goes by email, once, to the learners and parents it is for.'],
@@ -82,6 +92,13 @@
   ];
   const office=va.concat(role==='va'?[]:money,role==='director'?director:[],[account]);
   document.getElementById('faq').innerHTML=(role==='tutor'?tutor:role==='sa'?sa:office).map(q=>`<details class="fold"><summary><span>${q[0]}</span>${DOWN}</summary><div class="ans"><p>${q[1]}</p></div></details>`).join('');
+  // A tutor's documents (owner, 23 Dec): the agreement they signed, as a PDF with the details filled in, each signature in
+  // its place and the initials at the bottom of every page, and the policies that go with it.
+  if(role==='tutor'){ const A=TEAM.app(101), S=window.SXP_AGREEMENT_SAMPLE, g=S.signed(A);
+    document.getElementById('docs').hidden=false;
+    document.getElementById('docs-list').innerHTML=`<div><dt>Tutor Agreement</dt><dd>You signed on ${DASH.longDate(new Date(g.at))}</dd></div><div><dt>ScienceXperts eTutoring</dt><dd>${g.company?'Signed on '+DASH.longDate(new Date(g.company.at)):'Still to sign'}</dd></div>`;
+    document.getElementById('ag-get').addEventListener('click',e=>S.download(e.currentTarget,TEAM.app(101)));
+    document.getElementById('ag-pol').addEventListener('click',e=>{ e.preventDefault(); DASH.toast('The policies open here on the real site.'); }); }
   document.getElementById('mock-foot').innerHTML=TEAM.tools();
 })();
 </script>

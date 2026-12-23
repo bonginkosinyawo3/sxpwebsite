@@ -56,7 +56,7 @@ if ( sxp_dash_is_team() ) {
 		// VA and a director, then a director's own.
 		$sxp_pay       = function_exists( 'sxp_pay_page_url' );
 		$sxp_questions = array(
-			array( array( 'reviews' ), 'How does an applicant become a tutor?', 'Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there.' ),
+			array( array( 'reviews' ), 'How does an applicant become a tutor?', 'Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there. A director downloads the signed agreement on the same page, and signs it for ScienceXperts.' ),
 			array( array(), 'Where do I change the timetable or a Teams link?', 'Choose Edit Timetable under Shortcuts on your Home page.' ),
 			array( array(), 'How do I cancel, move or add one lesson?', 'Choose Edit Timetable under Shortcuts on your Home page, then the tab Changes For One Day. The change is for that date only: the week stays as it is. With the tick on, the class is told by an announcement, which also goes by email.' ),
 			array( array(), 'Where do I post an announcement?', 'Choose Post Announcement under Shortcuts on your Home page. With the Email tick on, it also goes by email, once, to the learners and parents it is for.' ),
@@ -100,10 +100,26 @@ if ( sxp_dash_is_team() ) {
 			array( array(), 'What if one of my lessons must move or be cancelled?', 'Tell the admin team as early as you can. They change that one day on the timetable, and your class is told on the dashboard and by email.' ),
 			array( array(), 'How do I say which live lesson a recording is of?', 'Open the lesson with the recording on your dashboard. Under its name, choose the live lesson beside Recording Of. Learners then see which live lesson it is the recording of.' ),
 			array( array( 'tutorlms' ), 'Where do I mark work?', 'In Tutor LMS. Quiz Attempts, under Shortcuts on your Home page, lists the quizzes learners have written. Assignments to mark are under Assignments in Tutor LMS.' ),
+			array( array(), 'Where is my signed tutor agreement?', 'Here on Help, under Your Documents. Download Signed Agreement gives you the agreement with your details, the signatures, and the initials at the bottom of every page. The Important Policies for Tutors are there too.' ),
 			array( array( 'tasklog' ), 'How do I log my hours and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. The admin team approves it, or sends it back with a comment. The month says Paid once the payment is made.' ),
 			$sxp_account,
 		);
 	}
+}
+// A tutor's documents (owner, 23 Dec): the agreement they signed on the site, as a PDF with the details filled in, each
+// signature in its place and the initials at the bottom of every page, and the policies that go with it. The question
+// about it is for a tutor who has one.
+$sxp_mine = ( sxp_dash_is_team() && function_exists( 'sxp_agreement_mine' ) ) ? sxp_agreement_mine( get_current_user_id() ) : null;
+$sxp_pol  = ( $sxp_mine && sxp_agreement_may_read( get_current_user_id() ) ) ? sxp_agreement_policies_url() : '';
+if ( ! $sxp_mine ) {
+	$sxp_questions = array_values(
+		array_filter(
+			$sxp_questions,
+			function ( $sxp_one ) {
+				return 'Where is my signed tutor agreement?' !== $sxp_one[1];
+			}
+		)
+	);
 }
 $sxp_shown     = array();
 foreach ( $sxp_questions as $sxp_question ) {
@@ -122,6 +138,17 @@ sxp_dash_topbar( 'Help' );
 <details class="fold"><summary><span><?php echo esc_html( $sxp_question[1] ); ?></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="ans"><p><?php echo esc_html( $sxp_question[2] ); ?></p></div></details>
 	<?php endforeach; ?>
     </div></section>
+<?php endif; ?>
+<?php
+if ( $sxp_mine ) :
+	$sxp_note = sxp_agreement_of( $sxp_mine );
+	?>
+    <section class="sec" id="docs"><div class="sec-head"><h2>Your Documents</h2></div>
+      <div class="card info">
+        <dl class="info-list" id="docs-list"><div><dt>Tutor Agreement</dt><dd>You signed on <?php echo esc_html( sxp_agreement_when( $sxp_note['tutor']['at'] ?? 0 )['date'] ); ?></dd></div><div><dt>ScienceXperts eTutoring</dt><dd><?php echo esc_html( ! empty( $sxp_note['company']['at'] ) ? 'Signed on ' . sxp_agreement_when( $sxp_note['company']['at'] )['date'] : 'Still to sign' ); ?></dd></div></dl>
+        <div class="info-foot help-acts"><?php echo sxp_agreement_button( (int) $sxp_mine['id'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped in sxp_agreement_button(). ?><?php if ( '' !== $sxp_pol ) : ?><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_pol ); ?>" id="ag-pol" target="_blank" rel="noopener">Important Policies For Tutors</a><?php endif; ?></div>
+      </div>
+    </section>
 <?php endif; ?>
     <section class="sec"><div class="sec-head"><h2>Talk To Us</h2></div>
       <div class="card info">

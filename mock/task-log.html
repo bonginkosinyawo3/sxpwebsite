@@ -349,7 +349,7 @@ window.TEAM=(function(){
   }
   // The sheet: one form over the page
   const bg=document.getElementById('team-bg'), sheet=document.getElementById('team-sheet'), body=document.getElementById('team-body');
-  function open(html){ body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
+  function open(html,wide){ sheet.classList.toggle('sheet-wide',!!wide); body.innerHTML=html; bg.hidden=false; sheet.hidden=false; sheet.scrollTop=0; document.body.style.overflow='hidden'; document.getElementById('team-close').focus(); }
   function close(){ bg.hidden=true; sheet.hidden=true; document.body.style.overflow=''; }
   bg.addEventListener('click',close); document.getElementById('team-close').addEventListener('click',close);
   sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });

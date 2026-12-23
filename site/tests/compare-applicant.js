@@ -4,7 +4,8 @@
 // Then what the mock cannot show: a real video chosen and sent in pieces by the page's own script to the stand-in,
 // the files the page will not take, the line while it uploads, the agreement signed (one name refused in the
 // browser, two names sent), the page with JavaScript off, and the two states only the live site has (approved with
-// no agreement saved yet, and signed while the tutor's dashboard is not open yet).
+// no agreement uploaded yet, and signed while the tutor's dashboard is not open yet). The signing is done for real:
+// details typed, two signatures drawn with the pointer, the form sent, and the signed PDF downloaded and read.
 // The page is served by this script itself, on a port of its own: it answers /dashboard/ with the stand-in, so the
 // page's forms reach the plugin as they would on the site.
 // Usage: node compare-applicant.js <theme folder> <folder the stand-in's pages are in> <folder for the screenshots>
@@ -32,8 +33,7 @@ const ago = ms => sast(new Date(T.getTime() - ms));
 const HOUR = 3600000, DAY = 86400000;
 function site(stage) {
   const s = empty();
-  s.options.sxp_settings = { notify_email: 'admin@example.com', agreement: '900' };
-  s.posts[900] = { type: 'attachment', status: 'inherit', title: 'Tutor agreement 2027', url: '/wp-content/uploads/2027/01/tutor-agreement-2027.pdf', at: sast(new Date(2027, 0, 5, 9, 0)) };
+  s.options.sxp_settings = { notify_email: 'admin@example.com' };
   s.posts[APP] = { type: 'sxp_application', status: 'private', title: 'Lerato Khumalo', at: sast(new Date(2027, 0, 25, 9, 15)) };
   s.users = { [WHO]: { user_login: 'lerato@example.com', user_email: 'lerato@example.com', display_name: 'Lerato Khumalo', first_name: 'Lerato', last_name: 'Khumalo', roles: ['sxp_applicant'], registered: '2027-02-03 09:30:00' } };
   const f = { job: 'caps-11-life-sciences', job_title: 'Gr. 11 CAPS Life Sciences Tutor', full_name: 'Lerato Khumalo', personal_email: 'lerato@example.com', year: '2027', status: 'shortlisted', user: String(WHO), shortlisted_at: sast(new Date(2027, 1, 3, 11, 30)) };
@@ -45,8 +45,7 @@ function site(stage) {
   if (['approved', 'nofile', 'signed'].includes(stage)) outcome('approved');
   if (stage === 'no') outcome('not_approved');
   if (stage === 'again') outcome('resubmit');
-  if (stage === 'nofile') s.options.sxp_settings.agreement = '';
-  if (stage === 'signed') Object.assign(f, { signed_at: ago(0), signed_name: 'Lerato Khumalo', signed_file: '900 tutor-agreement-2027.pdf' });
+  if (stage === 'signed') Object.assign(f, { signed_at: ago(0), signed_name: 'Lerato Khumalo', signed_file: 'Tutor agreement 2027.docx' });
   s.meta[APP] = Object.fromEntries(Object.entries(f).map(([k, v]) => ['_sxp_' + k, String(v)]));
   return s;
 }
@@ -54,7 +53,20 @@ function site(stage) {
 // ---------- this script's own server: the theme's files as they are, and /dashboard/ answered by the stand-in ----------
 const db = path.join(work, 'site.json');
 let visits = 0, posts = [];
-const put = stage => { fs.writeFileSync(db, JSON.stringify(site(stage))); posts = []; };
+// The agreement is uploaded under Registrations, Settings, as a director does it: a made-up sample (agreement-kit.js).
+const kit = require('./agreement-kit.js');
+let sample = null;
+const put = stage => {
+  fs.writeFileSync(db, JSON.stringify(site(stage)));
+  if (stage !== 'nofile') {
+    sample = sample || kit.files(work);
+    const run = spawnSync('php', [shim, theme, 'named', path.join(work, 'upload.html'), 'slug=x', `db=${db}`, 'tutor', 'now=2027-02-09T09:00', ...kit.uploadArgs(sample), `photo=policies_file:Important Policies for Tutors.pdf:${sample.pdf}`], { encoding: 'utf8' });
+    if (run.status !== 0) errors.push(`the agreement could not be uploaded for the ${stage} stage: ${run.stderr.trim().slice(0, 240)}`);
+  }
+  posts = [];
+};
+// A PDF as text, and its number of pages.
+const pdf = file => [(/Pages:\s+(\d+)/.exec(spawnSync('pdfinfo', [file], { encoding: 'utf8' }).stdout) || [])[1] || '0', spawnSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).stdout];
 const now = () => JSON.parse(fs.readFileSync(db, 'utf8'));
 function parts(body, type) {
   // a form as a browser sends it: text boxes as post=, the one file as a real file the stand-in reads
@@ -81,7 +93,8 @@ const server = http.createServer((req, res) => {
   const chunks = [];
   req.on('data', c => chunks.push(c));
   req.on('end', () => {
-    if (url.pathname !== '/dashboard/') {
+    // the signed agreement and the policies are asked for with ?sxp_agreement=, from the dashboard's address or the front page's
+    if (url.pathname !== '/dashboard/' && !url.searchParams.has('sxp_agreement')) {
       const file = path.join(root, decodeURIComponent(url.pathname));
       if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
       const kind = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8', '.pdf': 'application/pdf' }[path.extname(file)] || 'application/octet-stream';
@@ -174,7 +187,7 @@ async function looks(label, m, t, sels) {
   const file = (name, bytes) => { const f = path.join(work, name); fs.writeFileSync(f, bytes); return f; };
 
   for (const [w, h] of sizes) {
-    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, acceptDownloads: true });
     ctx.setDefaultTimeout(8000);
     const m = await ctx.newPage(), t = await ctx.newPage();
     const quiet = [];
@@ -234,31 +247,61 @@ async function looks(label, m, t, sels) {
     if (said !== 'Your demo video was submitted.||3|Demo Video Reviewed|false') errors.push(`${w} after the upload the page says: ${said}`);
     await t.screenshot({ path: `${out}/applicant-uploaded-${w}.png`, fullPage: true });
 
-    // ----- Tutor Agreement: the sheet beside the mock's, one name refused, two names signed -----
+    // ----- Tutor Agreement: the sheet beside the mock's, an empty form refused, then filled in, signed by drawing, and the PDF -----
     put('approved');
     await mockAt(m, 'approved');
     await t.goto(THEME + 'dashboard/');
     await m.click('[data-do="sign"]'); await t.click('[data-do="sign"]');
     await m.evaluate(() => document.querySelectorAll('.mock-tools').forEach(e => e.remove()));
+    // the agreement to read is the mock's sample on one side and the uploaded sample on the other: both are drawn by
+    // the same script, so the words are checked on the site and everything around them is compared
+    said = await t.evaluate(() => { const r = document.getElementById('s-read'); return [r.querySelectorAll('.ag-p').length > 5, r.querySelectorAll('.ag-blank').length, r.querySelectorAll('.ag-sign').length, /says so early when one must move/.test(r.textContent)].join('|'); });
+    if (said !== 'true|18|6|true') errors.push(`${w} the agreement to read on the site: ${said}`);
+    const hush = p => p.evaluate(() => { const r = document.getElementById('s-read'); r.style.height = '300px'; r.textContent = ''; });
+    await hush(m); await hush(t);
     await same(`${w} the agreement sheet`, m, t, SHEET_M, '#sign-sheet');
-    await looks(`${w} the agreement sheet`, m, t, ['.sheet h2', '.sheet .when', '.sheet .about', '.sheet .resources a', '.sheet .resources .ft', '.sheet .field label', '.sheet .field input', '.sheet-foot .btn']);
+    await looks(`${w} the agreement sheet`, m, t, ['.sheet h2', '.sheet .when', '.sheet .about', '.sheet .resources a', '.sheet .resources .ft', '.sheet .tl-sub', '.sheet .field label', '.sheet .field input', '.sheet .field select', '.sheet .f-hint', '.sheet .sign-ways button', '.sheet .sign-box', '.sheet .sign-acts button', '.sheet .tl-tick span', '.sheet .secure', '.sheet-foot .btn']);
     if (!/[?&]sheet=sign/.test(t.url()) === false) errors.push(`${w} opening the agreement with JavaScript left the page for ${t.url()}`);
-    await m.fill('#s-name', 'Lerato'); await t.fill('#s-name', 'Lerato');
+    // nothing filled in: each box says what it needs, on both, and nothing is sent
+    await m.fill('#s-initials', ''); await t.fill('#s-initials', '');
     await m.click('.sheet-foot .btn-blue'); await t.click('#sign-sheet .sheet-foot .btn-blue');
-    await same(`${w} the agreement sheet with one name`, m, t, SHEET_M, '#sign-sheet');
-    if (posts.length) errors.push(`${w} one name was sent to the server: ${posts.join(' / ')}`);
+    await t.waitForTimeout(900); // both scroll gently to the first box that needs something
+    await same(`${w} the agreement sheet sent empty`, m, t, SHEET_M, '#sign-sheet');
+    await looks(`${w} the agreement sheet sent empty`, m, t, ['.sheet .field.bad input', '.sheet .field.bad .f-err', '.sheet .sign-pad.bad .sign-box']);
+    if (posts.length) errors.push(`${w} an empty agreement was sent to the server: ${posts.join(' / ').slice(0, 200)}`);
     await t.screenshot({ path: `${out}/applicant-sign-sheet-${w}.png` });
     await t.keyboard.press('Escape');
     if (!(await t.evaluate(() => document.getElementById('sign-sheet').hidden && document.getElementById('team-bg').hidden && document.body.style.overflow === ''))) errors.push(`${w} Escape did not close the agreement`);
-    await t.click('[data-do="sign"]');
-    await t.fill('#s-name', 'Lerato Khumalo');
+    // filled in: typed details, a drawn signature, a witness who draws theirs
+    await t.goto(THEME + 'dashboard/'); await t.click('[data-do="sign"]');
+    const draw = async sel => { const c = t.locator(sel + ' canvas'); await c.scrollIntoViewIfNeeded(); const box = await c.boundingBox();
+      await t.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.6); await t.mouse.down();
+      for (let i = 1; i <= 24; i++) await t.mouse.move(box.x + box.width * (0.15 + 0.03 * i), box.y + box.height * (0.5 + 0.28 * Math.sin(i / 2.2)));
+      await t.mouse.up(); };
+    for (const [id, value] of [['name', 'Lerato Nomvula Khumalo'], ['idno', kit.TUTOR.idno], ['place', 'Cape Town'], ['holder', kit.TUTOR.holder], ['bank', kit.TUTOR.bank], ['account', kit.TUTOR.account], ['branch', kit.TUTOR.branch], ['wname', kit.TUTOR.witness_name]]) await t.fill('#s-' + id, value);
+    await draw('[data-f="sig"]'); await draw('[data-f="wsig"]');
+    said = await t.evaluate(() => [document.getElementById('s-initials').value, [...document.querySelectorAll('#s-read .ag-blank')].filter(x => x.textContent.trim()).length, [...document.querySelectorAll('#s-read .ag-ink')].filter(x => x.style.backgroundImage).length, document.querySelector('[name="sig_tutor"]').value.slice(0, 22), document.querySelector('[name="sig_witness"]').value.length > 500].join('|'));
+    if (!/^LNK\|\d+\|[2-9]\|data:image\/png;base64,\|true$/.test(said) || +said.split('|')[1] < 5) errors.push(`${w} the filled-in agreement before it is sent: ${said}`);
+    await t.locator('#s-read').evaluate(r => { r.scrollTop = r.scrollHeight; });
+    await t.screenshot({ path: `${out}/applicant-sign-filled-${w}.png` });
+    await t.check('#s-agree');
     await t.click('#sign-sheet .sheet-foot .btn-blue');
     await t.waitForURL(/\/dashboard\/$/);
     await settle(t);
-    if (!/post=sxp_applicant:sign post=code:[a-f0-9]{32} post=full_name:Lerato Khumalo$/.test(posts.join(' / '))) errors.push(`${w} what signing sent: ${posts.join(' / ')}`);
-    said = await t.evaluate(() => [(document.querySelector('.toast') || {}).textContent || '', document.querySelectorAll('.stages .st-done').length, document.querySelector('.stages .st-now b').textContent, document.querySelector('.stages .st-now div span').textContent, document.querySelector('.act-card').textContent.replace(/\s+/g, ' ').trim()].join('|'));
-    if (said !== 'Your tutor agreement is signed.|6|Dashboard Unlocked|We are setting up your tutor dashboard and will email you when it is open.|Awaiting Your Action You are all caught up.') errors.push(`${w} after signing the page says: ${said}`);
-    if (now().meta[APP]._sxp_signed_name !== 'Lerato Khumalo') errors.push(`${w} the signature as kept: ${now().meta[APP]._sxp_signed_name}`);
+    if (!/post=sxp_applicant:sign post=code:[a-f0-9]{32} post=full_name:Lerato Nomvula Khumalo post=idno:0000000000000 /.test(posts.join(' / ')) || !/post=sig_tutor:data:image\/png;base64,/.test(posts.join(' / '))) errors.push(`${w} what signing sent: ${posts.join(' / ').slice(0, 300)}`);
+    said = await t.evaluate(() => [(document.querySelector('.toast') || {}).textContent || '', document.querySelectorAll('.stages .st-done').length, document.querySelector('.stages .st-now b').textContent, document.querySelector('.stages .st-now div span').textContent, document.querySelector('.act-card').textContent.replace(/\s+/g, ' ').trim(), document.querySelector('#docs').innerText.replace(/\s+/g, ' ').trim()].join('|'));
+    if (said !== 'Your tutor agreement is signed.|6|Dashboard Unlocked|We are setting up your tutor dashboard and will email you when it is open.|Awaiting Your Action You are all caught up.|Your Documents Tutor Agreement Your details, the signatures and your initials on every page, as a PDF. Download Signed Agreement') errors.push(`${w} after signing the page says: ${said}`);
+    if (now().meta[APP]._sxp_signed_name !== 'Lerato Nomvula Khumalo') errors.push(`${w} the signature as kept: ${now().meta[APP]._sxp_signed_name}`);
+    // the signed agreement, downloaded: the details filled in, both signatures, and the initials at the foot of every page
+    const [got] = await Promise.all([t.waitForEvent('download'), t.click('#docs [data-ag-get]')]);
+    const signedPdf = path.join(out, `applicant-agreement-${w}.pdf`);
+    await got.saveAs(signedPdf);
+    const [pages, words] = pdf(signedPdf);
+    const feet = (words.match(/Page \d+ of \d+\s+Initials:\s+LNK/g) || []).length;
+    if (got.suggestedFilename() !== 'Tutor Agreement Lerato Nomvula Khumalo.pdf' || +pages < 2 || feet !== +pages) errors.push(`${w} the signed PDF: ${got.suggestedFilename()}, ${pages} pages, ${feet} with the initials at the foot`);
+    for (const must of ['Lerato Nomvula Khumalo', '0000000000000', 'Signed at Cape Town on this 9th day of February 2027', 'Thandi Mokoena', 'Signed on 9 February 2027 at 14:10', 'Life Sciences (CAPS)', 'Grade 11', 'lerato@example.com', 'Example Bank, Savings account 62000111222']) if (!words.replace(/\s+/g, ' ').includes(must)) errors.push(`${w} the signed PDF does not say: ${must}`);
+    const pictures = (spawnSync('pdfimages', ['-list', signedPdf], { encoding: 'utf8' }).stdout.match(/^\s*\d+\s+\d+\s+(image|smask)/gm) || []).length;
+    if (pictures < 3) errors.push(`${w} the signed PDF holds ${pictures} pictures: the logo and the two signatures are not all there`);
     await t.screenshot({ path: `${out}/applicant-signed-${w}.png`, fullPage: true });
     let wide = await t.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) errors.push(`${w} the signed page scrolls sideways by ${wide}px`);
@@ -296,15 +339,9 @@ async function looks(label, m, t, sels) {
     await p.click('[data-do="sign"]');
     await p.waitForURL(/\?sheet=sign$/);
     if (await p.evaluate(() => document.getElementById('sign-sheet').hidden || document.getElementById('team-bg').hidden)) errors.push(`${w} with JavaScript off the agreement does not open from its link`);
-    await p.fill('#s-name', 'Lerato');
-    await p.click('#sign-sheet .sheet-foot .btn-blue');
-    said = await p.evaluate(() => [document.getElementById('sign-sheet').hidden, (document.querySelector('#sign-sheet .field.bad .f-err') || {}).textContent, document.getElementById('s-name').value].join('|'));
-    if (said !== 'false|Type your first name and surname.|Lerato') errors.push(`${w} with JavaScript off, one name: ${said}`);
+    said = await p.evaluate(() => (document.querySelector('#sign-sheet noscript') || {}).textContent || '');
+    if (said.trim() !== 'Signing needs JavaScript. Switch it on in your browser, then open this page again.') errors.push(`${w} with JavaScript off the agreement says: ${said}`);
     await p.screenshot({ path: `${out}/applicant-sign-plain-${w}.png` });
-    await p.fill('#s-name', 'Lerato Khumalo');
-    await p.click('#sign-sheet .sheet-foot .btn-blue');
-    await p.waitForURL(/\?did=signed$/);
-    if (now().meta[APP]._sxp_signed_name !== 'Lerato Khumalo') errors.push(`${w} with JavaScript off the agreement was not signed`);
     await plain.close();
   }
   await b.close();

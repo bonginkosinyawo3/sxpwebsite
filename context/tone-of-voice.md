@@ -71,6 +71,7 @@ Do not reword these without asking.
 - Dashboard: "Timetable For The Week", "Start joining from …" (owner, 9 Dec), "Lesson 2 in <topic name>", "Upcoming Live Lessons" (the heading above the next live lesson box, 9 Dec).
 
 ## Wording proposed by Claude, shown to the owner, not yet commented on
+- **The tutor agreement (23 Dec).** The sheet: "Read the agreement and the policies that go with it. Then fill in your details and sign." The sections Your Details, Banking Details, Your Signature, Initials ("They go at the bottom of every page.") and Witness ("Ask someone to witness your signature. They sign here, on your device."). The two ways to sign: **Draw** and **Add From Your Device**, with Choose Picture and Clear. The tick: "I have read the agreement and the Important Policies for Tutors, and I agree to them." The lock line: "Kept locked on the site. Only you and the directors see your ID number, your banking details and the signatures." The lines when something is missing: "Draw your signature, or add a picture of it.", "Type your initials.", "Your witness is someone other than you." Buttons: **Sign Agreement**, **Download Signed Agreement**, **Sign For ScienceXperts**. On Help: **Your Documents**, "You signed on 9 February 2027", "Still to sign". For a VA: "Only a director opens the signed agreement."
 - "Working through <topic>" and "Next live lesson tomorrow at 16:00" on course cards.
 - "Your next live lesson is today, 16:00 to 17:30" in the home box.
 - "Posted by your tutor" as a byline under the class topic.

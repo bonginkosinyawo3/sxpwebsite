@@ -1,0 +1,75 @@
+<script>
+// Mock only: a made-up agreement in the shape the live site reads from the Word file a director uploads
+// (WP Admin, Registrations, Settings). Its words are sample text, not the real agreement's.
+window.SXP_AGREEMENT_SAMPLE={name:'Tutor agreement 2027',policies:'Important Policies for Tutors',blocks:[
+  {k:'p',a:'c',u:1,pt:15.3,sa:4,runs:[['TUTOR AGREEMENT',1]]},
+  {k:'p',a:'c',pt:11.5,sa:14,runs:[['Sample Agreement For The Mock (2027)',1]]},
+  {k:'p',sa:8,runs:[['This agreement is entered into between:',0]]},
+  {k:'p',sa:8,runs:[['ScienceXperts eTutoring',1],[' (the Company)',0]]},
+  {k:'p',sa:8,runs:[['and',0]]},
+  {k:'f',parts:['Full Name: ',{b:'name'}]},
+  {k:'f',parts:['ID No.: ',{b:'idno'}]},
+  {k:'p',sa:8,runs:[['(the ',0],['Tutor',1],[')',0]]},
+  {k:'gap'},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['1. About This Sample',1]]},
+  {k:'p',n:'1.1',h:36,l:36,sa:7,runs:[['This is sample text. On the real site the agreement a director uploads is shown here in its place, word for word.',0]]},
+  {k:'p',n:'1.2',h:36,l:36,sa:7,runs:[['The Tutor reads the agreement and the Important Policies for Tutors before signing.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['2. The Work',1]]},
+  {k:'p',n:'2.1',h:36,l:36,sa:7,runs:[['The Tutor gives live lessons online for the subjects and grades in Annexure A, and keeps each course on the dashboard up to date.',0]]},
+  {k:'p',n:'2.2',h:36,l:36,sa:7,runs:[['The Tutor:',0]]},
+  {k:'p',n:'(a)',nb:0,h:18,l:64,sa:5,runs:[['posts a class plan before each live lesson;',0]]},
+  {k:'p',n:'(b)',nb:0,h:18,l:64,sa:5,runs:[['joins each live lesson on time; and',0]]},
+  {k:'p',n:'(c)',nb:0,h:18,l:64,sa:7,runs:[['logs each lesson in the Task Log by the end of the month.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['3. Payment',1]]},
+  {k:'p',n:'3.1',h:36,l:36,sa:7,runs:[['The Company pays the Tutor for the lessons and tasks in an approved Task Log, into the bank account in Annexure A.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['4. Signing',1]]},
+  {k:'p',n:'4.1',h:36,l:36,sa:7,runs:[['Each party signs before a witness and initials every page of this agreement and of Annexure A.',0]]},
+  {k:'p',pt:11.5,sb:6,sa:8,runs:[['SIGNATURES',1]]},
+  {k:'f',parts:['Signed at ',{b:'tutor_place'},' on this ',{b:'tutor_day'},' day of ',{b:'tutor_month'},' 20',{b:'tutor_year'}]},
+  {k:'s',who:'tutor',label:'Tutor'},
+  {k:'s',who:'tutor_witness',label:'Witness'},
+  {k:'f',parts:['Signed at ',{b:'company_place'},' on this ',{b:'company_day'},' day of ',{b:'company_month'},' 20',{b:'company_year'}]},
+  {k:'s',who:'company',label:'For and on behalf of ScienceXperts eTutoring'},
+  {k:'s',who:'company_witness',label:'Witness'},
+  {k:'br'},
+  {k:'p',a:'c',pt:13.4,sa:4,runs:[['ANNEXURE A',1]]},
+  {k:'p',a:'c',pt:11.5,sa:12,runs:[['Role Schedule: Tutor',1]]},
+  {k:'t',rows:[['Tutor (full names)',{b:'name'}],['Agreed subject(s)',{b:'subjects'}],['Grades',{b:'grades'}],['Rates',"As set out in the Company's schedule of rates"],['Effective date','18 January 2027'],['Email address for notices, Tutor',{b:'email'}],['Banking details for EFT payment',{b:'banking'}]]},
+  {k:'s2',cols:[{who:'tutor',label:'Tutor',date:'tutor_date'},{who:'company',label:'For and on behalf of the Company',date:'company_date'}]}
+]};
+</script>
+<script>
+// Mock only: what the agreement is filled with, from what was signed in this browser, and its download.
+(function(){
+  const S=window.SXP_AGREEMENT_SAMPLE;
+  const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+  // A made-up signature for the sample people: a few loops, drawn here.
+  S.ink=seed=>{ const c=document.createElement('canvas'); c.width=420; c.height=130; const x=c.getContext('2d'); x.lineWidth=3.4; x.lineCap='round'; x.strokeStyle='#1b2a5c'; x.beginPath(); x.moveTo(14,80);
+    for(let i=1;i<10;i++)x.quadraticCurveTo(i*42-20,80+(i%2?-58:44)*Math.sin(seed+i*1.7),14+i*42,74+18*Math.cos(seed*i)); x.stroke(); return c.toDataURL('image/png'); };
+  S.when=t=>{ const d=new Date(t); return {day:ord(d.getDate()),month:DASH.MONTHS_LONG[d.getMonth()],year:String(d.getFullYear()).slice(2),date:DASH.longDate(d),line:'Signed on '+DASH.longDate(d)+' at '+DASH.time(d)}; };
+  // "Gr. 11 CAPS Life Sciences Tutor": the subject and the grade Annexure A starts with.
+  S.role=p=>{ const m=/^Gr\. (\S+) (CAPS|IEB) (.+) Tutor$/.exec(p||''); return m?{subjects:m[3]+' ('+m[2]+')',grades:'Grade '+m[1]}:{subjects:'',grades:''}; };
+  S.banking=d=>[d.bank,d.type+' account '+d.account,'branch code '+d.branch,'account holder '+d.holder].join(', ');
+  // What a tutor signed. One who signed before this browser has the sample's own details and made-up signatures.
+  S.signed=app=>{ if(app.agreement)return app.agreement;
+    const d=(SXP.taskLogs.people.find(p=>p.name===app.name)||{details:{}}).details, r=S.role(app.position);
+    return {at:(app.signed||DASH.now).getTime(),name:app.name,idno:d.idno||'',place:'Cape Town',initials:SXP_AGREEMENT.initials(app.name),sig:S.ink(1),wname:'Thandi Khumalo',wsig:S.ink(2),
+      email:SXP.team.tutor.email,banking:d.bank?S.banking(d):'',subjects:r.subjects,grades:r.grades}; };
+  // What the page and the PDF are filled with.
+  S.data=app=>{ const g=S.signed(app), t=S.when(g.at), sign={tutor:{img:g.sig,name:g.name,line:t.line},tutor_witness:{img:g.wsig,name:g.wname}}, initials=[g.initials];
+    const fill={name:g.name,idno:g.idno,subjects:g.subjects,grades:g.grades,email:g.email,banking:g.banking,tutor_place:g.place,tutor_day:t.day,tutor_month:t.month,tutor_year:t.year,tutor_date:t.date};
+    if(g.company){ const c=g.company, u=S.when(c.at);
+      Object.assign(fill,{company_place:c.place,company_day:u.day,company_month:u.month,company_year:u.year,company_date:u.date});
+      sign.company={img:c.sig,name:c.by+', Director',line:u.line}; sign.company_witness={img:c.wsig,name:c.wname}; initials.push(c.initials); }
+    return {file:'Tutor Agreement '+g.name+'.pdf',header:'ScienceXperts eTutoring',blocks:S.blocks,fill:fill,sign:sign,initials:initials}; };
+  const load=src=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load '+src)); document.head.appendChild(s); });
+  let libs; const ready=()=>libs||(libs=Promise.all([window.jspdf?0:load('vendor/jspdf.umd.min.js'),window.SXP_LOGO?0:load('vendor/logo-print.js')]).catch(e=>{ libs=null; throw e; }));
+  S.download=async function(btn,app){
+    if(btn.disabled)return; const label=btn.querySelector('span')||btn, was=label.textContent; btn.disabled=true; label.textContent='Preparing';
+    const data=S.data(app); let blob=null;
+    try{ await ready(); blob=window.SXP_AGREEMENT_PDF(data); }catch(e){ DASH.toast('The PDF could not be made. Please try again.'); }
+    if(blob)await DASH.saveFile(blob,data.file,{saved:'Agreement saved.',started:'Your agreement is downloading.'});
+    btn.disabled=false; label.textContent=was;
+  };
+})();
+</script>

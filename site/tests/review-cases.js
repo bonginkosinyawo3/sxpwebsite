@@ -79,7 +79,10 @@ const withDirector = M => {
   M.site.users[DIRECTOR] = { user_login: 'sizwe@example.com', user_email: 'sizwe@example.com', display_name: 'Sizwe Ndlovu', first_name: 'Sizwe', last_name: 'Ndlovu', roles: ['administrator'], registered: '2026-12-01 08:00:00' };
   M.site.usermeta[DIRECTOR] = { sxp_director: '1' };
 };
-const withAgreement = M => { M.site.posts[900] = { type: 'attachment', status: 'inherit', title: 'Tutor agreement 2027', url: '/wp-content/uploads/2027/01/tutor-agreement-2027.pdf' }; M.site.options.sxp_settings.agreement = '900'; };
+// The agreement is uploaded under Registrations, Settings: a made-up sample (agreement-kit.js), once the story's site is there.
+const kit = require('./agreement-kit.js');
+const sample = kit.files(out);
+const withAgreement = () => visit('x', kit.uploadArgs(sample));
 // one application as the site keeps it
 const rec = (v, id) => Object.fromEntries(Object.entries(v.site.meta[id] || {}).map(([k, x]) => [k.replace(/^_sxp_/, ''), typeof x === 'string' && /^[\[{]/.test(x) ? JSON.parse(x) : x]));
 const ME = { staff: STAFF, tutor: TUTOR, advisor: ADVISOR, learner: LEARNER, parent: PARENT };
@@ -170,9 +173,9 @@ v = open('staff', 98);
 r = cards(v.html);
 same([r.length, r[7], /id="out"/.test(v.html)], [8, 'Final Outcome A director records the final outcome. Anele Zulu is then told the outcome only, not the ratings or the comments.', false], 'a finished review for an administrator');
 v = open(`made${DIRECTOR}`, 98);
-expect(/<form class="card as-card" id="out" method="post" action="\/demo-reviews\/\?id=98" novalidate><h2>Final Outcome<\/h2><p class="m">Anele Zulu is told the outcome only, not the ratings or the comments\. No tutor agreement is saved yet, so an approved applicant cannot sign until one is\.<\/p>/.test(v.html) && (v.html.match(/<label><input type="radio" name="outcome" value="(approved|not_approved|resubmit)">(Approved|Not Approved|Resubmit Video)<\/label>/g) || []).length === 3 && /name="sxp_review" value="outcome" id="out-send">Record Outcome<\/button>/.test(v.html), "a director's outcome to record");
+expect(/<form class="card as-card" id="out" method="post" action="\/demo-reviews\/\?id=98" novalidate><h2>Final Outcome<\/h2><p class="m">Anele Zulu is told the outcome only, not the ratings or the comments\. No tutor agreement is uploaded yet, so an approved applicant cannot sign until one is\.<\/p>/.test(v.html) && (v.html.match(/<label><input type="radio" name="outcome" value="(approved|not_approved|resubmit)">(Approved|Not Approved|Resubmit Video)<\/label>/g) || []).length === 3 && /name="sxp_review" value="outcome" id="out-send">Record Outcome<\/button>/.test(v.html), "a director's outcome to record");
 // decided ones
-same(cards(open('staff', 92).html).slice(7), ['Final Outcome Approved on Tuesday 26 January at 10:15, by Site Owner.', 'Tutor Agreement No tutor agreement is saved yet. Choose the PDF under Registrations, Settings in WP Admin; the applicant can sign once it is there.'], 'an approved application for an administrator');
+same(cards(open('staff', 92).html).slice(7), ['Final Outcome Approved on Tuesday 26 January at 10:15, by Site Owner.', 'Tutor Agreement No tutor agreement is uploaded yet. Upload it under Registrations, Settings in WP Admin; the applicant can sign once it is there.'], 'an approved application for an administrator');
 v = open('staff', 99);
 same([cards(v.html).slice(7), /<video /.test(v.html)], [['Final Outcome New video asked for on Wednesday 3 February at 09:40, by Site Owner.'], true], 'an application whose video was asked for again');
 
@@ -306,12 +309,13 @@ expect(/id="rv-form"/.test(open('advisor', 98).html), 'the form is not open agai
 
 // ---------- Approved, the agreement and the tutor's dashboard ----------
 const signedUp = X => {
-  withDirector(X); withAgreement(X);
+  withDirector(X);
   X.site.users[NEW_TUTOR] = { user_login: 'nandi@example.com', user_email: 'nandi@example.com', display_name: 'Nandi Mthembu', first_name: 'Nandi', last_name: 'Mthembu', roles: ['sxp_applicant'], registered: '2027-01-18 10:00:00' };
   Object.assign(X.site.meta[92], { _sxp_user: String(NEW_TUTOR), _sxp_signed_at: String(sast(new Date(2027, 1, 5, 10, 0))), _sxp_signed_name: 'Nandi Mthembu' });
 };
-M = school(X => { withDirector(X); withAgreement(X); });
+M = school(X => { withDirector(X); });
 begin('approved, waiting for the signature', M.site);
+withAgreement();
 v = open(D, 98);
 expect(/is told the outcome only, not the ratings or the comments\.<\/p>/.test(v.html) && !/No tutor agreement/.test(v.html), 'the outcome card speaks of a missing agreement when one is saved');
 v = open('staff', 92);
@@ -320,8 +324,9 @@ v = send('staff', 92, 'tutor');
 same([sentTo(v), rec(v, 92).tutor_at || ''], ['/demo-reviews/?id=92', ''], 'the dashboard opened before the agreement is signed');
 M = school(signedUp);
 begin("the tutor's dashboard", M.site);
+withAgreement();
 v = open('staff', 92);
-expect(/<form method="post" action="\/demo-reviews\/\?id=92" class="card as-card" id="agree"><h2>Tutor Agreement<\/h2><p class="m">Signed as Nandi Mthembu on Friday 5 February at 10:00\. Opening the tutor dashboard makes the account a tutor and emails them\. The courses of this position are not made yet: tick the tutor&#039;s courses later on their profile in WP Admin, under Courses This Tutor Teaches\.<\/p>/.test(v.html) && /<button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard<\/button>/.test(v.html), 'the agreement signed, with the button');
+expect(/<div class="card as-card" id="agree"><h2>Tutor Agreement<\/h2><p class="m">Signed as Nandi Mthembu on Friday 5 February at 10:00\. Opening the tutor dashboard makes the account a tutor and emails them\. The courses of this position are not made yet: tick the tutor&#039;s courses later on their profile in WP Admin, under Courses This Tutor Teaches\.<\/p>/.test(v.html) && /<button class="btn" type="submit" name="sxp_review" value="tutor">Open The Tutor Dashboard<\/button>/.test(v.html), 'the agreement signed, with the button');
 expect(!/Tutor Agreement|id="agree"/.test(open('advisor', 92).html), 'a Subject Advisor is shown the agreement');
 // a Subject Advisor cannot open it; nor can it be opened while Tutor LMS is off
 v = send('advisor', 92, 'tutor');

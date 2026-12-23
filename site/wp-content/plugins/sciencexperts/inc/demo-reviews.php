@@ -544,7 +544,7 @@ function sxp_demo_code( $user_id, $id ) {
 
 /**
  * Runs before the dashboard's Demo Reviews page is drawn: saves what one of its forms sent (a draft, the review,
- * the final outcome, or Open The Tutor Dashboard), then shows the page again with a word about what was done.
+ * the final outcome, Open The Tutor Dashboard, or a director's signature on the agreement), then shows the page again with a word about what was done.
  * The application is named in the address (?id=).
  */
 function sxp_demo_handle() {
@@ -564,6 +564,9 @@ function sxp_demo_handle() {
 			$did = sxp_demo_outcome_save( $id, $me, sxp_posted( 'outcome' ) );
 		} elseif ( 'tutor' === $wish && current_user_can( 'sxp_office' ) ) {
 			$did = sxp_demo_tutor_open( $id );
+		} elseif ( 'company' === $wish && current_user_can( 'manage_options' ) ) {
+			// A director signs the agreement for the company (inc/agreement-sign.php).
+			$did = sxp_agreement_sign_company( $id, $me );
 		}
 	}
 	nocache_headers();
@@ -736,14 +739,14 @@ function sxp_demo_review_screen( $record, $did ) {
 		foreach ( $form['outcomes'] as $key => $label ) {
 			echo '<p><label><input type="radio" name="outcome" value="' . esc_attr( $key ) . '"> ' . esc_html( $label ) . '</label></p>';
 		}
-		echo '<p class="description">' . esc_html( $record['full_name'] ) . ' is emailed the outcome only, not the ratings or the comments.' . ( '' === sxp_agreement_url() ? ' No tutor agreement is saved yet (Registrations, Settings): an approved applicant cannot sign until one is.' : '' ) . '</p>';
+		echo '<p class="description">' . esc_html( $record['full_name'] ) . ' is emailed the outcome only, not the ratings or the comments.' . ( ! sxp_agreement_now() ? ' No tutor agreement is uploaded yet (Registrations, Settings): an approved applicant cannot sign until one is.' : '' ) . '</p>';
 		echo '<p><button class="button button-primary" type="submit">Record Outcome</button></p></form>';
 	}
 
 	if ( $admin && 'approved' === $record['outcome'] ) {
 		echo '<h2>Tutor Agreement</h2>';
 		if ( ! (int) $record['signed_at'] ) {
-			echo '<p>' . ( '' === sxp_agreement_url() ? 'No tutor agreement is saved yet. Choose the PDF under Registrations, Settings; the applicant can sign once it is there.' : 'Waiting for the applicant to sign.' ) . '</p>';
+			echo '<p>' . ( ! sxp_agreement_now() ? 'No tutor agreement is uploaded yet. Upload it under Registrations, Settings; the applicant can sign once it is there.' : 'Waiting for the applicant to sign.' ) . '</p>';
 		} else {
 			echo '<p>Signed as ' . esc_html( $record['signed_name'] ) . ' on ' . esc_html( sxp_demo_when( $record['signed_at'] ) ) . '.</p>';
 			if ( (int) $record['tutor_at'] ) {

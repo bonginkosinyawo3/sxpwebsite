@@ -75,3 +75,5 @@ require SXP_PLUGIN_DIR . '/inc/class-list.php';
 require SXP_PLUGIN_DIR . '/inc/family-page.php';
 require SXP_PLUGIN_DIR . '/inc/overview.php';
 require SXP_PLUGIN_DIR . '/inc/examples.php';
+require SXP_PLUGIN_DIR . '/inc/agreement.php';
+require SXP_PLUGIN_DIR . '/inc/agreement-sign.php';

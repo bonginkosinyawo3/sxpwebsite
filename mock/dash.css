@@ -1324,4 +1324,59 @@ body.dash .atp-tools .btn[disabled]{background:#e6ebf3;color:#9aa3b5;cursor:defa
 .pl-facts .as-files{margin:0}
 .team-sheet .as-files li b a{color:inherit;text-decoration:none}
 .team-sheet .as-files li b a:hover{text-decoration:underline}
-
+/* The tutor agreement (23 Dec): the agreement to read on the page, and the places to sign */
+.sheet.sheet-wide{width:min(840px,calc(100vw - 32px))}
+.agree-read{margin-top:18px;max-height:min(54vh,560px);overflow:auto;border:1px solid #e1e8f3;border-radius:12px;background:#fcfdff;padding:26px 28px;font-size:16px;line-height:1.6;color:var(--ink);overscroll-behavior:contain}
+.agree-read:focus-visible{outline:2px solid #9db9dc;outline-offset:2px}
+.agree-read .ag-p{margin:0 0 10px;max-width:none;font-size:16px;color:var(--ink)}
+.agree-read .ag-title{font-size:20px;font-weight:700;color:var(--deep);margin:4px 0 6px}
+.agree-read .ag-head{font-size:17px;font-weight:700;color:var(--deep);margin:22px 0 10px}
+.agree-read .ag-c{text-align:center}
+.agree-read .ag-u>span{text-decoration:underline;text-underline-offset:4px}
+.agree-read .ag-num{display:flex}
+.agree-read .ag-n{flex:none}
+.ag-gap{height:10px}
+.ag-break{border:0;border-top:1px dashed #d5dfee;margin:28px 0}
+.ag-blank{display:inline-block;min-width:150px;min-height:1.55em;padding:0 6px;border-bottom:1px solid #9aa3b8;color:#18347a;vertical-align:bottom}
+.ag-blank[data-b$="_day"],.ag-blank[data-b$="_year"]{min-width:44px}
+.ag-blank[data-b$="_month"],.ag-blank[data-b$="_place"],.ag-blank[data-b$="_date"]{min-width:110px}
+.ag-sign{margin:8px 0 18px;max-width:300px}
+.ag-sign .ag-ink{display:block;height:64px;border-bottom:1px solid #9aa3b8;background:no-repeat left bottom/contain}
+.ag-sign b{display:block;margin-top:6px}
+.ag-sign .ag-date{display:block;margin-top:6px}
+.ag-two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.ag-two .ag-sign{max-width:none}
+.ag-table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:15px}
+.ag-table th,.ag-table td{border:1px solid #dde4f0;padding:9px 12px;text-align:left;vertical-align:top;font-weight:400}
+.ag-table th{font-weight:700;width:44%}
+.ag-table .ag-blank{border:0;min-width:0;padding:0}
+.team-sheet .sheet-form .field select{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.sign-pad{margin-top:16px}
+.sign-ways{display:inline-flex;gap:4px;padding:4px;background:#e9eef7;border-radius:12px}
+.sign-ways button{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:none;font:inherit;font-size:15px;font-weight:600;color:#7c859c;cursor:pointer;transition:background .2s ease,color .2s ease}
+.sign-ways button[aria-pressed="true"]{background:#fff;color:var(--deep);box-shadow:0 1px 5px rgba(25,87,143,.08)}
+.sign-box{position:relative;max-width:560px;margin-top:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.sign-box canvas{position:relative;z-index:1;display:block;width:100%;height:auto;aspect-ratio:900/340;touch-action:none;cursor:crosshair}
+.sign-box.adding canvas{cursor:default}
+.sign-box::after{content:"";position:absolute;left:7%;right:7%;bottom:26%;border-bottom:1px solid #e3e9f2;pointer-events:none}
+.sign-hint{position:absolute;inset:0;display:grid;place-items:center;color:#b3bacb;font-size:16px;pointer-events:none}
+.sign-hint[hidden]{display:none}
+.sign-acts{display:flex;align-items:center;gap:14px;max-width:560px;margin-top:8px;min-height:44px}
+.sign-acts .btn{min-height:44px;padding:0 18px;font-size:15px;border-radius:12px;box-shadow:none;background:#fff;color:var(--deep);border:1.5px solid #d5dfee}
+.sign-acts .btn[hidden]{display:none}
+.sign-clear{margin-left:auto;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--blue);cursor:pointer;padding:8px 4px}
+.sign-clear:disabled{color:#9aa3b8;cursor:default}
+.sign-pad.bad .sign-box{border-color:#e2a59e}
+.sheet-form .field.ag-short{max-width:200px}
+.sheet-form .field.ag-short input{text-transform:uppercase}
+.as-foot.ag-done{justify-content:flex-end;flex-wrap:wrap;gap:12px}
+.as-foot.ag-done form{display:contents}
+@media (max-width:700px){
+  .agree-read{padding:18px 16px;max-height:50vh}
+  .agree-read,.agree-read .ag-p{font-size:15px}
+  .ag-two{grid-template-columns:minmax(0,1fr);gap:0}
+  .ag-blank{min-width:110px}
+  .sign-ways{display:flex}
+  .sign-ways button{flex:1;padding:0 8px;font-size:14px;line-height:1.2}
+  .team-sheet .sheet-form .pair{grid-template-columns:minmax(0,1fr);gap:0}
+}

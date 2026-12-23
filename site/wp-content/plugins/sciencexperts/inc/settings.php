@@ -20,8 +20,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * One setting by name: bank, account_name, account_number, branch_code, notify_email, packages_on ('1' when
- * Checkout takes package payments), first_day (the first day of lessons, as 2027-01-18, or '') or agreement (the
- * number of the tutor agreement's PDF in the Media Library, or '').
+ * Checkout takes package payments) or first_day (the first day of lessons, as 2027-01-18, or ''). The tutor
+ * agreement is not a setting: its file is kept locked (inc/agreement.php).
  */
 function sxp_setting( $key ) {
 	$saved    = get_option( 'sxp_settings', array() );
@@ -34,7 +34,6 @@ function sxp_setting( $key ) {
 			'notify_email'   => '',
 			'packages_on'    => '',
 			'first_day'      => '',
-			'agreement'      => '',
 		),
 		is_array( $saved ) ? $saved : array()
 	);
@@ -214,23 +213,6 @@ function sxp_site_save() {
 }
 
 /**
- * The PDFs in the Media Library, newest first, as their numbers, for choosing the tutor agreement.
- */
-function sxp_settings_pdfs() {
-	return (array) get_posts(
-		array(
-			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
-			'post_mime_type' => 'application/pdf',
-			'posts_per_page' => 50,
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-			'fields'         => 'ids',
-		)
-	);
-}
-
-/**
  * The Paystack Secret key, or '' when none is saved.
  */
 function sxp_paystack_secret() {
@@ -274,18 +256,27 @@ function sxp_settings_page() {
 		}
 	}
 	$kept = array_values( array_intersect( $known, array_map( 'trim', explode( '|', sxp_asked( 'sxp_kept' ) ) ) ) );
+	// The tutor agreement and the policies that go with it, and what the last save could not take of them.
+	$agreement = function_exists( 'sxp_agreement_now' ) ? sxp_agreement_now() : null;
+	$policies  = function_exists( 'sxp_agreement_policies' ) ? sxp_agreement_policies() : null;
+	$files     = get_transient( 'sxp_settings_said_' . (int) get_current_user_id() );
+	$files     = is_array( $files ) ? array_filter( $files, 'is_string' ) : array();
+	delete_transient( 'sxp_settings_said_' . (int) get_current_user_id() );
 	?>
 	<div class="wrap">
 		<h1>Website Settings</h1>
 		<?php if ( '' !== $saved && $kept ) : ?>
 			<div class="notice notice-warning"><p><strong>Not changed: <?php echo esc_html( implode( ', ', $kept ) ); ?>.</strong> An amount is a whole number of rand, such as 550. A phone number is a South African number of ten digits, such as 063 881 8244. A link starts with https://. Everything else was saved.</p></div>
 		<?php endif; ?>
+		<?php foreach ( $files as $sxp_line ) : ?>
+			<div class="notice notice-error"><p><?php echo esc_html( $sxp_line ); ?></p></div>
+		<?php endforeach; ?>
 		<?php if ( 'yes' === $saved ) : ?>
 			<div class="notice notice-success"><p>Settings saved.</p></div>
 		<?php elseif ( 'badkey' === $saved ) : ?>
 			<div class="notice notice-error"><p>That does not look like a Paystack Secret key. It starts with sk_test_ or sk_live_. The other settings were saved; the key was not changed.</p></div>
 		<?php endif; ?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" autocomplete="off">
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" autocomplete="off" enctype="multipart/form-data">
 			<input type="hidden" name="action" value="sxp_save_settings">
 			<?php wp_nonce_field( 'sxp_save_settings' ); ?>
 
@@ -389,19 +380,37 @@ function sxp_settings_page() {
 						<p class="description">Optional. A family that pays before this day pays for the month that starts on it, and their next payment is a month after it. Left empty, the month starts on the day they pay.</p>
 					</td>
 				</tr>
+			</table>
+			<h2>Tutor Agreement</h2>
+			<p>An approved tutor applicant reads the agreement on their page, fills in their details and signs it, with a witness. The signed copy is a PDF with the details filled in, each signature in its place and the initials at the bottom of every page.</p>
+			<table class="form-table" role="presentation">
 				<tr>
-					<th scope="row"><label for="sxp-agreement">Tutor Agreement</label></th>
+					<th scope="row"><label for="sxp-agreement-file">Tutor Agreement</label></th>
 					<td>
-						<select id="sxp-agreement" name="agreement">
-							<option value="">None yet</option>
-							<?php foreach ( sxp_settings_pdfs() as $sxp_pdf ) : ?>
-							<option value="<?php echo (int) $sxp_pdf; ?>"<?php selected( (int) sxp_setting( 'agreement' ), (int) $sxp_pdf ); ?>><?php echo esc_html( '' !== trim( (string) get_the_title( $sxp_pdf ) ) ? get_the_title( $sxp_pdf ) : basename( (string) wp_get_attachment_url( $sxp_pdf ) ) ); ?></option>
-							<?php endforeach; ?>
-						</select>
-						<p class="description">The agreement an approved tutor applicant reads and signs. Add the PDF under Media first, then choose it here. While none is chosen, an approved applicant is told the agreement is on its way and cannot sign yet.</p>
+						<?php if ( $agreement ) : ?>
+						<p><strong><?php echo esc_html( $agreement['name'] ); ?></strong>, uploaded on <?php echo esc_html( wp_date( 'j F Y', $agreement['at'] ) ); ?>.</p>
+						<p>The site found where to fill in: <?php echo esc_html( implode( ', ', sxp_agreement_found_words( $agreement['found'] ) ) ); ?>.</p>
+						<?php else : ?>
+						<p>None yet. An approved applicant is told the agreement is on its way and cannot sign yet.</p>
+						<?php endif; ?>
+						<p><input id="sxp-agreement-file" name="agreement_file" type="file" accept=".docx"></p>
+						<p class="description">A Word file (.docx). The site reads the agreement's words from it and lays them out itself, so the page and the PDF do not look exactly like the Word page. It fills in a line of underscores after Full Name, after ID No. and in Signed at … on this … day of … 20…, puts each signature on the line of underscores above Tutor, Witness and For and on behalf of, and fills in the empty cells of a table. The file is kept locked and is never in the Media Library. A new file is for people who sign from then on: an agreement that is already signed keeps its words.</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="sxp-policies-file">Important Policies For Tutors</label></th>
+					<td>
+						<?php if ( $policies ) : ?>
+						<p><strong><?php echo esc_html( $policies['name'] ); ?></strong>, uploaded on <?php echo esc_html( wp_date( 'j F Y', $policies['at'] ) ); ?>.</p>
+						<?php else : ?>
+						<p>None yet.</p>
+						<?php endif; ?>
+						<p><input id="sxp-policies-file" name="policies_file" type="file" accept="application/pdf,.pdf"></p>
+						<p class="description">A PDF. It is offered beside the agreement to read before signing, and on a tutor's Help page afterwards. Kept locked: only the team and approved applicants open it. A new file takes the place of the old one.</p>
 					</td>
 				</tr>
 			</table>
+
 			<?php if ( function_exists( 'sxp_jobs_all' ) ) : ?>
 			<h2>Tutor Positions</h2>
 			<p>The positions on the Join Our Team page. Take the tick off to close a position: it leaves the page and the application form, and nobody can apply for it. Applications already sent stay as they are.</p>
@@ -440,7 +449,6 @@ add_action(
 				'notify_email'   => sxp_posted( 'notify_email', 'email' ),
 				'packages_on'    => '' !== sxp_posted( 'packages_on' ) ? '1' : '',
 				'first_day'      => 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', sxp_posted( 'first_day' ) ) ? sxp_posted( 'first_day' ) : '',
-				'agreement'      => (int) sxp_posted( 'agreement' ) > 0 ? (string) (int) sxp_posted( 'agreement' ) : '',
 			),
 			false
 		);
@@ -450,6 +458,13 @@ add_action(
 			// Every tick is read, however many positions there are (the form's code was checked above).
 			$open = isset( $_POST['jobs_open'] ) && is_array( $_POST['jobs_open'] ) ? array_map( 'sanitize_key', array_filter( wp_unslash( $_POST['jobs_open'] ), 'is_string' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- each value is cleaned by sanitize_key().
 			update_option( 'sxp_jobs_closed', array_values( array_diff( array_keys( sxp_jobs_all() ), $open ) ), false );
+		}
+
+		// The tutor agreement and its policies: a file that was sent is read, locked and kept (inc/agreement.php).
+		// What could not be taken is said on the page once, to the director who sent it.
+		$said = function_exists( 'sxp_agreement_take' ) ? sxp_agreement_take() : array();
+		if ( $said ) {
+			set_transient( 'sxp_settings_said_' . (int) get_current_user_id(), $said, 5 * MINUTE_IN_SECONDS );
 		}
 
 		// The prices and the contact details: only when the form that was sent holds them.

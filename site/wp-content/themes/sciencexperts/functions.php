@@ -113,6 +113,30 @@ add_action(
 			);
 		}
 
+		// The tutor agreement: signed on an applicant's Home and on Demo Reviews, downloaded there and on Help.
+		if ( ( 'home' === sxp_dash_page() && sxp_dash_is_applicant() ) || is_page( 'demo-reviews' ) || ( is_page( 'help' ) && sxp_dash_is_team() ) ) {
+			wp_enqueue_script(
+				'sxp-agreement-sign',
+				get_theme_file_uri( 'assets/js/agreement-sign.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/agreement-sign.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+			wp_enqueue_script(
+				'sxp-agreement',
+				get_theme_file_uri( 'assets/js/agreement.js' ),
+				array( 'sxp-dash', 'sxp-agreement-sign' ),
+				sxp_asset_version( 'assets/js/agreement.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
 		// Demo Reviews: the review form is checked before it is sent (page-demo-reviews.php).
 		if ( is_page( 'demo-reviews' ) ) {
 			wp_enqueue_script(

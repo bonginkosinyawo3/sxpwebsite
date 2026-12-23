@@ -26,6 +26,9 @@
 {{team-tabbar}}
 {{dash-scripts}}
 {{team-scripts}}
+{{agreement-sign}}
+{{agreement-pdf}}
+{{agreement-sample}}
 <script>
 // One applicant's demo video with its review (owner, 8 Dec; plan/requirements.md, 4b). The video stays in view while the page
 // is rated: beside the form on a laptop, above it on a phone.
@@ -75,11 +78,66 @@
     const sent=`Application ${A.id}, ${A.position}. Video submitted ${TEAM.stamp(A.video)}.`;
     document.getElementById('rv-sub').textContent=sent;
     let right;
-    if(A.review)right=result(A.review)+(sa?'':outcome());
+    if(A.review)right=result(A.review)+(sa?'':outcome()+agreement());
     else if(sa)right=form();
     else right=`<div class="card as-card"><h2>With The Subject Advisor</h2><p class="m">The ${A.subject} Subject Advisor has not sent the review yet. ${A.late?`It was due ${TEAM.day(A.due)}.`:`It is due ${TEAM.day(A.due)}, in ${DASH.until(A.due)}.`}</p></div>`;
     box.innerHTML=video+`<div class="as-list rv-form">${right}</div>`;
     document.getElementById('rv-tools').innerHTML=(A.review&&sa&&!A.outcome&&TEAM.app(id).review.mine?'<p class="mock-tools">Mock only. <button type="button" id="rv-undo">Take The Review Back</button> to fill it in again.</p>':'')+TEAM.tools();
+  }
+  // After Approved: the tutor's agreement (owner, 23 Dec). A director downloads the signed copy, and signs it for the company:
+  // a signature that is drawn or added from the device, initials for the foot of every page, and a witness. Proposed: the
+  // owner asked for the tutor's side; the company's side follows the agreement, which has a line for each.
+  const G=window.SXP_AGREEMENT, S=window.SXP_AGREEMENT_SAMPLE;
+  function agreement(){
+    if(!A.outcome||A.outcome.what!=='Approved')return '';
+    if(!A.signed)return `<div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m">Waiting for ${esc(A.name)} to sign.</p></div>`;
+    const g=S.signed(A), c=g.company;
+    const line=`Signed as ${esc(g.name)} ${TEAM.stamp(A.signed)}.`+(c?` Signed for ScienceXperts by ${esc(c.by)} ${TEAM.stamp(new Date(c.at))}.`:'');
+    if(TEAM.role!=='director')return `<div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m">${line} Only a director opens the signed agreement.</p></div>`;
+    return `<div class="card as-card" id="agree"><h2>Tutor Agreement</h2><p class="m">${line}</p>
+      <div class="as-foot ag-done"><button class="btn btn-ghost" type="button" id="ag-get"><span>Download Signed Agreement</span></button>${c?'':'<button class="btn" type="button" id="ag-sign">Sign For ScienceXperts</button>'}</div></div>`;
+  }
+  function companySheet(){
+    const g=S.signed(A);
+    const field=(k,l,inner,hint,c)=>`<div class="field${c?' '+c:''}" data-f="${k}"><label for="c-${k}">${l}</label>${inner}${hint?`<p class="f-hint">${hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+    const inp=(k,more)=>`<input id="c-${k}" ${more||''}>`;
+    const pad=(k,name,label)=>`<div class="field" data-f="${k}"><div class="sign-pad" data-name="${name}" data-label="${label}"></div><small class="f-err" hidden></small></div>`;
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Sign For ScienceXperts</h2><p class="when">Tutor agreement, ${esc(g.name)}</p></div></div>
+      <form class="sheet-form" novalidate>
+        <p class="about">Your signature and initials go beside the tutor's on the agreement. Check Annexure A first.</p>
+        <h3 class="tl-sub">Annexure A</h3>
+        <div class="pair">${field('subjects','Agreed Subjects',inp('subjects',`value="${esc(g.subjects)}"`))}${field('grades','Grades',inp('grades',`value="${esc(g.grades)}"`))}</div>
+        <h3 class="tl-sub">Your Signature</h3>
+        ${field('place','Signed At',inp('place','autocomplete="address-level2"'),'The town or city you are in.')}
+        ${pad('sig','sig_company','Your signature')}
+        ${field('initials','Initials',inp('initials',`maxlength="5" autocomplete="off" autocapitalize="characters" value="${G.initials(TEAM.me.name)}"`),'They go at the bottom of every page.','ag-short')}
+        <h3 class="tl-sub">Witness</h3>
+        <p class="tl-dec">Ask someone to witness your signature. They sign here, on your device.</p>
+        ${field('wname','Witness Full Name',inp('wname','autocomplete="off"'))}
+        ${pad('wsig','sig_company_witness','The signature of the witness')}
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Sign Agreement</button></div>
+      </form>`,true);
+    const b=TEAM.sheet.body, el=k=>b.querySelector('#c-'+k), val=k=>el(k).value.trim(), pads={};
+    b.querySelectorAll('.sign-pad').forEach(p=>{ pads[p.dataset.name]=G.pad(p); });
+    const bad=(k,line)=>{ const f=b.querySelector(`[data-f="${k}"]`), e=f.querySelector('.f-err'); f.classList.add('bad'); const p=f.querySelector('.sign-pad'); if(p)p.classList.add('bad'); e.textContent=line; e.hidden=false; return f; };
+    const clear=f=>{ f.classList.remove('bad'); const p=f.querySelector('.sign-pad'); if(p)p.classList.remove('bad'); f.querySelector('.f-err').hidden=true; };
+    b.addEventListener('input',e=>{ const f=e.target.closest('.field'); if(f)clear(f); });
+    b.addEventListener('sign-change',e=>clear(e.target.closest('.field')));
+    b.addEventListener('sign-problem',e=>bad(e.target.closest('.field').dataset.f,e.detail));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      const wrong=[], no=(k,line)=>wrong.push(bad(k,line));
+      if(!val('subjects'))no('subjects','Type the agreed subjects.');
+      if(!val('grades'))no('grades','Type the grades.');
+      if(!val('place'))no('place','Type the town or city you are in.');
+      if(!pads.sig_company.value())no('sig','Draw your signature, or add a picture of it.');
+      if(!val('initials'))no('initials','Type your initials.');
+      if(val('wname').split(/\s+/).length<2)no('wname','Type the first name and surname of your witness.');
+      else if(val('wname').toLowerCase()===TEAM.me.name.toLowerCase())no('wname','Your witness is someone other than you.');
+      if(!pads.sig_company_witness.value())no('wsig','Your witness draws their signature, or adds a picture of it.');
+      if(wrong.length){ wrong[0].scrollIntoView({block:'center',behavior:'smooth'}); const first=wrong[0].querySelector('input'); if(first)first.focus({preventScroll:true}); return; }
+      TEAM.set(id,{agreement:{...g,subjects:val('subjects'),grades:val('grades'),company:{at:DASH.now.getTime(),by:TEAM.me.name,place:val('place'),initials:val('initials').toUpperCase(),
+        sig:pads.sig_company.value(),wname:val('wname'),wsig:pads.sig_company_witness.value()}}});
+      TEAM.sheet.close(); draw(); DASH.toast('The agreement is signed for ScienceXperts.'); });
   }
   // what is on the form now
   function read(){
@@ -90,6 +148,8 @@
     if(at){ at.classList.add('miss'); at.scrollIntoView({behavior:'smooth',block:'center'}); } };
   box.addEventListener('change',()=>{ const s=document.getElementById('rv-say'); if(s&&s.textContent)say(''); });
   box.addEventListener('click',e=>{
+    const get=e.target.closest('#ag-get'); if(get){ S.download(get,A); return; }
+    if(e.target.closest('#ag-sign')&&TEAM.role==='director'){ companySheet(); return; }
     if(e.target.closest('#rv-draft')){ TEAM.set(id,{draft:read()}); DASH.toast('Draft saved.'); return; }
     if(e.target.closest('#rv-send')){
       const v=read();

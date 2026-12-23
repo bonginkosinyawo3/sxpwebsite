@@ -280,7 +280,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - Seven stages: Application Submitted, Shortlisted, Demo Video Submitted, Demo Video Reviewed, Final Outcome, Tutor Agreement Signed, Dashboard Unlocked. "Tutor profile created" is left out: the public application form makes no account, so the applicant's log in begins when they are shortlisted.
 - Upload Your Demo Video opens a small form: choose the video, Submit Video. One video for the position.
 - The applicant sees only the outcome, never the ratings or comments (owner, 8 Dec). Approved: the task becomes Sign Your Tutor Agreement. Not Approved: the list ends at Final Outcome with one plain line. Resubmit Video: the task becomes Upload A New Demo Video and the three stages after Shortlisted open again.
-- Signing: the applicant reads the agreement and types their full name. The dashboard opens at once. The agreement's own text is **TBD**.
+- Signing (owner, 23 Dec: "add a functionality to draw signature or add a signature from their device and then a text box to put in their initials, so that when you download the signed and initialed agreement the initials are on the bottom of every page, and details filled and the signature in the right places, same for signature of a witness"; "when someone is sent the contract it is usually accompanied by the policy doc"). The applicant reads the agreement, with the Important Policies for Tutors beside it, types their details, signs by drawing or by adding a picture of their signature, types their initials, and a witness signs the same way. The signed agreement downloads as a PDF with the details filled in, each signature on its line and the initials at the bottom of every page. A director then signs for ScienceXperts, with a witness (**Proposed**). The agreement is the owner's own, sent on 23 Dec as a Word file with the policies as a PDF; the owner uploads both in WP Admin. **Neither is kept in this repository, and nothing they say is written here: they hold rates of pay, which the agreement calls confidential.** How it goes: `site/README.md`, "The tutor agreement".
 
 **The tutor** (`mock/tutor.html` once unlocked, `mock/class-plans.html`)
 - Home: the next live lesson (the same box as the learner's, with Join On Teams), Class Plans for the next three lessons, and My Courses, which opens the course in the tutor's view (section 3c).
@@ -299,7 +299,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - The applicant's page as in the mock, with its two sheets. Where the live site differs from the mock, **Proposed**:
   - the upload sheet says what it takes ("An MP4, MOV or WebM file, up to 500 MB.", in the mock too since 18 Dec) and shows a percentage while the video goes up;
   - signing does not open the dashboard at once: the page says "We are setting up your tutor dashboard and will email you when it is open." until staff press Open The Tutor Dashboard;
-  - approved while no agreement is saved: the task shows with its button switched off and "We are getting your agreement ready and will email you when it is here to sign.";
+  - approved while no agreement is uploaded: the task shows with its button switched off and "We are getting your agreement ready and will email you when it is here to sign.";
   - an applicant has Home only, and Log Out.
 - Shortlisting in WP Admin makes the applicant's log in and emails it (question 4, built as asked there).
 - The Subject Advisor's review and the director's outcome are done on the dashboard's Demo Reviews page, as the mock's `reviews.html` and `review.html` (18 Dec; `site/README.md`, "How demo reviews go on the dashboard"). WP Admin has the same lists and form as a second way in. **Proposed:** on the dashboard an administrator fills in a review only for a subject with no Subject Advisor; the page has Download Video; an approved review's page has a Tutor Agreement card with Open The Tutor Dashboard.
@@ -330,7 +330,7 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 
 **Questions for the owner** (besides the three in 4b)
 1. Are the seven stages and their names right?
-2. Signing the agreement: is typing the full name enough, or must a signed copy be uploaded? (Built as typing the name, 18 Dec.) **The agreement itself is still needed, as a PDF.**
+2. Signing the agreement: answered by the owner on 23 Dec (a drawn or added signature, initials on every page, a witness, the details filled in), and the agreement itself was sent the same day. Still **Proposed**, for the owner to confirm: a director signs for ScienceXperts on the demo review's page, with a witness; only the tutor and the directors open a signed agreement; the tutor's dashboard can be opened before ScienceXperts has signed; the banking details typed for the agreement also start the Task Log's invoice details.
 3. Answered on 18 Dec: one director records the final outcome. Still to confirm: an administrator sees the result and cannot record one.
 4. Who shortlists, and should shortlisting make the applicant's log in and send it by email? (Built so on 18 Dec: an administrator shortlists in WP Admin.)
 7. Is 500 MB enough for a demo video, and how long should a video be kept after the outcome?

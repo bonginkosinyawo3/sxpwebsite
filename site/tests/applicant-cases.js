@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { empty, sast } = require('./dash-data.js');
+const kit = require('./agreement-kit.js');
 const [theme, out] = process.argv.slice(2);
 const shim = path.join(__dirname, 'shim.php');
 fs.rmSync(out, { recursive: true, force: true });
@@ -290,7 +291,7 @@ v = adminPost('sxp_demo_outcome', 'advisor', { outcome: 'approved' });
 expect(/^DIED Only a director records the final outcome\./.test(v.html) && !rec(v).outcome, 'a Subject Advisor recorded the outcome');
 // while nobody is ticked as a director, every administrator is one
 v = screen('staff', APP);
-expect((v.html.match(/<input type="radio" name="outcome" value="(approved|not_approved|resubmit)"/g) || []).length === 3 && />Record Outcome<\/button>/.test(v.html) && /No tutor agreement is saved yet \(Registrations, Settings\)/.test(v.html), 'an administrator has no outcome to record while no director is ticked');
+expect((v.html.match(/<input type="radio" name="outcome" value="(approved|not_approved|resubmit)"/g) || []).length === 3 && />Record Outcome<\/button>/.test(v.html) && /No tutor agreement is uploaded yet \(Registrations, Settings\)/.test(v.html), 'an administrator has no outcome to record while no director is ticked');
 v = adminPost('sxp_demo_outcome', 'staff', {});
 expect(/sxp_did=choose/.test(sentTo(v)) && !rec(v).outcome, 'an outcome was recorded with none chosen');
 v = adminPost('sxp_demo_outcome', 'staff', { outcome: 'hired' });
@@ -339,12 +340,11 @@ v = screen('staff');
 expect(/<h2>Decided<\/h2><table/.test(v.html) && /Not Approved on Tuesday 9 February 2027 at 14:10, by Site Owner\./.test(v.html), `the Decided list: ${text(part(v.html, '<h2>Decided</h2>', '</div>')).slice(0, 200)}`);
 
 // ---------- Approved, the agreement, and the tutor's dashboard ----------
-function approvedSite(agreement) {
-  const s = site();
-  if (agreement) { s.posts[900] = { type: 'attachment', status: 'inherit', title: 'Tutor agreement 2027', url: '/wp-content/uploads/2027/01/tutor-agreement-2027.pdf', at: sast(new Date(2027, 0, 5, 9, 0)) }; s.options.sxp_settings.agreement = '900'; }
-  return s;
-}
-begin('approved, with no agreement saved yet', approvedSite(false));
+// The agreement is a made-up sample, uploaded under Registrations, Settings (agreement-kit.js; its own stories are in
+// agreement-cases.js). Here: the step on the applicant's page, signing it, and the tutor's dashboard after it.
+const sample = kit.files(out);
+const approvedSite = () => site();
+begin('approved, with no agreement saved yet', approvedSite());
 saveBox('shortlisted', ['user=staff'], APP, '2027-02-03T11:30');
 upload();
 adminPost('sxp_demo_review', 'staff', { ...REVIEW, submit_review: 1 });
@@ -377,39 +377,41 @@ expect(action(v.html) === 'Awaiting Your Action Sign Your Tutor Agreement Your a
 v = post('sign', { full_name: 'Lerato Khumalo' });
 expect(!rec(v).signed_at, 'an agreement that is not there was signed');
 v = screen('made70', APP);
-expect(/<h2>Tutor Agreement<\/h2><p>No tutor agreement is saved yet\. Choose the PDF under Registrations, Settings; the applicant can sign once it is there\.<\/p>/.test(v.html), 'staff are not told that no agreement is saved');
+expect(/<h2>Tutor Agreement<\/h2><p>No tutor agreement is uploaded yet\. Upload it under Registrations, Settings; the applicant can sign once it is there\.<\/p>/.test(v.html), 'staff are not told that no agreement is saved');
 
-begin('approved, signed and made a tutor', approvedSite(true));
+begin('approved, signed and made a tutor', approvedSite());
+visit('x', kit.uploadArgs(sample));
 saveBox('shortlisted', ['user=staff'], APP, '2027-02-03T11:30');
 upload();
 adminPost('sxp_demo_review', 'staff', { ...REVIEW, submit_review: 1 });
 adminPost('sxp_demo_outcome', 'staff', { outcome: 'approved' });
 v = home(U, [], '2027-02-10T09:00');
 expect(action(v.html) === 'Awaiting Your Action Sign Your Tutor Agreement Your application was approved. Read the agreement and sign it to open your tutor dashboard. Open Agreement' && /<a class="btn" href="\/dashboard\/\?sheet=sign" data-do="sign">Open Agreement<\/a>/.test(v.html), `the action card with an agreement: ${action(v.html)}`);
-let sign = part(v.html, '<div class="sheet team-sheet" id="sign-sheet"', '</form>');
+let sign = part(v.html, '<div class="sheet team-sheet sheet-wide" id="sign-sheet"', '</form>');
 expect(/id="sign-sheet" role="dialog" aria-modal="true" aria-labelledby="sign-title" hidden>/.test(sign) && /<div class="sheet-bg" id="team-bg" hidden>/.test(v.html), 'the agreement\'s sheet is open before it is asked for');
-expect(text(sign) === 'Tutor Agreement ScienceXperts eTutoring, 2027 Read the agreement, then sign it with your full name. PDF Tutor agreement 2027 Full Name Close Sign Agreement', `the agreement's sheet reads: ${text(sign)}`);
-expect(/<a href="\/wp-content\/uploads\/2027\/01\/tutor-agreement-2027\.pdf" target="_blank" rel="noopener"><span class="ft">PDF<\/span>Tutor agreement 2027<\/a>/.test(sign) && /<input type="hidden" name="sxp_applicant" value="sign"><input type="hidden" name="code" value="[a-f0-9]{32}">/.test(sign), 'the sheet does not link the agreement, or its form carries no code');
+expect(/^Tutor Agreement ScienceXperts eTutoring, 2027 Read the agreement\. Then fill in your details and sign\./.test(text(sign)) && / Close Sign Agreement$/.test(text(sign)), `the agreement's sheet reads: ${text(sign)}`);
+expect(/<div class="agree-read" id="s-read"[^>]*data-ag-read><\/div>/.test(sign) && /<input type="hidden" name="sxp_applicant" value="sign"><input type="hidden" name="code" value="[a-f0-9]{32}">/.test(sign), 'the sheet has no agreement to read, or its form carries no code');
 // without JavaScript the link opens the sheet
 v = home(U, ['get=sheet:sign']);
 expect(/id="sign-sheet" role="dialog" aria-modal="true" aria-labelledby="sign-title">/.test(v.html) && /<div class="sheet-bg" id="team-bg">/.test(v.html), 'the agreement\'s sheet does not open from its link');
 // one name is not a signature; neither is a form with the wrong code
-v = post('sign', { full_name: 'Lerato' });
-expect(!rec(v).signed_at && /id="sign-sheet"[^>]*aria-labelledby="sign-title">/.test(v.html) && /<div class="field bad" data-f="name">/.test(v.html) && /<small class="f-err">Type your first name and surname\.<\/small>/.test(v.html) && /name="full_name" autocomplete="name" value="Lerato">/.test(v.html), 'one name was taken as a signature, or the sheet did not come back with its line');
-v = visit('dashboard', [U, 'post=sxp_applicant:sign', 'post=code:made-up', 'post=full_name:Lerato Khumalo']);
+const SIGNED = { ...kit.TUTOR, full_name: 'Lerato Khumalo', initials: 'LK', sig_tutor: kit.signature(1), sig_witness: kit.signature(2) };
+v = post('sign', { ...SIGNED, full_name: 'Lerato' });
+expect(!rec(v).signed_at && /id="sign-sheet"[^>]*aria-labelledby="sign-title">/.test(v.html) && /<div class="field bad" data-f="name"[^>]*>/.test(v.html) && /<small class="f-err">Type your first name and surname\.<\/small>/.test(v.html) && /name="full_name" value="Lerato"/.test(v.html), 'one name was taken as a signature, or the sheet did not come back with its line');
+v = visit('dashboard', [U, 'post=sxp_applicant:sign', 'post=code:made-up', ...Object.entries(SIGNED).map(([k, x]) => `post=${k}:${x}`)]);
 expect(!rec(v).signed_at, 'the agreement was signed with a made-up code');
-v = visit('dashboard', ['user=learner', 'post=sxp_applicant:sign', `post=code:${md5('sxp_applicant_41')}`, 'post=full_name:Thabo Nkosi']);
+v = visit('dashboard', ['user=learner', 'post=sxp_applicant:sign', `post=code:${md5('sxp_applicant_41')}`, ...Object.entries(SIGNED).map(([k, x]) => `post=${k}:${x}`)]);
 expect(!rec(v).signed_at, 'a learner signed the agreement');
 const mails = v.site.mail.length;
-v = post('sign', { full_name: '  Lerato   Khumalo ' }, [], );
+v = post('sign', { ...SIGNED, full_name: '  Lerato   Khumalo ' });
 r = rec(v);
-expect(sentTo(v) === '/dashboard/?did=signed' && r.signed_name === 'Lerato Khumalo' && Number(r.signed_at) === sast(new Date(2027, 1, 9, 14, 10)) && r.signed_file === '900 tutor-agreement-2027.pdf', `signed: ${sentTo(v)} ${r.signed_name} ${r.signed_at} ${r.signed_file}`);
+expect(sentTo(v) === '/dashboard/?did=signed' && r.signed_name === 'Lerato Khumalo' && Number(r.signed_at) === sast(new Date(2027, 1, 9, 14, 10)) && r.signed_file === 'Tutor agreement 2027.docx', `signed: ${sentTo(v)} ${r.signed_name} ${r.signed_at} ${r.signed_file}`);
 m = v.site.mail[v.site.mail.length - 1];
 expect(v.site.mail.length === mails + 1 && m.to.join() === 'admin@example.com' && m.subject === 'Tutor agreement signed: Lerato Khumalo' && /signed the tutor agreement on Tuesday 9 February 2027 at 14:10\./.test(m.message) && /Open the tutor dashboard for them here:/.test(m.message), `the note about the signature: ${m.subject}`);
 v = home(U, ['get=did:signed'], '2027-02-10T09:00');
 st = stages(v.html);
 expect(st[5] === 'done+ Tutor Agreement Signed: Tuesday 9 February at 14:10' && st[6] === 'now Dashboard Unlocked: We are setting up your tutor dashboard and will email you when it is open.' && action(v.html) === 'Awaiting Your Action You are all caught up.' && /data-said="Your tutor agreement is signed\."/.test(v.html) && !/id="sign-sheet"/.test(v.html), `after signing: ${st.slice(5).join(' | ')} | ${action(v.html)}`);
-v = post('sign', { full_name: 'Someone Else' });
+v = post('sign', { ...SIGNED, full_name: 'Someone Else' });
 expect(rec(v).signed_name === 'Lerato Khumalo', 'the agreement was signed a second time');
 // staff open the tutor's dashboard: the account becomes a tutor's, and the applicant's page is theirs no more
 v = screen('staff', APP);

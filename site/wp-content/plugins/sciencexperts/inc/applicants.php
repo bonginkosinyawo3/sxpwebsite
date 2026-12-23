@@ -12,7 +12,7 @@
  *  3. A Subject Advisor for the subject reviews it within sxp_demo_days() days, and a director records the final
  *     outcome: Approved, Not Approved or Resubmit Video (inc/demo-reviews.php). The applicant sees the outcome
  *     only, never the ratings or the comments.
- *  4. Approved: the applicant signs the tutor agreement by typing their full name. Staff then open the tutor's
+ *  4. Approved: the applicant reads the tutor agreement, fills it in and signs it (inc/agreement-sign.php). Staff then open the tutor's
  *     dashboard, which makes the account a tutor's (an instructor in Tutor LMS).
  */
 
@@ -282,7 +282,7 @@ function sxp_demo_video_send( $kept, $name, $download = false ) {
 	exit;
 }
 
-// Deleting an application for good deletes its video too.
+// Deleting an application for good deletes its video too, and the signatures on its agreement.
 add_action(
 	'before_delete_post',
 	function ( $id ) {
@@ -290,6 +290,11 @@ add_action(
 		if ( $record ) {
 			sxp_demo_video_remove( sxp_application_part( $record, 'video' ) );
 			sxp_demo_video_remove( sxp_application_part( $record, 'video_try' ) );
+			// The signatures on its agreement go with it.
+			$note = function_exists( 'sxp_agreement_of' ) ? sxp_agreement_of( $record ) : array();
+			if ( $note ) {
+				sxp_file_remove( array_filter( array( $note['tutor']['sig'] ?? null, $note['tutor']['wsig'] ?? null, $note['company']['sig'] ?? null, $note['company']['wsig'] ?? null ) ), sxp_agreement_folder() );
+			}
 		}
 	},
 	9
@@ -380,7 +385,7 @@ function sxp_applicant_box_rows( $record ) {
  * Where an application stands for its applicant: the stages with the moment each was done, and what is awaited.
  *
  * @return array id, position, course, subject, stages (each: name, at, line, kind), act (what the applicant must
- *               do: video, again, sign, wait_sign, no, none) and agreement (the agreement's address, or '').
+ *               do: video, again, sign, wait_sign, no, none) and agreement (is there an agreement to sign?).
  */
 function sxp_applicant_view( $record ) {
 	$video   = sxp_application_part( $record, 'video' );
@@ -405,14 +410,14 @@ function sxp_applicant_view( $record ) {
 	if ( $no ) {
 		$stages = array_slice( $stages, 0, 5 );
 	}
-	$agreement = sxp_agreement_url();
+	$agreement = (bool) sxp_agreement_now();
 	$act       = 'none';
 	if ( $again ) {
 		$act = 'again';
 	} elseif ( ! $is_in ) {
 		$act = 'video';
 	} elseif ( $yes && ! (int) $record['signed_at'] ) {
-		$act = '' !== $agreement ? 'sign' : 'wait_sign';
+		$act = $agreement ? 'sign' : 'wait_sign';
 	} elseif ( $no ) {
 		$act = 'no';
 	}
@@ -427,15 +432,6 @@ function sxp_applicant_view( $record ) {
 		'act'       => $act,
 		'agreement' => $agreement,
 	);
-}
-
-/**
- * The tutor agreement's address (a PDF staff choose under Registrations, Settings), or '' while there is none.
- */
-function sxp_agreement_url() {
-	$id  = (int) sxp_setting( 'agreement' );
-	$url = $id ? wp_get_attachment_url( $id ) : '';
-	return is_string( $url ) ? $url : '';
 }
 
 // ---------- What the applicant sends ----------
@@ -639,35 +635,18 @@ function sxp_applicant_video_finish( $record ) {
 }
 
 /**
- * The applicant signs the tutor agreement by typing their first name and surname. What is kept: the name as typed,
- * the moment, and which file the agreement was.
+ * The applicant signs the tutor agreement: the details it asks for, a signature, initials and a witness
+ * (inc/agreement-sign.php checks and keeps them). A box that is not right shows the form again with what was typed.
  */
 function sxp_applicant_sign( $record, $view ) {
 	if ( 'sign' !== $view['act'] ) {
 		return;
 	}
-	$name = trim( preg_replace( '/\s+/', ' ', sxp_posted( 'full_name' ) ) );
-	if ( count( explode( ' ', $name ) ) < 2 || strlen( $name ) > 120 ) {
-		sxp_applicant_try(
-			array(
-				'errors' => array( 'full_name' => 'Type your first name and surname.' ),
-				'name'   => $name,
-			)
-		);
+	$try = sxp_agreement_sign_tutor( $record );
+	if ( $try['errors'] ) {
+		sxp_applicant_try( $try );
 		return;
 	}
-	if ( ! sxp_within_limit( 'demo-sign-' . (int) $record['user'], 10 ) ) {
-		sxp_applicant_try( array( 'errors' => array( 'form' => 'Too many forms were sent from this connection. Please try again in an hour.' ) ) );
-		return;
-	}
-	sxp_application_set(
-		$record['id'],
-		array(
-			'signed_at'   => (string) sxp_now()->getTimestamp(),
-			'signed_name' => $name,
-			'signed_file' => (string) (int) sxp_setting( 'agreement' ) . ' ' . basename( $view['agreement'] ),
-		)
-	);
 	sxp_demo_mail_signed( sxp_application_get( $record['id'] ) );
 	nocache_headers();
 	wp_safe_redirect( add_query_arg( 'did', 'signed', function_exists( 'sxp_dash_home_url' ) ? sxp_dash_home_url() : home_url( '/' ) ) );

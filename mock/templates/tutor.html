@@ -24,6 +24,8 @@
 {{team-tabbar}}
 {{dash-scripts}}
 {{team-scripts}}
+{{agreement-sign}}
+{{agreement-sample}}
 <script>
 // A tutor's Home. Until the application is approved and the agreement signed, it is the applicant's page: the stages of the
 // application with the date of each, and what the applicant must do next (owner, 5 Dec, after the Entsika bursary dashboard).
@@ -89,22 +91,76 @@
       TEAM.set(ID,{video:DASH.now.getTime(),file:name,review:null,draft:null,outcome:null,asked:was?was.at.getTime():null});
       TEAM.sheet.close(); applicant(); DASH.toast('Your demo video was submitted.'); });
   }
-  // Sign Your Tutor Agreement: read it, then sign with the full name. The agreement's own text is still to come from the owner.
+  // Sign Your Tutor Agreement (owner, 23 Dec): read the agreement and the policies that go with it, fill in what the agreement
+  // asks, then sign: a signature that is drawn or added from the device, the initials for the foot of every page, and a
+  // witness who signs too. What is typed shows in the agreement as it is typed. The agreement here is sample text.
   function signSheet(){
+    const G=window.SXP_AGREEMENT, S=window.SXP_AGREEMENT_SAMPLE, A=TEAM.app(ID), role=S.role(A.position);
+    const field=(k,l,inner,hint,c)=>`<div class="field${c?' '+c:''}" data-f="${k}"><label for="s-${k}">${l}</label>${inner}${hint?`<p class="f-hint">${hint}</p>`:''}<small class="f-err" hidden></small></div>`;
+    const inp=(k,more)=>`<input id="s-${k}" ${more||''}>`;
+    const pad=(k,name,label)=>`<div class="field" data-f="${k}"><div class="sign-pad" data-name="${name}" data-label="${label}"></div><small class="f-err" hidden></small></div>`;
     TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Tutor Agreement</h2><p class="when">ScienceXperts eTutoring, 2027</p></div></div>
       <form class="sheet-form" novalidate>
-        <p class="about">Read the agreement, then sign it with your full name.</p>
-        <ul class="resources"><li><a href="#" data-nofile data-name="Tutor agreement 2027"><span class="ft">PDF</span>Tutor agreement 2027</a></li></ul>
-        <div class="field" data-f="name"><label for="s-name">Full Name</label><input id="s-name" autocomplete="name"><small class="f-err" hidden></small></div>
-        <p class="mock-tools">Mock only. The agreement's text is still to come.</p>
+        <p class="about">Read the agreement and the policies that go with it. Then fill in your details and sign.</p>
+        <ul class="resources"><li><a href="#" data-nofile><span class="ft">PDF</span>${S.policies}</a></li></ul>
+        <div class="agree-read" id="s-read" tabindex="0" role="group" aria-label="Tutor agreement">${G.html(S.blocks)}</div>
+        <p class="mock-tools">Mock only. This is sample text. The real site shows the agreement a director uploads.</p>
+        <h3 class="tl-sub">Your Details</h3>
+        <div class="pair">${field('name','Full Name',inp('name','autocomplete="name"'),'As it is on your ID.')}${field('idno','ID Or Passport Number',inp('idno','autocomplete="off"'))}</div>
+        ${field('place','Signed At',inp('place','autocomplete="address-level2"'),'The town or city you are in.')}
+        <h3 class="tl-sub">Banking Details</h3>
+        <div class="pair">${field('holder','Account Holder',inp('holder'))}${field('bank','Bank',inp('bank'))}</div>
+        <div class="pair">${field('account','Account Number',inp('account','inputmode="numeric"'))}${field('branch','Branch Code',inp('branch','inputmode="numeric"'))}</div>
+        ${field('type','Account Type',`<select id="s-type">${['Savings','Cheque','Transmission'].map(t=>`<option>${t}</option>`).join('')}</select>`)}
+        <h3 class="tl-sub">Your Signature</h3>
+        ${pad('sig','sig_tutor','Your signature')}
+        ${field('initials','Initials',inp('initials','maxlength="5" autocomplete="off" autocapitalize="characters"'),'They go at the bottom of every page.','ag-short')}
+        <h3 class="tl-sub">Witness</h3>
+        <p class="tl-dec">Ask someone to witness your signature. They sign here, on your device.</p>
+        ${field('wname','Witness Full Name',inp('wname','autocomplete="off"'))}
+        ${pad('wsig','sig_witness','The signature of the witness')}
+        <div class="field" data-f="agree"><label class="tl-tick" for="s-agree"><input type="checkbox" id="s-agree"><span>I have read the agreement and the ${S.policies}, and I agree to them.</span></label><small class="f-err" hidden></small></div>
+        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you and the directors see your ID number, your banking details and the signatures.</span></p>
         <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Sign Agreement</button></div>
-      </form>`);
-    const b=TEAM.sheet.body, f=b.querySelector('[data-f="name"]'), err=f.querySelector('.f-err');
-    b.querySelector('[data-nofile]').addEventListener('click',e=>{ e.preventDefault(); DASH.toast('The agreement opens here on the real site.'); });
+      </form>`,true);
+    const b=TEAM.sheet.body, el=k=>b.querySelector('#s-'+k), val=k=>el(k).value.trim(), read=b.querySelector('#s-read'), when=S.when(DASH.now.getTime());
+    const pads={}; b.querySelectorAll('.sign-pad').forEach(p=>{ pads[p.dataset.name]=G.pad(p); });
+    b.querySelector('[data-nofile]').addEventListener('click',e=>{ e.preventDefault(); DASH.toast('The policies open here on the real site.'); });
+    // What is typed shows in the agreement at once.
+    let typed=false;
+    const banking=()=>val('bank')&&val('account')?S.banking({bank:val('bank'),type:el('type').value,account:val('account'),branch:val('branch'),holder:val('holder')}):'';
+    const fill=()=>({name:val('name'),idno:val('idno'),subjects:role.subjects,grades:role.grades,email:me.email,banking:banking(),
+      tutor_place:val('place'),tutor_day:when.day,tutor_month:when.month,tutor_year:when.year,tutor_date:when.date});
+    const show=()=>G.fillIn(read,fill(),{tutor:{img:pads.sig_tutor.value()},tutor_witness:{img:pads.sig_witness.value()}});
+    const bad=(k,line)=>{ const f=b.querySelector(`[data-f="${k}"]`), e=f.querySelector('.f-err'); f.classList.add('bad'); const p=f.querySelector('.sign-pad'); if(p)p.classList.add('bad'); e.textContent=line; e.hidden=false; return f; };
+    const clear=f=>{ f.classList.remove('bad'); const p=f.querySelector('.sign-pad'); if(p)p.classList.remove('bad'); f.querySelector('.f-err').hidden=true; };
+    el('initials').addEventListener('input',()=>{ typed=true; });
+    b.addEventListener('input',e=>{ const f=e.target.closest('.field'); if(f)clear(f); if(e.target.id==='s-name'&&!typed){ el('initials').value=G.initials(val('name')); if(val('initials'))clear(el('initials').closest('.field')); } show(); });
+    b.addEventListener('change',show);
+    b.addEventListener('sign-change',e=>{ clear(e.target.closest('.field')); show(); });
+    b.addEventListener('sign-problem',e=>{ const f=e.target.closest('.field'); bad(f.dataset.f,e.detail); });
+    show();
     b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
-      const v=b.querySelector('#s-name').value.trim();
-      if(v.split(/\s+/).length<2){ f.classList.add('bad'); err.hidden=false; err.textContent='Type your first name and surname.'; return; }
-      TEAM.set(ID,{signed:DASH.now.getTime(),unlocked:true}); location.href='tutor.html?welcome=1'; });
+      const wrong=[], no=(k,line)=>wrong.push(bad(k,line)), two=v=>v.split(/\s+/).length>=2;
+      if(!two(val('name')))no('name','Type your first name and surname.');
+      if(!/^[A-Za-z0-9 ]{6,20}$/.test(val('idno')))no('idno','Type your ID or passport number.');
+      if(!val('place'))no('place','Type the town or city you are in.');
+      const digits=v=>v.replace(/\D/g,'').length;
+      if(!val('holder'))no('holder','Type the name of the account holder.');
+      if(!val('bank'))no('bank','Type the name of your bank.');
+      if(!/^[0-9 ]+$/.test(val('account'))||digits(val('account'))<6||digits(val('account'))>16)no('account','Type your account number.');
+      if(!/^[0-9 ]+$/.test(val('branch'))||digits(val('branch'))!==6)no('branch','Type the branch code. It has six digits.');
+      if(!pads.sig_tutor.value())no('sig','Draw your signature, or add a picture of it.');
+      if(!val('initials'))no('initials','Type your initials.');
+      if(!two(val('wname')))no('wname','Type the first name and surname of your witness.');
+      else if(val('wname').toLowerCase()===val('name').toLowerCase())no('wname','Your witness is someone other than you.');
+      if(!pads.sig_witness.value())no('wsig','Your witness draws their signature, or adds a picture of it.');
+      if(!el('agree').checked)no('agree','Tick the box to say you have read both and agree to them.');
+      if(wrong.length){ wrong[0].scrollIntoView({block:'center',behavior:'smooth'}); const first=wrong[0].querySelector('input,select'); if(first)first.focus({preventScroll:true}); return; }
+      const now=DASH.now.getTime();
+      TEAM.set(ID,{signed:now,unlocked:true,agreement:{at:now,name:val('name'),idno:val('idno'),place:val('place'),initials:val('initials').toUpperCase(),sig:pads.sig_tutor.value(),
+        wname:val('wname'),wsig:pads.sig_witness.value(),email:me.email,banking:banking(),subjects:role.subjects,grades:role.grades}});
+      location.href='tutor.html?welcome=1'; });
   }
   // "Mock only": put the application at a stage
   const R=()=>({at:DASH.now.getTime()-86400000,by:SXP.team.sa.name,ratings:[4,4,5,4,4],rec:0,
