@@ -22,6 +22,17 @@ if(f==='tutor')r=S.apps&&S.apps[101]&&S.apps[101].unlocked?'tutor':'applicant';
 else if(f==='any'&&q==='tutor')r='tutor';
 else{try{if(own.indexOf(q)>=0)localStorage.setItem('sxp-team-role',q);r=localStorage.getItem('sxp-team-role');}catch(e){}if(r==='admin')r='va';if(own.indexOf(r)<0)r='sa';}
 b.setAttribute('data-role',r);})();</script>
+<!-- The trial look for the team's pages (owner, 23 Dec: "do it on the mock and lets see if i like it"). MOCK ONLY: its style sheet and its
+     script are not copied to the live site. It is on in the published mock; "As It Is Now" in the corner shows the pages as the live site
+     has them. On this machine it stays off unless ?look=trial|deep is asked for, so the comparison scripts hold the live site against the
+     look that is live. -->
+<link rel="stylesheet" href="team-trial.css">
+<script>(function(){var b=document.body,k='sxp-team-look',ok=['before','trial','deep'],q=null,v=null;
+try{q=new URLSearchParams(location.search).get('look');}catch(e){}
+if(ok.indexOf(q)>=0){v=q;try{localStorage.setItem(k,q);}catch(e){}}
+else{try{v=localStorage.getItem(k);}catch(e){}if(ok.indexOf(v)<0)v=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?null:'trial';}
+if(!v)return;b.setAttribute('data-look',v);if(v!=='before')b.classList.add('tlook');if(v==='deep')b.classList.add('tlook-deep');})();</script>
+<script src="team-trial.js" defer></script>
 <aside class="side">
   <button class="side-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <a href="tutor.html" data-team="applicant tutor" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>

@@ -204,6 +204,17 @@ Read this before styling anything. When a new preference appears, add it here in
 - No picture but the logo, and the email reads the same when a mail app leaves pictures out. Always light, also in a mail app's dark mode where the app allows it. Every designed email goes with a plain text copy that says the same.
 
 ## The team's pages (17 Dec; the look is Claude's, **Proposed**, waiting for the owner's eye)
+
+**A trial look is in the mock for the owner to judge (23 Dec, Proposed; not on the live site).** The owner: "try to play around with format and structure on the team dashboards to make it more intuitive and you can play around with colours as well so long as they not haphazard - don't overdo it but for each page consider industry standard and just practicality and visibility even with heading text colour, links, buttons - a more seamless and opulent experience is appreciated". What the trial does, so that a yes or a no can be filed against each part:
+- **Layers that can be told apart.** The page a shade deeper (#f2f5fa), boxes white with a hairline (#e2e8f2) and a fainter shadow, corners 18px.
+- **One scale of type.** The page's name is the biggest thing, in a deeper blue (#143f66) for contrast; a section's heading drops from 28px to 21px in the same blue; a row's title 17px in ink.
+- **Three kinds of button.** Solid main blue only for what waits for the person; a quiet tint (#e9f1fb, deep blue words) for everything else, in place of a white button with an outline; plain blue links.
+- **The one highlighted box** (the next lesson) is slimmer and a deeper indigo (#4549d6 to #5660e4), so its white words read easily. The old box's body text did not have enough contrast.
+- **Home in two columns from 1400px:** what waits on the left; the next lesson, the month's numbers and the shortcuts on the right. One column on a tablet and a phone, in the order it has now.
+- **A count beside each list's heading** on Home, in the quiet square the rows already use.
+- **Shortcuts** as an even grid of quiet links with a small arrow, in place of a heap of outlined buttons.
+- **The menu in groups, told apart by space alone** (no labels): Home; the people and the money; teaching; the year. The open page has a tint and a short blue bar. As a second option the menu can be deep blue (#174873 to #133d63) with the logo in white.
+- **Tabs that name the parts of a page** (Payments, Overview) are words with a line under the open one. A switch between views of the same thing (the planner's Month, 3 Months, Year) stays a switch.
 - Same shell as the learner's dashboard: the side menu, the greeting, white cards. The profile circle's menu has Log Out only.
 - **The applicant's page**, after the bursary dashboard the owner sent as a reference (5 Dec): two cards side by side on a laptop, "Your Application" with the stages and "Awaiting Your Action". On a phone the action card comes first and there is no bottom bar, because the applicant has one page.
 - **Stages** run top to bottom on a thin line. Done: a blue tick on a pale blue circle, the name in bold, the date and time under it. The one being waited for: an empty circle with a blue edge and one plain line. Later ones: greyed. No green, no numbers, no percentages.
