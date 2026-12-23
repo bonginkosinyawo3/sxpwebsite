@@ -1,6 +1,6 @@
 // Compares the theme's Log In page (WordPress stand-in, port 8771) with the mock's login.html (port 8765):
 // the same visible boxes in the same places and the same text, for the log in form, "Forgot Your Password?"
-// and "Check Your Email"; the Parent, Learner and Tutor switch, Show and Hide, and moving between the steps;
+// and "Check Your Email"; the Parent, Learner and Team switch, Show and Hide, and moving between the steps;
 // the page fitting one screen; and the message shown after a wrong password. Then "Set Your Password", which the
 // mock does not have: built from the forgot step's parts, so it is held to that step's boxes, at every size.
 // What happens when a form is sent is checked in login-cases.js.
@@ -81,7 +81,7 @@ const step = p => p.evaluate(() => [...document.querySelectorAll('.fstep')].filt
         if (got[0] !== 'Parent Dashboard' || got[1] !== 'parent,parent' || !/as=parent/.test(got[2])) errors.push(`${w} after choosing Parent: ${got}`);
         await t.click('.roles button[data-role="tutor"]');
         const tutor = await t.evaluate(() => [document.getElementById('dash-name').textContent, document.getElementById('go').disabled]);
-        if (tutor[0] !== 'Tutor Dashboard' || tutor[1]) errors.push(`${w} after choosing Tutor: ${tutor}`);
+        if (tutor[0] !== 'Team Dashboard' || tutor[1]) errors.push(`${w} after choosing Team: ${tutor}`);
         await t.click('.roles button[data-role="learner"]'); await settle(t);
 
         // 3. Show and Hide on the password

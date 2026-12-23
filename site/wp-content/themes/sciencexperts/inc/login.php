@@ -27,7 +27,7 @@ function sxp_login_roles() {
 	return array(
 		'parent'  => 'Parent',
 		'learner' => 'Learner',
-		'tutor'   => 'Tutor',
+		'tutor'   => 'Team', // the whole team's log in (owner, 23 Dec); the key in the address stays tutor
 	);
 }
 

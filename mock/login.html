@@ -22,7 +22,7 @@
         <div class="roles" role="tablist" aria-label="I am a">
           <button type="button" role="tab" data-role="parent"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Parent</button>
           <button type="button" role="tab" data-role="learner"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>Learner</button>
-          <button type="button" role="tab" data-role="tutor"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Tutor</button>
+          <button type="button" role="tab" data-role="tutor"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Team</button>
         </div>
         <p class="note" id="note" hidden></p>
         <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="name@example.com" autocomplete="email"></div>
@@ -60,13 +60,14 @@
   const steps=[...document.querySelectorAll('.fstep')];
   const go=n=>{steps.forEach(s=>s.hidden=s.dataset.step!==n);window.scrollTo({top:0});};
   document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
-  // role switch (parent / learner / tutor), preselected from the menu: login.html?as=learner
+  // role switch (parent / learner / team), preselected from the menu: login.html?as=learner. The team's choice is named Team
+  // (owner, 23 Dec: "change the login section name from Tutor to Team so team dashboard"); its key in the address stays tutor.
   const notes={};
   const btn=document.getElementById('go'), note=document.getElementById('note');
   const dn=document.getElementById('dash-name');
   function setRole(r){
     document.querySelectorAll('.roles button').forEach(b=>b.setAttribute('aria-selected',b.dataset.role===r));
-    dn.textContent=r[0].toUpperCase()+r.slice(1)+' Dashboard';
+    dn.textContent=(r==='tutor'?'Team':r[0].toUpperCase()+r.slice(1))+' Dashboard';
     note.hidden=!notes[r]; note.textContent=notes[r]||'';
     btn.href=r==='tutor'?'tutor.html':r==='parent'?'parent.html':'dashboard.html';     // a tutor's Home is the application's page until the dashboard is unlocked
   }

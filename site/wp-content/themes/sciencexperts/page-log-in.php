@@ -19,7 +19,7 @@ $sxp_as    = array( 'as' => $sxp_state['role'] );
 // What the site's login protection adds to the form: read before anything is drawn (inc/login.php).
 $sxp_guard = 'login' === $sxp_state['step'] ? sxp_login_guard() : array( 'hidden' => array(), 'sum' => '' );
 
-// The small pictures on the Parent, Learner and Tutor switch (fixed drawings, not anyone's input).
+// The small pictures on the Parent, Learner and Team switch (fixed drawings, not anyone's input).
 $sxp_icons = array(
 	'parent'  => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
 	'learner' => '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/>',

@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
         <div class="menu" role="menu">
           <a href="<?php sxp_link( 'login', array( 'as' => 'parent' ) ); ?>" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Parent</a>
           <a href="<?php sxp_link( 'login', array( 'as' => 'learner' ) ); ?>" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>Learner</a>
-          <a href="<?php sxp_link( 'login', array( 'as' => 'tutor' ) ); ?>" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Tutor</a>
+          <a href="<?php sxp_link( 'login', array( 'as' => 'tutor' ) ); ?>" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Team</a>
         </div>
       </div>
     </div>
@@ -60,7 +60,7 @@ defined( 'ABSPATH' ) || exit;
       <div class="login-choices" id="loginChoices" hidden>
         <a href="<?php sxp_link( 'login', array( 'as' => 'parent' ) ); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Parent</a>
         <a href="<?php sxp_link( 'login', array( 'as' => 'learner' ) ); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg>Learner</a>
-        <a href="<?php sxp_link( 'login', array( 'as' => 'tutor' ) ); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Tutor</a>
+        <a href="<?php sxp_link( 'login', array( 'as' => 'tutor' ) ); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg>Team</a>
       </div>
       <button class="btn btn-grey" type="button" id="drawerLogin" aria-expanded="false" aria-controls="loginChoices">Log In</button>
       <a class="btn btn-blue" href="<?php sxp_link( 'register' ); ?>">Register for <?php echo esc_html( sxp_fact( 'year' ) ); ?></a>

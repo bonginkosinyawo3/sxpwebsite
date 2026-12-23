@@ -34,7 +34,7 @@ $sxp_arrow = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
         </div>
         <div>
           <h4>Sign in</h4>
-          <a href="<?php sxp_link( 'login', array( 'as' => 'parent' ) ); ?>">Parent</a><a href="<?php sxp_link( 'login', array( 'as' => 'learner' ) ); ?>">Learner</a><a href="<?php sxp_link( 'login', array( 'as' => 'tutor' ) ); ?>">Tutor</a><a href="<?php echo esc_url( sxp_fact( 'whatsapp_link' ) ); ?>">WhatsApp us</a>
+          <a href="<?php sxp_link( 'login', array( 'as' => 'parent' ) ); ?>">Parent</a><a href="<?php sxp_link( 'login', array( 'as' => 'learner' ) ); ?>">Learner</a><a href="<?php sxp_link( 'login', array( 'as' => 'tutor' ) ); ?>">Team</a><a href="<?php echo esc_url( sxp_fact( 'whatsapp_link' ) ); ?>">WhatsApp us</a>
         </div>
       </div>
     </div>
