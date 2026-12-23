@@ -73,6 +73,28 @@ const mail1 = (site, part) => mails(site, part)[0] || { to: '', subject: '', mes
 const same = (got, want, what) => expect(JSON.stringify(got) === JSON.stringify(want), `${what}: got ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
 const has = (hay, needle, what) => expect(String(hay).includes(needle), `${what}: "${needle}" is not there`);
 const hasNot = (hay, needle, what) => expect(!String(hay).includes(needle), `${what}: "${needle}" is there`);
+// The welcome email after a first payment (inc/billing-mail.php): sent with a design and a plain text copy that says
+// the same, with one highlighted box at most, and nothing private in either. Gives the email, its words in 'alt'.
+function welcome(site, why, highlighted = true) {
+  const m = mail1(site, 'You are enrolled'), html = m.message || '', alt = m.alt || '';
+  const words = x => x.replace(/[^A-Za-z0-9]+/g, ' ').trim();
+  const shown = words(text(html));
+  expect(/^<!doctype html>/.test(html) && (m.headers || []).includes('Content-Type: text/html; charset=UTF-8'), `${why}: the welcome email is not sent with its design`);
+  expect(alt.startsWith('Hello ') && !/<[a-z!\/]/i.test(alt), `${why}: the welcome email has no plain text copy`);
+  for (const line of alt.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const link = line.match(/^([A-Z][A-Za-z ]+): (\/\S*|https?:\/\/\S+)$/);
+    const day = line.match(/^Your charge day is the (\d+(?:st|nd|rd|th)) of each month\.$/); // in the design: the day, large, in the highlighted box
+    if (day) expect(html.includes(`>The ${day[1]} Of Each Month</div>`) && html.includes('>Your charge day</div>'), `${why}: the design does not show the charge day, the ${day[1]}`);
+    else if (link) expect(new RegExp(`<a href="${link[2].replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')}"[^>]*>${link[1]}</a>`).test(html), `${why}: the design has no "${link[1]}" link to ${link[2]}`);
+    else expect(shown.includes(words(line)), `${why}: the design does not say "${line}"`);
+  }
+  for (const title of ['Welcome To ScienceXperts eTutoring', 'Your Package', 'Getting Started', 'What You Can Change', 'Cancelling, In Short'])
+    expect(html.includes(`>${title}</h`), `${why}: the design has no heading "${title}"`);
+  same([(html.match(/linear-gradient/g) || []).length, alt.includes('You Are Charged When You Get Paid'), alt.includes('If A Payment Does Not Go Through')], highlighted ? [1, true, true] : [0, false, false], `${why}: the highlighted box about the charge day`);
+  expect(!/1234567890|250655|Example Bank|AUTH_|sxp_t|[·•]|border-radius:(999|50%)|<script|<link|@import|url\(/.test(html + alt), `${why}: the welcome email carries something it must not`);
+  expect((html.match(/<img /g) || []).length <= 1 && !/<img (?![^>]*alt="ScienceXperts eTutoring")/.test(html), `${why}: the welcome email has a picture other than our logo`);
+  return m;
+}
 
 // The two people of a family, as the stand-in numbers the accounts a first payment makes: the learner, then the parent.
 const MOM = { as: 'made62', slug: 'subscription', args: [], home: '/subscription/', mark: '?' };
@@ -146,9 +168,17 @@ same([s.learner, s.holder, String((v.site.usermeta[62] || {}).sxp_parent_of)], [
 same(enrolled(v.site, 61), 'Accounting|Mathematics', 'classes');
 same(orders(v.site).pop().status, 'paid', 'the order');
 same([mails(v.site, 'You are enrolled: CAPS 2 Subjects at ScienceXperts eTutoring').map(m => m.to).join(), mails(v.site, 'New package: Lerato Dlamini, CAPS 2 Subjects').map(m => m.to).join()], ['mpho@example.com', 'office@example.com'], 'the emails about the package');
-let m = mail1(v.site, 'You are enrolled').message;
-for (const line of ['Hello Mpho,', 'Thank you. We received R500 for Lerato\'s package, and Lerato is enrolled.', 'Package: CAPS 2 Subjects, R500 per month', 'CAPS Grade 11: Mathematics and Accounting', 'Paid: 20 January 2027, Visa ending 4521', `Receipt reference: SXP-2701-${String(p.id).padStart(4, '0')}`, 'This payment covers 20 January 2027 to 19 February 2027. The next payment of R500 is taken from the same card on 20 February 2027, and then on the 20th of each month. The last payment of the year is in November.', 'We have sent you and Lerato each a separate email with a link to choose a password.'])
+let m = welcome(v.site, 'the email to the account holder').alt;
+for (const line of ['Hello Mpho,', 'Thank you. We received R500 for Lerato\'s package, and Lerato is enrolled.', 'Welcome to ScienceXperts eTutoring. We are glad to have you and Lerato with us for 2027.', 'This email explains how your payments work, step by step. It is worth keeping.', 'CAPS 2 Subjects, R500 per month', 'CAPS Grade 11 Mathematics and Accounting', 'Paid on 20 January 2027, Visa ending 4521.', `Your receipt reference is SXP-2701-${String(p.id).padStart(4, '0')}.`,
+  'We have sent you and Lerato each a separate email with a link to choose a password.', "Lerato's live lessons, recordings and resources are in the dashboard, and you can follow them from yours.", 'Log In: /log-in/',
+  'Families are paid on different days of the month, so we let you choose when your payment is taken. You chose the day you bought your package, so we charge you on the 20th of each month.', 'If another day lines up better with when you get paid, WhatsApp us on 063 881 8244 and we will move it to the 16th, the 26th or the 1st.',
+  '1. Paid on 20 January 2027: R500', 'It covers a month of classes, 20 January to 19 February 2027.', '2. 20 February 2027, and then the 20th of each month: R500', 'Each payment covers the month of classes that starts on that day. The last payment of the year is in November.', 'Every payment is taken from the same card, the Visa ending 4521, and we email you a receipt each time.',
+  'We email you, and we try the card again 2 days and 5 days later. You can also pay straight away with Retry Payment under Subscription.', "Lerato's classes stay open for 7 days from the day the payment was due, so there is time to sort it out.", 'A payment still unpaid at the end of the day it was due carries a once-off late payment fee of R60.',
+  'Your Charge Day. WhatsApp us at least 5 days before your next payment and we move it to another pay day. If that leaves a few days in between, you pay for just those days, once. It can be moved once every 3 months.', 'Open Subscription: /subscription/',
+  'You can cancel at any time under Subscription in your dashboard. There is no cancellation fee.', 'Once you cancel, no more payments are taken. Lerato keeps access to classes and recordings until the end of the days already paid for, and you can resume later.',
+  'You have 7 days to change your mind and get your money back in full, as long as Lerato has not attended a live lesson or watched a recording. To use this, WhatsApp us on 063 881 8244 within those 7 days.', 'Cancellation Policy: /cancellation-policy/', 'Refund Policy: /refund-policy/', 'If you have a question, WhatsApp us on 063 881 8244.'])
   has(m, line, 'the email to the account holder');
+hasNot(m, 'No day is paid for twice.', 'the email to the account holder');
 same(mails(v.site, 'Your ScienceXperts eTutoring account').flatMap(x => x.to).sort(), ['lerato@example.com', 'mpho@example.com'], 'the emails to choose a password');
 // Back again, Pay again, the page again: nothing is made or asked for twice.
 const before = JSON.stringify([subs(v.site), pays(v.site), v.site.mail.length, started(v.site).length]);
@@ -183,8 +213,8 @@ s = sub(v.site);
 same([Object.keys(v.site.users).length, s.learner, s.holder, s.price, s.day, s.next, s.card_email, started(v.site)[0].body.email], [2, '61', '61', '300', '3', '2027-04-03', 'lerato@example.com', 'lerato@example.com'], 'a learner\'s own package');
 same([v.site.users[62].user_email, v.site.users[62].roles.join(), v.site.users[62].first_name, v.site.users[62].last_name, String((v.site.usermeta[62] || {}).sxp_parent_of)], ['mpho@example.com', 'sxp_parent', 'Mpho', 'Dlamini', '61'], 'the parent\'s account made with a learner\'s own package');
 same([mails(v.site, 'You are enrolled: CAPS 1 Subject at').flatMap(x => x.to).join(), mails(v.site, 'Your ScienceXperts eTutoring account').flatMap(x => x.to).join()], ['lerato@example.com', 'lerato@example.com,mpho@example.com'], 'the learner\'s emails');
-m = mail1(v.site, 'You are enrolled').message;
-for (const line of ['Hello Lerato,', 'We received R300 for your package, and you are enrolled.', 'We have sent you a separate email with a link to choose your password. Your parent has an account too, to follow your progress: we have sent them an email with a link to choose a password.'])
+m = welcome(v.site, 'the email to a learner who pays').alt;
+for (const line of ['Hello Lerato,', 'We received R300 for your package, and you are enrolled.', 'We are glad to have you with us for 2027.', 'We have sent you a separate email with a link to choose your password. Your parent has an account too, to follow your progress: we have sent them an email with a link to choose a password.', 'Your live lessons, recordings and resources are in your dashboard.', 'Your classes stay open for 7 days from the day the payment was due', 'You keep access to classes and recordings until the end of the days already paid for', 'as long as you have not attended a live lesson or watched a recording.'])
   has(m, line, 'the email to a learner who pays');
 t = text(page(KID).html);
 for (const line of ['Package CAPS 1 Subject R300 per month Active', 'Change Package Cancel Subscription', 'Next payment R300 on 3 April 2027'])
@@ -208,7 +238,7 @@ for (const [why, people, before, want] of [
   s = sub(v.site);
   const linked = Object.entries(v.site.usermeta || {}).filter(([, m2]) => m2 && m2.sxp_parent_of).map(([id, m2]) => `${id}:${m2.sxp_parent_of}`);
   same([Object.keys(v.site.users).length, s && s.learner, s && s.holder, linked, mails(v.site, 'Your ScienceXperts eTutoring account').flatMap(x => x.to).join()], [want.users, '61', '61', want.linked, 'lerato@example.com'], why);
-  hasNot(mail1(v.site, 'You are enrolled').message, 'Your parent has an account too', why);
+  hasNot(mail1(v.site, 'You are enrolled').alt, 'Your parent has an account too', why);
 }
 
 begin('paying in December for lessons that start in January', { first_day: '2027-01-18' });
@@ -218,7 +248,9 @@ has(text(visit('package-checkout', [`get=o:${o.token}`]).html), 'Lessons start o
 v = payFirst(o);
 s = sub(v.site); p = pays(v.site)[0];
 same([s.day, s.next, s.paid_until, p.what, p.period, p.due, p.paid_at], ['18', '2027-02-18', '2027-02-17', 'January 2027', '2027-01-18', '2026-12-20', '2026-12-20 09:00'], 'a package paid before lessons start');
-has(mail1(v.site, 'You are enrolled').message, 'This payment covers 18 January 2027 to 17 February 2027. The next payment of R500 is taken from the same card on 18 February 2027', 'the email before lessons start');
+m = welcome(v.site, 'the email before lessons start').alt;
+for (const line of ['Lessons start on 18 January 2027. It covers a month of classes, 18 January to 17 February 2027.', '2. 18 February 2027, and then the 18th of each month: R500', 'so we charge you on the 18th of each month.'])
+  has(m, line, 'the email before lessons start');
 same(enrolled(v.site, 61), 'Accounting|Mathematics', 'classes before lessons start');
 for (const day of ['2027-01-18T08:00', '2027-01-20T08:00', '2027-02-17T23:10']) { at(day); v = hourly(); }
 same(charges(v.site).length, 0, 'card charges before the first billing date');
@@ -472,7 +504,9 @@ same([sub(read()).day, sub(read()).next], ['20', '2027-02-20'], 'the usual famil
 begin('a package first paid on the 31st'); at('2027-01-31T10:00');
 v = payFirst(order());
 same([sub(v.site).day, sub(v.site).next, sub(v.site).paid_until], ['31', '2027-02-28', '2027-02-27'], 'paid on 31 January');
-has(mail1(v.site, 'You are enrolled').message, 'The next payment of R500 is taken from the same card on 28 February 2027, and then on the 31st of each month.', 'the email for the 31st');
+m = welcome(v.site, 'the email for the 31st').alt;
+for (const line of ['2. 28 February 2027, and then the 31st of each month: R500', 'Each payment covers the month of classes that starts on that day. In a shorter month it is taken on the last day. The last payment of the year is in November.'])
+  has(m, line, 'the email for the 31st');
 at('2027-02-28T00:20'); v = hourly();
 same([charges(v.site).length, sub(v.site).next, sub(v.site).paid_until], [1, '2027-03-31', '2027-03-30'], 'February has no 31st');
 at('2027-03-31T00:20'); v = hourly();
@@ -856,7 +890,11 @@ o = order(['Mathematics']);
 has(text(visit('package-checkout', [`get=o:${o.token}`]).html), 'This payment covers 15 November 2027 to 14 December 2027. It is the last payment of the year.', 'Checkout in November');
 v = payFirst(o);
 same([sub(v.site).next, sub(v.site).paid_until, pays(v.site)[0].what], ['2027-12-15', '2027-12-14', 'November 2027'], 'a package first paid in November');
-has(mail1(v.site, 'You are enrolled').message, 'This payment covers 15 November 2027 to 14 December 2027. This is the last payment of the year: nothing more is taken.', 'the email in November');
+m = welcome(v.site, 'the email in November', false).alt;
+for (const line of ['Your Payment\n1. Paid on 15 November 2027: R300\n   It covers a month of classes, 15 November to 14 December 2027.\nThis is the last payment of the year: nothing more is taken.', 'Your Card. Use another card under Subscription, with Edit Payment Method.'])
+  has(m, line, 'the email in November');
+for (const line of ['step by step', 'Your Charge Day', 'email you a receipt each time', '2. '])
+  hasNot(m, line, 'the email in November');
 has(text(page(MOM).html), 'No more payments this year. Paid until 14 December 2027', 'the page in the last month');
 at('2027-11-30T06:00'); v = hourly();
 at('2027-12-14T06:00'); v = hourly();
@@ -1080,9 +1118,14 @@ same([call.body.amount, pays(v.site).length, pays(v.site)[0].period, pays(v.site
 v = visit('package-checkout', [`get=o:${o.token}`, 'get=back:1']);
 p = pays(v.site)[0]; s = sub(v.site);
 same([p.status, p.cents, p.what, p.period, p.due, s.day, s.pick, s.next, s.paid_until, s.part, s.price, s.paid_level, enrolled(v.site, 61)], ['paid', '50000', 'January 2027', '2027-01-20', '2027-01-20', '26', '26', '2027-01-26', '2027-02-18', '7', '500', '500', 'Accounting|Mathematics'], 'the subscription after the first payment');
-m = mail1(v.site, 'You are enrolled');
-for (const line of ["Thank you. We received R500 for Lerato's package, and Lerato is enrolled.", 'Package: CAPS 2 Subjects, R500 per month', 'This payment covers 20 January 2027 to 18 February 2027. The second payment is R117 on 26 January 2027, from the same card, for 19 to 25 February 2027. From 26 February 2027, R500 is taken on the 26th of each month. The last payment of the year is in November.'])
-  has(m.message, line, 'the email after the first payment');
+m = welcome(v.site, 'the email after the first payment');
+for (const line of ["Thank you. We received R500 for Lerato's package, and Lerato is enrolled.", 'Our payments work a little differently from most, so this email explains them step by step. It is worth keeping.', 'CAPS 2 Subjects, R500 per month',
+  'You chose the 25th to the 28th, so we charge you on the 26th of each month, when the money is in your account.', 'Your charge day is the 26th of each month.', 'If your pay day changes, WhatsApp us on 063 881 8244 and we will move your charge day.',
+  '1. Paid on 20 January 2027: R500', 'Your first payment is always the full monthly price. It covers 30 days of classes, 20 January to 18 February 2027.', '2. 26 January 2027: R117',
+  'A smaller, once-off payment that moves you onto your pay day. It covers only 19 to 25 February 2027, the 7 days between your first 30 days and your first full payment on the 26th. It is your monthly price divided by 30, for each of those days, to the nearest rand.',
+  '3. 26 February 2027, and then the 26th of each month: R500', 'From here every payment is the full monthly price, and covers the month of classes that starts on that day. The last payment of the year is in November.', 'No day is paid for twice.'])
+  has(m.alt, line, 'the email after the first payment');
+expect(m.message.includes('>The 26th Of Each Month</div>'), 'the email after the first payment: the charge day is not shown in the highlighted box');
 has(mail1(v.site, 'New package').message, 'Next payment: R117 on 26 January 2027', 'the email to staff');
 t = text(page(MOM).html);
 for (const line of ['Next payment R117 on 26 January 2027', 'Payment Method Visa ending 4521 Paid on the 26th of each month', 'January 2027 Paid on 20 January 2027 R500 Paid Receipt'])
@@ -1270,7 +1313,10 @@ at('2027-11-10T10:00');
 o = order(['Mathematics', 'Accounting'], 'parent', {}, '26');
 has(text(visit('package-checkout', [`get=o:${o.token}`]).html), "Today's payment covers 30 days, to 9 December 2027. The second payment is R267 on 26 November 2027, for 10 to 25 December 2027. It is the last payment of the year.", 'Checkout in November');
 v = payFirst(o);
-has(mail1(v.site, 'You are enrolled').message, 'The second payment is R267 on 26 November 2027, from the same card, for 10 to 25 December 2027. It is the last payment of the year.', 'the email in November');
+m = welcome(v.site, 'the email in November').alt;
+for (const line of ['2. 26 November 2027: R267', 'A smaller, once-off payment that moves you onto your pay day. It covers only 10 to 25 December 2027. It is your monthly price divided by 30, for each of those days, to the nearest rand. It is the last payment of the year.'])
+  has(m, line, 'the email in November');
+hasNot(m, '3. ', 'the email in November');
 at('2027-11-26T00:30'); v = hourly();
 s = sub(v.site);
 same([charges(v.site)[0].body.amount, s.next, s.paid_until], [26700, '2027-12-26', '2027-12-25'], 'the second payment in November');

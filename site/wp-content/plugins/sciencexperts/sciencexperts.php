@@ -50,6 +50,7 @@ require SXP_PLUGIN_DIR . '/inc/subs.php';
 require SXP_PLUGIN_DIR . '/inc/family.php';
 require SXP_PLUGIN_DIR . '/inc/billing.php';
 require SXP_PLUGIN_DIR . '/inc/billing-do.php';
+require SXP_PLUGIN_DIR . '/inc/mail-design.php';
 require SXP_PLUGIN_DIR . '/inc/billing-mail.php';
 require SXP_PLUGIN_DIR . '/inc/billing-admin.php';
 require SXP_PLUGIN_DIR . '/inc/applicants.php';

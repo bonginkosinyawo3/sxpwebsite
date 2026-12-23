@@ -1875,7 +1875,12 @@ function wp_mail( $to, $subject, $message, $headers = '' ) {
 		return false;
 	}
 	$atts = apply_filters( 'wp_mail', array( 'to' => $to, 'subject' => $subject, 'message' => $message, 'headers' => $headers, 'attachments' => array() ) );
-	$shim['db']['mail'][] = array( 'to' => (array) $atts['to'], 'subject' => $atts['subject'], 'message' => $atts['message'], 'headers' => (array) $atts['headers'], 'from' => apply_filters( 'wp_mail_from_name', 'WordPress' ) );
+	// A designed email goes with a plain text copy, which the plugin hands to WordPress's mailer (inc/mail-design.php):
+	// kept here as 'alt'.
+	$mailer          = new stdClass();
+	$mailer->AltBody = '';
+	do_action( 'phpmailer_init', $mailer );
+	$shim['db']['mail'][] = array( 'to' => (array) $atts['to'], 'subject' => $atts['subject'], 'message' => $atts['message'], 'alt' => (string) $mailer->AltBody, 'headers' => (array) $atts['headers'], 'from' => apply_filters( 'wp_mail_from_name', 'WordPress' ) );
 	return true;
 }
 // WordPress's notice to a person whose password or email changed (wp_update_user()): its own text, through the

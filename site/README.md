@@ -101,7 +101,8 @@ The four policies are the previous website's, word for word (Terms 2,292 words, 
 | `inc/family.php` | A family's accounts and classes (17 Dec): makes the learner's account and, when a parent filled in the form, the parent's, linked to the learner; emails each new account a link to set a password; and keeps the learner's enrolments in Tutor LMS in step with the package (`sxp_family_sync()`): enrolled in the courses of the chosen subjects while the classes are open, and not otherwise. |
 | `inc/billing.php` | The money side of a subscription (17 Dec): settling a payment from what Paystack says, what follows from a paid one (the first payment, a month, a bigger package, a new card), charging the saved card, and the hourly run that takes each month's payment, tries a failed one again, sends the notices, closes and opens classes, and ends what has run out. |
 | `inc/billing-do.php` | What the buttons do (17 Dec): Pay with Paystack on Checkout, and on the Subscription page Retry Payment, Cancel Subscription, Resume Subscription, Change Package and Edit Payment Method. Each form carries a one-time code and is acted on only for the account holder. |
-| `inc/billing-mail.php` | The emails about a package (17 Dec), as plain text: "You are enrolled", the receipt for each payment, "payment did not go through", "classes are closed", "Your subscription is cancelled", and to staff "New package", "Refund needed" and "Package paid but not set up". |
+| `inc/mail-design.php` | The frame of an email with a design (23 Dec): the logo (`assets/img/logo-email.png` in the theme), the white sheet, headings, paragraphs and buttons, all as tables with the styles on each tag, which is what mail apps need. `sxp_mail_designed()` sends one with its plain text copy. |
+| `inc/billing-mail.php` | The emails about a package (17 Dec): the welcome email "You are enrolled" (23 Dec, with a design; see "How the welcome email goes"), and as plain text the receipt for each payment, "payment did not go through", "classes are closed", "Your subscription is cancelled", and to staff "New package", "Refund needed" and "Package paid but not set up". |
 | `inc/billing-admin.php` | What staff see of it in WP Admin (17 Dec): the two lists and each record's own screen, all read-only, and on a subscription's screen the tick box **End this subscription now**. |
 | `inc/contact.php` | The Contact Us form's work. |
 | `inc/applications.php` | Tutor applications. One private record per application, listed under **Registrations, Tutor Applications** in WP Admin for administrators only: the applicant, the position, the answers, where it stands (Received, Shortlisted, Not Shortlisted) and "Open the file" links to the three files (see "Files people send"). |
@@ -218,6 +219,18 @@ Built on 17 Dec, after the owner's "all of this is ready, create these pages". *
 - **End this subscription now** (a tick box on a subscription's screen, then Update): no more payments, an unpaid month is no longer owed, the saved card's code is thrown away and the classes close that day. Nobody is emailed and nothing is refunded. It cannot be resumed; the family can choose a package again. Moving a subscription to the bin does the same first. Use it for a test subscription, or when a learner leaves and a refund is agreed.
 
 **Not built, for the owner to decide** (the published policies mention each): the question at sign-up about starting within the 7-day cooling-off period; choosing or changing the billing date with a part-month payment; a parent with two learners.
+
+### How the welcome email goes
+
+The owner, 23 Dec: families must be clear on how they are charged, "especially because it is a bit unusual". The email that follows a package's first payment is the place.
+
+- It is sent once, when the first payment is in, to the account holder (`sxp_mail_package_paid()`). Its subject is unchanged: "You are enrolled: …".
+- `sxp_mail_package_parts()` works out everything it says from the subscription and the payment: no date or amount is typed. `sxp_mail_package_text()` writes that out as plain text and `sxp_mail_package_html()` as the designed email, so the two cannot say different things.
+- What it explains: the package; the charge day (the plan form's answer, `pick`, or the day of buying); each payment in order (the full first payment, the smaller second payment when a pay day was chosen, then the full price on the charge day; one step only when nothing more is taken this year); what happens when a payment fails (the retries, the 7 days, the late fee, each read from `inc/subs.php`); what can be changed under Subscription; cancelling and the 7 days, with links to the two policies; and how to log in.
+- It carries no banking details and no file. The card is named as everywhere else ("Visa ending 4521").
+- A designed email is sent as HTML with a plain text copy: `sxp_mail_designed()` keeps the text for the moment of sending and hands it to WordPress's mailer as it is about to send (`phpmailer_init`).
+- **Not built:** a way for staff to move a subscription's charge day. The Cancellation Policy (3.3) and this email both offer it by WhatsApp; until it is built, nobody can move one: the only way round is to cancel and buy again.
+- The proof: `tests/billing-cases.js` reads the plain text copy of the email in the stories of a first payment, and for each checks that the design says every line of it, has one highlighted box, and carries nothing private.
 
 ### How a tutor application goes
 - "Apply Now" on a position's page opens the form with that position chosen. Nothing is saved until the form is sent from its last part.
@@ -949,6 +962,11 @@ Fill in the registration settings, once per site: WP Admin, Registrations, Setti
     3. As the tutor: Return (or Return All Marked). The learner and the parent each get an email with no mark in it.
     4. As the learner: the assignment's page shows the mark, the comment and Your Marked Script, and the file opens. The Assessments page shows the mark too.
     5. In Tutor LMS, as the tutor: the assignment's own screen shows the same mark and comment. **If it does not, tell Claude:** the names Tutor LMS Pro saves a mark under are not proven yet.
+49. **The welcome email** (23 Dec, never sent by real WordPress: **this is the proof**). Buy a package with a test registration, with a pay day chosen on the plan form.
+    1. The email "You are enrolled: …" arrives. Open it in the Gmail app on a phone: the logo shows, the heading is "Welcome To ScienceXperts eTutoring", the purple box names the charge day, and the payments are numbered 1 to 3.
+    2. The dates and amounts match the Checkout page and the Subscription page.
+    3. Log In, Open Subscription and the two policy links open the right pages.
+    4. Open it on a laptop too. **If it shows as code or as plain text only, tell Claude.**
 
 **The owner put step 3 off on 10 Dec** ("we'll come back to this remind me") and asked for the other pages first. Claude reminds the owner at the end of each report until the test payment has been made (`STATUS.md`).
 

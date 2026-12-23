@@ -194,6 +194,14 @@ Read this before styling anything. When a new preference appears, add it here in
 - Changing to a bigger package: the sheet's main button becomes "Pay R200 Now", shows "Processing", then closes with a short confirmation. The once-off payment appears at the top of the Payments list.
 - The learner's Subscription view cannot change the package or cancel (owner, 8 Dec: only the parent can cancel): one fact line naming the account holder, one quiet grey sentence explaining why. Notices for the learner carry no button. The learner can edit the payment method.
 
+## Emails with a design (23 Dec; the look is Claude's, **Proposed**, waiting for the owner's eye)
+- The owner asked for the welcome email to be designed "if you are able to design it well" (23 Dec). It is the only designed email so far; the others stay plain text. A new designed email uses the same frame (`inc/mail-design.php` in the plugin).
+- The frame: our logo, centred, on a white sheet with rounded corners over the dashboard's pale background. One big heading in the deep blue. Arial, as on the public pages, because a mail app loads no fonts. Body text at 16px, never smaller than 14px.
+- The site's rules hold: rounded rectangles and never pills, no small label above a heading, no middle dots, no red, no green, buttons in the main blue with 12px corners (the second button outlined).
+- **One highlighted box in an email**, in the dashboard's highlight colours, for the one thing the reader must not miss. In the welcome email it is the charge day.
+- Steps in order are numbered in pale blue rounded squares, with the amount on the right in the deep blue.
+- No picture but the logo, and the email reads the same when a mail app leaves pictures out. Always light, also in a mail app's dark mode where the app allows it. Every designed email goes with a plain text copy that says the same.
+
 ## The team's pages (17 Dec; the look is Claude's, **Proposed**, waiting for the owner's eye)
 - Same shell as the learner's dashboard: the side menu, the greeting, white cards. The profile circle's menu has Log Out only.
 - **The applicant's page**, after the bursary dashboard the owner sent as a reference (5 Dec): two cards side by side on a laptop, "Your Application" with the stages and "Awaiting Your Action". On a phone the action card comes first and there is no bottom bar, because the applicant has one page.
