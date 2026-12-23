@@ -56,6 +56,8 @@ function sxp_url( $key, $args = array() ) {
 		'overview'     => '/overview/',
 		// The team's annual teaching plans, one course at a time (?course=, and ?week=, ?change=, ?ask= for its forms).
 		'atp'          => '/atp/',
+		// What a Subject Advisor saw in a tutor's live lesson: the lists, and one observation with ?id=.
+		'observations' => '/observations/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

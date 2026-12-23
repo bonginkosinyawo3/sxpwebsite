@@ -1289,3 +1289,9 @@ body.dash .atp-tools .btn-blue:hover{background:var(--deep)}
 @media (max-width:900px){
   .next.atp-now{margin-bottom:36px}
 }
+/* Session observations (23 Dec): the review's cards in one column, with no video beside them */
+.rv.ob{grid-template-columns:minmax(0,1fr)}
+.rv.ob .as-q>h2+.field{margin-top:14px}
+.rv.ob .ob-read{margin-top:8px}
+.rv-foot .quiet.warn{margin-right:auto}
+@media (max-width:900px){ .rv-foot .quiet.warn{margin:0 auto} }

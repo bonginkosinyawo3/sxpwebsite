@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observation — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <a class="back-link" href="observations.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back To Observations</a>
+  <header class="topbar">
+    <div>
+      <h1 id="ob-name">Observation</h1>
+      <p class="sub" id="ob-sub"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="rv ob narrow" id="ob"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// One observation of a live lesson (the owner, 23 Dec: "the observation form", properly). Proposed, with the wording of the
+// owner's demo video form where the same thing is asked (data.js, SXP.observeForm).
+// The Subject Advisor (or a director) rates five things from 1 to 5, may add a note to each, then says what went well, what to
+// work on, and the outcome. A draft can be saved, and removed. Once submitted it cannot be changed. The tutor reads it, and the page keeps
+// when they first did; a director reads every tutor's.
+(function(){
+  const id=+new URLSearchParams(location.search).get('id'), F=SXP.observeForm, esc=TEAM.esc, role=TEAM.role, sa=role==='sa', tutor=role==='tutor', box=document.getElementById('ob'), O=TEAM.observe;
+  let A=O.mine().find(o=>o.id===id);
+  if(!A||(tutor&&!A.at)){ location.replace('observations.html'+(tutor?'?as=tutor':'')); return; }
+  if(tutor)document.querySelector('.back-link').href='observations.html?as=tutor';
+  const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // The observation as it was sent: the total and the outcome, each rating with its level and its note, then the two summaries.
+  function result(o){
+    const seen=tutor?'':`<p class="m ob-read">${o.read?`Read by ${esc(o.tutor)} ${TEAM.stamp(new Date(o.read))}.`:'Not read by the tutor yet.'}</p>`;
+    return `<div class="card as-card as-result"><div><h2>${O.total(o)} Out Of 25</h2><p class="m">${F.outcomes[o.outcome]}. Observed by ${esc(o.by)} ${TEAM.stamp(new Date(o.at))}.</p>${seen}</div></div>`
+      +F.criteria.map((c,i)=>`<div class="card as-card as-q"><h2>${c.t}</h2><p class="m">${c.q}</p>
+        <div class="as-ans"><div class="row right"><span class="mark">${TICK}</span>${c.levels[5-o.ratings[i]]}<small>${o.ratings[i]} out of 5</small></div></div>
+        ${o.notes[i]?`<p class="why">${esc(o.notes[i])}</p>`:''}</div>`).join('')
+      +`<div class="card as-card as-q"><h2>What Went Well</h2><p class="why">${esc(o.well)}</p></div><div class="card as-card as-q"><h2>What To Work On</h2><p class="why">${esc(o.work)}</p></div>`;
+  }
+  // The Subject Advisor's form
+  function form(){
+    const d=A.draft||{ratings:[],notes:[]};
+    return `<div class="card as-card"><p class="m">Fill this in after the lesson. ${esc(A.tutor)} is emailed when you submit it, and reads all of it.</p></div>`
+      +F.criteria.map((c,i)=>`<div class="card as-card as-q" id="c${i}"><h2>${c.t}</h2><p class="m">${c.q}</p>
+        <div class="as-ans">${c.levels.map((l,k)=>`<label><input type="radio" name="r${i}" value="${5-k}"${d.ratings[i]===5-k?' checked':''}><b class="lv">${5-k}</b>${l}</label>`).join('')}</div>
+        <div class="field"><label for="n${i}">Observations</label><textarea id="n${i}" rows="2">${esc(d.notes[i]||'')}</textarea></div></div>`).join('')
+      +`<div class="card as-card as-q" id="c5"><h2>What Went Well</h2><div class="field"><textarea id="n5" rows="3" aria-label="What Went Well">${esc(d.well||'')}</textarea></div></div>
+      <div class="card as-card as-q" id="c6"><h2>What To Work On</h2><div class="field"><textarea id="n6" rows="3" aria-label="What To Work On">${esc(d.work||'')}</textarea></div></div>
+      <div class="card as-card as-q" id="c7"><h2>Outcome</h2>
+        <div class="as-ans">${F.outcomes.map((r,k)=>`<label><input type="radio" name="out" value="${k}"${d.outcome===k?' checked':''}>${r}</label>`).join('')}</div></div>
+      <div class="as-foot rv-foot"><button class="quiet warn" type="button" id="ob-drop">Remove Draft</button><p class="say" id="ob-say" role="status"></p><button class="btn btn-ghost" type="button" id="ob-draft">Save Draft</button><button class="btn" type="button" id="ob-send">Submit Observation</button></div>`;
+  }
+  function draw(){
+    A=O.mine().find(o=>o.id===id);
+    if(tutor&&A.at&&!A.read){ O.set(id,{read:DASH.now.getTime()}); A=O.mine().find(o=>o.id===id); }   // the tutor has opened it
+    document.getElementById('ob-name').textContent=tutor?TEAM.course(A.subject):A.tutor;
+    document.getElementById('ob-sub').textContent=`${tutor?'':TEAM.course(A.subject)+'. '}Lesson of ${O.day(A.lesson)}.`;
+    box.innerHTML=`<div class="as-list rv-form">${A.at?result(A):form()}</div>`;
+    document.querySelectorAll('.content>.mock-tools').forEach(e=>e.remove()); box.insertAdjacentHTML('afterend',TEAM.tools());
+  }
+  function read(){
+    const pick=n=>{ const x=box.querySelector(`input[name="${n}"]:checked`); return x?+x.value:null; }, v=i=>box.querySelector('#n'+i).value.trim();
+    return { ratings:F.criteria.map((c,i)=>pick('r'+i)), notes:F.criteria.map((c,i)=>v(i)), well:v(5), work:v(6), outcome:pick('out') };
+  }
+  const say=(t,at)=>{ box.querySelectorAll('.as-q.miss').forEach(c=>c.classList.remove('miss')); const s=document.getElementById('ob-say'); if(s)s.textContent=t;
+    if(at){ at.classList.add('miss'); at.scrollIntoView({behavior:'smooth',block:'center'}); } };
+  box.addEventListener('change',()=>{ const s=document.getElementById('ob-say'); if(s&&s.textContent)say(''); });
+  box.addEventListener('click',e=>{
+    if(A.at||A.by!==TEAM.me.name)return;
+    const drop=e.target.closest('#ob-drop');
+    if(drop){ if(drop.dataset.sure){ O.remove(id); location.href='observations.html'; } else { drop.dataset.sure='1'; drop.textContent='Remove It For Good'; } return; }
+    if(e.target.closest('#ob-draft')){ O.set(id,{draft:read()}); DASH.toast('Draft saved.'); return; }
+    if(e.target.closest('#ob-send')){
+      const v=read();
+      for(let i=0;i<F.criteria.length;i++)if(!v.ratings[i])return say(`Please rate ${F.criteria[i].t} first.`,box.querySelector('#c'+i));
+      if(!v.well)return say('Please say what went well.',box.querySelector('#c5'));
+      if(!v.work)return say('Please say what to work on.',box.querySelector('#c6'));
+      if(v.outcome==null)return say('Please choose the outcome.',box.querySelector('#c7'));
+      O.set(id,{...v,at:DASH.now.getTime(),draft:null});
+      draw(); scrollTo({top:0}); DASH.toast('Your observation was submitted.');
+    }
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

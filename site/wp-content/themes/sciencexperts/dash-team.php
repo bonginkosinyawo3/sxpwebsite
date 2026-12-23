@@ -64,7 +64,8 @@ $sxp_mine = ! $sxp_admin && function_exists( 'sxp_tutor_waiting' ) ? sxp_tutor_w
 // The changes tutors asked for to the ATPs this person writes (the plugin's inc/atp.php).
 $sxp_asks = function_exists( 'sxp_atp_waiting' ) ? sxp_atp_waiting( $sxp_me ) : array();
 if ( ! $sxp_admin ) {
-	$sxp_mine = array_merge( $sxp_mine, $sxp_asks );
+	// With the observations of a tutor's lessons they have not read yet (the plugin's inc/observe.php).
+	$sxp_mine = array_merge( $sxp_mine, $sxp_asks, function_exists( 'sxp_observe_waiting' ) ? sxp_observe_waiting( $sxp_me ) : array() );
 }
 if ( $sxp_waiting && ! $sxp_admin ) {
 	// A Subject Advisor: with the reviews, in one list.

@@ -715,7 +715,11 @@ function sxp_log_line_mark( $line, $long = false ) {
 	if ( $line['late'] ) {
 		return 'Added after submitting, ' . sxp_log_on( $line['at'], $long );
 	}
-	return '' !== $line['auto'] ? 'Added from Demo Reviews ' . sxp_log_on( $line['at'], $long ) : '';
+	if ( '' === $line['auto'] ) {
+		return '';
+	}
+	// A finished demo review and a submitted observation each add their own line (inc/observe.php).
+	return ( 0 === strpos( $line['auto'], 'observe-' ) ? 'Added from Observations ' : 'Added from Demo Reviews ' ) . sxp_log_on( $line['at'], $long );
 }
 
 /**

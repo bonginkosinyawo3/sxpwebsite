@@ -123,6 +123,7 @@ function sxp_dash_own_pages() {
 		'payments'      => 'payments',
 		'overview'      => 'overview',
 		'atp'           => 'atp',
+		'observations'  => 'observations',
 	);
 }
 
@@ -202,6 +203,14 @@ function sxp_dash_atp() {
 }
 
 /**
+ * Does the person logged in have Observations? A Subject Advisor and a director observe live lessons, and a tutor
+ * reads the observations of their own. A VA has none: they are about a person's work (the plugin's inc/observe.php).
+ */
+function sxp_dash_observe() {
+	return sxp_dash_is_team() && function_exists( 'sxp_observe_list' ) && ! sxp_is_va( get_current_user_id() );
+}
+
+/**
  * Does the person logged in have the Year Planner? Everyone on the team (the plugin's inc/planner.php).
  */
 function sxp_dash_planner() {
@@ -232,7 +241,8 @@ function sxp_dash_menu() {
 		// Since 23 Dec the office is the directors and the VAs (the plugin's inc/va.php): where these lines say an
 		// administrator, a VA has the same pages, and Task Logs only with Payments ticked (a VA has no log of their own).
 		// Payments (23 Dec) is a Payments VA's and a director's, under More on a phone. Overview is a director's.
-		// The ATPs (23 Dec) are everyone's on the team, under More on a phone.
+		// The ATPs (23 Dec) are everyone's on the team, under More on a phone. Observations (23 Dec) are a tutor's, a
+		// Subject Advisor's and a director's, under More on a phone.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
@@ -247,6 +257,8 @@ function sxp_dash_menu() {
 			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>' ),
 		) : array() ) + ( sxp_dash_atp() ? array(
 			'atp'           => array( 'ATPs', '', sxp_url( 'atp' ), '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>' ),
+		) : array() ) + ( sxp_dash_observe() ? array(
+			'observations'  => array( 'Observations', '', sxp_url( 'observations' ), '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>' ),
 		) : array() ) + ( sxp_dash_overview() ? array(
 			'overview'      => array( 'Overview', '', sxp_url( 'overview' ), '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' ),
 		) : array() ) + array(
@@ -755,6 +767,11 @@ add_action(
 		}
 		// The ATPs are the team's.
 		if ( 'atp' === $own && ! sxp_dash_atp() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// Observations are a tutor's, a Subject Advisor's and a director's.
+		if ( 'observations' === $own && ! sxp_dash_observe() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

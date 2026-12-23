@@ -622,6 +622,45 @@ SXP.atps = (function(){
   };
 })();
 
+// ---- Session observations ----
+// The owner, 5 Dec: Session observation is among a Subject Advisor's work; 23 Dec: build "the observation form", properly.
+// The owner has not sent a form for observing a session, so this one is Proposed: Subject Knowledge, Communication Skills and
+// Learner-Centred Approach are asked and levelled in the words of the owner's demo video form (SXP.reviewForm), and Lesson
+// Preparation and Use Of The Online Classroom are Claude's. levels run from 5 down to 1.
+SXP.observeForm = (function(){
+  const R=SXP.reviewForm.criteria;
+  return {
+    criteria:[
+      { t:'Lesson Preparation', q:'How well was the lesson prepared, and did it follow the class plan and the ATP?',
+        levels:['Fully prepared: the class plan was posted and followed, and the lesson is on track with the ATP','Well prepared, with small departures from the class plan or the ATP','Prepared, but the lesson drifted from the class plan or is behind the ATP','Little sign of preparation, and no class plan was posted','Not prepared for the lesson'] },
+      R[2], R[1], R[3],
+      { t:'Use Of The Online Classroom', q:'How well does the tutor use the screen, the pen and the time?',
+        levels:['Clear on-screen writing throughout, a steady pace, and the lesson started and ended on time','Clear writing and good use of the screen, and on time','Writing or screen sharing was inconsistent, or the lesson ran over','Limited on-screen writing or interaction, and the time was poorly used','No writing or visual explanation, or the lesson started late or ended early'] }
+    ],
+    outcomes:['Meets the standard','Meets the standard with support','Follow-up observation needed']
+  };
+})();
+// Whose lessons can be observed, each with the subject of the course.
+SXP.observeTutors = [ { tutor:'Lerato Khumalo', subject:'Life Sciences' }, { tutor:'Kagiso Molefe', subject:'Mathematics' } ];
+// Each observation: the course's subject, the tutor, who observed, the day of the lesson, and once it is submitted (at): the five
+// ratings in the order of SXP.observeForm.criteria, a note for any of them, what went well, what to work on, and the outcome (its
+// place in SXP.observeForm.outcomes). read: when the tutor first opened it. draft: what is filled in so far. Everyone is made up.
+SXP.observations = [
+  { id:3, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-08', draft:{ ratings:[4,null,null,null,null], notes:['The class plan was posted the day before.','','','',''] } },
+  { id:2, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-04', at:new Date(2027,1,4,19,30).getTime(), ratings:[4,5,4,4,3],
+    notes:['The class plan was posted and followed. One week behind the ATP after the practical.','Accurate throughout, and the IEB and CAPS differences were pointed out.','','She asked each learner a question before moving on.','The lesson ran ten minutes over.'],
+    well:'Clear explanations of the plant groups, and every learner was drawn in by name. The diagrams were drawn live with the pen.',
+    work:'Keep an eye on the time: leave the last ten minutes for questions, and end on the half hour.', outcome:0 },
+  { id:1, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-01-21', at:new Date(2027,0,21,18,45).getTime(), ratings:[3,4,3,3,3],
+    notes:['No class plan was posted for this lesson.','','','',''],
+    well:'Good subject knowledge, and a calm manner with the class.',
+    work:'Post the class plan before each lesson, and stop to check that the class is following before a new idea.', outcome:1, read:new Date(2027,0,22,8,10).getTime() },
+  { id:4, subject:'Mathematics', tutor:'Kagiso Molefe', by:'Thandiwe Sibiya', lesson:'2027-02-03', at:new Date(2027,1,3,20,5).getTime(), ratings:[2,4,3,2,2],
+    notes:['No class plan was posted, and the lesson is two weeks behind the ATP.','','','Questions from the class were left to the end and then cut short.','The working was typed, which made the steps hard to follow.'],
+    well:'The content was correct, and the worked examples were well chosen.',
+    work:'Use the writing pad for every worked example, and post the class plan. I will observe again within two weeks.', outcome:2, read:new Date(2027,1,4,7,30).getTime() }
+];
+
 // ----- The office (the owner, 23 Dec): what the VA Dashboard and the directors' show. Everyone and every amount here is made up. -----
 // proofs: registration fee proofs to check, with what the site's first look at the file found (file: pdf or jpg).
 // behind: package payments that failed, in their 7 days of grace (tried again on day 2 and day 5; R60 late fee). failed: the billing

@@ -111,7 +111,7 @@
     notes:['Laptop with a writing pad. The writing was clear.','Clear and confident, and easy to follow.','Accurate, with strong knowledge of body plans.','She checked that the learner followed before moving on.','Suitable, and meets what the programme expects.'],
     comment:'A confident first lesson. I recommend her for Grade 11.'});
   function stage(k){
-    const t=DASH.now.getTime(), v=t-3*86400000, o=w=>({what:w,at:t-3600000,by:SXP.team.admin.name});
+    const t=DASH.now.getTime(), v=t-3*86400000, o=w=>({what:w,at:t-3600000,by:SXP.team.director.name});
     TEAM.wipe(ID);
     if(k==='video')TEAM.set(ID,{video:t-3600000,file:'demo-lesson-life-sciences.mp4'});
     if(['reviewed','approved','no','again','unlocked'].includes(k))TEAM.set(ID,{video:v,file:'demo-lesson-life-sciences.mp4',review:R()});

@@ -96,13 +96,13 @@ const TODAY = sast(new Date(2027, 1, 9, 14, 10));
 let M = school();
 begin('who gets Demo Reviews', M.site);
 let v = open('advisor'), r, l;
-same([menu(v.html), bar(v.html)], ['home,reviews,tasklog,planner,atp,courses,timetable,announcements,resources', 'home,reviews,courses,timetable'], "a Subject Advisor's menu and phone bar");
+same([menu(v.html), bar(v.html)], ['home,reviews,tasklog,planner,atp,observations,courses,timetable,announcements,resources', 'home,reviews,courses,timetable'], "a Subject Advisor's menu and phone bar");
 expect(/<h1>Demo Reviews<\/h1>/.test(v.html) && /<a data-key="reviews" href="\/demo-reviews\/"[^>]*class="[^"]*active/.test(v.html.replace(/class="([^"]*)" (data-key="reviews" href="\/demo-reviews\/")/g, '$2 class="$1"')) && /assets\/js\/review\.js/.test(v.html), 'the page, its mark in the menu, or its script');
 v = open('staff');
-same([menu(v.html), bar(v.html)], ['home,plans,reviews,payments,tasklog,planner,atp,overview,courses,live,timetable,announcements,resources', 'home,plans,courses,timetable'], "an administrator's menu and phone bar");
+same([menu(v.html), bar(v.html)], ['home,plans,reviews,payments,tasklog,planner,atp,observations,overview,courses,live,timetable,announcements,resources', 'home,plans,courses,timetable'], "an administrator's menu and phone bar");
 expect(/<h1>Demo Reviews<\/h1>/.test(v.html) && /<a[^>]*data-more[^>]*>/.test(v.html) && /class="active" href="#more"/.test(v.html), 'More is not marked on a phone for an administrator');
 v = open(`made${BOTH}`);
-same([menu(v.html), bar(v.html), /<h1>Demo Reviews<\/h1>/.test(v.html)], ['home,plans,reviews,tasklog,planner,atp,courses,timetable,announcements,resources', 'home,plans,courses,timetable', true], 'a tutor who is also a Subject Advisor');
+same([menu(v.html), bar(v.html), /<h1>Demo Reviews<\/h1>/.test(v.html)], ['home,plans,reviews,tasklog,planner,atp,observations,courses,timetable,announcements,resources', 'home,plans,courses,timetable', true], 'a tutor who is also a Subject Advisor');
 for (const [who, name] of [['tutor', 'a tutor'], ['learner', 'a learner'], ['parent', 'a parent'], [`made${APPLICANT}`, 'an applicant']]) {
   same(sentTo(open(who)), '/dashboard/', `${name} who asks for Demo Reviews is sent`);
   same(sentTo(open(who, 104)), '/dashboard/', `${name} who asks for one review is sent`);

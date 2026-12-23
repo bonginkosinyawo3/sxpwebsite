@@ -86,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner', 'payments', 'overview', 'atp' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner', 'payments', 'overview', 'atp', 'observations' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -176,6 +176,21 @@ add_action(
 				get_theme_file_uri( 'assets/js/atp.js' ),
 				array( 'sxp-dash' ),
 				sxp_asset_version( 'assets/js/atp.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// Observations: the form checked before it is sent, a draft saved in place, and the form over the page
+		// (page-observations.php).
+		if ( is_page( 'observations' ) ) {
+			wp_enqueue_script(
+				'sxp-observe',
+				get_theme_file_uri( 'assets/js/observe.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/observe.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

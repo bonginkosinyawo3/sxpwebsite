@@ -127,6 +127,8 @@ window.TEAM=(function(){
     if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'});
     const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role==='tutor').id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
     if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
+    const unread=observe.mine().filter(o=>o.at&&!o.read);
+    if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
   }
   document.addEventListener('click',e=>{
@@ -138,7 +140,26 @@ window.TEAM=(function(){
   });
   // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
   const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,
+  // ----- Session observations (observations.html, observation.html): the sample with what was done in this browser laid over
+  // it. A tutor has the ones about them, a Subject Advisor the ones of their subject, a director every one. -----
+  const observe=(function(){
+    const os=()=>(s.observe=s.observe||{set:{},added:[],gone:{}});
+    const all=()=>[...os().added,...SXP.observations].filter(o=>!os().gone[o.id]).map(o=>({...o,...(os().set[o.id]||{})}));
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    return { iso,
+      // a draft is its writer's alone
+      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.at))),
+      // whose lessons this person may observe: a Subject Advisor their subject's tutors, a director every tutor
+      tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(role==='sa'&&t.subject===SXP.team.sa.subject)).sort((a,b)=>a.tutor.localeCompare(b.tutor)),
+      day:d=>day(new Date(d+'T00:00:00')),
+      total:o=>o.ratings.reduce((n,x)=>n+x,0),
+      // the newest observation of a tutor in a course says a follow-up is needed
+      followUps:done=>done.filter(o=>o.outcome===2&&!done.some(x=>x.tutor===o.tutor&&x.subject===o.subject&&x.lesson>o.lesson)),
+      set(id,v){ os().set[id]={...(os().set[id]||{}),...v}; keep(); },
+      add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
+      remove(id){ os().gone[id]=1; keep(); } };
+  })();
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

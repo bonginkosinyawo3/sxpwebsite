@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observations — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <header class="topbar">
+    <div>
+      <h1>Observations</h1>
+      <p class="sub" id="ob-sub"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="narrow" id="list"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// Session observations (the owner, 23 Dec: build "the observation form", properly). Proposed: a Subject Advisor observes a
+// live lesson of a course of their subject and fills in the form (observation.html); a director may observe any course's. The
+// tutor reads what was submitted here, and a director reads every tutor's. A draft is its writer's alone. A VA has no
+// observations: they are about a person's work.
+// The live page is page-observations.php, which tests/compare-observations.js holds beside this one.
+(function(){
+  const role=TEAM.role, esc=TEAM.esc, box=document.getElementById('list'), F=SXP.observeForm, O=TEAM.observe;
+  if(role==='va'||role==='pva'){ location.replace('team.html'); return; }
+  const sa=role==='sa', tutor=role==='tutor';
+  document.getElementById('ob-sub').textContent=tutor?'What your Subject Advisor saw in your live lessons.':sa?'What you saw in the live lessons of your subject.':'What the Subject Advisors saw in each tutor\'s live lessons.';
+  const row=(o,line,btn,ghost,flag)=>{ const c=SXP.courses[o.subject];
+    return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${tutor?TEAM.course(o.subject):esc(o.tutor)}</h3><p>${line}</p></div>
+      <div class="act">${flag?`<span class="state ${flag[0]}">${flag[1]}</span>`:''}<a class="btn ${ghost?'btn-ghost':''}" href="observation.html?id=${o.id}${tutor?'&as=tutor':''}">${btn}</a></div></li>`; };
+  const sec=(title,rows,none,done)=>`<section class="sec"><div class="sec-head"><h2>${title}</h2></div>${rows.length?`<ul class="card as-rows${done?' done':''}">${rows.join('')}</ul>`:`<div class="card ann-none">${none}</div>`}</section>`;
+  const sent=o=>`${tutor?'':TEAM.course(o.subject)+'. '}Lesson of ${O.day(o.lesson)}. ${O.total(o)} out of 25. ${F.outcomes[o.outcome]}.`;
+  function draw(){
+    const all=O.mine(), drafts=all.filter(o=>!o.at), done=all.filter(o=>o.at).sort((a,b)=>b.at-a.at);
+    const top=`<div class="pl-tools atp-tools"><div></div><div class="pl-acts"><button class="btn btn-blue" type="button" id="ob-new">Observe A Lesson</button></div></div>`
+        +(drafts.length?sec('Drafts',drafts.map(o=>row(o,`${TEAM.course(o.subject)}. Lesson of ${O.day(o.lesson)}. Not submitted yet.`,'Continue')),''):'');
+    let html='';
+    if(sa){
+      html=top+sec('Submitted',done.map(o=>row(o,sent(o)+' '+(o.read?`Read by the tutor ${TEAM.stamp(new Date(o.read))}.`:'Not read by the tutor yet.'),'View',true)),'No observations submitted yet.',true);
+    } else if(tutor){
+      html=sec('Your Observations',done.map(o=>row(o,`${sent(o)} Observed by ${esc(o.by)}.`,'View',!!o.read,o.read?null:['wait','New'])),'No lesson of yours has been observed yet.',true);
+    } else {
+      const again=O.followUps(done);
+      html=top+(again.length?sec('Follow-Up Needed',again.map(o=>row(o,sent(o)+` Observed by ${esc(o.by)}.`,'View')),''):'')
+        +sec('Submitted',done.map(o=>row(o,sent(o)+` Observed by ${esc(o.by)}.`,'View',true)),'No observations submitted yet.',true);
+    }
+    box.innerHTML=html+'<p class="mock-tools">Mock only. On the live site the tutor is emailed when an observation is submitted, and it is added to the Subject Advisor\'s Task Log. View this page as <a href="observations.html?as=tutor">the tutor</a>, <a href="observations.html?as=sa">the Subject Advisor</a> or <a href="observations.html?as=director">a director</a>.</p>'+TEAM.tools();
+  }
+  // Start an observation: the tutor with the course, and the day of the lesson
+  function start(){
+    const who=O.tutors(), today=O.iso(DASH.now);
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Observe A Lesson</h2></div></div>
+      <form class="sheet-form" novalidate>
+        <div class="field"><label for="o-tutor">Tutor And Course</label><select id="o-tutor">${who.map((t,i)=>`<option value="${i}">${esc(t.tutor)}, ${TEAM.course(t.subject)}</option>`).join('')}</select></div>
+        <div class="field" data-f="lesson"><label for="o-lesson">Day Of The Lesson</label><input id="o-lesson" type="date" value="${today}" max="${today}"><small class="f-err" hidden></small></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Start Observation</button></div>
+      </form>`);
+    const b=TEAM.sheet.body, f=b.querySelector('[data-f="lesson"]'), i=b.querySelector('#o-lesson'), err=f.querySelector('.f-err');
+    const bad=t=>{ f.classList.add('bad'); err.hidden=false; err.textContent=t; i.focus(); };
+    i.addEventListener('input',()=>{ f.classList.remove('bad'); err.hidden=true; });
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      if(!i.value)return bad('Choose the day of the lesson.');
+      if(i.value>today)return bad('Choose a day that has been.');
+      const t=who[+b.querySelector('#o-tutor').value];
+      if(O.mine().some(o=>o.by===TEAM.me.name&&o.subject===t.subject&&o.lesson===i.value&&o.tutor===t.tutor))return bad('You have an observation of this lesson already.');
+      location.href='observation.html?id='+O.add({subject:t.subject,tutor:t.tutor,by:TEAM.me.name,lesson:i.value,draft:{ratings:[],notes:[]}}); });
+  }
+  box.addEventListener('click',e=>{ if(e.target.closest('#ob-new'))start(); });
+  draw();
+})();
+</script>
+</body>
+</html>

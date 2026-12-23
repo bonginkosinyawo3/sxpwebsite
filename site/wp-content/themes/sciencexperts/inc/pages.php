@@ -43,6 +43,7 @@ function sxp_pages() {
 		'payments'          => 'Payments',
 		'overview'          => 'Overview',
 		'atp'               => 'ATPs',
+		'observations'      => 'Observations',
 	) + sxp_legal_pages();
 }
 
