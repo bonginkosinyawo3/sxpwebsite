@@ -57,6 +57,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Shadows
 - Soft, flat, barely visible. "The shading mustn't be too visible, make things look smooth."
+- **Every box's shadow a little flatter and softer** (owner, 23 Dec: "flatten the shadows of all the boxes / blobs a bit not fully and soften the shadows"). Done the same day by one rule, on the public pages and in the dashboard: each shadow sits about two fifths closer to its box and is about three tenths lighter, with the same blur, so the order between them is kept. Not fully flat: a box still lifts a little off the page. Outlines and the lines inside a box are not shadows and were left as they were. A new box takes the shadow of the nearest box of its kind, never a darker one.
 - The larger the surface, the flatter the shadow. A full work surface (the course page) has none.
 - On phones the course page is two cards, the topics and the lesson content. Both carry the same very faint shadow, flatter than other dashboard cards (owner, 9 Dec: "flatten the shadows of the course topics and content a bit"). The topics card had the full card shadow before.
 - Hero text shadow: soft light grey, never dark. Hero photo overlay: soft grey, neither too dark nor too bright.

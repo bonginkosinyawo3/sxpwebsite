@@ -2,7 +2,7 @@
 /* ---------- Learner dashboard (mock) ---------- */
 /* The dashboard font (Atkinson Hyperlegible Next) is declared in styles.css, so the log in page can use it too. */
 body.dash,body.dash h1,body.dash h2,body.dash h3,body.dash h4,body.dash button,body.dash input,body.dash select,body.dash textarea{font-family:var(--font-dash)}
-:root{--r-dash:22px;--shadow:0 10px 30px -14px rgba(25,87,143,.22);--ease:cubic-bezier(.4,0,.2,1)}
+:root{--r-dash:22px;--shadow:0 6px 30px -14px rgba(25,87,143,.15);--ease:cubic-bezier(.4,0,.2,1)}
 body.dash{background:#f9fbfe linear-gradient(180deg,#fbfcff 0%,#f5f8fd 100%) fixed;font-size:18px}
 body.dash section{padding:0;text-align:left}
 body.dash section.next{padding:40px 44px}
@@ -38,10 +38,10 @@ body.dash .card .done-btn.is-done{background:#e9f1fb;color:var(--blue);border-co
 .tour-link .short{display:none}
 .avatar{width:48px;height:48px;border-radius:50%;background:#7a7bfc;color:#fff;font-weight:700;display:grid;place-items:center;border:0;font-size:18px;font-family:inherit;cursor:pointer;box-shadow:none}
 /* next live lesson */
-.next{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:36px 40px;background:linear-gradient(135deg,#7274ef 0%,#7b85f1 100%);color:#fff;border-radius:var(--r-dash);margin-bottom:64px;box-shadow:0 8px 20px -16px rgba(74,75,249,.26)}
+.next{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:36px 40px;background:linear-gradient(135deg,#7274ef 0%,#7b85f1 100%);color:#fff;border-radius:var(--r-dash);margin-bottom:64px;box-shadow:0 5px 20px -16px rgba(74,75,249,.18)}
 .next h2{color:#fff;font-size:clamp(26px,2.8vw,34px);line-height:1.2;text-shadow:none}
 .next p{opacity:.92;margin-top:10px;font-size:17px;line-height:1.55}
-.next .btn{background:#fff;color:var(--indigo);min-height:54px;padding:0 28px;font-size:17px;border-radius:14px;box-shadow:0 6px 16px -10px rgba(0,0,0,.25);white-space:nowrap}
+.next .btn{background:#fff;color:var(--indigo);min-height:54px;padding:0 28px;font-size:17px;border-radius:14px;box-shadow:0 4px 16px -10px rgba(0,0,0,.17);white-space:nowrap}
 .next .btn[aria-disabled]{background:rgba(255,255,255,.14);color:rgba(255,255,255,.75);box-shadow:none;border-color:rgba(255,255,255,.4);pointer-events:none;cursor:not-allowed}
 .next .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .next.none{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
@@ -55,7 +55,7 @@ body.dash .card .done-btn.is-done{background:#e9f1fb;color:var(--blue);border-co
 a.tour-link{text-decoration:none}
 /* course cards */
 .courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
-body.dash .card.course{border-radius:16px;box-shadow:0 8px 24px -14px rgba(25,87,143,.16)}
+body.dash .card.course{border-radius:16px;box-shadow:0 5px 24px -14px rgba(25,87,143,.11)}
 .course{padding:32px;display:flex;flex-direction:column;gap:18px}
 .course .head{display:flex;gap:16px;align-items:center;color:inherit;text-decoration:none;border-radius:12px}
 .course a.head:hover h3{color:var(--blue)}
@@ -106,7 +106,7 @@ body.cpage .content{max-width:none;padding:0;background:#fff}
 .menu-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .side-close{display:none}
 body.cpage .side{position:fixed;left:0;top:0;z-index:60;width:280px;transform:translateX(-102%);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
-body.cpage.nav-open .side{transform:none;box-shadow:0 24px 60px -24px rgba(25,87,143,.4)}
+body.cpage.nav-open .side{transform:none;box-shadow:0 15px 60px -24px rgba(25,87,143,.28)}
 body.cpage .side-close{display:grid;place-items:center;position:absolute;top:16px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:#f3f6fb;color:var(--deep);cursor:pointer}
 .side-close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .menu-bg{position:fixed;inset:0;background:rgba(27,34,60,.28);opacity:0;pointer-events:none;transition:opacity .3s var(--ease);z-index:55}
@@ -152,7 +152,7 @@ body.dash section.lesson-main{padding:44px clamp(32px,4.5vw,72px) 80px;min-width
 body.dash .lesson-nav .done-btn{white-space:nowrap}
 .player{aspect-ratio:16/9;background:#101325;border-radius:16px;overflow:hidden;position:relative;display:grid;place-items:center;color:#fff}
 .player img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
-.player .play{position:relative;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 12px 30px -8px rgba(0,0,0,.5)}
+.player .play{position:relative;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 7px 30px -8px rgba(0,0,0,.35)}
 .player .play svg{width:34px;height:34px;fill:var(--indigo);margin-left:5px}
 .player .cap{position:absolute;left:18px;bottom:16px;font-size:14px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px}
 .lesson-main .live{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin-top:28px;padding:22px 26px;border-radius:16px;background:#f4f7fd}
@@ -214,7 +214,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
 /* ---------- first-visit tour ---------- */
 .tour-bg{position:fixed;inset:0;background:rgba(18,28,64,.45);z-index:60}
 .tour-ring{position:fixed;z-index:61;border-radius:24px;box-shadow:0 0 0 4px #fff,0 0 0 9999px rgba(18,28,64,.45);pointer-events:none;transition:all .3s var(--ease)}
-.tour-pop{position:fixed;z-index:62;background:#fff;border-radius:18px;padding:22px 24px 20px;width:min(350px,calc(100vw - 32px));box-shadow:0 20px 50px -12px rgba(0,0,0,.35)}
+.tour-pop{position:fixed;z-index:62;background:#fff;border-radius:18px;padding:22px 24px 20px;width:min(350px,calc(100vw - 32px));box-shadow:0 12px 50px -12px rgba(0,0,0,.24)}
 .tour-pop:focus{outline:0}
 .tour-pop .step{display:block;font-size:13px;color:var(--muted);text-align:left}
 .tour-pop h4{font-size:19px;color:var(--deep);margin:6px 0 8px}
@@ -253,7 +253,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
   /* on the narrowest phones "Join On Teams" does not fit beside the lesson's name: it goes under it */
   @media (max-width:380px){.lesson:has(.btn.soon){grid-template-columns:74px 1fr}.lesson .btn.soon{grid-column:2;justify-self:start}}
   /* the bottom bar floats above the page's edge; a pale highlight sits behind the open tab (owner, 17 Dec) */
-  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:#fff;border:1px solid #eef2f8;border-radius:20px;box-shadow:0 12px 28px -14px rgba(25,87,143,.3);padding:6px;z-index:30}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:#fff;border:1px solid #eef2f8;border-radius:20px;box-shadow:0 7px 28px -14px rgba(25,87,143,.21);padding:6px;z-index:30}
   .tabbar a{position:relative;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:600;color:#797d96;padding:8px 0 7px;border-radius:14px;transition:color .2s ease,background-color .2s ease}
   .tabbar a span{display:block}
   .tabbar a.active{color:var(--blue);background:#eaf2fb}
@@ -267,14 +267,14 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
   body.cpage .lesson-main{order:3}
   .course-top{display:flex}
   .icon-btn.topics-btn{display:inline-flex}
-  .rail{display:none;position:static;height:auto;overflow:visible;border:0;border-radius:var(--r-dash);box-shadow:0 3px 10px -8px rgba(25,87,143,.11);padding:18px 14px;margin-bottom:18px} /* flatter than other cards, like the lesson card under it (owner, 9 Dec) */
+  .rail{display:none;position:static;height:auto;overflow:visible;border:0;border-radius:var(--r-dash);box-shadow:0 2px 10px -8px rgba(25,87,143,.077);padding:18px 14px;margin-bottom:18px} /* flatter than other cards, like the lesson card under it (owner, 9 Dec) */
   .rail.open{display:block}
   .rail .rail-top,.rail h1{display:none}
   body.cpage .side{display:none}
   .rail .prog{padding:12px 14px 22px}
   .lesson-main .focus-btn.desk{display:none}
   .lesson-head{padding-right:0}
-  body.dash section.lesson-main{padding:26px 20px 28px;min-height:0;border-radius:var(--r-dash);box-shadow:0 3px 10px -8px rgba(25,87,143,.11)}
+  body.dash section.lesson-main{padding:26px 20px 28px;min-height:0;border-radius:var(--r-dash);box-shadow:0 2px 10px -8px rgba(25,87,143,.077)}
   .lesson-head{margin-bottom:22px}
   .lesson-nav .nav-right{display:contents}
   .lesson-main .live{grid-template-columns:1fr}
@@ -303,7 +303,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
 /* ---------- class details sheet ---------- */
 .sheet-bg{position:fixed;inset:0;background:rgba(18,28,64,.42);z-index:70}
 .sheet-bg[hidden],.sheet[hidden]{display:none}
-.sheet{position:fixed;z-index:71;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:var(--r-dash);box-shadow:0 30px 70px -24px rgba(18,28,64,.45);padding:34px 36px 30px}
+.sheet{position:fixed;z-index:71;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:var(--r-dash);box-shadow:0 19px 70px -24px rgba(18,28,64,.32);padding:34px 36px 30px}
 .sheet-close{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:50%;border:0;background:#f1f4fa;color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .sheet-close:hover{background:#e6ebf4;color:var(--deep)}
 .sheet-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
@@ -339,7 +339,7 @@ body[data-role="parent"] [data-done],body[data-role="parent"] #class-sheet .shee
 
 /* ---------- Profile circle menu ---------- */
 .topbar .right.has-acct{position:relative}
-.acct-menu{position:absolute;right:0;top:calc(100% + 12px);z-index:40;width:280px;background:#fff;border:1px solid #eef2f8;border-radius:16px;box-shadow:0 18px 40px -22px rgba(25,87,143,.4);padding:8px}
+.acct-menu{position:absolute;right:0;top:calc(100% + 12px);z-index:40;width:280px;background:#fff;border:1px solid #eef2f8;border-radius:16px;box-shadow:0 11px 40px -22px rgba(25,87,143,.28);padding:8px}
 .acct-menu[hidden]{display:none}
 .acct-menu .acct-who{padding:12px 14px 14px;border-bottom:1px solid #edf1f8;margin-bottom:6px}
 .acct-menu .acct-who b{display:block;font-size:16px;color:var(--ink);line-height:1.3}
@@ -349,7 +349,7 @@ body[data-role="parent"] [data-done],body[data-role="parent"] #class-sheet .shee
 .acct-menu .nav-ic{width:20px;height:20px;color:var(--blue)}
 
 /* ---------- Small message at the bottom of the screen ---------- */
-.toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,10px);z-index:90;background:var(--deep);color:#fff;font-size:15px;font-weight:600;line-height:1.4;padding:13px 20px;border-radius:12px;box-shadow:0 14px 30px -18px rgba(18,28,64,.55);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,10px);z-index:90;background:var(--deep);color:#fff;font-size:15px;font-weight:600;line-height:1.4;padding:13px 20px;border-radius:12px;box-shadow:0 9px 30px -18px rgba(18,28,64,.39);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- Subscription and account ---------- */
@@ -459,7 +459,7 @@ body.dash .card.sub-sum{display:flex;justify-content:space-between;align-items:c
 .seg{position:relative;display:inline-flex;padding:5px;background:#e9eef7;border-radius:14px;margin-bottom:40px}
 .seg button{position:relative;z-index:1;min-width:150px;min-height:46px;padding:0 22px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:16px;color:#8f97ad;cursor:pointer;transition:color .25s ease}
 .seg button[aria-selected="true"]{color:var(--deep);font-weight:700}
-.seg:before{content:"";position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(25,87,143,.14);transition:transform .3s var(--ease)}
+.seg:before{content:"";position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:10px;background:#fff;box-shadow:0 1px 8px rgba(25,87,143,.098);transition:transform .3s var(--ease)}
 .seg[data-on="subscription"]:before{transform:translateX(100%)}
 body.dash .card.info{padding:12px 38px 34px}
 .info-list{margin:0}
@@ -536,7 +536,7 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
 .fv-pages{display:grid;justify-items:center;box-sizing:border-box;width:max-content;min-width:100%;padding:28px 28px 96px}
 .fv-z{display:grid;gap:22px;justify-items:center}
 .fv-sheet .fv-hold{width:max-content}
-.fv-page,.fv-docx section.docx,.fv-pptx .pptx-preview-slide-wrapper{background:#fff;border-radius:6px;box-shadow:0 8px 26px -16px rgba(25,87,143,.32)}
+.fv-page,.fv-docx section.docx,.fv-pptx .pptx-preview-slide-wrapper{background:#fff;border-radius:6px;box-shadow:0 5px 26px -16px rgba(25,87,143,.22)}
 .fv-page{display:block;position:relative;overflow:hidden}
 .fv-page canvas{display:block;width:100%;height:100%}
 /* The words of a PDF page, laid over its drawing so they can be selected. They are see-through: only the selection shows. */
@@ -553,7 +553,7 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
 .fv-pptx .pptx-preview-wrapper{display:grid;gap:22px;justify-items:center;background:none!important;width:auto!important;height:auto!important;overflow:visible!important;margin:0!important}
 .fv-pptx .pptx-preview-slide-wrapper{margin:0!important}
 .fv-pptx .pptx-preview-slide-wrapper span{letter-spacing:normal!important}
-.fv-zoom{position:absolute;z-index:2;right:28px;bottom:26px;display:flex;align-items:center;background:#fff;border:1px solid #e3e9f3;border-radius:14px;box-shadow:0 10px 28px -16px rgba(25,87,143,.34);overflow:hidden}
+.fv-zoom{position:absolute;z-index:2;right:28px;bottom:26px;display:flex;align-items:center;background:#fff;border:1px solid #e3e9f3;border-radius:14px;box-shadow:0 6px 28px -16px rgba(25,87,143,.24);overflow:hidden}
 .fv-zoom[hidden]{display:none}
 .fv-zoom button{width:46px;height:46px;border:0;background:none;color:var(--deep);display:grid;place-items:center;cursor:pointer;transition:background .2s var(--ease)}
 @media (hover:hover){.fv-zoom button:hover{background:var(--pale)}}
@@ -606,7 +606,7 @@ body.dash .fv-bar .btn:disabled{opacity:.55;cursor:default}
 .posts{display:grid;gap:20px}
 .posts.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .posts.two>:only-child{grid-column:1/-1}
-body.dash .card.post{padding:30px 32px 32px;border-radius:16px;box-shadow:0 8px 24px -14px rgba(25,87,143,.16);scroll-margin-top:24px}
+body.dash .card.post{padding:30px 32px 32px;border-radius:16px;box-shadow:0 5px 24px -14px rgba(25,87,143,.11);scroll-margin-top:24px}
 .post-head{display:flex;gap:16px;align-items:flex-start}
 .post-head>div{min-width:0}
 .post h3,.post-text p{overflow-wrap:anywhere}
@@ -1071,7 +1071,7 @@ body.dash .card.tl-decs{padding:6px 32px}
 .pl-seg{display:inline-flex;padding:5px;background:#e9eef7;border-radius:14px}
 .pl-seg a{min-width:104px;min-height:44px;padding:0 18px;display:grid;place-items:center;border-radius:10px;font-weight:600;font-size:16px;color:#7b849c;transition:color .25s ease,background-color .25s ease,box-shadow .25s ease}
 .pl-seg a:hover{color:var(--deep)}
-.pl-seg a[aria-current="true"]{background:#fff;color:var(--deep);font-weight:700;box-shadow:0 2px 8px rgba(25,87,143,.14)}
+.pl-seg a[aria-current="true"]{background:#fff;color:var(--deep);font-weight:700;box-shadow:0 1px 8px rgba(25,87,143,.098)}
 body.dash .pl .btn{min-height:46px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none}
 body.dash .pl .btn-blue{background:var(--blue);color:#fff}
 body.dash .pl .btn-blue:hover{background:var(--deep)}
