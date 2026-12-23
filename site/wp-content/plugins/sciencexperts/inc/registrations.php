@@ -37,7 +37,7 @@ function sxp_registration_statuses() {
  * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
  */
 function sxp_registration_fields() {
-	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag', 'made_at', 'confirm_told', 'nudged', 'nudge_last' );
+	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag', 'made_at', 'confirm_told', 'nudged', 'nudge_last', 'proof_at' );
 }
 
 add_action(
@@ -283,6 +283,8 @@ function sxp_registration_keep_proof( $id, $checked ) {
 			'proof_file'  => wp_json_encode( $proofs ),
 			'proof_check' => wp_json_encode( $look ),
 			'proof_flag'  => $look['flag'],
+			// when the newest proof came, for the Payments page (inc/payments.php)
+			'proof_at'    => (string) sxp_now()->getTimestamp(),
 		)
 	);
 	return true;

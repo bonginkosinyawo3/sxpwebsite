@@ -337,4 +337,48 @@ function PHOTO(file) {
   return file;
 }
 
-module.exports = { addMockApplications, VIDEO_KEPT, addMockPlans, MATERIALS_AS_BUILT, PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };
+// The mock's office (mock/data.js, SXP.office) as the live site keeps it, for the Payments page: the proofs as
+// registrations, the families that are behind as subscriptions whose payment failed, the latest payments, and the
+// refunds. The learners' and parents' accounts are made here, numbered from 400. `by` maps the mock's office people
+// (SXP.office.people) to accounts on the site; `now` is the mock's moment, in milliseconds.
+function addMockOffice({ site, SXP }, { by = {}, now }) {
+  const O = SXP.office, SUBJECTS = ['Life Sciences', 'Mathematics', 'Physical Sciences', 'Accounting'];
+  let uid = 400, pid = 3000;
+  site.users = site.users || {};
+  const people = {}, subs = {}, keys = {};
+  const acct = (name, roles) => { if (people[name]) return people[name]; const id = uid++, login = name.toLowerCase().replace(/[^a-z]+/g, '.'); site.users[id] = { user_login: `${login}@example.com`, user_email: `${login}@example.com`, display_name: name, first_name: name.split(' ')[0], last_name: name.split(' ').slice(1).join(' '), roles, registered: '2026-12-01 08:00:00' }; return people[name] = id; };
+  const rec = (id, type, title, fields, at) => { site.posts[id] = { type, status: 'private', title, ...(at ? { at } : {}) }; site.meta[id] = Object.fromEntries(Object.entries(fields).map(([k, v]) => ['_sxp_' + k, String(v)])); return id; };
+  const sec = ms => sast(new Date(ms)), written = ms => local(sec(ms)).slice(0, 16), dayOf = ms => written(ms).slice(0, 10);
+  const month = day => new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const names = full => ({ learner_first: full.split(' ')[0], learner_last: full.split(' ').slice(1).join(' ') });
+  for (const p of O.proofs) {
+    const pdf = p.file === 'pdf', look = { flag: pdf ? 'fine' : 'eye', kind: pdf ? 'pdf' : 'picture', found: pdf ? ['amount', 'account', 'reference'] : [], missing: [], fee: 'R' + O.regFee, code: p.ref, n: 1 };
+    rec(p.id, 'sxp_registration', p.learner, { status: 'proof_uploaded', ...names(p.learner), learner_email: '', parent_name: p.parent, parent_email: '', year: p.year, method: 'eft', code: p.ref, proof_url: '', proof_at: sec(p.at), proof_file: JSON.stringify([{ file: kept('proof' + p.id), ext: p.file, type: KINDS[p.file] }]), proof_check: JSON.stringify(look), proof_flag: look.flag, confirm_told: '', amount: '', paid_at: '' }, sec(p.at));
+  }
+  const subOf = (learner, parent, pack, price, next) => {
+    if (subs[learner]) return subs[learner];
+    const m = /^(\w+) (\d)/.exec(pack), l = acct(learner, ['subscriber']), h = parent ? acct(parent, ['sxp_parent']) : l;
+    return subs[learner] = rec(pid++, 'sxp_sub', learner, { state: 'running', learner: l, holder: h, year: '2027', curric: m[1].toLowerCase(), grade: '11', subjects: SUBJECTS.slice(0, +m[2]).join('|'), price, day: +next.slice(8), next, paid_until: '', cancelled: '', ended: '', stopped: '', auth: 'locked-card-code' });
+  };
+  for (const b of O.behind) {
+    const due = dayOf(b.failed), fee = now >= b.failed + 86400000 ? O.lateFee : 0, last = b.tried.length ? b.tried[b.tried.length - 1] : b.failed;
+    rec(pid++, 'sxp_payment', b.learner, { sub: subOf(b.learner, b.parent, b.pack, b.amount, due), kind: 'month', what: month(due), period: due, cents: 100 * (b.amount + fee), fee: fee ? 100 * fee : '', status: 'failed', due, tries: 1 + b.tried.length, last_try: sec(last), open: '', tried: '', applied: '', watch: '' });
+  }
+  for (const p of O.payments.filter(x => ['paid', 'refund', 'refunded'].includes(x.state))) {
+    if (p.what === 'Registration fee') {
+      const id = rec(pid++, 'sxp_registration', p.learner, { status: 'paid', ...names(p.learner), learner_email: '', parent_name: '', parent_email: '', year: '2027', method: 'card', code: '', proof_url: '', proof_file: '', proof_at: '', confirm_told: '', amount: 100 * p.amount, paid_at: new Date(1000 * sec(p.at)).toISOString() }, sec(p.at));
+      keys[`${p.learner}|${p.at}`] = 'r' + id;
+    } else {
+      const day = dayOf(p.at), next = `2027-03-${day.slice(8)}`;
+      const id = rec(pid++, 'sxp_payment', p.learner, { sub: subOf(p.learner, '', p.what.split(', ')[0], p.amount, next), kind: 'month', what: p.what.split(', ')[1], period: day, cents: 100 * p.amount, fee: '', status: 'paid', due: day, paid_at: written(p.at), reference: 'SXP-' + pid, tries: 1, last_try: sec(p.at), open: '', applied: '1', watch: '' });
+      keys[`${p.learner}|${p.at}`] = 'p' + id;
+    }
+  }
+  const ids = {};
+  for (const r of O.refunds) {
+    ids[r.id] = rec(4000 + r.id, 'sxp_refund', `${r.learner}, R${r.amount}`, { state: r.state, source: keys[`${r.learner}|${r.paid}`] || '', sub: subs[r.learner] || 0, learner: r.learner, parent: r.parent, emails: '', what: r.what, paid_at: sec(r.paid), of: 100 * r.of, cents: 100 * r.amount, why: r.why, note: r.note, how: r.how, end: r.end ? '1' : '', by: by[r.by] || 0, at: sec(r.at),
+      decided_by: r.decided ? by[r.decided.by] || 0 : '', decided_at: r.decided ? sec(r.decided.at) : '', decided_note: r.decided ? r.decided.note : '', back_by: r.back ? by[r.back.by] || 0 : '', back_at: r.back ? sec(r.back.at) : '', back_ref: r.back ? r.back.ref : '' });
+  }
+  return { refunds: ids, keys, subs, people };
+}
+module.exports = { addMockOffice, addMockApplications, VIDEO_KEPT, addMockPlans, MATERIALS_AS_BUILT, PARENT, addParentNews, addSubscription, RES_SOME, RES_NONE, addResource, addMockResources, ASSESS_MORE, ASSESS_NONE, ASSESS_ALL_SENT, ASSESS_NONE_SENT, mockData, siteFromMock, addCourse, addAnnouncement, sast, gmt, local, mockAssessment, NEWS_AS_BUILT, FIRST_VISIT, mockTopics, mockSlots, TEAMS, empty, LEARNER, key, textHtml, RECORDING, PHOTO };

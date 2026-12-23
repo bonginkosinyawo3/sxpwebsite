@@ -105,7 +105,7 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,plans,reviews,tasklog,planner,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,reviews,payments,tasklog,planner,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="live" href="\/live-lessons\/"><svg[\s\S]*?<\/svg>Live Lessons<\/a>/.test(v.html), 'Live Lessons is not in an administrator\'s menu');
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
@@ -113,7 +113,7 @@ expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ step
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
 expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
-expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Task Logs /task-log/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'Settings /wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
+expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Payments /payments/', 'Task Logs /task-log/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'Settings /wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
 // nothing of a learner's Home: no tour, no Account Settings or Subscription in the profile menu. The next live lesson
 // of any course comes first, with View All and Join On Teams, which cannot be pressed yet and carries no link
 // (owner, 19 Dec: administrators "see and access everything, so courses, meeting links, timetables, everything")
@@ -161,7 +161,7 @@ for (const who of ['learner', 'parent']) {
 for (const who of ['staff', 'tutor', 'advisor']) expect(sentTo(visit('assessments', [`user=${who}`])) === '/dashboard/', `${who} on assessments was not sent Home`);
 const asked = html => [...html.matchAll(/<details class="fold"><summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
 const HELP = {
-  staff: ['Where do I check a Proof of Payment?', 'How does an applicant become a tutor?', 'How do I approve a task log?', 'Where do I change the timetable or a Teams link?', 'How do I cancel, move or add one lesson?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'How do I change my details or my password?'],
+  staff: ['How does an applicant become a tutor?', 'Where do I change the timetable or a Teams link?', 'How do I cancel, move or add one lesson?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'Where do I check a Proof of Payment?', 'What happens when a package payment fails?', 'How does a refund work?', 'How do I approve a task log?', 'How do I make someone a VA?', 'How do I change my details or my password?'],
   tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'How do I type a formula?', 'What if one of my lessons must move or be cancelled?', 'How do I say which live lesson a recording is of?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
   advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I see who is in a class?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
 };
@@ -193,7 +193,7 @@ expect(shortcuts(v.html).join(' | ') === 'Go To Tutor LMS /dashboard/my-courses 
 v = visit('resources', ['user=tutor']);
 expect(topLink(v.html) === '' && !/edit-link|wp-admin/.test(v.html), 'a kept-out tutor is offered Add Resource or Edit');
 v = visit('dashboard', ['user=staff']);
-expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 11, 'an administrator is kept out too');
+expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 12, 'an administrator is kept out too');
 
 // ---------- what waits: the demo videos ----------
 // Three applications with a demo video: Life Sciences still with the Subject Advisor and late, Mathematics with the
@@ -417,8 +417,8 @@ const busy = X => {
   logged(X, 721, TUTOR, 'Sipho Mokoena', '2027-01', { submitted: T(1, 18) });
   logged(X, 722, TUTOR2, 'Kagiso Molefe', '2027-01', { submitted: T(1, 19), decisions: [{ what: 'approved', at: T(3, 9), by: STAFF, name: 'Site Owner', comment: '', files: [] }] });
   // a payment that failed on a running subscription, and a paid one whose classes were not opened two hours ago
-  record(X, 731, 'sxp_sub', { state: 'running', learner: String(LEARNER), holder: '41', ended: '' });
-  record(X, 732, 'sxp_payment', { status: 'failed', sub: '731', what: 'monthly', due: '2027-02-07' });
+  record(X, 731, 'sxp_sub', { state: 'running', learner: String(LEARNER), holder: '41', ended: '', cancelled: '', year: '2027', curric: 'caps', grade: '11', subjects: 'Life Sciences|Mathematics', price: '500', day: '7', next: '2027-02-07', paid_until: '2027-02-06' });
+  record(X, 732, 'sxp_payment', { status: 'failed', sub: '731', kind: 'month', what: 'February 2027', period: '2027-02-07', due: '2027-02-07', cents: '50000', fee: '', tries: '1', last_try: String(T(7, 6)), open: '' });
   record(X, 733, 'sxp_payment', { status: 'paid', sub: '731', what: 'first', watch: '1', applied: '', paid_at: '2027-02-09 12:00' });
 };
 M = team(busy);
@@ -426,13 +426,13 @@ begin('what waits for the office', M.site);
 v = visit('dashboard', ['user=staff']);
 const SETTINGS = '/wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings';
 const OFFICE = [
-  '2 | Proofs Of Payment To Check | Check each against the bank account, then choose Confirmed by Staff. Waiting for 3 days. | Open Registrations [btn] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=to_check',
+  '2 | Proofs Of Payment To Check | Check each against the bank account, then choose Confirm Payment. Waiting for 3 days. | Open Payments [btn] /payments/',
   '1 | New Tutor Application | Read it, then choose Shortlisted or Not Shortlisted. New today. | Open Applications [btn] /wp-admin/edit.php?post_type=sxp_application',
   '1 | Tutor Dashboard To Open | Nandi Mthembu has signed the tutor agreement. Waiting since yesterday. | Open Demo Reviews [btn] /demo-reviews/?id=713',
   '1 | Task Log To Approve | A submitted month waits to be approved or rejected. | Open Task Log [btn] /task-log/?month=2027-01',
   '1 | Task Log To Pay | An approved month is not marked as paid yet. Choose Mark As Paid once the payment is made. | Open Task Log [btn] /task-log/?month=2027-01',
   '1 | Paid Package Not Set Up | The money is in and the classes are not open. Open the payment to see whose it is. New today. | Open Package Payments [btn] /wp-admin/edit.php?post_type=sxp_payment',
-  '1 | Package Payment Failed | The card is tried again by itself and the family has been emailed. Classes close when the days of grace end. Waiting for 2 days. | Open Subscriptions [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_sub',
+  '1 | Package Payment Failed | The card is tried again by itself and the family has been emailed. Classes close when the days of grace end. Waiting for 2 days. | Open Payments [btn btn-ghost] /payments/?tab=behind',
   '2 | Registered With No Package | Each family is reminded twice by email. A call or a WhatsApp may help. Waiting for 3 days. | Open The List [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=no_package',
 ];
 expect(JSON.stringify(waits(section(v.html, 'Waiting For The Office'))) === JSON.stringify(OFFICE), `what waits for the office: ${JSON.stringify(waits(section(v.html, 'Waiting For The Office')), null, 1)}`);

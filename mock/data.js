@@ -568,38 +568,41 @@ SXP.reviewForm = {
 })();
 
 // ----- The office (the owner, 23 Dec): what the VA Dashboard and the directors' show. Everyone and every amount here is made up. -----
-// proofs: registration fee proofs to check, with what the site's first look at the file found.
-// behind: package payments that failed, in their 7 days of grace (tried again on day 2 and day 5; R60 late fee).
+// proofs: registration fee proofs to check, with what the site's first look at the file found (file: pdf or jpg).
+// behind: package payments that failed, in their 7 days of grace (tried again on day 2 and day 5; R60 late fee). failed: the billing
+// date, when the card was first tried. tried: the tries after it.
 // refunds: asked (waits for a director), approved (to pay back), paid (paid back) or declined. by: who recorded it (SXP.office.people).
-// payments: the latest package payments and registration fees, family by family. No totals here: those are the directors' (overview).
+// payments: the latest package payments and registration fees, family by family, newest first. A payment that failed shows when the
+// card was last tried and what is due (the late fee joins it a day after the billing date). No totals here: those are the directors' (overview).
 // did: what the office did, for the directors' Activity. people: the office, for the directors' Team.
 (function(){
   const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime();
   SXP.office = {
     regFee:125, lateFee:60,
     proofs:[
-      { id:1042, learner:'Anele Mthembu', course:'CAPS Grade 11', parent:'Nokuthula Mthembu', ref:'REG-1042', at:t(2027,2,8,19,12), file:'Proof of payment.pdf', look:'The PDF mentions R125 and REG-1042.' },
-      { id:1047, learner:'Kabelo Mokoena', course:'IEB Grade 12', parent:'Refilwe Mokoena', ref:'REG-1047', at:t(2027,2,9,7,40), file:'IMG 2291.jpg', look:'A photo. The site reads PDFs only, so check this one by eye.' }
+      { id:1042, learner:'Anele Mthembu', year:2027, parent:'Nokuthula Mthembu', ref:'REG-1042', at:t(2027,2,8,19,12), file:'pdf', look:'The PDF shows R125, our account number and the reference REG-1042.' },
+      { id:1047, learner:'Kabelo Mokoena', year:2027, parent:'Refilwe Mokoena', ref:'REG-1047', at:t(2027,2,9,7,40), file:'jpg', look:'Check by eye. The site cannot read a photo or a screenshot.' }
     ],
     behind:[
-      { id:311, learner:'Sipho Dlamini', parent:'Thembi Dlamini', pack:'CAPS, 3 subjects', amount:700, failed:t(2027,2,6,6,0), why:'The bank declined the card.', tried:[t(2027,2,8,6,0)], next:t(2027,2,11,6,0), ends:t(2027,2,13,6,0) },
-      { id:324, learner:'Lindiwe Khoza', parent:'Sibusiso Khoza', pack:'IEB, 2 subjects', amount:900, failed:t(2027,2,9,6,0), why:'The card has expired.', tried:[], next:t(2027,2,11,6,0), ends:t(2027,2,16,6,0) }
+      { id:311, learner:'Sipho Dlamini', parent:'Thembi Dlamini', pack:'CAPS 3 Subjects', amount:700, failed:t(2027,2,6,6,0), tried:[t(2027,2,8,6,0)], next:t(2027,2,11,6,0), ends:t(2027,2,13,6,0) },
+      { id:324, learner:'Lindiwe Khoza', parent:'Sibusiso Khoza', pack:'IEB 2 Subjects', amount:900, failed:t(2027,2,9,6,0), tried:[], next:t(2027,2,11,6,0), ends:t(2027,2,16,6,0) }
     ],
     refunds:[
-      { id:7, learner:'Ayesha Patel', parent:'Farida Patel', what:'CAPS, 2 subjects', paid:t(2027,2,5,10,2), amount:500, of:500, why:'Changed their mind within 7 days', note:'Asked by email on Monday. No live lesson attended and no recording watched.', how:'Paystack', end:true, at:t(2027,2,8,11,30), by:3, state:'asked' },
-      { id:6, learner:'Thando Zwane', parent:'Busi Zwane', what:'CAPS, 1 subject', paid:t(2027,2,1,8,15), amount:300, of:300, why:'Charged twice', note:'The card was charged twice on the same morning.', how:'Paystack', end:false, at:t(2027,2,2,9,0), by:3, state:'approved', decided:{at:t(2027,2,2,16,20),by:2,note:''} },
+      { id:7, learner:'Ayesha Patel', parent:'Farida Patel', what:'CAPS 2 Subjects, February 2027', paid:t(2027,2,5,10,2), amount:500, of:500, why:'Changed their mind within 7 days', note:'Asked by email on Monday. No live lesson attended and no recording watched.', how:'Paystack', end:true, at:t(2027,2,8,11,30), by:3, state:'asked' },
+      { id:6, learner:'Thando Zwane', parent:'Busi Zwane', what:'CAPS 1 Subject, February 2027', paid:t(2027,2,1,8,16), amount:300, of:300, why:'Charged twice', note:'The card was charged twice on the same morning.', how:'Paystack', end:false, at:t(2027,2,2,9,0), by:3, state:'approved', decided:{at:t(2027,2,2,16,20),by:2,note:''} },
       { id:5, learner:'Neo Molefe', parent:'Karabo Molefe', what:'Registration fee', paid:t(2027,1,18,12,0), amount:125, of:125, why:'Charged twice', note:'Paid by card and by EFT.', how:'EFT', end:false, at:t(2027,1,19,9,30), by:3, state:'paid', decided:{at:t(2027,1,19,13,0),by:2,note:''}, back:{at:t(2027,1,20,10,0),by:3,ref:'EFT 20 January'} }
     ],
     payments:[
-      { at:t(2027,2,9,6,0), learner:'Lindiwe Khoza', what:'IEB, 2 subjects', amount:900, state:'failed', how:'Card' },
-      { at:t(2027,2,8,19,5), learner:'Anele Mthembu', what:'Registration fee', amount:125, state:'check', how:'EFT' },
-      { at:t(2027,2,8,9,14), learner:'Thabo Nkosi', what:'CAPS, 3 subjects', amount:700, state:'paid', how:'Card' },
-      { at:t(2027,2,7,15,41), learner:'Zinhle Ngcobo', what:'CAPS, 4 subjects', amount:850, state:'paid', how:'Card' },
-      { at:t(2027,2,6,6,0), learner:'Sipho Dlamini', what:'CAPS, 3 subjects', amount:700, state:'failed', how:'Card' },
-      { at:t(2027,2,5,10,2), learner:'Ayesha Patel', what:'CAPS, 2 subjects', amount:500, state:'paid', how:'Card' },
-      { at:t(2027,2,4,18,30), learner:'Mpho Sithole', what:'IEB, 3 subjects', amount:1250, state:'paid', how:'Card' },
-      { at:t(2027,2,1,8,16), learner:'Thando Zwane', what:'CAPS, 1 subject', amount:300, state:'refund', how:'Card' },
-      { at:t(2027,2,1,8,15), learner:'Thando Zwane', what:'CAPS, 1 subject', amount:300, state:'paid', how:'Card' },
+      { at:t(2027,2,9,7,40), learner:'Kabelo Mokoena', what:'Registration fee', amount:125, state:'check', how:'EFT' },
+      { at:t(2027,2,9,6,0), learner:'Lindiwe Khoza', what:'IEB 2 Subjects, February 2027', amount:900, state:'failed', how:'Card' },
+      { at:t(2027,2,8,19,12), learner:'Anele Mthembu', what:'Registration fee', amount:125, state:'check', how:'EFT' },
+      { at:t(2027,2,8,9,14), learner:'Thabo Nkosi', what:'CAPS 3 Subjects, February 2027', amount:700, state:'paid', how:'Card' },
+      { at:t(2027,2,8,6,0), learner:'Sipho Dlamini', what:'CAPS 3 Subjects, February 2027', amount:760, state:'failed', how:'Card' },
+      { at:t(2027,2,7,15,41), learner:'Zinhle Ngcobo', what:'CAPS 4 Subjects, February 2027', amount:850, state:'paid', how:'Card' },
+      { at:t(2027,2,5,10,2), learner:'Ayesha Patel', what:'CAPS 2 Subjects, February 2027', amount:500, state:'refund', how:'Card' },
+      { at:t(2027,2,4,18,30), learner:'Mpho Sithole', what:'IEB 3 Subjects, February 2027', amount:1250, state:'paid', how:'Card' },
+      { at:t(2027,2,1,8,16), learner:'Thando Zwane', what:'CAPS 1 Subject, February 2027', amount:300, state:'refund', how:'Card' },
+      { at:t(2027,2,1,8,15), learner:'Thando Zwane', what:'CAPS 1 Subject, February 2027', amount:300, state:'paid', how:'Card' },
       { at:t(2027,1,18,12,0), learner:'Neo Molefe', what:'Registration fee', amount:125, state:'refunded', how:'Card' }
     ],
     people:[

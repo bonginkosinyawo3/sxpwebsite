@@ -381,6 +381,15 @@ From the first brief (5 Dec), still true of a VA: access to everything except ad
 | What the office did, and who did it | No | No | Yes |
 
 - A VA has no Task Log of their own: VAs clock in on Connecteam.
+- **Payments** (built 23 Dec, **Proposed**; how it works: `site/README.md`, "How Payments goes"). Claude's choices, for the owner to confirm:
+  - The site moves no refund money itself. It is paid back by hand, in Paystack or by EFT, and then marked as paid back.
+  - A director approves each refund, also one a director recorded.
+  - A refund ticked "End the subscription" ends the package the moment a director approves it.
+  - A payment that came by EFT is paid back by EFT.
+  - The family is emailed when the refund is marked as paid back, not when it is recorded or approved.
+  - Ending a subscription from Behind ends it at once, after one "are you sure".
+  - The bank's reason for a failed card is not shown, because the site does not keep it.
+  - A line is kept for the directors each time the office confirms a fee, ends a subscription or touches a refund (kept 400 days).
 - A VA is kept out of every WP Admin screen but the ones in the table.
 
 **Not built yet:** enquiries from the Contact page as a list on the VA Dashboard (today they arrive by email); a family's notes (who called, when, what was said); Connecteam's hours on the dashboards (it needs Connecteam's Expert plan or higher; see `STATUS.md`).

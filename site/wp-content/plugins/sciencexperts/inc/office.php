@@ -253,6 +253,12 @@ function sxp_office_rows() {
 		);
 	}
 
+	// Refunds a director approved, which wait to be paid back (inc/payments.php).
+	$back = $pay ? sxp_pay_back_row() : null;
+	if ( $back ) {
+		$rows[] = $back;
+	}
+
 	// A paid package whose accounts or classes could not be made. The hourly run keeps trying.
 	$hour  = sxp_now()->modify( '-1 hour' )->format( 'Y-m-d H:i' );
 	$stuck = 0;
@@ -277,10 +283,14 @@ function sxp_office_rows() {
 		);
 	}
 
-	// Subscriptions with a payment that failed and is still owed.
+	// Subscriptions with a payment that failed and is still owed: the Payments page's Behind list when it is there.
 	$failed = array();
 	$since  = array();
-	foreach ( sxp_bill_record_find( 'sxp_payment', 'status', 'failed' ) as $id ) {
+	foreach ( $pay ? sxp_pay_behind() : array() as $row ) {
+		$failed[ (int) $row['id'] ] = true;
+		$since[]                    = sxp_office_moment( $row['due'] );
+	}
+	foreach ( $pay ? array() : sxp_bill_record_find( 'sxp_payment', 'status', 'failed' ) as $id ) {
 		$payment = sxp_payment_get( $id );
 		$sub     = $payment ? sxp_sub_get( (int) $payment['sub'] ) : null;
 		if ( $sub && '' === $sub['ended'] ) {

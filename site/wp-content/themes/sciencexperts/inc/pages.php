@@ -40,6 +40,7 @@ function sxp_pages() {
 		'demo-reviews'      => 'Demo Reviews',
 		'task-log'          => 'Task Log',
 		'planner'           => 'Year Planner',
+		'payments'          => 'Payments',
 	) + sxp_legal_pages();
 }
 

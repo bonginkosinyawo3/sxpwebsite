@@ -105,6 +105,8 @@ Last updated: 2026-12-17. Facts live in the linked files; this page tracks progr
 - **The directors' dashboard** is to be "comprehensive to include all functionalities and full oversight".
 - **Who may do what** is one table in `plan/requirements.md`, section 6 (Claude's, **Proposed**).
 - **To build "properly"** (the owner's word): ATPs, the session observation form, and marked scripts returned to learners.
+- **Built, 23 Dec (Proposed, never run inside WordPress):** the role Virtual Assistant and the Payments tick, with who may do what (`site/README.md`, "How the office's roles go"); the VA's Home; and the **Payments** page for a Payments VA and a director: proofs to check, families behind, refunds and History (`site/README.md`, "How Payments goes"). The choices for the owner to confirm are listed in `plan/requirements.md`, section 6. The owner's proof steps are 43 and 44 of `site/README.md`.
+- **Still to build for 23 Dec:** the directors' Overview on the dashboard (the year, the team, what the office did).
 - **Side question, answered:** Connecteam (the VAs' clocking in, timesheets and chats) can be joined to the site in part. It has a programming interface for the time clock, timesheets and chat, and it needs Connecteam's Expert plan or higher (one of Connecteam's own pages says Enterprise: to check on the owner's plan). Not built.
 
 ## Decided by the owner (2026-12-10)

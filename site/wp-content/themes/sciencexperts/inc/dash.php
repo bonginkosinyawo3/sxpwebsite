@@ -120,6 +120,7 @@ function sxp_dash_own_pages() {
 		'demo-reviews'  => 'reviews',
 		'task-log'      => 'tasklog',
 		'planner'       => 'planner',
+		'payments'      => 'payments',
 	);
 }
 
@@ -177,6 +178,13 @@ function sxp_dash_tasklog() {
 }
 
 /**
+ * Does the person logged in have the Payments page? A Payments VA and a director (the plugin's inc/payments.php).
+ */
+function sxp_dash_payments() {
+	return sxp_dash_is_team() && function_exists( 'sxp_pay_tabs' ) && current_user_can( 'sxp_payments' );
+}
+
+/**
  * Does the person logged in have the Year Planner? Everyone on the team (the plugin's inc/planner.php).
  */
 function sxp_dash_planner() {
@@ -206,12 +214,15 @@ function sxp_dash_menu() {
 		// More on a phone as well.
 		// Since 23 Dec the office is the directors and the VAs (the plugin's inc/va.php): where these lines say an
 		// administrator, a VA has the same pages, and Task Logs only with Payments ticked (a VA has no log of their own).
+		// Payments (23 Dec) is a Payments VA's and a director's, under More on a phone.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
 			'plans'         => array( 'Class Plans', 'Plans', sxp_url( 'plans' ), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' ),
 		) : array() ) + ( sxp_dash_reviews() ? array(
 			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
+		) : array() ) + ( sxp_dash_payments() ? array(
+			'payments'      => array( 'Payments', '', sxp_url( 'payments' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>' ),
 		) : array() ) + ( sxp_dash_tasklog() ? array(
 			'tasklog'       => array( current_user_can( 'sxp_payments' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
 		) : array() ) + ( sxp_dash_planner() ? array(
@@ -712,6 +723,11 @@ add_action(
 		}
 		// The Task Log is for a tutor, a Subject Advisor and an administrator.
 		if ( 'tasklog' === $own && ! sxp_dash_tasklog() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// Payments is a Payments VA's and a director's.
+		if ( 'payments' === $own && ! sxp_dash_payments() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

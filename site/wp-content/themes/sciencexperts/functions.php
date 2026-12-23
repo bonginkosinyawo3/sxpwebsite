@@ -86,7 +86,7 @@ add_action(
 		}
 
 		// The dashboard pages that show live lessons keep their words and Join buttons current (inc/live.php).
-		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner' ) ) ) {
+		if ( $dash && ! is_page( array( 'timetable', 'help', 'announcements', 'account-settings', 'assessments', 'resources', 'subscription', 'class-plans', 'demo-reviews', 'task-log', 'planner', 'payments' ) ) ) {
 			wp_enqueue_script(
 				'sxp-live',
 				get_theme_file_uri( 'assets/js/live.js' ),
@@ -148,6 +148,20 @@ add_action(
 				get_theme_file_uri( 'assets/js/task-log.js' ),
 				array( 'sxp-dash', 'sxp-file-box' ),
 				sxp_asset_version( 'assets/js/task-log.js' ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
+
+		// Payments: its forms over the page and the list under Find A Learner (page-payments.php).
+		if ( is_page( 'payments' ) ) {
+			wp_enqueue_script(
+				'sxp-payments',
+				get_theme_file_uri( 'assets/js/payments.js' ),
+				array( 'sxp-dash' ),
+				sxp_asset_version( 'assets/js/payments.js' ),
 				array(
 					'strategy'  => 'defer',
 					'in_footer' => true,

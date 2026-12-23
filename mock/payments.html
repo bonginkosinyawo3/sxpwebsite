@@ -420,6 +420,7 @@ DASH.face();
 // To Check: the proofs of payment for the registration fee. Behind: package payments that failed, in their days of grace.
 // Refunds: a Payments VA records one, a director approves or declines it, and the Payments VA pays it back and marks it.
 // History: the latest payments. Everyone and every amount is made up; what is done here is kept in this browser. Proposed.
+// The live page is the theme's page-payments.php, and is held against this one by site/tests/compare-payments.js.
 (function(){
   const O=TEAM.office, esc=TEAM.esc, fmt=TEAM.fmt, box=document.getElementById('pay'), now=DASH.now, dir=O.dir;
   if(!O.money){ location.replace('team.html'); return; }
@@ -441,10 +442,10 @@ DASH.face();
     const count={check:pr.length,behind:bh.length,refunds:rf.filter(r=>r.state===(dir?'asked':'approved')).length};
     let html=`<div class="pl-tools pay-tools"><div class="pl-seg pay-seg">${TABS.map(t=>`<a href="#" data-tab="${t[0]}"${tab===t[0]?' aria-current="true"':''}>${t[1]}${count[t[0]]?`<i>${count[t[0]]}</i>`:''}</a>`).join('')}</div>${tab==='refunds'?'<div class="pl-acts"><a class="btn btn-blue" href="#" data-new>Record A Refund</a></div>':''}</div>`;
     if(tab==='check'){
-      html+=sec('Proofs Of Payment To Check',pr.map(p=>row(`${esc(p.learner)}, ${p.ref}`,`${p.course}. The registration fee of ${fmt(SXP.office.regFee)}. Sent ${stamp(p.at)}.`,`<a class="btn" href="#" data-proof="${p.id}">Check Proof</a>`)),'No proofs are waiting.');
+      html+=sec('Proofs Of Payment To Check',pr.map(p=>row(`${esc(p.learner)}, ${p.ref}`,`For ${p.year}. The registration fee of ${fmt(SXP.office.regFee)}. Sent ${stamp(p.at)}.`,`<a class="btn" href="#" data-proof="${p.id}">Check Proof</a>`)),'No proofs are waiting.');
     } else if(tab==='behind'){
       html+=sec('Behind On Payment',bh.map(b=>{ const f=fee(b);
-        return row(`${esc(b.learner)}, ${b.pack}`,`${fmt(b.amount+f)} is due${f?`: ${fmt(b.amount)} and the ${fmt(f)} late fee`:''}. ${b.why} Next try on ${day(b.next)}. Classes close on ${day(b.ends)}.`,`<a class="btn btn-ghost" href="#" data-behind="${b.id}">View</a>`); }),'Nobody is behind on payment.');
+        return row(`${esc(b.learner)}, ${b.pack}`,`${fmt(b.amount+f)} is due${f?`: ${fmt(b.amount)} and the ${fmt(f)} late fee`:''}. Next try on ${day(b.next)}. Classes close on ${day(b.ends)}.`,`<a class="btn btn-ghost" href="#" data-behind="${b.id}">View</a>`); }),'Nobody is behind on payment.');
     } else if(tab==='refunds'){
       const r=(x,primary)=>row(`${esc(x.learner)}, ${fmt(x.amount)}`,`${x.what}. ${x.why}. Recorded by ${esc(O.who(x.by))} ${stamp(x.at)}.`,`${tag(x)}<a class="btn${primary?'':' btn-ghost'}" href="#" data-refund="${x.id}">View</a>`);
       const ask=rf.filter(x=>x.state==='asked'), back=rf.filter(x=>x.state==='approved'), done=rf.filter(x=>x.state==='paid'||x.state==='declined');
@@ -456,7 +457,7 @@ DASH.face();
       const list=SXP.office.payments.filter(p=>!find||p.learner.toLowerCase().includes(find.toLowerCase()));
       html+=`<section class="sec"><div class="sec-head"><h2>Latest Payments</h2></div>
         <div class="field pay-find"><label for="pay-find">Find A Learner</label><input id="pay-find" type="search" value="${esc(find)}" autocomplete="off"></div>
-        ${list.length?`<div class="card pays hist">${list.map(p=>`<div class="pay-row"><div><h3>${esc(p.learner)}</h3><p>${p.what}. ${at(p.at)}. ${p.how}.</p></div><div class="pay-amt">${fmt(p.amount)}</div><span class="state ${P[p.state][0]}">${P[p.state][1]}</span></div>`).join('')}</div>`:none('No payments for that name.')}</section>`;
+        <div id="pay-hist">${list.length?`<div class="card pays hist">${list.map(p=>`<div class="pay-row"><div><h3>${esc(p.learner)}</h3><p>${p.what}. ${at(p.at)}. ${p.how}.</p></div><div class="pay-amt">${fmt(p.amount)}</div><span class="state ${P[p.state][0]}">${P[p.state][1]}</span></div>`).join('')}</div>`:none('No payments for that name.')}</div></section>`;
     }
     box.innerHTML=html+`<p class="mock-tools">Mock only. See this page as <a href="payments.html?as=pva&tab=${tab}">a Payments VA</a> or <a href="payments.html?as=director&tab=${tab}">a director</a>. Everyone and every amount here is made up. On the live site a family is emailed when its proof is confirmed and when a refund is paid back; the directors are emailed when a refund is recorded, and the Payments VA when one is approved or declined. Nothing here adds up: the totals are on the directors' Overview.</p>`;
     if(tab==='history'&&find){ const i=document.getElementById('pay-find'); i.focus(); i.setSelectionRange(find.length,find.length); }
@@ -465,17 +466,18 @@ DASH.face();
   // Check Proof Of Payment: the registration's reference and amount, the file, and what the site's first look found
   function proofSheet(id){
     const p=O.proofs().find(x=>x.id===+id); if(!p)return;
-    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Check Proof Of Payment</h2><p class="when">${esc(p.learner)}, ${p.course}</p></div></div>
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Check Proof Of Payment</h2><p class="when">${esc(p.learner)}, for ${p.year}</p></div></div>
       <dl class="pl-facts">${fact('Reference',p.ref)}${fact('Amount',fmt(SXP.office.regFee))}${fact('Parent',esc(p.parent))}${fact('Sent',at(p.at))}${fact('First Look',p.look)}</dl>
-      <ul class="resources pay-file"><li><a href="#" data-nofile><span class="ft">${/pdf$/i.test(p.file)?'PDF':'IMG'}</span>${esc(p.file)}</a></li></ul>
+      <ul class="resources pay-file"><li><a href="#" data-nofile><span class="ft">${/pdf$/i.test(p.file)?'PDF':'IMG'}</span>Proof Of Payment</a></li></ul>
       <p class="f-hint">Compare the proof with the bank account before you confirm. The family is emailed once it is confirmed.</p>
       <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="button" data-confirm="${p.id}">Confirm Payment</button></div>`);
   }
   // A package payment that failed: what is due, what was tried, and when classes close. Ending it is asked twice.
+  const tried=b=>{ const n=1+b.tried.length, last=b.tried.length?b.tried[b.tried.length-1]:b.failed; return (n===1?'Once, ':n===2?'Twice, the last time ':n+' times, the last time ')+stamp(last); };
   function behindSheet(id,sure){
     const b=O.behind().find(x=>x.id===+id); if(!b)return; const f=fee(b);
     TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Package Payment</h2><p class="when">${esc(b.learner)}, ${b.pack}</p></div></div>
-      <dl class="pl-facts">${fact('Due',fmt(b.amount+f)+(f?`: ${fmt(b.amount)} and the ${fmt(f)} late fee`:''))}${fact('Parent',esc(b.parent))}${fact('Failed',at(b.failed)+'. '+b.why)}${fact('Tried Again',b.tried.map(at).join(', '))}${fact('Next Try',day(b.next))}${fact('Classes Close',day(b.ends))}</dl>
+      <dl class="pl-facts">${fact('Due',fmt(b.amount+f)+(f?`: ${fmt(b.amount)} and the ${fmt(f)} late fee`:''))}${fact('Parent',esc(b.parent))}${fact('Billing Date',day(b.failed))}${fact('Card Tried',tried(b))}${fact('Next Try',day(b.next))}${fact('Classes Close',day(b.ends))}</dl>
       <p class="f-hint">${sure?'End this subscription now? Classes close at once and the card is not charged again.':'The family can pay at any time with Retry Payment on their Subscription page. The late fee is cleared with that payment.'}</p>
       <div class="sheet-foot">${sure?`<button class="btn btn-ghost" type="button" data-keep="${b.id}">Keep It</button><button class="btn btn-blue" type="button" data-end-now="${b.id}">End Subscription</button>`
         :`<button class="btn btn-ghost" type="button" data-end="${b.id}">End Subscription</button><button class="btn btn-blue" type="button" data-close>Close</button>`}</div>`);
@@ -504,7 +506,7 @@ DASH.face();
   // Record A Refund: one payment, how much of it, why, and how it is paid back
   const WHY=['Changed their mind within 7 days','Charged twice','A live lesson did not take place','Other'];
   function newSheet(){
-    const paid=SXP.office.payments.filter(p=>p.state==='paid');
+    const paid=SXP.office.payments.filter(p=>['paid','refund','refunded'].includes(p.state));
     TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">Record A Refund</h2><p class="when">A director approves it before it is paid back</p></div></div>
       <form class="sheet-form pl-form" novalidate data-new-form>
         <div class="field" data-f="pay"><label for="rf-pay">Payment</label><select id="rf-pay"><option value="">Choose a payment</option>${paid.map((p,i)=>`<option value="${i}">${esc(p.learner)}, ${p.what}, ${fmt(p.amount)}, ${day(p.at)}</option>`).join('')}</select><small class="f-err" hidden></small></div>
@@ -541,7 +543,7 @@ DASH.face();
     if(dec&&dir){ const what=dec.dataset.decide, note=b.querySelector('#rf-note').value.trim();
       if(bad(form,'note',what==='declined'&&!note?'Say why the refund is declined.':''))return;
       O.refund(id,{state:what,decided:{at:now.getTime(),by:O.id,note}}); O.note('Payments',(what==='approved'?'Approved':'Declined')+' the refund of '+fmt(r.amount)+' for '+r.learner+'.');
-      TEAM.sheet.close(); draw(); DASH.toast(what==='approved'?'Refund approved. The Payments VA was emailed.':'Refund declined. The Payments VA was emailed.'); return; }
+      TEAM.sheet.close(); draw(); DASH.toast(what==='approved'?'Refund approved. It waits to be paid back.':'Refund declined.'); return; }
     if(t.closest('[data-back]')){ const ref=b.querySelector('#rf-ref').value.trim();
       if(bad(form,'ref',ref?'':r.how==='EFT'?'Type the date of the EFT.':'Type the reference Paystack gave the refund.'))return;
       O.refund(id,{state:'paid',back:{at:now.getTime(),by:O.id,ref}}); O.note('Payments','Marked the refund of '+fmt(r.amount)+' for '+r.learner+' as paid back.');
@@ -549,7 +551,7 @@ DASH.face();
   });
   TEAM.sheet.body.addEventListener('submit',e=>{
     const form=e.target.closest('form'); if(!form)return; e.preventDefault(); if(!form.hasAttribute('data-new-form'))return;
-    const b=TEAM.sheet.body, paid=SXP.office.payments.filter(p=>p.state==='paid'), i=b.querySelector('#rf-pay').value, p=paid[+i];
+    const b=TEAM.sheet.body, paid=SXP.office.payments.filter(p=>['paid','refund','refunded'].includes(p.state)), i=b.querySelector('#rf-pay').value, p=paid[+i];
     const amount=b.querySelector('#rf-amount').value.trim(), why=b.querySelector('#rf-why').value, note=b.querySelector('#rf-new-note').value.trim();
     let stop=bad(form,'pay',i===''?'Choose the payment to refund.':'');
     stop=bad(form,'amount',!/^\d+$/.test(amount)||+amount<1?'Type the amount in rand, without cents.':p&&+amount>p.amount?`This payment was ${fmt(p.amount)}. A refund cannot be more.`:'')||stop;
@@ -557,7 +559,7 @@ DASH.face();
     if(stop)return;
     O.addRefund({learner:p.learner,parent:'',what:p.what,paid:p.at,amount:+amount,of:p.amount,why,note,how:b.querySelector('#rf-how').value,end:p.what!=='Registration fee'&&b.querySelector('#rf-end').checked});
     O.note('Payments','Recorded a refund of '+fmt(+amount)+' for '+p.learner+'. It waits for a director.');
-    TEAM.sheet.close(); tab='refunds'; draw(); DASH.toast('The refund was recorded. The directors were emailed.');
+    TEAM.sheet.close(); tab='refunds'; draw(); DASH.toast('The refund was recorded. It waits for a director.');
   });
   draw();
 })();

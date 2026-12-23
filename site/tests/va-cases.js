@@ -67,8 +67,8 @@ function office(more = () => {}) {
   record(M, 711, 'sxp_application', { status: 'received', full_name: 'Dineo Radebe', job_title: 'Gr. 11 CAPS Mathematics Tutor', personal_email: 'dineo@example.com' }, { at: T(9, 8) });
   record(M, 713, 'sxp_application', { status: 'shortlisted', outcome: 'approved', signed_at: String(T(8, 9)), signed_name: 'Nandi Mthembu', full_name: 'Nandi Mthembu', job_title: 'Gr. 11 CAPS Life Sciences Tutor' });
   logged(M, 721, TUTOR, 'Sipho Mokoena', '2027-01', { submitted: T(1, 18) });
-  record(M, 731, 'sxp_sub', { state: 'running', learner: String(LEARNER), holder: '41', ended: '' });
-  record(M, 732, 'sxp_payment', { status: 'failed', sub: '731', what: 'monthly', due: '2027-02-07' });
+  record(M, 731, 'sxp_sub', { state: 'running', learner: String(LEARNER), holder: '41', ended: '', cancelled: '', year: '2027', curric: 'caps', grade: '11', subjects: 'Life Sciences|Mathematics', price: '500', day: '7', next: '2027-02-07', paid_until: '2027-02-06' });
+  record(M, 732, 'sxp_payment', { status: 'failed', sub: '731', kind: 'month', what: 'February 2027', period: '2027-02-07', due: '2027-02-07', cents: '50000', fee: '', tries: '1', last_try: String(T(7, 6)), open: '' });
   more(M);
   return M;
 }
@@ -124,7 +124,7 @@ expect(!/Edit In Tutor LMS/.test(v.html), 'a VA is offered Edit In Tutor LMS');
 begin('a Payments VA\'s Home', M.site);
 v = visit('dashboard', ['user=pva']);
 expect(text(v.html).includes('Payments Virtual Assistant'), 'what a Payments VA is called');
-same(menu(v.html), 'home,reviews,tasklog,planner,courses,live,timetable,announcements,resources', 'a Payments VA\'s menu');
+same(menu(v.html), 'home,reviews,payments,tasklog,planner,courses,live,timetable,announcements,resources', 'a Payments VA\'s menu');
 expect(/<a data-key="tasklog"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Task Logs<\/a>/.test(v.html), 'Task Logs in a Payments VA\'s menu');
 a = waits(section(v.html, 'Awaiting Your Action')).map(x => x.split(' | ')[1]);
 same(a, ['Proofs Of Payment To Check', 'New Tutor Application', 'Tutor Dashboard To Open', 'Task Log To Approve', 'Package Payment Failed', 'Registered With No Package'], 'what waits for a Payments VA: both kinds of rows');

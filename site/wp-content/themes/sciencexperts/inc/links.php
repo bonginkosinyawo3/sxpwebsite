@@ -51,6 +51,7 @@ function sxp_url( $key, $args = array() ) {
 		'tasklog'      => '/task-log/',
 		// The team's page: the year's calendar, with its events and their tasks (?view=, ?at=, ?event=).
 		'planner'      => '/planner/',
+		'payments'     => '/payments/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

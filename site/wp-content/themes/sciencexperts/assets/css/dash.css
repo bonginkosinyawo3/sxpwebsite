@@ -1271,4 +1271,9 @@ body.dash .card.ov-bars{padding:14px 32px}
   .pays.hist .pay-row .state{grid-column:1}
   .pay-find{max-width:none}
 }
+/* the narrowest phones: the four parts of Payments stand two by two, so their names stay a size that reads */
+@media (max-width:380px){
+  .pl-seg.pay-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .pl-seg.pay-seg a{font-size:15px}
+}
 

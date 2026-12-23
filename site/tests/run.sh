@@ -167,6 +167,12 @@
 #  39. who the office is (owner, 23 Dec): a director, a VA and a Payments VA, the two rights and what each may
 #      reach: Home and its lists, the menu, the pages a VA is kept off, the screens, files and saves of WP Admin,
 #      what a VA reads on a registration and an application, the Payments tick, and a site with no VA (va-cases.js)
+#  40. Payments, family by family (owner, 23 Dec): who gets the page; a proof checked and the fee confirmed; a family
+#      that is behind and End Subscription; a refund recorded, approved or declined by a director and marked as
+#      paid back, with who is emailed at each step; History and Find A Learner; the rows on Home; and the lines
+#      kept for the directors (pay-cases.js); the page and every form against the mock's payments.html at five
+#      screen sizes, Find A Learner as it is typed, and the forms with JavaScript off (compare-payments.js, which
+#      serves the pages itself on a spare port)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -228,6 +234,7 @@ node "$HERE/assess-do-cases.js" "$THEME" "$OUT/assess-do-cases" || true
 node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
 node "$HERE/va-cases.js" "$THEME" "$OUT/va-cases" || true
+node "$HERE/pay-cases.js" "$THEME" "$OUT/pay-cases" || true
 node "$HERE/formula-cases.js" "$THEME" "$OUT/formula-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
@@ -269,6 +276,7 @@ node "$HERE/compare-plans.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-eye.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-reviews.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-task-log.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-payments.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-planner.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true
