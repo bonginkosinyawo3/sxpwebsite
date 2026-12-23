@@ -146,7 +146,7 @@ function mockAssessment(a) {
   else Object.assign(step, { due: sast(a.due), marks: a.marks, paperFiles: a.paper ? mockFiles([a.paper]) : [] });
   step.sent = !a.done ? false : quiz
     ? { at: at(a.done.at), earned: a.questions.filter((q, n) => a.done.picks[n] === q.answer).length, total: a.questions.length, picks: a.done.picks }
-    : { at: at(a.done.at), mark: a.done.mark, markedAt: a.done.markedAt ? at(a.done.markedAt) : null, files: a.done.files, feedback: a.done.feedback };
+    : { at: at(a.done.at), mark: a.done.mark, markedAt: a.done.markedAt ? at(a.done.markedAt) : null, files: a.done.files, feedback: a.done.feedback, marked: a.done.marked };
   return step;
 }
 
