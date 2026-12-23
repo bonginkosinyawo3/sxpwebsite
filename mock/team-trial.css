@@ -20,13 +20,13 @@ body.tlook a,body.tlook .btn{-webkit-tap-highlight-color:transparent}
 body.tlook .app{grid-template-columns:264px 1fr}
 body.tlook .side{padding:30px 16px 22px;gap:28px;border-right:1px solid var(--tl-line)}
 body.tlook .side .logo{height:54px;margin-left:12px}
-body.tlook .side nav,body.tlook .side .side-foot{gap:3px}
-body.tlook .side nav a,body.tlook .side .side-foot a{position:relative;padding:11px 14px;border-radius:11px;font-size:16px;gap:13px;color:#454863}
+body.tlook .side nav,body.tlook .side .side-foot{gap:4px}
+body.tlook .side nav a,body.tlook .side .side-foot a{position:relative;padding:13px 16px;border-radius:11px;font-size:16px;gap:14px;color:#454863}
 body.tlook .side nav a .nav-ic,body.tlook .side .side-foot a .nav-ic{width:21px;height:21px;opacity:.8}
 body.tlook .side nav a:hover,body.tlook .side .side-foot a:hover{background:#f3f6fb;color:var(--tl-navy)}
 body.tlook .side nav a.active,body.tlook .side .side-foot a.active{background:var(--tl-tint);color:var(--tl-navy);font-weight:700}
 body.tlook .side nav a.active .nav-ic,body.tlook .side .side-foot a.active .nav-ic{opacity:1}
-body.tlook .side nav a.active:before,body.tlook .side .side-foot a.active:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--blue)}
+body.tlook .side nav a.active:before,body.tlook .side .side-foot a.active:before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--blue)}
 body.tlook .side .side-foot{border-top:1px solid var(--tl-line);padding-top:14px}
 /* groups, told apart by space alone: Home; the people and the money; teaching; the year. The links are told apart by where
    they go, since the built pages no longer carry their names */
@@ -41,8 +41,8 @@ body.tlook .side nav a[href^="planner.html"]{order:30}
 body.tlook .side nav a[href^="task-log.html"]{order:31}
 body.tlook .side nav a[href^="overview.html"]{order:32}
 body.tlook[data-role="director"] .side nav a[href^="task-log.html"],body.tlook[data-role="pva"] .side nav a[href^="task-log.html"]{order:12}
-body.tlook .side nav a[href^="reviews.html"],body.tlook .side nav a[href^="planner.html"]{margin-top:14px}
-body.tlook[data-role="tutor"] .side nav a[href^="class-plans.html"],body.tlook[data-role="sa"] .side nav a[href^="marking.html"],body.tlook[data-role="director"] .side nav a[href^="marking.html"],body.tlook[data-role="pva"] .side nav a[href^="atp.html"]{margin-top:14px}
+body.tlook .side nav a[href^="reviews.html"],body.tlook .side nav a[href^="planner.html"]{margin-top:18px}
+body.tlook[data-role="tutor"] .side nav a[href^="class-plans.html"],body.tlook[data-role="sa"] .side nav a[href^="marking.html"],body.tlook[data-role="director"] .side nav a[href^="marking.html"],body.tlook[data-role="pva"] .side nav a[href^="atp.html"]{margin-top:18px}
 body.tlook[data-role="va"] .side nav a,body.tlook[data-role="pva"] .side nav a[href^="planner.html"]{margin-top:0}
 }
 
@@ -58,27 +58,27 @@ body.tlook.tlook-deep .side-close{background:rgba(255,255,255,.12);color:#fff}
 
 /* ---- the page ---- */
 body.tlook .content{padding:44px clamp(28px,3.6vw,56px) 120px;max-width:1240px}
-body.tlook .topbar{margin-bottom:32px}
+body.tlook .topbar{margin-bottom:38px}
 body.tlook .topbar h1{font-size:clamp(28px,2.6vw,36px);color:var(--tl-navy);letter-spacing:-.012em}
 body.tlook .topbar .sub{font-size:16px;margin-top:6px}
 body.tlook .avatar{width:44px;height:44px;font-size:17px;background:#5560e6}
-body.tlook .sec{margin-bottom:40px}
-body.tlook .sec-head{margin-bottom:14px}
+body.tlook .sec{margin-bottom:48px}
+body.tlook .sec-head{margin-bottom:18px}
 body.tlook .sec h2,body.tlook .sec-head h2{font-size:21px;color:var(--tl-navy);letter-spacing:-.005em}
 body.tlook .sec-head a{font-size:15px;color:var(--blue);transition:color .2s var(--ease)}
 body.tlook .sec-head a:hover{color:var(--tl-navy);text-decoration:underline;text-underline-offset:4px}
 body.tlook .sec h2 .tk-n{display:inline-block;vertical-align:2px;margin-left:10px;min-width:26px;height:24px;padding:0 7px;border-radius:8px;background:#e4ecf8;color:var(--deep);font:700 14px/24px var(--font-dash);font-style:normal;text-align:center;letter-spacing:0}
 
 /* the one highlighted box: slimmer, and deep enough for its white words to read easily */
-body.tlook section.next{padding:28px 32px;margin-bottom:40px;gap:22px;background:linear-gradient(135deg,#4549d6 0%,#5660e4 100%);box-shadow:0 12px 28px -22px rgba(69,73,214,.5)}
+body.tlook section.next{padding:34px 38px;margin-bottom:48px;gap:24px;background:linear-gradient(135deg,#4549d6 0%,#5660e4 100%);box-shadow:0 12px 28px -22px rgba(69,73,214,.5)}
 body.tlook .next h2{font-size:clamp(22px,2.2vw,27px);color:#fff}
-body.tlook .next p{opacity:.95;font-size:16px;margin-top:8px}
+body.tlook .next p{opacity:.95;font-size:16px;line-height:1.6;margin-top:10px}
 body.tlook .next .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;color:#3d41c9}
 
 /* rows */
 @media (min-width:901px){
-  body.tlook .as-rows{padding:4px 24px}
-  body.tlook .as-row{grid-template-columns:44px minmax(0,1fr) auto;gap:16px;padding:17px 0}
+  body.tlook .as-rows{padding:8px 30px}
+  body.tlook .as-row{grid-template-columns:44px minmax(0,1fr) auto;gap:20px;padding:22px 0}
   body.tlook .as-row.no-ic{grid-template-columns:minmax(0,1fr) auto}
   body.tlook .as-row .ic{width:44px;height:44px;border-radius:11px;font-size:17px}
   body.tlook.dash .as-row .btn{min-height:42px;min-width:150px;padding:0 18px;font-size:15px;border-radius:11px}
@@ -86,7 +86,7 @@ body.tlook .next .btn{min-height:48px;padding:0 22px;font-size:16px;border-radiu
 body.tlook .as-row{border-bottom-color:#ebf0f7}
 body.tlook .as-row .ic.n{background:#e9f0fa;color:var(--deep)}
 body.tlook.dash .as-row h3{font-size:17px;color:#2c2e45}
-body.tlook .as-row p{font-size:15px;margin-top:2px}
+body.tlook .as-row p{font-size:15px;line-height:1.6;margin-top:5px}
 body.tlook .as-row .btn{font-weight:700}
 
 /* buttons: solid for what waits for you, a quiet tint for the rest */
@@ -95,13 +95,13 @@ body.tlook .card .btn-ghost,body.tlook.dash .lesson.pl-row .btn,body.tlook .shee
 body.tlook .card .btn-ghost:hover,body.tlook.dash .lesson.pl-row .btn:hover,body.tlook .sheet-foot .btn.btn-ghost:hover,body.tlook .rv-foot .btn-ghost:hover{background:#dbe8f8;color:var(--tl-navy)}
 
 /* the numbers of a month */
-body.tlook .card.nums{padding:20px 4px}
+body.tlook .card.nums{padding:26px 8px}
 body.tlook .nums b{font-size:26px;color:var(--tl-navy)}
-body.tlook .nums span{font-size:14.5px;margin-top:2px}
+body.tlook .nums span{font-size:14.5px;margin-top:5px}
 
 /* shortcuts: an even grid of quiet links, in place of a heap of buttons */
-body.tlook .card.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:16px}
-body.tlook.dash .shortcuts .btn,body.tlook.dash .shortcuts .btn.btn-ghost{justify-content:space-between;min-height:44px;min-width:0;padding:0 14px;font-size:15px;font-weight:600;border:0;border-radius:10px;background:#f4f7fc;color:#2f4f73;text-align:left}
+body.tlook .card.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:22px}
+body.tlook.dash .shortcuts .btn,body.tlook.dash .shortcuts .btn.btn-ghost{justify-content:space-between;min-height:48px;min-width:0;padding:0 16px;font-size:15px;font-weight:600;border:0;border-radius:10px;background:#f4f7fc;color:#2f4f73;text-align:left}
 body.tlook .shortcuts .btn:after{content:"";flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);opacity:.45;margin-left:10px;transition:transform .2s var(--ease),opacity .2s var(--ease)}
 body.tlook.dash .shortcuts .btn:hover{background:var(--tl-tint);color:var(--tl-navy)}
 body.tlook .shortcuts .btn:hover:after{opacity:.9;transform:translateX(2px) rotate(45deg)}
@@ -122,35 +122,35 @@ body.tlook .tk-rail>.sec-head,body.tlook .tk-rail>section.next{order:-1}
 body.tlook .tk-rail>section.sec{order:1}
 @media (min-width:1400px){
   body.tlook #home.tk-two{max-width:none}
-  body.tlook .tk-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start}
+  body.tlook .tk-cols{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:40px;align-items:start}
   body.tlook .tk-main,body.tlook .tk-rail{display:block;min-width:0}
-  body.tlook .tk-rail section.next{grid-template-columns:1fr;padding:24px;gap:18px;margin-bottom:32px}
+  body.tlook .tk-rail section.next{grid-template-columns:1fr;padding:30px 28px;gap:22px;margin-bottom:40px}
   body.tlook .tk-rail .next h2{font-size:22px}
   body.tlook .tk-rail .next p{font-size:15.5px}
   body.tlook .tk-rail .next .btn{width:100%}
-  body.tlook .tk-rail .sec{margin-bottom:32px}
-  body.tlook .tk-rail .card.nums{grid-template-columns:1fr 1fr;padding:6px 0}
-  body.tlook .tk-rail .nums div{padding:14px 20px;border-left:0}
+  body.tlook .tk-rail .sec{margin-bottom:40px}
+  body.tlook .tk-rail .card.nums{grid-template-columns:1fr 1fr;padding:8px 0}
+  body.tlook .tk-rail .nums div{padding:20px 18px 20px 22px;border-left:0}
   body.tlook .tk-rail .nums div:nth-child(even){border-left:1px solid #ebf0f7}
   body.tlook .tk-rail .nums div:nth-child(n+3){border-top:1px solid #ebf0f7}
   body.tlook .tk-rail .nums b{font-size:23px}
-  body.tlook .tk-rail .card.shortcuts{grid-template-columns:1fr;gap:2px;padding:10px}
-  body.tlook.dash .tk-rail .shortcuts .btn{background:none;min-height:42px}
+  body.tlook .tk-rail .card.shortcuts{grid-template-columns:1fr;gap:2px;padding:14px}
+  body.tlook.dash .tk-rail .shortcuts .btn{background:none;min-height:46px}
   body.tlook.dash .tk-rail .shortcuts .btn:hover{background:#f1f5fb}
 }
 
 /* ---- a tablet held upright, and a phone ---- */
 @media (max-width:900px){
-  body.tlook .content{padding:24px 18px 120px}
-  body.tlook .topbar{margin-bottom:22px}
+  body.tlook .content{padding:26px 20px 120px}
+  body.tlook .topbar{margin-bottom:26px}
   body.tlook .topbar h1{font-size:25px}
-  body.tlook .sec{margin-bottom:32px}
+  body.tlook .sec{margin-bottom:38px}
   body.tlook .sec h2,body.tlook .sec-head h2{font-size:20px}
-  body.tlook section.next{padding:22px 20px;margin-bottom:32px;gap:18px}
-  body.tlook .as-rows{padding:2px 18px}
-  body.tlook .as-row{padding:17px 0}
-  body.tlook .card.shortcuts{grid-template-columns:1fr 1fr;padding:12px}
-  body.tlook.dash .shortcuts .btn{white-space:normal;line-height:1.25;padding:8px 12px}
+  body.tlook section.next{padding:26px 24px;margin-bottom:38px;gap:20px}
+  body.tlook .as-rows{padding:4px 22px}
+  body.tlook .as-row{padding:22px 0}
+  body.tlook .card.shortcuts{grid-template-columns:1fr 1fr;gap:8px;padding:16px}
+  body.tlook.dash .shortcuts .btn{white-space:normal;line-height:1.3;padding:10px 14px}
 }
 
 /* ---- the mock's own switch: never part of the look ---- */
