@@ -197,7 +197,7 @@ window.DASH = (function(){
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
-  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, an administrator or a director
+  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, a VA, a Payments VA or a director
   const me=team||(role==='parent'?SXP.parent:SXP.learner);
   // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
   function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }
@@ -392,7 +392,7 @@ window.DASH = (function(){
   const longDate=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()]+' '+d.getFullYear();          // 1 March 2027
   const dayMonth=d=>d.getDate()+' '+MONTHS_LONG[d.getMonth()];                               // 1 March
   const role=document.body.dataset.role==='parent'?'parent':'learner';
-  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, an administrator or a director
+  const team=(SXP.team&&SXP.team[document.body.dataset.role])||null;      // the team's pages: an applicant, a tutor, a Subject Advisor, a VA, a Payments VA or a director
   const me=team||(role==='parent'?SXP.parent:SXP.learner);
   // The profile circle shows the person's picture once they add one under Account Settings, and their initial until then
   function face(){ document.querySelectorAll('.avatar').forEach(b=>{ const p=me.pic; b.textContent=p?'':me.first[0]; b.style.backgroundImage=p?'url("'+p+'")':''; b.classList.toggle('has-pic',!!p); }); }

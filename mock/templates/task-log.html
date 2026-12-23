@@ -28,14 +28,15 @@
 <script>
 // The Task Log (owner, 19 Dec): a tutor and a Subject Advisor log each session or task as a line, month by month; the invoice
 // works itself out from the lines; at the end of the month they submit it. A line can be changed at any time, and says when it
-// was. Everyone can download the month as a PDF: the task log and the invoice. An administrator and a director see everyone's,
+// was. Everyone can download the month as a PDF: the task log and the invoice. A Payments VA and a director see everyone's,
 // and approve or reject each submitted month with a comment and supporting files; a rejected month is changed and submitted again.
 // A line can carry proof as files as well as a link. A finished demo review adds its own line to the Subject Advisor's month.
 // The categories, units, rates and wording follow the owner's two spreadsheets (assets/reference-docs). The rates here are the
-// spreadsheets' examples: on the live site an administrator sets each person's.
+// spreadsheets' examples: on the live site a director sets each person's.
 (function(){
   const esc=TEAM.esc, now=DASH.now, role=TEAM.role, box=document.getElementById('log'), T=SXP.taskLogs;
-  const admin=role==='admin'||role==='director';
+  const admin=role==='pva'||role==='director';      // everyone's logs are the Payments VA's and the directors' (owner, 23 Dec)
+  if(role==='va'){ location.replace('team.html'); return; }      // a VA has no Task Log: VAs clock in on Connecteam
   const MARK={base:125,first:30,step:35,block:10};
   const MARK_WORD='Marking (for each exam: R125 for 1 to 30 scripts, then R35 for every further 10)';
   const CFG={
@@ -89,7 +90,7 @@
   const lastOf=sheet=>(sheet.decisions||[]).slice(-1)[0]||null;
   const stateOf=(p,sheet)=>{ if(!sheet.submitted)return 'open'; const d=lastOf(sheet); if(!d||d.at<sheet.submitted)return 'wait';
     if(d.what==='rejected')return 'rejected'; return changedOf(p,sheet)>d.at?'wait':'approved'; };
-  // An administrator marks an approved month as paid (owner, 22 Dec: close the gaps). The mark counts for the approval it
+  // A Payments VA or a director marks an approved month as paid (owner, 22 Dec: close the gaps). The mark counts for the approval it
   // was made on: a month that is changed, rejected or approved again afterwards keeps the mark as a fact, and can be marked again.
   const paidOf=(p,sheet)=>{ const x=sheet.paid; if(!x)return ''; return stateOf(p,sheet)==='approved'&&x.at>=lastOf(sheet).at?'paid':'before'; };
   const FILE_MAX=3, kind=n=>{ const e=(n.split('.').pop()||'').toUpperCase(); return e==='JPEG'?'JPG':e.slice(0,4); };
@@ -183,11 +184,11 @@
   // ----- the page -----
   // Home's rows lead here with a month in the address (?month=2027-01), as the live site's do.
   const ASKED=new URLSearchParams(location.search).get('month');
-  let view={month:/^\d{4}-\d{2}$/.test(ASKED||'')&&ASKED>=T.first&&ASKED<=HERE?ASKED:HERE,who:null};       // who: the person an administrator is looking at
+  let view={month:/^\d{4}-\d{2}$/.test(ASKED||'')&&ASKED>=T.first&&ASKED<=HERE?ASKED:HERE,who:null};       // who: the person a Payments VA or a director is looking at
   const arrow=(dir,m,off)=>`<button class="btn btn-ghost" type="button" data-month="${m}" aria-label="${dir<0?'Previous month':'Next month'}"${off?' aria-disabled="true" disabled':''}><svg viewBox="0 0 24 24"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg></button>`;
   const tools=(m,pdf)=>`<div class="tt-tools tl-tools"><div class="tl-month">${arrow(-1,step(m,-1),m<=T.first)}<b>${monthName(m)}</b>${arrow(1,step(m,1),m>=HERE)}</div>
     ${pdf?'<button class="btn btn-ghost" type="button" id="tl-pdf"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Download PDF</span></button>':''}</div>`;
-  const MOCK='<p class="mock-tools">Mock only. See this page as <a href="task-log.html?as=tutor">a tutor</a>, <a href="task-log.html?as=sa">a Subject Advisor</a> or <a href="task-log.html?as=admin">an administrator</a>. The rates are examples; on the live site an administrator sets each person\'s. On the live site an email goes to us when a month is submitted, to the person when it is approved or rejected, and as a reminder 5 days before, 2 days before and on the day it is due.</p>';
+  const MOCK='<p class="mock-tools">Mock only. See this page as <a href="task-log.html?as=tutor">a tutor</a>, <a href="task-log.html?as=sa">a Subject Advisor</a> or <a href="task-log.html?as=pva">a Payments VA</a>. The rates are examples; on the live site an administrator sets each person\'s. On the live site an email goes to us when a month is submitted, to the person when it is approved or rejected, and as a reminder 5 days before, 2 days before and on the day it is due.</p>';
 
   function drawSheet(p,m,readonly){
     const K=CFG[p.kind], sheet=sheetOf(p,m), W=work(p.kind,sheet), d=detailsOf(p), ok=complete(d), st=stateOf(p,sheet);
@@ -298,7 +299,7 @@
         <div class="pair">${field('holder','Account Holder',inp('holder'))}${field('bank','Bank',inp('bank'))}</div>
         <div class="pair">${field('account','Account Number',inp('account','inputmode="numeric"'))}${field('branch','Branch Code',inp('branch','inputmode="numeric"'))}</div>
         ${field('type','Account Type',`<select id="tl-type">${['Savings','Cheque','Transmission'].map(t=>`<option${t===d.type?' selected':''}>${t}</option>`).join('')}</select>`)}
-        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you and the ScienceXperts administrators see these details. They must match Annexure A of your contract. For an ID number, a passport number is fine.</span></p>
+        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you, the directors and the Payments VA see these details. They must match Annexure A of your contract. For an ID number, a passport number is fine.</span></p>
         <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button><button class="btn btn-blue" type="submit">Save Details</button></div>
       </form>`);
     const b=TEAM.sheet.body; b.addEventListener('input',()=>clear(b));
@@ -333,7 +334,7 @@
       sheet.submitted=tick(); sheet.changed=null; if(again)sheet.again=true; saveSheet(p,m,sheet); TEAM.sheet.close(); draw(); DASH.toast(again?'Task log submitted again.':'Task log submitted.'); });
   }
 
-  // an administrator approves or rejects a submitted month: a comment (needed to reject) and supporting files
+  // a Payments VA or a director approves or rejects a submitted month: a comment (needed to reject) and supporting files
   function decideForm(p,m,what){
     const sheet=sheetOf(p,m), W=work(p.kind,sheet), files=[], ok=what==='approved', word=ok?'Approve':'Reject';
     TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${word} Task Log</h2><p class="when">${esc(p.name)}, ${monthName(m)}: total due ${money(W.total)}</p></div></div>

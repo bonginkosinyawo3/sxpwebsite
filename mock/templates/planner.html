@@ -25,7 +25,7 @@
 {{team-scripts}}
 {{planner-pdf}}
 <script>
-// The Year Planner (owner, 19 Dec): one calendar for the whole team, on every team dashboard. Subject Advisors and administrators
+// The Year Planner (owner, 19 Dec): one calendar for the whole team, on every team dashboard. Subject Advisors, VAs and directors
 // add events (an online meeting, an event, a deadline or something else); everyone on the team reads them. An event can carry a
 // description, a meeting link, links, files such as slides, who is responsible, and tasks given to people, each ticked off by the
 // person it was given to. Views: a month, 3 months, the whole year, or any months from and to. The day the task logs are due and
@@ -42,7 +42,7 @@
   const long=s=>{ const d=day(s); return DASH.DAYS[d.getDay()]+' '+d.getDate()+' '+DASH.MONTHS_LONG[d.getMonth()]+(d.getFullYear()===now.getFullYear()?'':' '+d.getFullYear()); };   // Friday 12 February
   const TODAY=iso(now), HERE=ym(now);
   const KINDS={meeting:'Online Meeting',event:'Event',deadline:'Deadline',other:'Other'}, kindName=k=>k==='break'?'School Break':KINDS[k];
-  const FOR={all:'Everyone On The Team',tutors:'Tutors',sas:'Subject Advisors',admins:'Administrators'};
+  const FOR={all:'Everyone On The Team',tutors:'Tutors',sas:'Subject Advisors',admins:'VAs And Directors'};
   const REPEAT={'':'Does Not Repeat',week:'Every Week',two:'Every 2 Weeks',month:'Every Month'};
   // the reminder: an email in the morning, so many days before. An event kept before reminders came counts as the day before.
   const REMIND=[['','No Reminder'],['0','On The Day'],['1','The Day Before'],['2','2 Days Before'],['7','A Week Before']];
@@ -52,18 +52,18 @@
   const LIMIT={links:5,files:5,tasks:12};
   const addDays=(s,n)=>{ if(!s)return s; const d=day(s); d.setDate(d.getDate()+n); return iso(d); };
   const between=(a,b)=>Math.round((day(b)-day(a))/864e5);
-  const admin=role==='admin'||role==='director', canAdd=admin||role==='sa';
+  const admin=role==='va'||role==='pva'||role==='director', canAdd=admin||role==='sa';      // the office: a VA, a Payments VA, a director (owner, 23 Dec)
   const me=P.people.find(p=>p.role===(admin?role:role==='sa'?'sa':'tutor'));
   const person=id=>P.people.find(p=>p.id===+id)||{name:'Someone who has left',id:0};
   const PEOPLE=P.people.slice().sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:1);   // the lists of people go by name
-  const group={tutor:'tutors',sa:'sas',admin:'admins',director:'admins'};
+  const group={tutor:'tutors',sa:'sas',va:'admins',pva:'admins',director:'admins'};
 
   // ----- the events: the sample, with what was done in this browser laid over it -----
   let kept=TEAM.store('planner')||{events:{},next:900};
   const save=()=>TEAM.store('planner',kept);
   const own=()=>P.events.map(e=>kept.events[e.id]===undefined?e:kept.events[e.id]).concat(Object.values(kept.events).filter(e=>e&&!P.events.some(x=>x.id===e.id))).filter(Boolean).map(e=>JSON.parse(JSON.stringify(e)));
   const mayChange=e=>!e.auto&&(admin||(role==='sa'&&e.by===me.id));
-  // an event is seen by those it is for, by whoever added it or is responsible for it, by anyone with a task in it, and by administrators
+  // an event is seen by those it is for, by whoever added it or is responsible for it, by anyone with a task in it, and by the office
   const sees=e=>admin||e.for==='all'||e.for===group[role]||e.by===me.id||e.lead===me.id||(e.tasks||[]).some(t=>t.who===me.id);
   // what shows by itself: the day the task logs are due (the 3rd), and the school breaks from the timetable's dates
   function auto(from,to){
@@ -135,7 +135,7 @@
       <div class="pl-keys" role="group" aria-label="Show">${key}</div>
       ${tasks}
       <section class="sec"><div class="sec-head"><h2>Events</h2></div>${events}</section>
-      <p class="mock-tools">Mock only. See this page as <a href="planner.html?as=tutor">a tutor</a>, <a href="planner.html?as=sa">a Subject Advisor</a> or <a href="planner.html?as=admin">an administrator</a>. The school breaks here are examples: on the live site they come from the timetable's Dates And Breaks. On the live site an email goes to a person when a task is given to them or they are made responsible for an event, to everyone an event is for when it is added, and as the reminder before it. Download PDF gives the year on show.</p>`;
+      <p class="mock-tools">Mock only. See this page as <a href="planner.html?as=tutor">a tutor</a>, <a href="planner.html?as=sa">a Subject Advisor</a> or <a href="planner.html?as=va">a VA</a>. The school breaks here are examples: on the live site they come from the timetable's Dates And Breaks. On the live site an email goes to a person when a task is given to them or they are made responsible for an event, to everyone an event is for when it is added, and as the reminder before it. Download PDF gives the year on show.</p>`;
   }
 
   // ----- an event, read -----

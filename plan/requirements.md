@@ -345,15 +345,54 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - **Demo video reviews** for tutor applicants in their own subject: notification, a task with a 5 day deadline, and a review page with the video, ratings and comments (see 4b).
 - Task log categories: Session observation, Test paper set, Recruitment (demo video review), Marking, pre-approved additional work. Monthly base fee plus per-item rates. Built 19 Dec with the tutor's (section 4, "Built 19 Dec as the Task Log"), with every category of the Subject Advisor's spreadsheet.
 
-## 6. Admin dashboard
-- Access to everything except adding/removing courses and finance summaries/records. Limited high-end control. No analytics.
-- Edits the timetable. On the live site since 18 Dec, Edit Timetable on the Timetable page opens it in WP Admin (section 4c).
-- Notified when a Subject Advisor completes a demo video review; sees the results; a director records the final outcome on the tutor application (owner, 18 Dec; see 4b).
+## 6. VA Dashboard (owner, 23 Dec)
+The owner's words: "the main administrators are just us two directors, admin as in virtual assistants, finance admin are that subset and they should have their own dashboard - so one dashboard for all admin not directors and then for payments admin it will be similar features but with finance functionalities excluding total revenue and analytics etc - just to facilitate refunds, verifying, other general stuff. so with that said create this dashboard and we can call it VA dashboard." And: "ensure comprehensiveness to include relevant aspects for our business and in general."
 
-## 7. Director dashboard
-- Global overview, document banks, finance overview, analytics.
-- Notified when a demo video review is complete; checks the results and makes the final outcome on the tutor application (see 4b).
-- Hierarchy of access: Director > Admin > Tutors (learners below).
+From the first brief (5 Dec), still true of a VA: access to everything except adding or removing courses and finance summaries and records; limited high-end control; no analytics. Hierarchy of access: Director, then VA, then tutors.
+
+**Who is who (Proposed, 23 Dec)**
+- **A director** is an account with WordPress's own role Administrator. There are two, the owners. Nobody else is given that role.
+- **A VA** (virtual assistant) is an account with the role Virtual Assistant. A director gives the role under WP Admin, Users.
+- **A Payments VA** is a VA with Payments ticked on their account. Only a director ticks it.
+- Everywhere the notes said "an administrator" before 23 Dec, read "a director" unless the table below gives it to a VA.
+
+**What each may do (Proposed, 23 Dec)**
+
+| | VA | Payments VA | Director |
+|---|---|---|---|
+| Home with what waits | The office's work | The office's and the payments' | Everything, and how long each thing has waited |
+| Every course, class list, live lesson and the Teams link | Yes | Yes | Yes |
+| Timetable: change it, change one day, tell the class | Yes | Yes | Yes |
+| Announcements: post and change | Yes | Yes | Yes |
+| Resources: add | Yes | Yes | Yes |
+| Year Planner: add and change events | Yes | Yes | Yes |
+| Class plans | Reads every course's | Reads | Posts and changes any |
+| Registrations: read a family's details | Yes, without money | Yes | Yes |
+| Proof of payment: open it, confirm it | No | Yes | Yes |
+| Tutor applications: read, shortlist or not | Yes, without the ID copy | Yes, without the ID copy | Yes |
+| Demo reviews | Reads, and sees what runs late | Reads | Decides the outcome |
+| Package payments and subscriptions, family by family | No | Yes | Yes |
+| Refunds | No | Records one and pays it back once a director approved it | Approves |
+| Task Logs: everyone's, approve or reject, the PDF, banking details | No | Yes | Yes |
+| Total revenue, the Overview, analytics | No | No | Yes |
+| Settings, payment keys, banking details of the business, rates | No | No | Yes |
+| Courses: set up, add or remove, edit in Tutor LMS | No | No | Yes |
+| Who is on the team and what each may do | No | No | Yes |
+| What the office did, and who did it | No | No | Yes |
+
+- A VA has no Task Log of their own: VAs clock in on Connecteam.
+- A VA is kept out of every WP Admin screen but the ones in the table.
+
+**Not built yet:** enquiries from the Contact page as a list on the VA Dashboard (today they arrive by email); a family's notes (who called, when, what was said); Connecteam's hours on the dashboards (it needs Connecteam's Expert plan or higher; see `STATUS.md`).
+
+## 7. Directors' Dashboard (owner, 23 Dec)
+The owner's words: "make our directors dashboard comprehensive to include all functionalities and full oversight." From the first brief (5 Dec): global overview, document banks, finance overview, analytics; notified when a demo video review is complete, checks the results and makes the final outcome (see 4b).
+
+**Proposed, 23 Dec:** everything a VA and a Payments VA has, and:
+- Home: what waits for a director (outcomes, refunds to approve), what waits for the office with how long the oldest has waited, the set-up to finish, and the month in a few numbers.
+- Overview: the year at a glance (registrations, packages, who is behind, payments by month, learners in each class), on the dashboard.
+- Team: everyone on the team, what each is and may do, and when each last logged in.
+- Activity: what the office did with money and with people's records, who did it and when.
 
 ## 8. Live classes
 - Currently **Microsoft Teams**. Do not move to Zoom unless benefits clearly outweigh the cost (many learners).

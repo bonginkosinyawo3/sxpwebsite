@@ -24,7 +24,7 @@
 <script>
 // Every demo video. A Subject Advisor: the ones of their subject still to review (the soonest due first), then the ones sent.
 // Admin and the directors: the reviews that wait for the final outcome, the videos still with a Subject Advisor, then the decided ones.
-// A director decides; an administrator sees the same list, as waiting for a director.
+// A director decides; a VA sees the same list, as waiting for a director.
 (function(){
   const sa=TEAM.role==='sa', box=document.getElementById('list'), esc=TEAM.esc, all=TEAM.mine(), F=TEAM.F;
   const row=(a,line,btn,ghost)=>{ const c=SXP.courses[a.subject];

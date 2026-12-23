@@ -32,7 +32,7 @@
 // A Subject Advisor rates the five things the owner's form asks, from 1 to 5, each level in the owner's words, with observations,
 // then gives a final recommendation and a comment. Everything is needed before it can be submitted; a draft can be saved.
 // Admin and the directors see the finished review beside the video. A director records the final outcome, alone (the owner,
-// 18 Dec): Approved, Not Approved or Resubmit Video. An administrator sees it, and does not record it.
+// 18 Dec): Approved, Not Approved or Resubmit Video. A VA sees it, and does not record it.
 // The applicant is told the outcome only, never the ratings or the comments.
 (function(){
   const id=+new URLSearchParams(location.search).get('id'), F=TEAM.F, esc=TEAM.esc, sa=TEAM.role==='sa', box=document.getElementById('rv');
@@ -50,7 +50,7 @@
         <p class="why">${esc(r.notes[i])}</p></div>`).join('')
       +`<div class="card as-card"><h2>Final Recommendation</h2><p class="m">${F.recs[r.rec]}.</p><p class="why">${esc(r.comment)}</p></div>`;
   }
-  // The final outcome on the application: a director records it; an administrator reads it.
+  // The final outcome on the application: a director records it; a VA reads it.
   function outcome(){
     if(A.outcome)return `<div class="card as-card"><h2>Final Outcome</h2><p class="m">${TEAM.outcome(A.outcome).replace(/\.$/,'')}, by ${esc(A.outcome.by)}.</p></div>`;
     if(TEAM.role!=='director')return `<div class="card as-card"><h2>Final Outcome</h2><p class="m">A director records the final outcome. ${esc(A.name)} is then told the outcome only, not the ratings or the comments.</p></div>`;

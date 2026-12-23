@@ -25,13 +25,16 @@
 {{dash-scripts}}
 {{team-scripts}}
 <script>
-// Home for a Subject Advisor, an administrator and a director: what waits for them. A Subject Advisor has the demo videos of
-// their subject to review, each due five calendar days after it came in. A director has the finished reviews to decide on, alone
-// (the owner, 18 Dec). An administrator sees the same reviews, as waiting for a director. Both see which reviews are running late.
-// A Subject Advisor's Home starts with the next live lesson of their subject and Join On Teams (the owner, 18 Dec: "they should as well").
-// An administrator's and a director's start with the next live lesson of any course (the owner, 19 Dec: "see and access everything").
+// Home for a Subject Advisor, a VA, a Payments VA and a director: what waits for them (the owner, 23 Dec: the administrators are
+// the two directors; a VA is a virtual assistant, with the VA Dashboard; a Payments VA has the money's work as well).
+// A Subject Advisor has the demo videos of their subject to review, each due five calendar days after it came in, and their
+// Home starts with the next live lesson of their subject and Join On Teams (the owner, 18 Dec: "they should as well").
+// The others start with the next live lesson of any course (the owner, 19 Dec: "see and access everything").
+// A VA: the office's work. A Payments VA: that and the money's. Both see which reviews are running late, to remind the
+// Subject Advisor. A director: the finished reviews to decide on, alone (the owner, 18 Dec), and the refunds to approve; then
+// everything that waits for the VAs with how long it has waited, the set-up only a director finishes, and the month in numbers.
 (function(){
-  const me=TEAM.me, sa=TEAM.role==='sa', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
+  const me=TEAM.me, sa=TEAM.role==='sa', dir=TEAM.role==='director', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
   document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
   document.getElementById('who').textContent=me.title;
   const all=TEAM.mine();
@@ -39,21 +42,21 @@
     return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${esc(a.name)}, application ${a.id}</h3><p>${line}</p></div>
       <div class="act">${btn?`<a class="btn${ghost?' btn-ghost':''}" href="review.html?id=${a.id}">${btn}</a>`:''}</div></li>`; };
   const list=rows=>rows.length?`<ul class="card as-rows">${rows.join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>';
-  let html;
+  const late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
+  const lateSec=late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
+      ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'';
+  let html=TEAM.nextLesson(TEAM.lessons(7)[0]);
   if(sa){
     const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due);
-    html=`${TEAM.nextLesson(TEAM.lessons(7)[0])}<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
+    html+=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
       ${list(todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review')))}</section>`;
-  } else {
-    const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
-    const dir=TEAM.role==='director';
-    html=`${TEAM.nextLesson(TEAM.lessons(7)[0])}<section class="sec"><div class="sec-head"><h2>${dir?'Awaiting Your Action':'Waiting For A Director'}</h2><a href="reviews.html">View All</a></div>
-      ${todo.length||dir?list(todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. ${dir?'Decide the final outcome.':'A director decides the final outcome.'}`,'View Review',!dir))):'<div class="card ann-none">No reviews are waiting for an outcome.</div>'}</section>`
-      +(late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
-      ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'');
-  }
-  // An administrator and a director also see what waits for the office and what is not set up yet (owner, 22 Dec).
-  box.innerHTML=html+(sa?'':TEAM.office())+TEAM.shortcuts()+TEAM.tools();
+  } else if(dir){
+    const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), ask=TEAM.office.refunds().filter(r=>r.state==='asked');
+    const rows=todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. Decide the final outcome.`,'View Review'));
+    if(ask.length)rows.push(`<li class="as-row"><div class="ic n">${ask.length}</div><div><h3>${ask.length===1?'Refund To Approve':'Refunds To Approve'}</h3><p>${ask.length===1?`${esc(TEAM.office.who(ask[0].by))} recorded a refund of ${TEAM.fmt(ask[0].amount)} for ${esc(ask[0].learner)}.`:'The Payments VA recorded them.'} Approve or decline ${ask.length===1?'it':'each'}.</p></div><div class="act"><a class="btn" href="payments.html?tab=refunds">Open Payments</a></div></li>`);
+    html+=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${list(rows)}</section>${lateSec}${TEAM.theirs()}`;
+  } else html+=TEAM.yours()+lateSec;
+  box.innerHTML=html+TEAM.shortcuts()+TEAM.tools();
 })();
 </script>
 </body>

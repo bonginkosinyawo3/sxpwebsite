@@ -35,8 +35,9 @@ window.TEAM=(function(){
   const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
   const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
   // The tutor's own live lessons in the days ahead, and each one's class plan. A Subject Advisor's are their subject's, and
-  // an administrator's and a director's are every course's (the owner, 19 Dec: administrators "see and access everything").
-  const every=role==='admin'||role==='director';
+  // a VA's, a Payments VA's and a director's are every course's (the owner, 19 Dec: "see and access everything"; 23 Dec: a VA
+  // has everything but the money and the high-end control, and a Payments VA the money without the totals).
+  const every=role==='va'||role==='pva'||role==='director', money=role==='pva'||role==='director', dir=role==='director';
   const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
   function lessons(days){ const out=[], own=role==='sa'?[SXP.team.sa.subject]:SXP.team.tutor.subjects;
     for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
@@ -46,7 +47,7 @@ window.TEAM=(function(){
   const savePlan=(l,p)=>{ s.plans=s.plans||{}; s.plans[key(l)]=p; keep(); };
   const course=subject=>`${SXP.learner.curric} Grade ${SXP.learner.grade} ${subject}`;
   // The next live lesson with Join On Teams, at the top of a tutor's and a Subject Advisor's Home (owner, 18 Dec), and of an
-  // administrator's and a director's, where View All leads to every lesson of the next two weeks (owner, 19 Dec)
+  // VA's and a director's, where View All leads to every lesson of the next two weeks (owner, 19 Dec)
   function nextLesson(next){
     let top;
     if(next){
@@ -65,27 +66,61 @@ window.TEAM=(function(){
   sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
   // "Mock only": look at the pages as someone else, or start again
-  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="admin">Admin</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
-  // The shortcuts on Home (owner, 18 Dec): the Tutor LMS and WP Admin screens each role uses most. On the live site each
-  // opens already logged in, and only the ones a person can open are shown. Demo Reviews is a page of the mock.
-  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],
-    admin:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications','WP Admin']};
-  const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||SHORT.admin).map(w=>w==='Demo Reviews'?'<a class="btn btn-ghost" href="reviews.html">Demo Reviews</a>':`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
+  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="va">VA</button>, <button type="button" data-as="pva">Payments VA</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  // The shortcuts on Home (owner, 18 Dec): the screens each role uses most. On the live site each opens already logged in, and
+  // only the ones a person can open are shown. A VA has no Tutor LMS and no settings; a Payments VA adds the money's pages; a
+  // director has them all (owner, 23 Dec). The pages of the mock open; the rest say where they lead.
+  const VA=['Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications'];
+  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],va:VA,
+    pva:['Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Payments','Task Logs','Registrations','Tutor Applications'],
+    director:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Payments','Task Logs','Overview','Registrations','Tutor Applications','Settings','WP Admin']};
+  const PAGE={'Demo Reviews':'reviews.html','Payments':'payments.html','Task Logs':'task-log.html','Overview':'overview.html'};
+  const shortcuts=()=>`<section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div><div class="card shortcuts">${(SHORT[role]||VA).map(w=>PAGE[w]?`<a class="btn btn-ghost" href="${PAGE[w]}">${w}</a>`:`<a class="btn btn-ghost" href="#" data-lms>${w}</a>`).join('')}</div></section>`;
+  // ----- The office (owner, 23 Dec): the money's lists, shared by Home, Payments and Overview. What is done in the mock (a proof
+  // confirmed, a refund recorded, approved or paid back, a subscription ended) is kept in this browser like the rest. -----
+  const O=SXP.office, os=()=>(s.office=s.office||{confirmed:{},refunds:{},added:[],behind:{},did:[]});
+  const officeId={va:1,pva:3,director:2}[role]||0;
+  const who=id=>(O.people.find(p=>p.id===id)||{name:'The admin team'}).name;
+  const proofs=()=>O.proofs.filter(p=>!os().confirmed[p.id]);
+  const refunds=()=>[...os().added,...O.refunds].map(r=>({...r,...(os().refunds[r.id]||{})})).sort((a,b)=>b.at-a.at);
+  const behind=()=>O.behind.filter(b=>!os().behind[b.id]);
+  const did=()=>[...os().did,...O.did].sort((a,b)=>b.at-a.at);
+  const note=(kind,what)=>{ os().did.unshift({at:now.getTime(),by:officeId,kind,what}); keep(); };
+  const office={proofs,refunds,behind,did,who,id:officeId,money,dir,
+    confirm(id){ os().confirmed[id]=now.getTime(); keep(); const p=O.proofs.find(x=>x.id===id); note('Payments','Confirmed the proof of payment for '+p.ref+'.'); },
+    refund(id,v){ os().refunds[id]={...(os().refunds[id]||{}),...v}; keep(); },
+    addRefund(r){ const id=Math.max(...refunds().map(x=>x.id))+1; os().added.unshift({...r,id,at:now.getTime(),by:officeId,state:'asked'}); keep(); return id; },
+    end(id){ os().behind[id]='ended'; keep(); }, note};
   // What waits, on Home (owner, 22 Dec: close the gaps). A row that is not about a subject has its count in a quiet square,
-  // and its button opens the screen that deals with it. The office's rows and the set-up rows are samples in the mock:
-  // on the live site each shows only while something waits, with its real count.
+  // and its button opens the page that deals with it. Each row is the office's work or the money's: a VA sees the first, a
+  // Payments VA both. A director sees them all as waiting for the VAs, each with how long the oldest has waited (owner, 23 Dec:
+  // "full oversight"). The rows about applications, links and families are samples: on the live site each shows only while
+  // something waits, with its real count.
   const waitRow=r=>`<li class="as-row"><div class="ic n">${r.n}</div><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn${r.ghost?' btn-ghost':''}" href="${r.href||'#'}"${r.href?'':' data-lms'}>${r.b}</a></div></li>`;
-  const OFFICE=[
-    {n:2,t:'Proofs Of Payment To Check',p:'Check each against the bank account, then choose Confirmed by Staff.',b:'Open Registrations'},
-    {n:1,t:'New Tutor Application',p:'Read it, then choose Shortlisted or Not Shortlisted.',b:'Open Applications'},
-    {n:1,t:'Task Log To Approve',p:'A submitted month waits for an administrator to approve or reject it.',b:'Open Task Log',href:'task-log.html?as=admin&month=2027-01'},
-    {n:5,t:'Registered With No Package',p:'Each family is reminded twice by email. A call or a WhatsApp may help.',b:'Open The List',ghost:true}];
+  const ago=t=>{ const d=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(new Date(t).getFullYear(),new Date(t).getMonth(),new Date(t).getDate()))/86400000); return d<=0?'New today.':d===1?'Waiting since yesterday.':'Waiting for '+d+' days.'; };
+  function waits(){
+    const rows=[], pr=proofs(), back=refunds().filter(r=>r.state==='approved'), bh=behind(), day=86400000, t0=now.getTime();
+    if(money&&pr.length)rows.push({n:pr.length,t:pr.length===1?'Proof Of Payment To Check':'Proofs Of Payment To Check',p:`Check ${pr.length===1?'it':'each'} against the bank account, then choose Confirm Payment.`,b:'Open Payments',href:'payments.html',since:Math.min(...pr.map(x=>x.at))});
+    rows.push({n:1,t:'New Tutor Application',p:'Read it, then choose Shortlisted or Not Shortlisted.',b:'Open Applications',since:t0-day});
+    if(money)rows.push({n:1,t:'Task Log To Approve',p:'A submitted month waits to be approved or rejected.',b:'Open Task Log',href:'task-log.html?month=2027-01',since:t0-3*day});
+    if(money&&back.length)rows.push({n:back.length,t:back.length===1?'Refund To Pay Back':'Refunds To Pay Back',p:`A director approved ${back.length===1?'it':'them'}. Pay ${back.length===1?'it':'each'} back, then choose Mark As Paid Back.`,b:'Open Payments',href:'payments.html?tab=refunds',since:Math.min(...back.map(x=>x.decided?x.decided.at:x.at))});
+    rows.push({n:2,t:'Live Lessons With No Teams Link',p:'Learners and tutors see these lessons and cannot join.',b:'Open Timetable',since:t0-2*day});
+    if(money&&bh.length)rows.push({n:bh.length,t:bh.length===1?'Package Payment Failed':'Package Payments Failed',p:'The card is tried again by itself and the family has been emailed. Classes close when the days of grace end.',b:'Open Payments',href:'payments.html?tab=behind',ghost:true,since:Math.min(...bh.map(x=>x.failed))});
+    rows.push({n:5,t:'Registered With No Package',p:'Each family is reminded twice by email. A call or a WhatsApp may help.',b:'Open The List',ghost:true,since:t0-9*day});
+    return rows;
+  }
   const SETUP=[
     {t:'First Day Of Lessons Is Not Set',p:'A family that pays before lessons start is charged again a month after paying. With the date set, their first month starts on that day.',b:'Open Settings'},
-    {t:'The Tutor Agreement Is Not Uploaded',p:'An approved applicant cannot sign it, so their tutor dashboard stays closed.',b:'Open Settings'},
-    {t:'2 Live Lessons Have No Teams Link',p:'Learners and tutors see these lessons and cannot join.',b:'Open Timetable'}];
-  const office=()=>`<section class="sec"><div class="sec-head"><h2>Waiting For The Office</h2></div><ul class="card as-rows">${OFFICE.map(waitRow).join('')}</ul></section>
-    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>`;
+    {t:'The Tutor Agreement Is Not Uploaded',p:'An approved applicant cannot sign it, so their tutor dashboard stays closed.',b:'Open Settings'}];
+  const none='<div class="card ann-none">You are all caught up.</div>';
+  // A VA's and a Payments VA's own list
+  const yours=()=>{ const rows=waits(); return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:none}</section>`; };
+  // A director's: the same rows as waiting for the VAs, with how long, then the set-up only a director finishes, then the month
+  const fmt=n=>'R'+String(n).replace(/\B(?=(\d{3})+$)/g,' ');
+  const theirs=()=>{ const rows=waits(), y=O.year, m=y.months[y.months.length-1];
+    return `<section class="sec"><div class="sec-head"><h2>Waiting For The VAs</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(r=>waitRow({...r,ghost:true,p:r.p+' '+ago(r.since)})).join('')}</ul>`:'<div class="card ann-none">Nothing is waiting for the VAs.</div>'}</section>
+    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>
+    <section class="sec"><div class="sec-head"><h2>${m.m}</h2><a href="overview.html">View Overview</a></div><div class="card nums"><div><b>${fmt(m.in)}</b><span>Received</span></div><div><b>${y.packages}</b><span>Packages Running</span></div><div><b>${behind().length}</b><span>Behind On Payment</span></div><div><b>${y.registered}</b><span>Registered This Year</span></div></div></section>`; };
   // What waits for a tutor: the live lessons of the next seven days with no class plan, and a task log that was sent back.
   function tutorWaits(){
     const rows=[], up=lessons(7).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
@@ -103,7 +138,7 @@ window.TEAM=(function(){
   });
   // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
   const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,tutorWaits,store,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

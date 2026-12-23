@@ -395,7 +395,8 @@ SXP.announcements = [
           'We are glad to have you with us this year.'] }
 ];
 
-// ----- The team's dashboards (17 Dec): a tutor applicant who becomes a tutor, a Subject Advisor, an administrator and a director. -----
+// ----- The team's dashboards (17 Dec): a tutor applicant who becomes a tutor, a Subject Advisor, a VA, a Payments VA and a director
+// (the owner, 23 Dec: the administrators are the two directors; a VA is a virtual assistant, and a Payments VA is one who works with money). -----
 // Everyone here is made up. The pages are tutor.html, class-plans.html, team.html, reviews.html and review.html (partials/team-*.html).
 // ----- The Year Planner (owner, 19 Dec): one calendar for the whole team. -----
 // Everyone and everything here is made up. people: who a task can be given to, and who can be responsible. An event: kind (meeting,
@@ -408,8 +409,8 @@ SXP.announcements = [
   const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime(), TEAMS='https://teams.microsoft.com/l/meetup-join/example';
   SXP.planner = {
     people:[
-      { id:31, role:'tutor', name:'Lerato Khumalo' }, { id:51, role:'sa', name:'Palesa Mokoena' }, { id:1, role:'admin', name:'Zanele Dube' },
-      { id:2, role:'director', name:'Sizwe Ndlovu' }, { id:32, role:'tutor', name:'Thandiwe Sibiya' }, { id:33, role:'tutor', name:'Ayanda Mkhize' }
+      { id:31, role:'tutor', name:'Lerato Khumalo' }, { id:51, role:'sa', name:'Palesa Mokoena' }, { id:1, role:'va', name:'Zanele Dube' },
+      { id:3, role:'pva', name:'Busisiwe Radebe' }, { id:2, role:'director', name:'Sizwe Ndlovu' }, { id:32, role:'tutor', name:'Thandiwe Sibiya' }, { id:33, role:'tutor', name:'Ayanda Mkhize' }
     ],
     breaks:[ { from:'2027-03-20', to:'2027-04-06' }, { from:'2027-06-26', to:'2027-07-19' }, { from:'2027-09-25', to:'2027-10-04' }, { from:'2027-12-09', to:'2027-12-31' } ],
     events:[
@@ -458,7 +459,8 @@ SXP.team = {
   applicant:{ first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'Gr. 11 CAPS Life Sciences Tutor' },
   tutor:    { first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'CAPS Grade 11 Life Sciences', subjects:['Life Sciences'] },
   sa:       { first:'Palesa', name:'Palesa Mokoena', email:'palesa@example.com', title:'Life Sciences Subject Advisor', subject:'Life Sciences' },
-  admin:    { first:'Zanele', name:'Zanele Dube', email:'zanele@example.com', title:'Administrator' },
+  va:       { first:'Zanele', name:'Zanele Dube', email:'zanele@example.com', title:'Virtual Assistant' },
+  pva:      { first:'Busisiwe', name:'Busisiwe Radebe', email:'busisiwe@example.com', title:'Payments Virtual Assistant' },
   director: { first:'Sizwe', name:'Sizwe Ndlovu', email:'sizwe@example.com', title:'Director' }
 };
 // Tutor applications that reached the demo video (plan/requirements.md, 4b). video: when the video came in. review: what the Subject
@@ -564,3 +566,68 @@ SXP.reviewForm = {
     }
   };
 })();
+
+// ----- The office (the owner, 23 Dec): what the VA Dashboard and the directors' show. Everyone and every amount here is made up. -----
+// proofs: registration fee proofs to check, with what the site's first look at the file found.
+// behind: package payments that failed, in their 7 days of grace (tried again on day 2 and day 5; R60 late fee).
+// refunds: asked (waits for a director), approved (to pay back), paid (paid back) or declined. by: who recorded it (SXP.office.people).
+// payments: the latest package payments and registration fees, family by family. No totals here: those are the directors' (overview).
+// did: what the office did, for the directors' Activity. people: the office, for the directors' Team.
+(function(){
+  const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime();
+  SXP.office = {
+    regFee:125, lateFee:60,
+    proofs:[
+      { id:1042, learner:'Anele Mthembu', course:'CAPS Grade 11', parent:'Nokuthula Mthembu', ref:'REG-1042', at:t(2027,2,8,19,12), file:'Proof of payment.pdf', look:'The PDF mentions R125 and REG-1042.' },
+      { id:1047, learner:'Kabelo Mokoena', course:'IEB Grade 12', parent:'Refilwe Mokoena', ref:'REG-1047', at:t(2027,2,9,7,40), file:'IMG 2291.jpg', look:'A photo. The site reads PDFs only, so check this one by eye.' }
+    ],
+    behind:[
+      { id:311, learner:'Sipho Dlamini', parent:'Thembi Dlamini', pack:'CAPS, 3 subjects', amount:700, failed:t(2027,2,6,6,0), why:'The bank declined the card.', tried:[t(2027,2,8,6,0)], next:t(2027,2,11,6,0), ends:t(2027,2,13,6,0) },
+      { id:324, learner:'Lindiwe Khoza', parent:'Sibusiso Khoza', pack:'IEB, 2 subjects', amount:900, failed:t(2027,2,9,6,0), why:'The card has expired.', tried:[], next:t(2027,2,11,6,0), ends:t(2027,2,16,6,0) }
+    ],
+    refunds:[
+      { id:7, learner:'Ayesha Patel', parent:'Farida Patel', what:'CAPS, 2 subjects', paid:t(2027,2,5,10,2), amount:500, of:500, why:'Changed their mind within 7 days', note:'Asked by email on Monday. No live lesson attended and no recording watched.', how:'Paystack', end:true, at:t(2027,2,8,11,30), by:3, state:'asked' },
+      { id:6, learner:'Thando Zwane', parent:'Busi Zwane', what:'CAPS, 1 subject', paid:t(2027,2,1,8,15), amount:300, of:300, why:'Charged twice', note:'The card was charged twice on the same morning.', how:'Paystack', end:false, at:t(2027,2,2,9,0), by:3, state:'approved', decided:{at:t(2027,2,2,16,20),by:2,note:''} },
+      { id:5, learner:'Neo Molefe', parent:'Karabo Molefe', what:'Registration fee', paid:t(2027,1,18,12,0), amount:125, of:125, why:'Charged twice', note:'Paid by card and by EFT.', how:'EFT', end:false, at:t(2027,1,19,9,30), by:3, state:'paid', decided:{at:t(2027,1,19,13,0),by:2,note:''}, back:{at:t(2027,1,20,10,0),by:3,ref:'EFT 20 January'} }
+    ],
+    payments:[
+      { at:t(2027,2,9,6,0), learner:'Lindiwe Khoza', what:'IEB, 2 subjects', amount:900, state:'failed', how:'Card' },
+      { at:t(2027,2,8,19,5), learner:'Anele Mthembu', what:'Registration fee', amount:125, state:'check', how:'EFT' },
+      { at:t(2027,2,8,9,14), learner:'Thabo Nkosi', what:'CAPS, 3 subjects', amount:700, state:'paid', how:'Card' },
+      { at:t(2027,2,7,15,41), learner:'Zinhle Ngcobo', what:'CAPS, 4 subjects', amount:850, state:'paid', how:'Card' },
+      { at:t(2027,2,6,6,0), learner:'Sipho Dlamini', what:'CAPS, 3 subjects', amount:700, state:'failed', how:'Card' },
+      { at:t(2027,2,5,10,2), learner:'Ayesha Patel', what:'CAPS, 2 subjects', amount:500, state:'paid', how:'Card' },
+      { at:t(2027,2,4,18,30), learner:'Mpho Sithole', what:'IEB, 3 subjects', amount:1250, state:'paid', how:'Card' },
+      { at:t(2027,2,1,8,16), learner:'Thando Zwane', what:'CAPS, 1 subject', amount:300, state:'refund', how:'Card' },
+      { at:t(2027,2,1,8,15), learner:'Thando Zwane', what:'CAPS, 1 subject', amount:300, state:'paid', how:'Card' },
+      { at:t(2027,1,18,12,0), learner:'Neo Molefe', what:'Registration fee', amount:125, state:'refunded', how:'Card' }
+    ],
+    people:[
+      { id:2, name:'Sizwe Ndlovu', is:'Director', can:'Everything', last:t(2027,2,9,13,55) },
+      { id:4, name:'Naledi Ndlovu', is:'Director', can:'Everything', last:t(2027,2,8,20,10) },
+      { id:1, name:'Zanele Dube', is:'Virtual Assistant', can:'The office', last:t(2027,2,9,8,2) },
+      { id:3, name:'Busisiwe Radebe', is:'Payments Virtual Assistant', can:'The office and payments', last:t(2027,2,9,8,30) },
+      { id:51, name:'Palesa Mokoena', is:'Subject Advisor', can:'Life Sciences', last:t(2027,2,8,17,45) },
+      { id:31, name:'Lerato Khumalo', is:'Tutor', can:'CAPS Grade 11 Life Sciences', last:t(2027,2,9,12,20) },
+      { id:32, name:'Thandiwe Sibiya', is:'Tutor', can:'CAPS Grade 11 Mathematics', last:t(2027,2,8,16,5) },
+      { id:33, name:'Ayanda Mkhize', is:'Tutor', can:'CAPS Grade 11 Physical Sciences', last:t(2027,1,29,9,40) }
+    ],
+    did:[
+      { at:t(2027,2,9,8,41), by:3, kind:'Payments', what:'Marked the January task log of Thandiwe Sibiya as paid.' },
+      { at:t(2027,2,9,8,12), by:1, kind:'Timetable', what:'Moved CAPS Grade 11 Mathematics on Thursday 11 February to 17:00, and told the class.' },
+      { at:t(2027,2,8,16,2), by:1, kind:'Applications', what:'Shortlisted application 104, Gr. 11 CAPS Mathematics Tutor.' },
+      { at:t(2027,2,8,11,30), by:3, kind:'Payments', what:'Recorded a refund of R500 for Ayesha Patel. It waits for a director.' },
+      { at:t(2027,2,8,9,3), by:1, kind:'Announcements', what:'Posted "Mid-term break", to every learner and parent, with an email.' },
+      { at:t(2027,2,5,14,22), by:3, kind:'Payments', what:'Confirmed the proof of payment for REG-1039.' },
+      { at:t(2027,2,2,16,20), by:2, kind:'Payments', what:'Approved the refund of R300 for Thando Zwane.' },
+      { at:t(2027,2,2,9,0), by:3, kind:'Payments', what:'Recorded a refund of R300 for Thando Zwane. It waits for a director.' },
+      { at:t(2027,2,1,10,15), by:2, kind:'Team', what:'Ticked Payments for Busisiwe Radebe.' }
+    ],
+    // the directors' Overview: the year so far
+    year:{ registered:86, paidFee:79, packages:61, behind:2, ended:4,
+      months:[ {m:'January 2027', in:41350, n:68, back:125}, {m:'February 2027', in:17900, n:27, back:300} ],
+      classes:[ ['CAPS Grade 10 Mathematics',9],['CAPS Grade 10 Life Sciences',6],['CAPS Grade 11 Mathematics',14],['CAPS Grade 11 Life Sciences',11],['CAPS Grade 11 Physical Sciences',12],['CAPS Grade 12 Mathematics',16],['CAPS Grade 12 Physical Sciences',13],['IEB Grade 12 Mathematics',7],['IEB Grade 12 Life Sciences',5] ],
+      tutorPay:{ month:'January 2027', approved:18450, paid:12300 } }
+  };
+})();
+
