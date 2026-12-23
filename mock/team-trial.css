@@ -61,7 +61,7 @@ body.tlook .content{padding:44px clamp(28px,3.6vw,56px) 120px;max-width:1240px}
 body.tlook .topbar{margin-bottom:38px}
 body.tlook .topbar h1{font-size:clamp(28px,2.6vw,36px);color:var(--tl-navy);letter-spacing:-.012em}
 body.tlook .topbar .sub{font-size:16px;margin-top:6px}
-body.tlook .avatar{width:44px;height:44px;font-size:17px;background:#5560e6}
+body.tlook .avatar{width:44px;height:44px;font-size:17px;background:#6670e9}
 body.tlook .sec{margin-bottom:48px}
 body.tlook .sec-head{margin-bottom:18px}
 body.tlook .sec h2,body.tlook .sec-head h2{font-size:21px;color:var(--tl-navy);letter-spacing:-.005em}
@@ -69,11 +69,12 @@ body.tlook .sec-head a{font-size:15px;color:var(--blue);transition:color .2s var
 body.tlook .sec-head a:hover{color:var(--tl-navy);text-decoration:underline;text-underline-offset:4px}
 body.tlook .sec h2 .tk-n{display:inline-block;vertical-align:2px;margin-left:10px;min-width:26px;height:24px;padding:0 7px;border-radius:8px;background:#e4ecf8;color:var(--deep);font:700 14px/24px var(--font-dash);font-style:normal;text-align:center;letter-spacing:0}
 
-/* the one highlighted box: slimmer, and deep enough for its white words to read easily */
-body.tlook section.next{padding:34px 38px;margin-bottom:48px;gap:24px;background:linear-gradient(135deg,#4549d6 0%,#5660e4 100%);box-shadow:0 12px 28px -22px rgba(69,73,214,.5)}
+/* the one highlighted box: slimmer, and a little deeper than the live one so its white words read easily. The owner asked
+   for the purple "just a bit more pastel" (23 Dec): it now sits about halfway between the first trial and the live box */
+body.tlook section.next{padding:34px 38px;margin-bottom:48px;gap:24px;background:linear-gradient(135deg,#585be0 0%,#6670e9 100%);box-shadow:0 12px 28px -22px rgba(88,91,224,.42)}
 body.tlook .next h2{font-size:clamp(22px,2.2vw,27px);color:#fff}
-body.tlook .next p{opacity:.95;font-size:16px;line-height:1.6;margin-top:10px}
-body.tlook .next .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;color:#3d41c9}
+body.tlook .next p{opacity:1;font-size:16px;line-height:1.6;margin-top:10px}
+body.tlook .next .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;color:#4d50d2}
 
 /* rows */
 @media (min-width:901px){
