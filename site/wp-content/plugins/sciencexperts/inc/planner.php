@@ -124,7 +124,7 @@ function sxp_planner_for() {
 		'all'    => 'Everyone On The Team',
 		'tutors' => 'Tutors',
 		'sas'    => 'Subject Advisors',
-		'admins' => 'Administrators',
+		'admins' => 'VAs And Directors',
 	);
 }
 
@@ -199,7 +199,8 @@ function sxp_planner_days_between( $from, $to ) {
  * The group a team member is in, for the events that are for one group: admins, sas, tutors, or '' for nobody on the team.
  */
 function sxp_planner_group( $user_id ) {
-	if ( user_can( (int) $user_id, 'manage_options' ) ) {
+	// The directors and the VAs are one group (owner, 23 Dec).
+	if ( user_can( (int) $user_id, 'sxp_office' ) ) {
 		return 'admins';
 	}
 	if ( sxp_is_advisor( (int) $user_id ) ) {
@@ -257,6 +258,7 @@ function sxp_planner_people() {
 	$ids    = array_unique(
 		array_merge(
 			array_map( 'intval', (array) get_users( array( 'capability' => 'manage_options', 'fields' => 'ID' ) ) ),
+			sxp_va_ids(),
 			array_map( 'intval', (array) get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ) ),
 			array_map( 'intval', (array) get_users( array( 'capability' => 'edit_tutor_course', 'fields' => 'ID' ) ) )
 		)
@@ -679,7 +681,7 @@ function sxp_planner_list( $user_id, $from, $to ) {
 			$list[] = $event;
 		}
 	}
-	$list = array_merge( $list, sxp_planner_auto( $from, $to, user_can( (int) $user_id, 'manage_options' ) ) );
+	$list = array_merge( $list, sxp_planner_auto( $from, $to, user_can( (int) $user_id, 'sxp_office' ) ) );
 	usort( $list, 'sxp_planner_order' );
 	return $list;
 }
@@ -691,7 +693,7 @@ function sxp_planner_list( $user_id, $from, $to ) {
 function sxp_planner_find( $user_id, $id ) {
 	$id = (string) $id;
 	if ( 1 === preg_match( '/^due-(20\d\d-(0[1-9]|1[0-2]))$/', $id, $part ) ) {
-		$found = sxp_planner_auto( $part[1] . '-03', $part[1] . '-03', user_can( (int) $user_id, 'manage_options' ) );
+		$found = sxp_planner_auto( $part[1] . '-03', $part[1] . '-03', user_can( (int) $user_id, 'sxp_office' ) );
 	} elseif ( 1 === preg_match( '/^break-(\d{1,2})$/', $id ) ) {
 		$found = sxp_planner_auto( '2000-01-01', '2099-12-31', false );
 	} else {

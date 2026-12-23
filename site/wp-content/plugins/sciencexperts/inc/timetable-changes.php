@@ -516,7 +516,7 @@ function sxp_change_tell( $change ) {
 add_action(
 	'admin_post_sxp_add_change',
 	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'sxp_office' ) ) {
 			wp_die( 'You are not allowed to change the timetable.' );
 		}
 		check_admin_referer( 'sxp_add_change' );
@@ -545,7 +545,7 @@ add_action(
 add_action(
 	'admin_post_sxp_remove_change',
 	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'sxp_office' ) ) {
 			wp_die( 'You are not allowed to change the timetable.' );
 		}
 		check_admin_referer( 'sxp_remove_change' );

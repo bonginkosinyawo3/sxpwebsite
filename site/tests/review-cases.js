@@ -140,7 +140,7 @@ same(lists(open(`made${DIRECTOR}`).html)[0].none, 'You are all caught up.', "a d
 M = school(X => { X.site.usermeta[ADVISOR] = {}; });
 begin('a Subject Advisor with no subject set', M.site);
 l = lists(open('advisor').html);
-same([l[0].rows.length, l[0].none, l[1].rows.length], [0, 'No subject is set on your account yet, so no demo videos come to you. Please ask an administrator to set your subjects.', 0], 'no subject set');
+same([l[0].rows.length, l[0].none, l[1].rows.length], [0, 'No subject is set on your account yet, so no demo videos come to you. Please ask a director to set your subjects.', 0], 'no subject set');
 same(sentTo(open('advisor', 104)), '/demo-reviews/', 'a review asked for with no subject set');
 
 // ---------- one application, and whose it is ----------
@@ -380,7 +380,7 @@ let note = v.site.mail.find(mail => mail.subject === LATE + MPHO && mail.to.join
 for (const line of ['The review of this demo video is late. It was due on Sunday 7 February 2027.', 'Applicant: Mpho Sithole, application 97', 'Position: Gr. 12 CAPS Life Sciences Tutor', 'Watch the video and fill in the assessment here:', '/demo-reviews/?id=97']) expect(note.includes(line), `the Subject Advisor's email does not say "${line}"`);
 expect(!note.includes('wp-admin'), "the Subject Advisor's email points at WP Admin");
 note = v.site.mail.find(mail => mail.subject === LATE + MPHO && mail.to.join() === OFFICE).message;
-for (const line of ['The Subject Advisor for Life Sciences has been reminded. If they cannot do it, an administrator can watch the video and fill in the review here:', '/wp-admin/admin.php?page=sxp-demo-reviews&id=97']) expect(note.includes(line), `the email to staff does not say "${line}"`);
+for (const line of ['The Subject Advisor for Life Sciences has been reminded. If they cannot do it, a director can watch the video and fill in the review here:', '/wp-admin/admin.php?page=sxp-demo-reviews&id=97']) expect(note.includes(line), `the email to staff does not say "${line}"`);
 v = nudge('2027-02-09T15:10'); v = nudge('2027-02-10T09:00');
 same(nudges(v).length, 2, 'the late one is told once');
 // The Maths video came in on Monday 8 February at 10:00: due on Saturday 13 February. No Subject Advisor has Maths.

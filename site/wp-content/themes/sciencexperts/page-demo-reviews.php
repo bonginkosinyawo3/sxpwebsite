@@ -20,7 +20,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $sxp_me       = get_current_user_id();
-$sxp_admin    = current_user_can( 'manage_options' );
+$sxp_admin    = current_user_can( 'sxp_office' ); // a director or a VA (owner, 23 Dec): a VA reads, and decides nothing
 $sxp_director = $sxp_admin && sxp_is_director( $sxp_me );
 $sxp_form     = sxp_demo_form();
 $sxp_here     = sxp_url( 'reviews' );
@@ -109,7 +109,7 @@ if ( ! $sxp_record ) :
 			$sxp_rows[] = $sxp_row( $sxp_one, ( $sxp_draft ? 'Draft saved. ' : '' ) . sxp_demo_due_line( $sxp_one ), $sxp_draft ? 'Continue Review' : 'Start Review', false );
 		}
 		// A Subject Advisor with no subject set has nothing coming to them, and is told why.
-		$sxp_section( 'To Review', $sxp_rows, sxp_advisor_subjects( $sxp_me ) ? 'You are all caught up.' : 'No subject is set on your account yet, so no demo videos come to you. Please ask an administrator to set your subjects.' );
+		$sxp_section( 'To Review', $sxp_rows, sxp_advisor_subjects( $sxp_me ) ? 'You are all caught up.' : 'No subject is set on your account yet, so no demo videos come to you. Please ask a director to set your subjects.' );
 		$sxp_sent_rows = array_merge( $sxp_seen, $sxp_done );
 		usort( $sxp_sent_rows, $sxp_reviewed );
 		$sxp_rows = array();
@@ -152,7 +152,7 @@ $sxp_code    = sxp_demo_code( $sxp_me, $sxp_id );
 $sxp_action  = sxp_url( 'reviews', array( 'id' => $sxp_id ) );
 // Who fills in the review here: the subject's Subject Advisor. An administrator does only while the subject has no
 // Subject Advisor, so a video is never left with nobody to review it.
-$sxp_fills   = 'review' === $sxp_state && ( ! $sxp_admin || ! sxp_demo_advisors( $sxp_subject ) );
+$sxp_fills   = 'review' === $sxp_state && ( ! $sxp_admin || ( current_user_can( 'manage_options' ) && ! sxp_demo_advisors( $sxp_subject ) ) );
 $sxp_draft   = $sxp_fills ? sxp_application_part( $sxp_record, 'review_draft' ) : array();
 // Submit Review came back with a part still empty: the first one is named, beside the buttons.
 $sxp_miss    = ( $sxp_fills && 'missing' === $sxp_did ) ? sxp_demo_review_missing( $sxp_draft + array( 'rec' => -1 ) ) : null;

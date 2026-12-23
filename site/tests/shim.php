@@ -14,8 +14,11 @@
  *   get=name:value      a value in the page's address, for example get=curric:IEB or get=as:parent
  *   post=name:value     a value sent by a form; any of these makes the visit a form being sent.
  *                       post=subjects[]:Mathematics, given more than once, sends a list of ticked boxes
- *   user=learner|staff|tutor|tutor2|advisor|parent  the visitor is already logged in (the learner is Thabo Nkosi,
- *                       number 21; tutor2 is a second tutor, number 32; the advisor is a Subject Advisor, number 51)
+ *   user=learner|staff|tutor|tutor2|advisor|parent|va|pva  the visitor is already logged in (the learner is Thabo
+ *                       Nkosi, number 21; tutor2 is a second tutor, number 32; the advisor is a Subject Advisor,
+ *                       number 51; va is a VA, number 61, and pva a Payments VA, number 62: see vas=on)
+ *   vas=on              the site has a VA and a Payments VA (the plugin's role Virtual Assistant). Without it the
+ *                       site has none: the directors do the office's work themselves, as before 23 Dec
  *   hour=15             the hour of the day the dashboard's greeting goes by
  *   now=2027-02-09T14:10  the moment in South Africa the timetable and live lessons go by; it also sets today= and
  *                       hour= when those are not given
@@ -171,6 +174,13 @@ foreach ( $argv as $shim_arg ) {
 	}
 	if ( 0 === strpos( $shim_arg, 'user=' ) ) {
 		$shim['user'] = substr( $shim_arg, 5 );
+		// Logged in as a VA or a Payments VA: the site has its two VAs (see vas=on).
+		if ( in_array( $shim['user'], array( 'va', 'pva' ), true ) ) {
+			$shim['vas'] = true;
+		}
+	}
+	if ( 'vas=on' === $shim_arg ) {
+		$shim['vas'] = true;
 	}
 	if ( 0 === strpos( $shim_arg, 'draft=' ) ) {
 		$shim['draft'] = substr( $shim_arg, 6 );
@@ -434,6 +444,12 @@ function shim_people() {
 		// Thabo's mother, with the role Parent; whose parent she is, is kept with her account (sxp_parent_of).
 		41 => array( 'role' => 'parent', 'roles' => array( 'sxp_parent' ), 'user_login' => 'nomsa', 'display_name' => 'Nomsa Nkosi', 'first_name' => 'Nomsa', 'last_name' => 'Nkosi', 'user_email' => 'nomsa@example.com' ),
 	);
+	// vas=on (and user=va, user=pva): the site has a VA and a Payments VA, with the plugin's role Virtual Assistant
+	// (inc/va.php). The second has Payments ticked (get_user_meta()). Without it the site has none, as before 23 Dec.
+	if ( ! empty( $shim['vas'] ) ) {
+		$people[61] = array( 'role' => 'va', 'roles' => array( 'sxp_va' ), 'user_login' => 'zanele', 'display_name' => 'Zanele Dube', 'first_name' => 'Zanele', 'last_name' => 'Dube', 'user_email' => 'zanele.dube@example.com' );
+		$people[62] = array( 'role' => 'pva', 'roles' => array( 'sxp_va' ), 'user_login' => 'busisiwe', 'display_name' => 'Busisiwe Radebe', 'first_name' => 'Busisiwe', 'last_name' => 'Radebe', 'user_email' => 'busisiwe.radebe@example.com' );
+	}
 	// An account made in the run (Add New User, shim_user_screen_save()) is kept whole in the site.
 	foreach ( (array) ( $shim['db']['users'] ?? array() ) as $id => $made ) {
 		if ( ! isset( $people[ $id ] ) && isset( $made['user_email'] ) ) {
@@ -485,7 +501,8 @@ function user_can( $user, $what, ...$args ) {
 			$asks[] = $verb . '_published_sxp_resources';
 		}
 	}
-	if ( ! preg_grep( '/_sxp_resources$/', $asks ) ) {
+	// The office's two rights (the plugin's inc/va.php) are given by a user_has_cap filter as well.
+	if ( ! preg_grep( '/_sxp_resources$/', $asks ) && ! in_array( $what, array( 'sxp_office', 'sxp_payments' ), true ) ) {
 		return $admin || ( 'edit_tutor_course' === $what && $tutor );
 	}
 	$has = array();
@@ -543,7 +560,12 @@ function get_users( $args ) {
 // A note kept on a person's account, for example Tutor LMS's note that a lesson was finished.
 function get_user_meta( $id, $key, $single = false ) {
 	global $shim;
-	return $shim['db']['usermeta'][ $id ][ $key ] ?? '';
+	$kept = (array) ( $shim['db']['usermeta'][ $id ] ?? array() );
+	if ( array_key_exists( $key, $kept ) ) {
+		return $kept[ $key ] ?? '';
+	}
+	// The stand-in's Payments VA starts with Payments ticked.
+	return ( 62 === (int) $id && 'sxp_va_payments' === $key ) ? '1' : '';
 }
 function update_user_meta( $id, $key, $value ) {
 	global $shim;
@@ -556,6 +578,11 @@ function delete_user_meta( $id, $key, $value = '' ) {
 	// With a value, only that one of several kept under the name goes (the courses a tutor is listed on).
 	if ( '' !== $value && is_array( $shim['db']['usermeta'][ $id ][ $key ] ?? null ) ) {
 		$shim['db']['usermeta'][ $id ][ $key ] = array_values( array_filter( $shim['db']['usermeta'][ $id ][ $key ], fn ( $kept ) => (string) $kept !== (string) $value ) );
+		return true;
+	}
+	// The Payments VA's tick taken off stays off: kept as nothing, so get_user_meta() does not give its start again.
+	if ( 62 === (int) $id && 'sxp_va_payments' === $key ) {
+		$shim['db']['usermeta'][ $id ][ $key ] = null;
 		return true;
 	}
 	unset( $shim['db']['usermeta'][ $id ][ $key ] );

@@ -43,7 +43,9 @@ function sxp_registration_fields() {
 add_action(
 	'init',
 	function () {
-		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ), 'manage_options' );
+		// The office reads a family's registration; its money is a Payments VA's and a director's, and deleting one a
+		// director's (inc/va.php).
+		$only_admins = sxp_va_record_caps( 'sxp_office' );
 		register_post_type(
 			'sxp_registration',
 			array(
@@ -68,7 +70,7 @@ add_action(
 				'menu_icon'           => 'dashicons-clipboard',
 				'menu_position'       => 26,
 				'supports'            => array( 'title' ),
-				// Only administrators see registrations, and nobody adds one by hand: they come from the form.
+				// Only the office sees registrations, and nobody adds one by hand: they come from the form.
 				'capabilities'        => array_merge( $only_admins, array( 'create_posts' => 'do_not_allow' ) ),
 				'map_meta_cap'        => false,
 			)
@@ -308,7 +310,7 @@ add_action(
 		$id = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
 		$n  = isset( $_GET['n'] ) ? (int) $_GET['n'] : 0;
 		// phpcs:enable
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'sxp_payments' ) ) {
 			wp_die( 'You are not allowed to open this file.', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sxp_proof_file_' . $id . '_' . $n );
@@ -367,6 +369,10 @@ add_action(
 		} elseif ( 'sxp_payment' === $column ) {
 			$statuses = sxp_registration_statuses();
 			echo '<strong>' . esc_html( $statuses[ $record['status'] ] ?? 'Not set' ) . '</strong>';
+			// The proof, the first look at it and the references are the money's: a Payments VA's and a director's.
+			if ( ! current_user_can( 'sxp_payments' ) ) {
+				return;
+			}
 			foreach ( sxp_registration_proof_links( $record ) as $at => $link ) {
 				echo '<br><a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">View Proof of Payment' . ( $at ? ' ' . ( (int) $at + 1 ) : '' ) . '</a>';
 			}
@@ -426,6 +432,12 @@ function sxp_registration_box( $post ) {
 		'Paid At'                 => $record['paid_at'],
 		'Accepted the Terms At'   => $record['terms_at'],
 	);
+	// A VA reads who the family is and where the registration stands. How it was paid, the proof and the status's
+	// select are a Payments VA's and a director's (owner, 23 Dec).
+	$money = current_user_can( 'sxp_payments' );
+	if ( ! $money ) {
+		$rows = array_diff_key( $rows, array_flip( array( 'Paid By', 'Payment Reference', 'Paystack Reference', 'Amount Paid Online', 'Paid At' ) ) );
+	}
 	wp_nonce_field( 'sxp_registration_' . $post->ID, 'sxp_registration_nonce' );
 	echo '<table class="form-table" role="presentation">';
 	foreach ( $rows as $label => $value ) {
@@ -433,14 +445,19 @@ function sxp_registration_box( $post ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
 		}
 	}
-	foreach ( sxp_registration_proof_links( $record ) as $at => $link ) {
+	foreach ( $money ? sxp_registration_proof_links( $record ) : array() as $at => $link ) {
 		echo '<tr><th scope="row">Proof of Payment' . ( $at ? ' ' . ( (int) $at + 1 ) : '' ) . '</th><td><a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">Open the file</a></td></tr>';
 	}
-	$looked = sxp_proof_look_words( $record );
+	$looked = $money ? sxp_proof_look_words( $record ) : '';
 	if ( '' !== $looked ) {
 		$look  = sxp_proof_looked( $record );
 		$about = ( (int) ( $look['n'] ?? 1 ) > 1 ) ? ' This is about Proof of Payment ' . (int) $look['n'] . ', the newest file.' : '';
 		echo '<tr><th scope="row">First Look at the Proof</th><td>' . esc_html( $looked . $about ) . '<p class="description">The site looks inside a PDF for the fee, our account number and the payment reference. It only helps you choose which proof to check first: anyone can type those into a file.</p></td></tr>';
+	}
+	if ( ! $money ) {
+		echo '<tr><th scope="row">Registration Fee</th><td>' . esc_html( sxp_registration_statuses()[ $record['status'] ] ?? 'Not set' ) . '<p class="description">A Payments VA or a director checks a Proof of Payment and confirms the fee.</p></td></tr>';
+		echo '</table>';
+		return;
 	}
 	echo '<tr><th scope="row"><label for="sxp-status">Registration Fee</label></th><td><select id="sxp-status" name="sxp_status">';
 	foreach ( sxp_registration_statuses() as $key => $label ) {
@@ -463,7 +480,7 @@ add_action(
 		if ( ! isset( $_POST['sxp_registration_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_registration_nonce'] ) ), 'sxp_registration_' . $id ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! current_user_can( 'sxp_payments' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 		$status = sxp_posted( 'sxp_status' );

@@ -40,6 +40,7 @@ require SXP_PLUGIN_DIR . '/inc/assessments.php';
 require SXP_PLUGIN_DIR . '/inc/assess-do.php';
 require SXP_PLUGIN_DIR . '/inc/accounts.php';
 require SXP_PLUGIN_DIR . '/inc/staff.php';
+require SXP_PLUGIN_DIR . '/inc/va.php';
 require SXP_PLUGIN_DIR . '/inc/parents.php';
 require SXP_PLUGIN_DIR . '/inc/timetable.php';
 require SXP_PLUGIN_DIR . '/inc/announcements.php';

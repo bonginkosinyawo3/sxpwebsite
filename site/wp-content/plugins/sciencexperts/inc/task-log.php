@@ -890,14 +890,14 @@ function sxp_log_tail( $number, $digits ) {
 // ---------- Who sees what ----------
 
 /**
- * May this person see that person's task log? Their own, and an administrator everyone's.
+ * May this person see that person's task log? Their own, and a director and a Payments VA everyone's (inc/va.php).
  */
 function sxp_log_may_see( $viewer_id, $owner_id ) {
 	$viewer_id = (int) $viewer_id;
 	if ( ! $viewer_id || ! $owner_id ) {
 		return false;
 	}
-	return user_can( $viewer_id, 'manage_options' ) || ( $viewer_id === (int) $owner_id && '' !== sxp_log_kind( $viewer_id ) );
+	return user_can( $viewer_id, 'sxp_payments' ) || ( $viewer_id === (int) $owner_id && '' !== sxp_log_kind( $viewer_id ) );
 }
 
 /**
@@ -1234,7 +1234,7 @@ function sxp_log_handle() {
 
 	// The PDF's words and amounts, asked for by the button's script.
 	if ( '' !== sxp_asked( 'pdf' ) ) {
-		$owner = user_can( $me, 'manage_options' ) ? (int) sxp_asked( 'who' ) : $me;
+		$owner = user_can( $me, 'sxp_payments' ) ? (int) sxp_asked( 'who' ) : $me;
 		$month = sxp_asked( 'month' );
 		$span  = sxp_log_span( $owner );
 		nocache_headers();
@@ -1255,7 +1255,7 @@ function sxp_log_handle() {
 
 	// A line's proof or a decision's supporting file: only for the person and the administrators.
 	if ( '' !== sxp_asked( 'file' ) ) {
-		$owner = user_can( $me, 'manage_options' ) ? ( (int) sxp_asked( 'who' ) ?: $me ) : $me;
+		$owner = user_can( $me, 'sxp_payments' ) ? ( (int) sxp_asked( 'who' ) ?: $me ) : $me;
 		$month = sxp_asked( 'month' );
 		$found = null;
 		if ( sxp_log_may_see( $me, $owner ) && sxp_log_is_month( $month ) && 1 === preg_match( '/^([ld])(\d{1,4})-(\d)$/', sxp_asked( 'file' ), $part ) ) {
@@ -1287,7 +1287,7 @@ function sxp_log_handle() {
 	if ( 'paid' === $form ) {
 		$owner = (int) sxp_asked( 'who' );
 		$month = sxp_asked( 'month' );
-		if ( ! user_can( $me, 'manage_options' ) || ! $owner || ! sxp_log_is_month( $month ) ) {
+		if ( ! user_can( $me, 'sxp_payments' ) || ! $owner || ! sxp_log_is_month( $month ) ) {
 			return;
 		}
 		$fail = function ( $line ) {
@@ -1338,7 +1338,7 @@ function sxp_log_handle() {
 		$owner = (int) sxp_asked( 'who' );
 		$month = sxp_asked( 'month' );
 		$what  = sxp_posted( 'what' );
-		if ( ! user_can( $me, 'manage_options' ) || ! $owner || ! sxp_log_is_month( $month ) || ! in_array( $what, array( 'approved', 'rejected' ), true ) ) {
+		if ( ! user_can( $me, 'sxp_payments' ) || ! $owner || ! sxp_log_is_month( $month ) || ! in_array( $what, array( 'approved', 'rejected' ), true ) ) {
 			return;
 		}
 		$values = array(

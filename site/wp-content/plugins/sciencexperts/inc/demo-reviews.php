@@ -206,7 +206,7 @@ function sxp_demo_outcome_line( $record ) {
  * for the position's subject.
  */
 function sxp_demo_may_see( $user_id, $record ) {
-	if ( user_can( (int) $user_id, 'manage_options' ) ) {
+	if ( user_can( (int) $user_id, 'sxp_office' ) ) {
 		return true;
 	}
 	return sxp_is_advisor( (int) $user_id ) && in_array( sxp_application_subject( $record ), sxp_advisor_subjects( $user_id ), true );
@@ -293,7 +293,7 @@ function sxp_demo_video_url( $id, $download = false ) {
 add_action(
 	'admin_menu',
 	function () {
-		if ( current_user_can( 'manage_options' ) || sxp_is_advisor( get_current_user_id() ) ) {
+		if ( current_user_can( 'sxp_office' ) || sxp_is_advisor( get_current_user_id() ) ) {
 			add_menu_page( 'Demo Reviews', 'Demo Reviews', 'read', 'sxp-demo-reviews', 'sxp_demo_reviews_page', 'dashicons-video-alt3', 27 );
 		}
 	}
@@ -384,7 +384,8 @@ function sxp_demo_review_missing( $review ) {
 function sxp_demo_review_save( $id, $me, $submit ) {
 	$id     = (int) $id;
 	$record = sxp_application_get( $id );
-	if ( ! $record || ! sxp_demo_may_see( $me, $record ) || 'review' !== sxp_demo_state( $record ) ) {
+	// A VA reads the reviews and writes none (owner, 23 Dec).
+	if ( ! $record || ! sxp_demo_may_see( $me, $record ) || sxp_is_va( $me ) || 'review' !== sxp_demo_state( $record ) ) {
 		return '';
 	}
 	$review = sxp_demo_review_posted();
@@ -516,7 +517,7 @@ add_action(
 	function () {
 		$id     = (int) sxp_posted( 'id' );
 		$record = sxp_application_get( $id );
-		if ( ! $record || ! current_user_can( 'manage_options' ) ) {
+		if ( ! $record || ! current_user_can( 'sxp_office' ) ) {
 			wp_die( 'You are not allowed to do this.', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sxp_demo_tutor_' . $id );
@@ -555,7 +556,7 @@ function sxp_demo_handle() {
 			$did = sxp_demo_review_save( $id, $me, 'send' === $wish );
 		} elseif ( 'outcome' === $wish ) {
 			$did = sxp_demo_outcome_save( $id, $me, sxp_posted( 'outcome' ) );
-		} elseif ( 'tutor' === $wish && current_user_can( 'manage_options' ) ) {
+		} elseif ( 'tutor' === $wish && current_user_can( 'sxp_office' ) ) {
 			$did = sxp_demo_tutor_open( $id );
 		}
 	}
@@ -570,7 +571,7 @@ add_action( 'template_redirect', 'sxp_demo_handle', 5 );
  */
 function sxp_demo_reviews_page() {
 	$me = get_current_user_id();
-	if ( ! current_user_can( 'manage_options' ) && ! sxp_is_advisor( $me ) ) {
+	if ( ! current_user_can( 'sxp_office' ) && ! sxp_is_advisor( $me ) ) {
 		wp_die( 'You are not allowed to open this screen.', '', array( 'response' => 403 ) );
 	}
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- which application to show, and a word about what was just done.
@@ -589,7 +590,7 @@ function sxp_demo_reviews_page() {
 		return;
 	}
 	echo '<h1>Demo Reviews</h1>';
-	$admin = current_user_can( 'manage_options' );
+	$admin = current_user_can( 'sxp_office' );
 	$lists = array(
 		'reviewed' => array(),
 		'review'   => array(),
@@ -602,7 +603,7 @@ function sxp_demo_reviews_page() {
 		}
 	}
 	if ( ! $admin && ! sxp_advisor_subjects( $me ) ) {
-		echo '<p>No subject is set on your account yet, so no demo videos come to you. Ask an administrator to tick your subjects under Users.</p>';
+		echo '<p>No subject is set on your account yet, so no demo videos come to you. Ask a director to tick your subjects under Users.</p>';
 	}
 	if ( $admin ) {
 		sxp_demo_table( sxp_is_director( $me ) ? 'To Decide' : 'Waiting For A Director', $lists['reviewed'], 'reviewed', 'No reviews are waiting for an outcome.' );
@@ -639,7 +640,7 @@ function sxp_demo_table( $title, $records, $kind, $none ) {
 			$words = esc_html( 'Reviewed on ' . sxp_demo_when( (int) ( $review['at'] ?? 0 ) ) . ': ' . sxp_demo_total( $review ) . ' out of 25.' );
 		}
 		echo '<tr><td><strong>' . esc_html( $record['full_name'] ) . '</strong><br>Application ' . (int) $record['id'] . '</td><td>' . esc_html( $record['job_title'] ) . '</td><td>' . $words . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
-		echo '<td><a class="button" href="' . esc_url( sxp_demo_url( $record['id'] ) ) . '">' . ( 'review' === $kind && ! current_user_can( 'manage_options' ) ? 'Review Video' : 'View Review' ) . '</a></td></tr>';
+		echo '<td><a class="button" href="' . esc_url( sxp_demo_url( $record['id'] ) ) . '">' . ( 'review' === $kind && ! current_user_can( 'sxp_office' ) ? 'Review Video' : 'View Review' ) . '</a></td></tr>';
 	}
 	echo '</tbody></table>';
 }
@@ -650,7 +651,7 @@ function sxp_demo_table( $title, $records, $kind, $none ) {
  */
 function sxp_demo_review_screen( $record, $did ) {
 	$me      = get_current_user_id();
-	$admin   = current_user_can( 'manage_options' );
+	$admin   = current_user_can( 'sxp_office' );
 	$form    = sxp_demo_form();
 	$state   = sxp_demo_state( $record );
 	$review  = sxp_application_part( $record, 'review' );

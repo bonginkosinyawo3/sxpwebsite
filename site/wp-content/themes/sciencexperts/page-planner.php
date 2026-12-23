@@ -20,7 +20,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $sxp_me     = get_current_user_id();
-$sxp_admin  = current_user_can( 'manage_options' );
+$sxp_admin  = current_user_can( 'sxp_payments' ); // everyone's task logs: a director or a Payments VA
 $sxp_can    = sxp_planner_may_add( $sxp_me );
 $sxp_view   = sxp_planner_view();
 $sxp_limits = sxp_planner_limits();
@@ -347,7 +347,7 @@ if ( 'event' === $sxp_open ) :
 				)
 			)
 		) . '">Edit Event</a>' : '' )
-		. ( 'due' === $sxp_e['auto'] ? '<a class="btn btn-ghost" href="' . esc_url( sxp_url( 'tasklog' ) ) . '">' . ( $sxp_admin ? 'Task Logs' : 'Task Log' ) . '</a>' : '' )
+		. ( 'due' === $sxp_e['auto'] && sxp_dash_tasklog() ? '<a class="btn btn-ghost" href="' . esc_url( sxp_url( 'tasklog' ) ) . '">' . ( $sxp_admin ? 'Task Logs' : 'Task Log' ) . '</a>' : '' )
 		. ( $sxp_e['auto'] ? '' : '<a class="btn btn-ghost" href="' . esc_url( $sxp_to( array( 'ics' => (string) $sxp_e['id'] ) ) ) . '">Add To Calendar</a>' )
 		. '<a class="btn btn-blue" href="' . esc_url( $sxp_back ) . '" data-close>Close</a></div>' . "\n  </div>\n</div>\n";
 

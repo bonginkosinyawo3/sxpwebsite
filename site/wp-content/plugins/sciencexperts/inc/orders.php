@@ -65,7 +65,8 @@ function sxp_order_lines( $curric, $grade, $subjects ) {
 add_action(
 	'init',
 	function () {
-		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ), 'manage_options' );
+		// A family's orders are a Payments VA's and a director's; deleting one is a director's (inc/va.php).
+		$only_admins = sxp_va_record_caps( 'sxp_payments' );
 		register_post_type(
 			'sxp_order',
 			array(
@@ -291,7 +292,7 @@ add_action(
 		if ( ! isset( $_POST['sxp_order_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_order_nonce'] ) ), 'sxp_order_' . $id ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! current_user_can( 'sxp_payments' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 		$status = sxp_posted( 'sxp_order_status' );

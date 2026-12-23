@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 add_action(
 	'init',
 	function () {
-		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ), 'manage_options' );
+		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ), 'sxp_office' ); // a director or a VA (inc/va.php)
 		register_post_type(
 			'sxp_announcement',
 			array(
@@ -377,7 +377,7 @@ add_action(
 		if ( ! isset( $_POST['sxp_announcement_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_announcement_nonce'] ) ), 'sxp_announcement_' . $id ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! current_user_can( 'sxp_office' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 		update_post_meta( $id, '_sxp_text', sxp_posted( 'sxp_ann_text', 'message' ) );

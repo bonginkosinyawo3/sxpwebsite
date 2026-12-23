@@ -828,7 +828,7 @@ function sxp_example_section() {
 								<option value="<?php echo esc_attr( (string) $tutor->ID ); ?>"><?php echo esc_html( $tutor->display_name . ' (' . $tutor->user_email . ')' ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description">The tutor is listed on both courses, so can change them, post their class plans and join their live lessons. The rest of the team sees both courses without changing them, and can join the two live lessons. An administrator is not a tutor: choose a tutor's account.</p>
+						<p class="description">The tutor is listed on both courses, so can change them, post their class plans and join their live lessons. The rest of the team sees both courses without changing them, and can join the two live lessons. A director is not a tutor: choose a tutor's account.</p>
 					</td>
 				</tr>
 				<tr>

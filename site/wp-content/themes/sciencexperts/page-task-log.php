@@ -16,7 +16,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $sxp_me    = get_current_user_id();
-$sxp_admin = current_user_can( 'manage_options' );
+$sxp_admin = current_user_can( 'sxp_payments' ); // everyone's task logs: a director or a Payments VA (owner, 23 Dec)
 $sxp_who   = $sxp_admin ? (int) sxp_asked( 'who' ) : $sxp_me;
 if ( $sxp_admin && $sxp_who && ! get_userdata( $sxp_who ) ) {
 	$sxp_who = 0;
@@ -354,7 +354,7 @@ elseif ( 'details' === $sxp_form ) :
           <option<?php selected( $sxp_type, (string) ( $sxp_values['type'] ?? '' ) ); ?>><?php echo esc_html( $sxp_type ); ?></option>
 <?php endforeach; ?>
         </select><?php echo $sxp_err( 'type' ); ?></div>
-        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you and the ScienceXperts administrators see these details. They must match Annexure A of your contract. For an ID number, a passport number is fine.</span></p>
+        <p class="secure"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Kept locked on the site. Only you, the directors and the Payments VA see these details. They must match Annexure A of your contract. For an ID number, a passport number is fine.</span></p>
         <div class="sheet-foot"><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_back ); ?>" data-close>Close</a><button class="btn btn-blue" type="submit" id="tl-save" data-busy="Saving">Save Details</button></div>
       </form>
   </div>

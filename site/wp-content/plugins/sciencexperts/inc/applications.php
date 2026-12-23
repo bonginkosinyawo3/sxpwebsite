@@ -48,7 +48,8 @@ function sxp_application_fields() {
 add_action(
 	'init',
 	function () {
-		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ), 'manage_options' );
+		// The office reads applications and shortlists them; deleting one is a director's (inc/va.php).
+		$only_admins = sxp_va_record_caps( 'sxp_office' );
 		register_post_type(
 			'sxp_application',
 			array(
@@ -155,7 +156,8 @@ add_action(
 		$id  = isset( $_GET['id'] ) ? (int) $_GET['id'] : 0;
 		$box = isset( $_GET['file'] ) && is_string( $_GET['file'] ) ? sanitize_key( wp_unslash( $_GET['file'] ) ) : '';
 		// phpcs:enable
-		if ( ! current_user_can( 'manage_options' ) ) {
+		// The photo and the certificate open for the office; the ID or passport copy for a director only (owner, 23 Dec).
+		if ( ! current_user_can( 'sxp_office' ) || ( 'id_copy' === $box && ! current_user_can( 'manage_options' ) ) ) {
 			wp_die( 'You are not allowed to open this file.', '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'sxp_application_file_' . $id . '_' . $box );
@@ -256,7 +258,9 @@ function sxp_application_box( $post ) {
 	}
 	foreach ( sxp_application_files() as $box => $label ) {
 		echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>';
-		if ( isset( $record['files'][ $box ] ) ) {
+		if ( isset( $record['files'][ $box ] ) && 'id_copy' === $box && ! current_user_can( 'manage_options' ) ) {
+			echo 'Sent. Only a director opens it.';
+		} elseif ( isset( $record['files'][ $box ] ) ) {
 			echo '<a href="' . esc_url( sxp_application_file_url( $record['id'], $box ) ) . '" target="_blank" rel="noopener">Open the file</a>';
 		} else {
 			echo 'No file.';
@@ -267,7 +271,7 @@ function sxp_application_box( $post ) {
 	foreach ( sxp_application_statuses() as $key => $label ) {
 		echo '<option value="' . esc_attr( $key ) . '"' . selected( $record['status'], $key, false ) . '>' . esc_html( $label ) . '</option>';
 	}
-	echo '</select><p class="description">The files open for signed-in administrators only. Deleting an application for good deletes its files. Shortlisted makes the applicant a log in and emails them to upload a demo video.</p>';
+	echo '</select><p class="description">The files open for the directors and the VAs only, once logged in, and the ID or passport copy for a director only. Deleting an application for good deletes its files. Shortlisted makes the applicant a log in and emails them to upload a demo video.</p>';
 	// Not Shortlisted (22 Dec): the applicant is told, once, unless staff untick the box.
 	if ( '' !== $record['not_told'] ) {
 		echo '<p class="description">' . esc_html( 'The applicant was emailed that they were not shortlisted' . ( function_exists( 'sxp_demo_when' ) ? ' on ' . sxp_demo_when( (int) $record['not_told'] ) : '' ) . '.' ) . '</p>';
@@ -285,7 +289,7 @@ add_action(
 		if ( ! isset( $_POST['sxp_application_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_application_nonce'] ) ), 'sxp_application_' . $id ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! current_user_can( 'sxp_office' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 		$status = sxp_posted( 'sxp_application_status' );

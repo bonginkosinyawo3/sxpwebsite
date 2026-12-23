@@ -8,7 +8,9 @@
  * the learner's and the parents' accounts, the package and where it stands, its payments, the learner's courses
  * with how far they are, and their marks. It only reads; nothing is changed from the box.
  *
- * Only an administrator opens a registration, so only an administrator reads the box.
+ * Only the office opens a registration, so only the office reads the box. A VA reads which package the family has
+ * and whether it runs; the price, where the payments stand and the payments themselves are a Payments VA's and a
+ * director's (owner, 23 Dec; inc/va.php).
  *
  * @package ScienceXperts
  */
@@ -116,7 +118,10 @@ function sxp_family_box( $post ) {
 	$rows["Parent's Account"]  = $view['parents']
 		? implode( '<br>', array_map( 'sxp_bill_admin_person_cell', $view['parents'] ) )
 		: 'None. Add one under Users, Add New User, with the role Parent and this learner chosen.';
-	if ( $view['sub'] ) {
+	if ( $view['sub'] && ! current_user_can( 'sxp_payments' ) ) {
+		$state           = sxp_sub_admin_state( $view['sub'] );
+		$rows['Package'] = esc_html( sxp_sub_plan_name( $view['sub']['curric'], count( array_filter( explode( '|', (string) $view['sub']['subjects'] ) ) ) ) . '. ' . $state[0] . '.' );
+	} elseif ( $view['sub'] ) {
 		$sub             = $view['sub'];
 		$state           = sxp_sub_admin_state( $sub );
 		$name            = sxp_sub_plan_name( $sub['curric'], count( array_filter( explode( '|', (string) $sub['subjects'] ) ) ) ) . ', ' . sxp_bill_money( 100 * (int) $sub['price'] ) . ' a month';

@@ -286,7 +286,7 @@ function sxp_lesson_join_link( $lesson ) {
 add_action(
 	'admin_menu',
 	function () {
-		add_submenu_page( 'edit.php?post_type=sxp_registration', 'Timetable', 'Timetable', 'manage_options', 'sxp-timetable', 'sxp_timetable_page' );
+		add_submenu_page( 'edit.php?post_type=sxp_registration', 'Timetable', 'Timetable', 'sxp_office', 'sxp-timetable', 'sxp_timetable_page' );
 	}
 );
 
@@ -329,7 +329,7 @@ function sxp_timetable_try( $set = null ) {
  * The screen.
  */
 function sxp_timetable_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( 'sxp_office' ) ) {
 		return;
 	}
 	$sets = sxp_timetable_sets();
@@ -561,7 +561,7 @@ function sxp_timetable_read_dates() {
 add_action(
 	'admin_post_sxp_save_timetable',
 	function () {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'sxp_office' ) ) {
 			wp_die( 'You are not allowed to change the timetable.' );
 		}
 		check_admin_referer( 'sxp_save_timetable' );

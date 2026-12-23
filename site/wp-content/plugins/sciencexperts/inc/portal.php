@@ -21,7 +21,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Is this account one of the team's: an administrator, a tutor or a Subject Advisor?
+ * Is this account one of the team's: a director, a VA, a tutor or a Subject Advisor? (Who a VA is: inc/va.php.)
  *
  * @param int|WP_User $user An account, or its number.
  */
@@ -30,11 +30,12 @@ function sxp_is_team( $user ) {
 	if ( ! $user || empty( $user->ID ) ) {
 		return false;
 	}
-	return user_can( $user, 'manage_options' ) || user_can( $user, 'edit_tutor_course' ) || sxp_is_advisor( $user );
+	return user_can( $user, 'manage_options' ) || user_can( $user, 'edit_tutor_course' ) || sxp_is_advisor( $user ) || sxp_is_va( $user );
 }
 
 /**
- * What a team member is, for the line under their greeting, as the mock's: Director, Administrator,
+ * What a team member is, for the line under their greeting, as the mock's: Director, Virtual Assistant,
+ * Payments Virtual Assistant,
  * "Life Sciences Subject Advisor", or a tutor's one course ("CAPS Grade 11 Life Sciences"; "Tutor" with more or none).
  *
  * @param int|WP_User $user An account, or its number.
@@ -46,6 +47,9 @@ function sxp_team_title( $user ) {
 	}
 	if ( user_can( $user, 'manage_options' ) ) {
 		return in_array( (int) $user->ID, sxp_directors(), true ) ? 'Director' : 'Administrator';
+	}
+	if ( sxp_is_va( $user ) ) {
+		return sxp_is_payments_va( $user ) ? 'Payments Virtual Assistant' : 'Virtual Assistant';
 	}
 	if ( sxp_is_advisor( $user ) ) {
 		$subjects = sxp_advisor_subjects( $user->ID );
@@ -78,7 +82,8 @@ function sxp_team_course_keys( $user ) {
 		return array();
 	}
 	$known = sxp_courses_expected();
-	if ( user_can( $user, 'manage_options' ) ) {
+	// A director and a VA: every course (owner, 23 Dec; the right is sxp_office, inc/va.php).
+	if ( user_can( $user, 'sxp_office' ) ) {
 		return array_keys( $known );
 	}
 	$mine = sxp_is_tutor( $user ) ? sxp_tutor_course_keys( (int) $user->ID ) : array();
@@ -187,7 +192,8 @@ function sxp_team_may_join( $user, $lesson ) {
 		return false;
 	}
 	$user = is_object( $user ) ? $user : get_userdata( (int) $user );
-	if ( $user && ! empty( $user->ID ) && user_can( $user, 'manage_options' ) ) {
+	// A VA as well (Proposed, 23 Dec): the office answers a family or a tutor who cannot get in.
+	if ( $user && ! empty( $user->ID ) && user_can( $user, 'sxp_office' ) ) {
 		return true;
 	}
 	// The example's two live lessons are the whole team's to join (owner, 19 Dec; inc/examples.php).
@@ -309,7 +315,7 @@ function sxp_team_in_admin() {
 	if ( ! is_user_logged_in() ) {
 		return false;
 	}
-	if ( current_user_can( 'manage_options' ) || sxp_is_advisor( get_current_user_id() ) ) {
+	if ( current_user_can( 'sxp_office' ) || sxp_is_advisor( get_current_user_id() ) ) {
 		return true;
 	}
 	return sxp_is_tutor( get_current_user_id() ) && ! sxp_tutors_kept_out();
@@ -326,7 +332,7 @@ function sxp_team_page_link( $page ) {
 	if ( ! is_user_logged_in() || ! sxp_is_team( get_current_user_id() ) ) {
 		return null;
 	}
-	$admin = current_user_can( 'manage_options' );
+	$admin = current_user_can( 'sxp_office' ); // a director or a VA
 	if ( 'announcements' === $page && $admin ) {
 		return array( 'Post Announcement', admin_url( 'post-new.php?post_type=sxp_announcement' ), 'Post' );
 	}
@@ -351,7 +357,7 @@ function sxp_team_item_url( $kind, $id ) {
 		return '';
 	}
 	if ( 'announcement' === $kind ) {
-		$may = current_user_can( 'manage_options' ) && 'sxp_announcement' === get_post_type( $id );
+		$may = current_user_can( 'sxp_office' ) && 'sxp_announcement' === get_post_type( $id );
 	} else {
 		$may = 'sxp_resource' === get_post_type( $id ) && sxp_team_in_admin() && current_user_can( 'edit_post', $id );
 	}
@@ -403,14 +409,15 @@ function sxp_team_shortcuts() {
 	if ( ! is_user_logged_in() || ! sxp_is_team( get_current_user_id() ) ) {
 		return $links;
 	}
-	$admin = current_user_can( 'manage_options' );
-	$tutor = sxp_is_tutor( get_current_user_id() );
-	$lms   = sxp_team_tutor_lms_url();
+	$director = current_user_can( 'manage_options' );
+	$office   = current_user_can( 'sxp_office' );
+	$tutor    = sxp_is_tutor( get_current_user_id() );
+	$lms      = sxp_team_tutor_lms_url();
 	if ( '' !== $lms ) {
 		$links[] = array( 'Go To Tutor LMS', $lms );
 	}
 	$tools = sxp_tutor_tools( 'tutor_dashboard_url' );
-	if ( $admin && function_exists( 'tutor_utils' ) ) {
+	if ( $director && function_exists( 'tutor_utils' ) ) {
 		$links[] = array( 'Quiz Attempts', admin_url( 'admin.php?page=tutor_quiz_attempts' ) );
 	} elseif ( $tutor && $tools ) {
 		$links[] = array( 'Quiz Attempts', (string) $tools->tutor_dashboard_url( 'quiz-attempts' ) );
@@ -421,12 +428,27 @@ function sxp_team_shortcuts() {
 			$links[] = $link;
 		}
 	}
-	if ( current_user_can( 'manage_options' ) || sxp_is_advisor( get_current_user_id() ) ) {
+	if ( $office || sxp_is_advisor( get_current_user_id() ) ) {
 		$links[] = array( 'Demo Reviews', sxp_demo_page_url() );
 	}
-	if ( $admin ) {
+	// The money's pages: a Payments VA's and a director's (owner, 23 Dec).
+	if ( current_user_can( 'sxp_payments' ) ) {
+		if ( function_exists( 'sxp_pay_page_url' ) ) {
+			$links[] = array( 'Payments', sxp_pay_page_url() );
+		}
+		if ( function_exists( 'sxp_log_kind' ) ) {
+			$links[] = array( 'Task Logs', sxp_page_url( 'tasklog' ) );
+		}
+	}
+	if ( $director && function_exists( 'sxp_oversight_page_url' ) ) {
+		$links[] = array( 'Overview', sxp_oversight_page_url() );
+	}
+	if ( $office ) {
 		$links[] = array( 'Registrations', admin_url( 'edit.php?post_type=sxp_registration' ) );
 		$links[] = array( 'Tutor Applications', admin_url( 'edit.php?post_type=sxp_application' ) );
+	}
+	if ( $director ) {
+		$links[] = array( 'Settings', admin_url( 'edit.php?post_type=sxp_registration&page=sxp-settings' ) );
 		$links[] = array( 'WP Admin', admin_url() );
 	}
 	return $links;
@@ -443,7 +465,8 @@ function sxp_team_shortcuts() {
  */
 function sxp_team_waiting( $user_id ) {
 	$user  = get_userdata( (int) $user_id );
-	$admin = $user && user_can( $user, 'manage_options' );
+	// A VA reads the reviews as an administrator who is not a director does (owner, 23 Dec).
+	$admin = $user && user_can( $user, 'sxp_office' );
 	if ( ! $user || ( ! $admin && ! sxp_is_advisor( $user ) ) ) {
 		return null;
 	}

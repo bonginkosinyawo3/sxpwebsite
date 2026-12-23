@@ -25,7 +25,7 @@ add_action(
 	function () {
 		// An administrator finds Resources under Registrations, with the other screens. A tutor or a Subject Advisor
 		// cannot open Registrations, so for them it is a menu of its own.
-		$under = current_user_can( 'manage_options' ) ? 'edit.php?post_type=sxp_registration' : true;
+		$under = current_user_can( 'sxp_office' ) ? 'edit.php?post_type=sxp_registration' : true;
 		register_post_type(
 			'sxp_resource',
 			array(
@@ -73,7 +73,7 @@ function sxp_resource_reach( $user ) {
 	if ( ! $user || empty( $user->ID ) ) {
 		return '';
 	}
-	if ( user_can( $user, 'manage_options' ) ) {
+	if ( user_can( $user, 'sxp_office' ) ) {
 		return 'all';
 	}
 	return ( sxp_is_tutor( $user ) || sxp_is_advisor( $user ) ) ? 'own' : '';
@@ -108,7 +108,8 @@ function sxp_resource_grant( $has, $asks, $args = array(), $user = null ) {
 		return $has;
 	}
 	$reach = '';
-	if ( ! empty( $has['manage_options'] ) ) {
+	// A director, and a VA (inc/va.php): every resource.
+	if ( ! empty( $has['manage_options'] ) || ( is_object( $user ) && in_array( sxp_va_role(), (array) ( $user->roles ?? array() ), true ) ) ) {
 		$reach = 'all';
 	} elseif ( ! empty( $has['edit_tutor_course'] ) || ( is_object( $user ) && in_array( sxp_advisor_role(), (array) ( $user->roles ?? array() ), true ) ) ) {
 		$reach = 'own';

@@ -273,7 +273,7 @@ add_action(
 		if ( ! isset( $_POST['sxp_sub_end_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sxp_sub_end_nonce'] ) ), 'sxp_sub_end_' . $id ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_options' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
+		if ( ! current_user_can( 'sxp_payments' ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			return;
 		}
 		if ( '1' === sxp_posted( 'sxp_sub_end' ) ) {

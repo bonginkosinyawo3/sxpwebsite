@@ -40,7 +40,8 @@ function sxp_dash_home_url() {
  * (sxp_dash_is_team() below), and they are never treated as a learner, a parent or an applicant.
  */
 function sxp_dash_is_staff() {
-	return current_user_can( 'manage_options' ) || current_user_can( 'edit_tutor_course' ) || ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) );
+	// sxp_office: a director or a VA (the plugin's inc/va.php; owner, 23 Dec).
+	return current_user_can( 'manage_options' ) || current_user_can( 'sxp_office' ) || current_user_can( 'edit_tutor_course' ) || ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) );
 }
 
 /**
@@ -164,7 +165,7 @@ function sxp_dash_page() {
  * administrator sees every review; a director among them records the outcome (the plugin's inc/demo-reviews.php).
  */
 function sxp_dash_reviews() {
-	return sxp_dash_is_team() && function_exists( 'sxp_demo_list' ) && ( current_user_can( 'manage_options' ) || sxp_is_advisor( get_current_user_id() ) );
+	return sxp_dash_is_team() && function_exists( 'sxp_demo_list' ) && ( current_user_can( 'sxp_office' ) || sxp_is_advisor( get_current_user_id() ) );
 }
 
 /**
@@ -172,7 +173,7 @@ function sxp_dash_reviews() {
  * everyone's (the plugin's inc/task-log.php).
  */
 function sxp_dash_tasklog() {
-	return sxp_dash_is_team() && function_exists( 'sxp_log_kind' ) && ( current_user_can( 'manage_options' ) || '' !== sxp_log_kind( get_current_user_id() ) );
+	return sxp_dash_is_team() && function_exists( 'sxp_log_kind' ) && ( current_user_can( 'sxp_payments' ) || '' !== sxp_log_kind( get_current_user_id() ) );
 }
 
 /**
@@ -203,6 +204,8 @@ function sxp_dash_menu() {
 		// The Task Log (owner, 19 Dec) is a tutor's and a Subject Advisor's own; an administrator has everyone's, as
 		// Task Logs. On a phone it is under More. The Year Planner (owner, 19 Dec) is everyone's on the team, under
 		// More on a phone as well.
+		// Since 23 Dec the office is the directors and the VAs (the plugin's inc/va.php): where these lines say an
+		// administrator, a VA has the same pages, and Task Logs only with Payments ticked (a VA has no log of their own).
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
@@ -210,12 +213,12 @@ function sxp_dash_menu() {
 		) : array() ) + ( sxp_dash_reviews() ? array(
 			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
 		) : array() ) + ( sxp_dash_tasklog() ? array(
-			'tasklog'       => array( current_user_can( 'manage_options' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
+			'tasklog'       => array( current_user_can( 'sxp_payments' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
 		) : array() ) + ( sxp_dash_planner() ? array(
 			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>' ),
 		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
-		) + ( current_user_can( 'manage_options' ) ? array(
+		) + ( current_user_can( 'sxp_office' ) ? array(
 			'live'          => array( 'Live Lessons', '', sxp_url( 'live' ), '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
 		) : array() ) + array(
 			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
@@ -574,7 +577,7 @@ function sxp_dash_course_cards( $courses, $button, $live = false ) {
  */
 function sxp_dash_no_courses() {
 	if ( sxp_dash_is_team() ) {
-		return current_user_can( 'manage_options' ) ? 'The year\'s courses will show here once they are published in Tutor LMS.' : 'Your courses will show here once you are listed on a published course.';
+		return current_user_can( 'sxp_office' ) ? 'The year\'s courses will show here once they are published in Tutor LMS.' : 'Your courses will show here once you are listed on a published course.';
 	}
 	if ( ! sxp_dash_is_parent() ) {
 		return 'Your courses will show here once your package is active.';

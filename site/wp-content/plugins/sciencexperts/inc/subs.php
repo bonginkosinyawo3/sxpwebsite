@@ -316,7 +316,8 @@ function sxp_payment_fields() {
 add_action(
 	'init',
 	function () {
-		$only_admins = array_fill_keys( array( 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ), 'manage_options' );
+		// A family's subscriptions and payments are a Payments VA's and a director's; deleting one is a director's (inc/va.php).
+		$only_admins = sxp_va_record_caps( 'sxp_payments' );
 		$kinds       = array(
 			'sxp_sub'     => array( 'Subscriptions', 'Subscription', 'No subscriptions yet.' ),
 			'sxp_payment' => array( 'Package Payments', 'Package Payment', 'No package payments yet.' ),

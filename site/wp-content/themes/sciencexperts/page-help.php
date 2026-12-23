@@ -11,7 +11,8 @@
  * with JavaScript off, when the tour cannot run. A parent has no tour, as in the mock.
  *
  * The team has its own questions since 22 Dec (the mock: mock/templates/team-help.html): a tutor's, a Subject
- * Advisor's and an administrator's, each about their own pages and naming the buttons as they are written.
+ * Advisor's, a VA's, a Payments VA's and a director's, each about their own pages and naming the buttons as they
+ * are written.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -50,17 +51,35 @@ if ( sxp_dash_is_parent() ) {
 if ( sxp_dash_is_team() ) {
 	$sxp_account = $sxp_questions[4];
 	$sxp_join    = 'Look at the top of your Home page. Join On Teams opens ' . $sxp_minutes . ' minutes before the lesson starts, and stays open until the lesson ends.';
-	if ( current_user_can( 'manage_options' ) ) {
+	if ( current_user_can( 'sxp_office' ) ) {
+		// The office (owner, 23 Dec; the mock's team-help.html): a VA's questions, then the money's for a Payments
+		// VA and a director, then a director's own.
+		$sxp_pay       = function_exists( 'sxp_pay_page_url' );
 		$sxp_questions = array(
-			array( array(), 'Where do I check a Proof of Payment?', 'Choose Registrations under Shortcuts on your Home page. Open the registration, check the proof against the bank account, then choose Confirmed by Staff. The family gets an email.' ),
 			array( array( 'reviews' ), 'How does an applicant become a tutor?', 'Shortlist the application under Tutor Applications. The Subject Advisor reviews the demo video, and a director decides the outcome in Demo Reviews. Once the tutor has signed the agreement, choose Open The Tutor Dashboard there.' ),
-			array( array( 'tasklog' ), 'How do I approve a task log?', 'Open Task Logs and choose the person. Choose Approve, or Reject with a comment and any supporting files. Once the payment is made, choose Mark As Paid.' ),
 			array( array(), 'Where do I change the timetable or a Teams link?', 'Choose Edit Timetable under Shortcuts on your Home page.' ),
 			array( array(), 'How do I cancel, move or add one lesson?', 'Choose Edit Timetable under Shortcuts on your Home page, then the tab Changes For One Day. The change is for that date only: the week stays as it is. With the tick on, the class is told by an announcement, which also goes by email.' ),
 			array( array(), 'Where do I post an announcement?', 'Choose Post Announcement under Shortcuts on your Home page. With the Email tick on, it also goes by email, once, to the learners and parents it is for.' ),
 			array( array(), 'How do I see who is in a class?', 'Choose Class List beside the course on your Home page. It shows each learner, how many steps of the course they have done, and for how many of the live lessons of the last 14 days they pressed Join. The site cannot see who stayed in a lesson on Teams.' ),
-			$sxp_account,
 		);
+		if ( current_user_can( 'sxp_payments' ) ) {
+			$sxp_questions[] = $sxp_pay
+				? array( array(), 'Where do I check a Proof of Payment?', 'Open Payments. Under To Check, choose Check Proof, compare it with the bank account, then choose Confirm Payment. The family gets an email.' )
+				: array( array(), 'Where do I check a Proof of Payment?', 'Choose Registrations under Shortcuts on your Home page. Open the registration, check the proof against the bank account, then choose Confirmed by Staff. The family gets an email.' );
+			$sxp_questions[] = array( array(), 'What happens when a package payment fails?', 'The card is tried again by itself on day 2 and day 5, and the family is emailed each time. Classes stay open for 7 days of grace.' . ( $sxp_pay ? ' Payments lists every family that is behind.' : '' ) );
+			if ( $sxp_pay ) {
+				$sxp_questions[] = array( array(), 'How does a refund work?', 'Open Payments, then Refunds, and choose Record A Refund. A director approves or declines it. Once it is approved, pay the money back in Paystack or by EFT, then choose Mark As Paid Back.' );
+			}
+			$sxp_questions[] = array( array( 'tasklog' ), 'How do I approve a task log?', 'Open Task Logs and choose the person. Choose Approve, or Reject with a comment and any supporting files. Once the payment is made, choose Mark As Paid.' );
+		}
+		if ( current_user_can( 'manage_options' ) ) {
+			$sxp_questions[] = array( array(), 'How do I make someone a VA?', 'Choose WP Admin under Shortcuts on your Home page, then Users. Give the account the role Virtual Assistant. For a VA who works with payments, tick Payments on the account as well.' );
+			if ( function_exists( 'sxp_oversight_page_url' ) ) {
+				$sxp_questions[] = array( array(), 'Where do I see what the VAs did?', 'Open Overview, then Activity. It lists what was done with money and with people\'s records, who did it and when.' );
+				$sxp_questions[] = array( array(), 'Where are the totals?', 'Open Overview. Only the directors see the totals: a VA and a Payments VA do not.' );
+			}
+		}
+		$sxp_questions[] = $sxp_account;
 	} elseif ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) ) {
 		$sxp_questions = array(
 			array( array( 'reviews' ), 'How do I review a demo video?', 'Open Demo Reviews and choose Start Review. Rate each part, add your comments and your recommendation, then choose Submit Review. A review is due five days after the video comes in.' ),
@@ -75,13 +94,13 @@ if ( sxp_dash_is_team() ) {
 			array( array(), 'How do I join my live lesson?', $sxp_join ),
 			array( array( 'plans' ), 'How do I post a class plan?', 'Open Class Plans and choose Add Plan beside the lesson. Learners see the topic in their list of live lessons, and the whole plan in Class Details.' ),
 			array( array(), 'Who is in my class?', 'Choose Class List beside the course on your Home page. It shows each learner, how many steps of the course they have done, and for how many of the live lessons of the last 14 days they pressed Join. The site cannot see who stayed in a lesson on Teams.' ),
-			array( array(), 'How do I send an announcement to my class?', 'Send the words to an administrator. They post it for your course, and it can go to your learners and their parents by email as well.' ),
+			array( array(), 'How do I send an announcement to my class?', 'Send the words to the admin team. They post it for your course, and it can go to your learners and their parents by email as well.' ),
 			array( array( 'tutorlms' ), 'Where do I add or change lessons, quizzes and assignments?', 'In Tutor LMS. Choose Go To Tutor LMS and it opens already logged in. Edit In Tutor LMS, beside each course on your Home page, opens that course.' ),
 			array( array( 'tutorlms' ), 'How do I type a formula?', 'In the lesson\'s text, type it between \( and \), for example \( x^2 + 3x - 4 = 0 \). For a formula on a line of its own, use \[ and \]. Write it the LaTeX way: x^2 for a power, \frac{1}{2} for a fraction and \sqrt{x} for a root.' ),
-			array( array(), 'What if one of my lessons must move or be cancelled?', 'Tell an administrator as early as you can. They change that one day on the timetable, and your class is told on the dashboard and by email.' ),
+			array( array(), 'What if one of my lessons must move or be cancelled?', 'Tell the admin team as early as you can. They change that one day on the timetable, and your class is told on the dashboard and by email.' ),
 			array( array(), 'How do I say which live lesson a recording is of?', 'Open the lesson with the recording on your dashboard. Under its name, choose the live lesson beside Recording Of. Learners then see which live lesson it is the recording of.' ),
 			array( array( 'tutorlms' ), 'Where do I mark work?', 'In Tutor LMS. Quiz Attempts, under Shortcuts on your Home page, lists the quizzes learners have written. Assignments to mark are under Assignments in Tutor LMS.' ),
-			array( array( 'tasklog' ), 'How do I log my hours and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. An administrator approves it, or sends it back with a comment. The month says Paid once the payment is made.' ),
+			array( array( 'tasklog' ), 'How do I log my hours and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. The admin team approves it, or sends it back with a comment. The month says Paid once the payment is made.' ),
 			$sxp_account,
 		);
 	}

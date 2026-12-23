@@ -40,12 +40,12 @@ function sxp_is_parent( $user ) {
 }
 
 /**
- * May this account be a parent's learner? An account of staff, a tutor, a Subject Advisor or another parent may not.
+ * May this account be a parent's learner? An account of a director, a VA, a tutor, a Subject Advisor or another parent may not.
  *
  * @param WP_User|false $user
  */
 function sxp_parent_learner_ok( $user ) {
-	return $user && ! user_can( $user, 'manage_options' ) && ! user_can( $user, 'edit_tutor_course' ) && ! sxp_is_advisor( $user ) && ! sxp_is_parent( $user );
+	return $user && ! user_can( $user, 'manage_options' ) && ! user_can( $user, 'edit_tutor_course' ) && ! sxp_is_advisor( $user ) && ! sxp_is_va( $user ) && ! sxp_is_parent( $user );
 }
 
 /**

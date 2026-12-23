@@ -289,7 +289,7 @@ function sxp_mail_review_due( $record, $what ) {
 	}
 	if ( ( 'late' === $what || ! $advisors ) && is_email( $staff ) ) {
 		$more = $advisors
-			? array( 'The Subject Advisor for ' . $subject . ' has been reminded. If they cannot do it, an administrator can watch the video and fill in the review here:', sxp_demo_url( $record['id'] ) )
+			? array( 'The Subject Advisor for ' . $subject . ' has been reminded. If they cannot do it, a director can watch the video and fill in the review here:', sxp_demo_url( $record['id'] ) )
 			: array_merge( array( 'No Subject Advisor is set for ' . $subject . ', so this came to you.', '' ), $here );
 		wp_mail( $staff, $title, implode( "\n", array_merge( $lines, $more ) ) );
 	}

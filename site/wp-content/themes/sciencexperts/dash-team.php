@@ -1,7 +1,7 @@
 <?php
 /**
- * Home for the team, at /dashboard/: a tutor, a Subject Advisor, an administrator and a director (owner, 18 Dec:
- * the site is the team's one portal). The mock: mock/templates/team.html, and the tutor's part of tutor.html.
+ * Home for the team, at /dashboard/: a tutor, a Subject Advisor, a VA, a Payments VA and a director (owner,
+ * 18 Dec: the site is the team's one portal; 23 Dec: who the office is, the plugin's inc/va.php). The mock: mock/templates/team.html, and the tutor's part of tutor.html.
  *
  * What waits for them comes first (the demo videos to review or decide on, from the plugin's inc/portal.php), then
  * their courses, each with Open Course (the course as its learners see it) and Edit In Tutor LMS, then the
@@ -15,8 +15,14 @@
  * Since 22 Dec (the owner asked to close the gaps in each person's way through the site) Home also says what else
  * waits, from the plugin's inc/office.php. A tutor: class plans not posted for the lessons ahead and a task log
  * that is due or was sent back, under Awaiting Your Action. A Subject Advisor: the same task log rows, with their
- * reviews. An administrator and a director: Waiting For The Office (proofs to check, new applications, task logs
- * to approve and more, each with its count) and Set-Up To Finish (what is not set up yet, and why it matters).
+ * reviews. The office's rows (proofs to check, new applications, task logs to approve and more, each with its
+ * count) are split since 23 Dec, as the mock's team.html:
+ * - A VA has the office's rows under Awaiting Your Action, and a Payments VA the money's rows with them.
+ * - A director has their own decisions under Awaiting Your Action (the reviews to decide, the refunds to approve,
+ *   and any row nobody else on the team may deal with), then Waiting For The VAs: the VAs' rows, each with how
+ *   long its oldest item has waited, then Set-Up To Finish (what is not set up yet, and why it matters).
+ * - While no account has the role Virtual Assistant, the directors do the office's work themselves, so the list
+ *   is theirs, as Waiting For The Office.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -30,8 +36,9 @@ $sxp_courses = sxp_team_courses( $sxp_me );
 $sxp_links   = sxp_team_shortcuts();
 $sxp_tutor   = sxp_is_tutor( $sxp_me );
 // The lessons ahead that the person may join: a tutor's own, a Subject Advisor's subjects' (owner, 18 Dec), and
-// every course's for an administrator (owner, 19 Dec).
-$sxp_admin   = current_user_can( 'manage_options' );
+// every course's for a director (owner, 19 Dec) and a VA (Proposed, 23 Dec).
+$sxp_dir     = current_user_can( 'manage_options' );
+$sxp_admin   = current_user_can( 'sxp_office' ); // a director or a VA
 $sxp_joins   = $sxp_tutor || $sxp_admin || sxp_is_advisor( $sxp_me );
 $sxp_ahead   = $sxp_joins ? array_values(
 	array_filter(
@@ -52,7 +59,7 @@ $sxp_own     = $sxp_tutor ? array_values(
 	)
 ) : array();
 
-// What else waits for a tutor and a Subject Advisor (not for an administrator, whose list is the office's).
+// What else waits for a tutor and a Subject Advisor (not for a director or a VA, whose list is the office's).
 $sxp_mine = ! $sxp_admin && function_exists( 'sxp_tutor_waiting' ) ? sxp_tutor_waiting( $sxp_me ) : array();
 if ( $sxp_waiting && ! $sxp_admin ) {
 	// A Subject Advisor: with the reviews, in one list.
@@ -60,7 +67,33 @@ if ( $sxp_waiting && ! $sxp_admin ) {
 	$sxp_mine            = null;
 }
 $sxp_office = $sxp_admin && function_exists( 'sxp_office_waiting' ) ? sxp_office_waiting() : array();
-$sxp_setup  = $sxp_admin && function_exists( 'sxp_office_setup' ) ? sxp_office_setup() : array();
+$sxp_setup  = $sxp_dir && function_exists( 'sxp_office_setup' ) ? sxp_office_setup() : array();
+// A director: which of the rows a VA deals with, and which nobody but a director may.
+$sxp_has    = array(
+	'office' => $sxp_dir && function_exists( 'sxp_va_ids' ) && sxp_va_ids(),
+	'money'  => $sxp_dir && function_exists( 'sxp_va_ids' ) && sxp_va_ids( true ),
+);
+$sxp_shared = (bool) $sxp_has['office']; // there are VAs to wait for
+$sxp_theirs = array();
+if ( $sxp_dir ) {
+	$sxp_own_rows = function_exists( 'sxp_pay_director_rows' ) ? sxp_pay_director_rows() : array();
+	foreach ( $sxp_office as $sxp_at => $sxp_one ) {
+		$sxp_one['line'] = trim( $sxp_one['line'] . ' ' . sxp_office_ago( $sxp_one['at'] ) );
+		if ( $sxp_shared && $sxp_has[ $sxp_one['for'] ] ) {
+			$sxp_one['ghost'] = true;
+			$sxp_theirs[]     = $sxp_one;
+		} elseif ( $sxp_shared ) {
+			$sxp_own_rows[] = $sxp_one;
+		} else {
+			$sxp_office[ $sxp_at ] = $sxp_one;
+		}
+	}
+	if ( $sxp_waiting ) {
+		$sxp_waiting['rows'] = array_merge( $sxp_waiting['rows'], $sxp_own_rows );
+	}
+}
+// The month in numbers, for a director (the plugin's inc/oversight.php).
+$sxp_month = $sxp_dir && function_exists( 'sxp_oversight_month' ) ? sxp_oversight_month() : null;
 
 // One row of something that waits: the subject's square and who and what for a demo video, or a count in a quiet
 // square for anything else, then the button that opens it.
@@ -117,7 +150,24 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	?>
     </div></section>
 <?php endif; ?>
-<?php if ( $sxp_waiting ) : ?>
+<?php if ( $sxp_admin && ! $sxp_dir ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>
+	<?php if ( $sxp_office ) : ?>
+      <ul class="card as-rows">
+		<?php array_map( $sxp_row, $sxp_office ); ?>
+      </ul>
+	<?php else : ?>
+      <div class="card ann-none">You are all caught up.</div>
+	<?php endif; ?>
+    </section>
+	<?php if ( $sxp_waiting && $sxp_waiting['late'] ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2><a href="<?php echo esc_url( $sxp_waiting['all'] ); ?>">View All</a></div>
+      <ul class="card as-rows">
+		<?php array_map( $sxp_row, $sxp_waiting['late'] ); ?>
+      </ul>
+    </section>
+	<?php endif; ?>
+<?php elseif ( $sxp_waiting ) : ?>
     <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_waiting['title'] ); ?></h2><a href="<?php echo esc_url( $sxp_waiting['all'] ); ?>">View All</a></div>
 	<?php if ( $sxp_waiting['rows'] ) : ?>
       <ul class="card as-rows">
@@ -135,14 +185,14 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
     </section>
 	<?php endif; ?>
 <?php endif; ?>
-<?php if ( $sxp_admin ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Waiting For The Office</h2></div>
-	<?php if ( $sxp_office ) : ?>
+<?php if ( $sxp_dir ) : ?>
+    <section class="sec"><div class="sec-head"><h2><?php echo $sxp_shared ? 'Waiting For The VAs' : 'Waiting For The Office'; ?></h2></div>
+	<?php if ( $sxp_shared ? $sxp_theirs : $sxp_office ) : ?>
       <ul class="card as-rows">
-		<?php array_map( $sxp_row, $sxp_office ); ?>
+		<?php array_map( $sxp_row, $sxp_shared ? $sxp_theirs : $sxp_office ); ?>
       </ul>
 	<?php else : ?>
-      <div class="card ann-none">Nothing is waiting for the office.</div>
+      <div class="card ann-none"><?php echo $sxp_shared ? 'Nothing is waiting for the VAs.' : 'Nothing is waiting for the office.'; ?></div>
 	<?php endif; ?>
     </section>
 	<?php if ( $sxp_setup ) : ?>
@@ -153,6 +203,15 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
         <div class="act"><a class="btn btn-ghost" href="<?php echo esc_url( $sxp_one['link'] ); ?>"><?php echo esc_html( $sxp_one['button'] ); ?></a></div></li>
 		<?php endforeach; ?>
       </ul>
+    </section>
+	<?php endif; ?>
+	<?php if ( $sxp_month ) : ?>
+    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_month['title'] ); ?></h2><a href="<?php echo esc_url( $sxp_month['link'] ); ?>">View Overview</a></div>
+      <div class="card nums">
+		<?php foreach ( $sxp_month['nums'] as $sxp_one ) : ?>
+        <div><b><?php echo esc_html( $sxp_one[0] ); ?></b><span><?php echo esc_html( $sxp_one[1] ); ?></span></div>
+		<?php endforeach; ?>
+      </div>
     </section>
 	<?php endif; ?>
 <?php endif; ?>

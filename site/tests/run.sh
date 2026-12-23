@@ -164,6 +164,9 @@
 #      nothing more (formula-cases.js, which serves the theme's files itself on a spare port)
 #  38. changes to the timetable for one day, who pressed Join and a recording tied to its live lesson (owner,
 #      22 Dec): told inside timetable-cases.js, live-cases.js and eye-cases.js
+#  39. who the office is (owner, 23 Dec): a director, a VA and a Payments VA, the two rights and what each may
+#      reach: Home and its lists, the menu, the pages a VA is kept off, the screens, files and saves of WP Admin,
+#      what a VA reads on a registration and an application, the Payments tick, and a site with no VA (va-cases.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -224,6 +227,7 @@ node "$HERE/billing-cases.js" "$THEME" "$OUT/billing-cases" || true
 node "$HERE/assess-do-cases.js" "$THEME" "$OUT/assess-do-cases" || true
 node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
+node "$HERE/va-cases.js" "$THEME" "$OUT/va-cases" || true
 node "$HERE/formula-cases.js" "$THEME" "$OUT/formula-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true

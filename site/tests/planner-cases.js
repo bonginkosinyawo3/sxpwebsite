@@ -257,7 +257,7 @@ fresh();
 let f = form(open('advisor', { sheet: 'add' }).html);
 same([f.title, f.action, f.event, f.code === md5(`sxp_planner_${ADVISOR}_new`), f.box('date'), f.picked('kind'), f.picked('for'), f.picked('lead'), f.allday, f.repeat, f.remove],
   ['Add Event', '/planner/?sheet=add', 'new', true, '2027-02-09', 'meeting', 'all', String(ADVISOR), false, true, false], 'the empty form: today, an online meeting for everyone, and the person adding it responsible');
-same([f.options('kind'), f.options('for'), f.options('lead'), f.options('repeat')], [['Online Meeting', 'Event', 'Deadline', 'Other'], ['Everyone On The Team', 'Tutors', 'Subject Advisors', 'Administrators'], ['Nobody yet', ...PEOPLE], ['Does Not Repeat', 'Every Week', 'Every 2 Weeks', 'Every Month']], 'what can be chosen: the team by name, without the learner, the parent and the applicant');
+same([f.options('kind'), f.options('for'), f.options('lead'), f.options('repeat')], [['Online Meeting', 'Event', 'Deadline', 'Other'], ['Everyone On The Team', 'Tutors', 'Subject Advisors', 'VAs And Directors'], ['Nobody yet', ...PEOPLE], ['Does Not Repeat', 'Every Week', 'Every 2 Weeks', 'Every Month']], 'what can be chosen: the team by name, without the learner, the parent and the applicant');
 same([f.links, f.tasks.length, f.tasks[0], f.files], [['spare', 'spare', 'spare', 'spare', 'spare'], 12, 'spare', []], 'five rows for links and twelve for tasks wait out of sight');
 same(form(open('advisor', { sheet: 'add', date: '2027-03-15' }).html).box('date'), '2027-03-15', 'a day picked on the calendar is the form\'s date');
 expect(form(open('tutor', { sheet: 'add' }).html) === null, 'a tutor gets no form');
@@ -415,7 +415,7 @@ same(seen(`made${ADVISOR2}`), ['For Everyone', 'For Subject Advisors'], 'another
 v = open('tutor', { event: String(forAdmins) });
 same([sheet(v.html), said(v.html)], [null, 'That event is no longer there.'], 'an event that is not theirs to see is not there for them');
 expect(/^DIED /m.test(open('tutor', { ics: String(forAdmins) }).html), 'nor is its calendar file');
-same(sheet(open('tutor', { event: String(withLead) }).html).facts, ['For: Administrators', 'Responsible: Sipho Mokoena', 'Added By: Site Owner'], 'the tutor who is responsible opens theirs');
+same(sheet(open('tutor', { event: String(withLead) }).html).facts, ['For: VAs And Directors', 'Responsible: Sipho Mokoena', 'Added By: Site Owner'], 'the tutor who is responsible opens theirs');
 same(cell(open('tutor').html, 12), 'has | For Everyone; For Tutors; For Administrators, Led By A Tutor | event | /planner/?day=2027-02-12', 'the day shows three by name');
 same(cells(open('staff').html).find(c => c.day === 12).chips, ['For Everyone', 'For Tutors', 'For Subject Advisors', '4 more'], 'and for an administrator three, and how many more');
 same(sheet(open('staff', { day: '2027-02-12' }).html).rows.length, 7, "the day's sheet lists them all");

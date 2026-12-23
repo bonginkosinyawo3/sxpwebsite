@@ -8,8 +8,9 @@
  * posted or a task log that was due. A new tutor's Home also stayed empty until someone remembered to give them
  * a course, and nothing said that the set-up was unfinished.
  *
- * - sxp_office_waiting(): the work that waits for an administrator, each as a row with a count and the screen
- *   that deals with it.
+ * - sxp_office_waiting(): the work that waits for the office, each as a row with a count and the screen that
+ *   deals with it. Since 23 Dec each row is the office's work or the money's (inc/va.php): a VA is given the
+ *   first, a Payments VA and a director both, and each row says since when its oldest item has waited.
  * - sxp_office_setup(): what is not set up yet, each with the reason it matters.
  * - sxp_tutor_waiting(): what waits for a tutor or a Subject Advisor.
  * - A box on a tutor's profile in WP Admin, Courses This Tutor Teaches, and the same done by itself when an
@@ -92,27 +93,98 @@ function sxp_office_logs_waiting( $pay = false ) {
 }
 
 /**
- * The work that waits for an administrator, most pressing first. Nothing when nothing waits.
+ * The oldest of some records, as the moment it was made (0 for none).
  *
- * @return array[] Each row: count (how many), title, line, button, link, and ghost (true for a row that is only
- *                 there to be known about).
+ * @param int[] $ids Record numbers.
  */
-function sxp_office_waiting() {
-	$rows = array();
+function sxp_office_oldest( $ids ) {
+	$ids = array_filter( array_map( 'intval', (array) $ids ) );
+	return $ids ? (int) get_post_time( 'U', true, min( $ids ) ) : 0;
+}
 
-	$proofs = count( sxp_bill_record_find( 'sxp_registration', 'status', 'proof_uploaded' ) );
+/**
+ * A day written as 2027-01-28, or a moment as 2027-01-28 14:05, as a moment in time (0 when it is neither).
+ */
+function sxp_office_moment( $written ) {
+	$written = trim( (string) $written );
+	$zone    = new DateTimeZone( 'Africa/Johannesburg' );
+	$at      = DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $written, $zone );
+	$at      = $at ? $at : DateTimeImmutable::createFromFormat( '!Y-m-d', substr( $written, 0, 10 ), $zone );
+	return $at ? $at->getTimestamp() : 0;
+}
+
+/**
+ * How long something has waited, for a director's list: "New today.", "Waiting since yesterday." or
+ * "Waiting for 3 days.", counted in days of the calendar. '' when nobody knows since when.
+ *
+ * @param int $at The moment the oldest item came in.
+ */
+function sxp_office_ago( $at ) {
+	$at = (int) $at;
+	if ( $at <= 0 ) {
+		return '';
+	}
+	$now  = sxp_now();
+	$then = $now->setTimestamp( $at );
+	$days = (int) $then->setTime( 0, 0 )->diff( $now->setTime( 0, 0 ) )->format( '%r%a' );
+	if ( $days <= 0 ) {
+		return 'New today.';
+	}
+	return 1 === $days ? 'Waiting since yesterday.' : 'Waiting for ' . $days . ' days.';
+}
+
+/**
+ * The work that waits for this person, most pressing first. Nothing when nothing waits. A VA is given the
+ * office's rows, a Payments VA and a director the money's as well (owner, 23 Dec; inc/va.php).
+ *
+ * @param int|WP_User|null $user An account or its number; the person logged in when left out.
+ * @return array[] Each row: count (how many), title, line, button, link, ghost (true for a row that is only
+ *                 there to be known about), for ('office' or 'money') and at (since when its oldest item waits,
+ *                 0 when that is not known).
+ */
+function sxp_office_waiting( $user = null ) {
+	$user = null === $user ? wp_get_current_user() : ( is_object( $user ) ? $user : get_userdata( (int) $user ) );
+	$may  = array(
+		'office' => $user && ! empty( $user->ID ) && user_can( $user, 'sxp_office' ),
+		'money'  => $user && ! empty( $user->ID ) && user_can( $user, 'sxp_payments' ),
+	);
+	return array_values(
+		array_filter(
+			sxp_office_rows(),
+			function ( $row ) use ( $may ) {
+				return ! empty( $may[ $row['for'] ] );
+			}
+		)
+	);
+}
+
+/**
+ * Everything that waits, whoever it is for.
+ *
+ * @return array[]
+ */
+function sxp_office_rows() {
+	$rows = array();
+	// The Payments page of the dashboard (inc/payments.php) deals with the money's rows.
+	$pay  = function_exists( 'sxp_pay_page_url' );
+
+	$found  = sxp_bill_record_find( 'sxp_registration', 'status', 'proof_uploaded' );
+	$proofs = count( $found );
 	if ( $proofs ) {
 		$rows[] = array(
 			'count'  => (int) $proofs,
 			'title'  => 1 === (int) $proofs ? 'Proof Of Payment To Check' : 'Proofs Of Payment To Check',
-			'line'   => 'Check ' . ( 1 === $proofs ? 'it' : 'each' ) . ' against the bank account, then choose Confirmed by Staff.',
-			'button' => 'Open Registrations',
-			'link'   => admin_url( 'edit.php?post_type=sxp_registration&sxp_mark=to_check' ),
+			'line'   => 'Check ' . ( 1 === $proofs ? 'it' : 'each' ) . ' against the bank account, then choose ' . ( $pay ? 'Confirm Payment.' : 'Confirmed by Staff.' ),
+			'button' => $pay ? 'Open Payments' : 'Open Registrations',
+			'link'   => $pay ? sxp_pay_page_url() : admin_url( 'edit.php?post_type=sxp_registration&sxp_mark=to_check' ),
 			'ghost'  => false,
+			'for'    => 'money',
+			'at'     => sxp_office_oldest( $found ),
 		);
 	}
 
-	$new = count( sxp_bill_record_find( 'sxp_application', 'status', 'received' ) );
+	$found = sxp_bill_record_find( 'sxp_application', 'status', 'received' );
+	$new   = count( $found );
 	if ( $new ) {
 		$rows[] = array(
 			'count'  => (int) $new,
@@ -121,15 +193,19 @@ function sxp_office_waiting() {
 			'button' => 'Open Applications',
 			'link'   => admin_url( 'edit.php?post_type=sxp_application' ),
 			'ghost'  => false,
+			'for'    => 'office',
+			'at'     => sxp_office_oldest( $found ),
 		);
 	}
 
 	// Approved, signed, and the tutor dashboard is not open yet.
 	$signed = array();
+	$since  = array();
 	foreach ( sxp_bill_record_find( 'sxp_application', 'outcome', 'approved' ) as $id ) {
 		$record = sxp_application_get( $id );
 		if ( $record && '' !== $record['signed_at'] && '' === $record['tutor_at'] ) {
 			$signed[ (int) $id ] = $record['full_name'];
+			$since[]             = (int) $record['signed_at'];
 		}
 	}
 	if ( $signed ) {
@@ -141,6 +217,8 @@ function sxp_office_waiting() {
 			'button' => 'Open Demo Reviews',
 			'link'   => $one ? sxp_demo_page_url( (int) array_key_first( $signed ) ) : sxp_demo_page_url(),
 			'ghost'  => false,
+			'for'    => 'office',
+			'at'     => (int) min( $since ),
 		);
 	}
 
@@ -150,10 +228,12 @@ function sxp_office_waiting() {
 		$rows[] = array(
 			'count'  => (int) $count,
 			'title'  => 1 === (int) $count ? 'Task Log To Approve' : 'Task Logs To Approve',
-			'line'   => ( 1 === $count ? 'A submitted month waits' : 'Submitted months wait' ) . ' for an administrator to approve or reject ' . ( 1 === $count ? 'it' : 'them' ) . '.',
+			'line'   => ( 1 === $count ? 'A submitted month waits' : 'Submitted months wait' ) . ' to be approved or rejected.',
 			'button' => 'Open Task Log',
 			'link'   => sxp_page_url( 'tasklog', array( 'month' => (string) array_key_first( $logs ) ) ),
 			'ghost'  => false,
+			'for'    => 'money',
+			'at'     => 0,
 		);
 	}
 
@@ -168,16 +248,20 @@ function sxp_office_waiting() {
 			'button' => 'Open Task Log',
 			'link'   => sxp_page_url( 'tasklog', array( 'month' => (string) array_key_first( $logs ) ) ),
 			'ghost'  => false,
+			'for'    => 'money',
+			'at'     => 0,
 		);
 	}
 
 	// A paid package whose accounts or classes could not be made. The hourly run keeps trying.
 	$hour  = sxp_now()->modify( '-1 hour' )->format( 'Y-m-d H:i' );
 	$stuck = 0;
+	$since = array();
 	foreach ( sxp_bill_record_find( 'sxp_payment', 'watch', '1' ) as $id ) {
 		$payment = sxp_payment_get( $id );
 		if ( $payment && 'paid' === $payment['status'] && '1' !== $payment['applied'] && '' !== $payment['paid_at'] && $payment['paid_at'] < $hour ) {
 			++$stuck;
+			$since[] = sxp_office_moment( $payment['paid_at'] );
 		}
 	}
 	if ( $stuck ) {
@@ -188,16 +272,20 @@ function sxp_office_waiting() {
 			'button' => 'Open Package Payments',
 			'link'   => admin_url( 'edit.php?post_type=sxp_payment' ),
 			'ghost'  => false,
+			'for'    => 'money',
+			'at'     => (int) min( $since ),
 		);
 	}
 
 	// Subscriptions with a payment that failed and is still owed.
 	$failed = array();
+	$since  = array();
 	foreach ( sxp_bill_record_find( 'sxp_payment', 'status', 'failed' ) as $id ) {
 		$payment = sxp_payment_get( $id );
 		$sub     = $payment ? sxp_sub_get( (int) $payment['sub'] ) : null;
 		if ( $sub && '' === $sub['ended'] ) {
 			$failed[ (int) $sub['id'] ] = true;
+			$since[]                    = sxp_office_moment( $payment['due'] );
 		}
 	}
 	if ( $failed ) {
@@ -205,13 +293,37 @@ function sxp_office_waiting() {
 			'count'  => (int) count( $failed ),
 			'title'  => 1 === (int) count( $failed ) ? 'Package Payment Failed' : 'Package Payments Failed',
 			'line'   => 'The card is tried again by itself and the family has been emailed. Classes close when the days of grace end.',
-			'button' => 'Open Subscriptions',
-			'link'   => admin_url( 'edit.php?post_type=sxp_sub' ),
+			'button' => $pay ? 'Open Payments' : 'Open Subscriptions',
+			'link'   => $pay ? sxp_pay_page_url( array( 'tab' => 'behind' ) ) : admin_url( 'edit.php?post_type=sxp_sub' ),
 			'ghost'  => true,
+			'for'    => 'money',
+			'at'     => (int) min( $since ),
 		);
 	}
 
-	$none = function_exists( 'sxp_registrations_without_package' ) ? count( sxp_registrations_without_package() ) : 0;
+	// The timetable is the office's to keep (owner, 23 Dec): a lesson with no Teams link. (A timetable with no
+	// lessons at all is in the directors' set-up list, sxp_office_setup().)
+	$blank = 0;
+	foreach ( function_exists( 'sxp_timetable' ) ? (array) sxp_timetable()['slots'] : array() as $slot ) {
+		if ( '' === trim( (string) ( $slot['link'] ?? '' ) ) ) {
+			++$blank;
+		}
+	}
+	if ( $blank ) {
+		$rows[] = array(
+			'count'  => (int) $blank,
+			'title'  => 1 === (int) $blank ? 'Live Lesson With No Teams Link' : 'Live Lessons With No Teams Link',
+			'line'   => 'Learners and tutors see ' . ( 1 === $blank ? 'the lesson' : 'these lessons' ) . ' and cannot join.',
+			'button' => 'Open Timetable',
+			'link'   => admin_url( 'edit.php?post_type=sxp_registration&page=sxp-timetable' ),
+			'ghost'  => false,
+			'for'    => 'office',
+			'at'     => 0,
+		);
+	}
+
+	$found = function_exists( 'sxp_registrations_without_package' ) ? sxp_registrations_without_package() : array();
+	$none  = count( $found );
 	if ( $none ) {
 		$rows[] = array(
 			'count'  => (int) $none,
@@ -220,13 +332,17 @@ function sxp_office_waiting() {
 			'button' => 'Open The List',
 			'link'   => admin_url( 'edit.php?post_type=sxp_registration&sxp_mark=no_package' ),
 			'ghost'  => true,
+			'for'    => 'office',
+			'at'     => sxp_office_oldest( $found ),
 		);
 	}
 	return $rows;
 }
 
 /**
- * What is not set up yet, each with the reason it matters. Nothing when all of it is.
+ * What is not set up yet, each with the reason it matters. Nothing when all of it is. A director's list: the
+ * settings, the courses, who teaches them, and a timetable with nothing in it. (A lesson with no Teams link is
+ * the office's, in sxp_office_rows().)
  *
  * @return array[] Each row: title, line, button, link.
  */
@@ -283,24 +399,10 @@ function sxp_office_setup() {
 		);
 	}
 
-	$slots = function_exists( 'sxp_timetable' ) ? (array) sxp_timetable()['slots'] : array();
-	$blank = 0;
-	foreach ( $slots as $slot ) {
-		if ( '' === trim( (string) ( $slot['link'] ?? '' ) ) ) {
-			++$blank;
-		}
-	}
-	if ( ! $slots && $known ) {
+	if ( function_exists( 'sxp_timetable' ) && ! sxp_timetable()['slots'] && $known ) {
 		$rows[] = array(
 			'title'  => 'The Timetable Is Empty',
 			'line'   => 'No live lesson shows on anyone\'s dashboard until the week\'s lessons are saved.',
-			'button' => 'Open Timetable',
-			'link'   => admin_url( 'edit.php?post_type=sxp_registration&page=sxp-timetable' ),
-		);
-	} elseif ( $blank ) {
-		$rows[] = array(
-			'title'  => sxp_office_count( $blank, 'Live Lesson Has No Teams Link', 'Live Lessons Have No Teams Link' ),
-			'line'   => 'Learners and tutors see ' . ( 1 === $blank ? 'the lesson' : 'these lessons' ) . ' and cannot join.',
 			'button' => 'Open Timetable',
 			'link'   => admin_url( 'edit.php?post_type=sxp_registration&page=sxp-timetable' ),
 		);

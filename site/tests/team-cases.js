@@ -113,7 +113,7 @@ expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ step
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
 expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
-expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
+expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Task Logs /task-log/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'Settings /wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
 // nothing of a learner's Home: no tour, no Account Settings or Subscription in the profile menu. The next live lesson
 // of any course comes first, with View All and Join On Teams, which cannot be pressed yet and carries no link
 // (owner, 19 Dec: administrators "see and access everything, so courses, meeting links, timetables, everything")
@@ -193,7 +193,7 @@ expect(shortcuts(v.html).join(' | ') === 'Go To Tutor LMS /dashboard/my-courses 
 v = visit('resources', ['user=tutor']);
 expect(topLink(v.html) === '' && !/edit-link|wp-admin/.test(v.html), 'a kept-out tutor is offered Add Resource or Edit');
 v = visit('dashboard', ['user=staff']);
-expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 9, 'an administrator is kept out too');
+expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 11, 'an administrator is kept out too');
 
 // ---------- what waits: the demo videos ----------
 // Three applications with a demo video: Life Sciences still with the Subject Advisor and late, Mathematics with the
@@ -406,11 +406,11 @@ const busy = X => {
   X.site.options.sxp_settings = { notify_email: 'office@example.com', packages_on: '1' };
   X.site.options.sxp_log_first = '2027-01';
   // two proofs to check and one confirmed registration
-  record(X, 701, 'sxp_registration', { status: 'proof_uploaded', learner_first: 'Ayanda', email: 'ayanda@example.com', year: '2027' });
-  record(X, 702, 'sxp_registration', { status: 'proof_uploaded', learner_first: 'Bongani', email: 'bongani@example.com', year: '2027' });
+  record(X, 701, 'sxp_registration', { status: 'proof_uploaded', learner_first: 'Ayanda', email: 'ayanda@example.com', year: '2027' }, { at: T(6, 10) });
+  record(X, 702, 'sxp_registration', { status: 'proof_uploaded', learner_first: 'Bongani', email: 'bongani@example.com', year: '2027' }, { at: T(8, 10) });
   record(X, 703, 'sxp_registration', { status: 'confirmed', learner_first: 'Cebo', email: 'cebo@example.com', year: '2027', package: '1' });
   // a new application, one that is shortlisted, and one approved and signed whose dashboard is not open
-  record(X, 711, 'sxp_application', { status: 'received', full_name: 'Dineo Radebe', job_title: 'Gr. 11 CAPS Mathematics Tutor' });
+  record(X, 711, 'sxp_application', { status: 'received', full_name: 'Dineo Radebe', job_title: 'Gr. 11 CAPS Mathematics Tutor' }, { at: T(9, 8) });
   record(X, 712, 'sxp_application', { status: 'shortlisted', full_name: 'Elias Nkuna', job_title: 'Gr. 11 CAPS Mathematics Tutor' });
   record(X, 713, 'sxp_application', { status: 'shortlisted', outcome: 'approved', signed_at: String(T(8, 9)), signed_name: 'Nandi Mthembu', full_name: 'Nandi Mthembu', job_title: 'Gr. 11 CAPS Life Sciences Tutor' });
   // January's task logs: Sipho's waits, Kagiso's is approved and not paid
@@ -418,7 +418,7 @@ const busy = X => {
   logged(X, 722, TUTOR2, 'Kagiso Molefe', '2027-01', { submitted: T(1, 19), decisions: [{ what: 'approved', at: T(3, 9), by: STAFF, name: 'Site Owner', comment: '', files: [] }] });
   // a payment that failed on a running subscription, and a paid one whose classes were not opened two hours ago
   record(X, 731, 'sxp_sub', { state: 'running', learner: String(LEARNER), holder: '41', ended: '' });
-  record(X, 732, 'sxp_payment', { status: 'failed', sub: '731', what: 'monthly' });
+  record(X, 732, 'sxp_payment', { status: 'failed', sub: '731', what: 'monthly', due: '2027-02-07' });
   record(X, 733, 'sxp_payment', { status: 'paid', sub: '731', what: 'first', watch: '1', applied: '', paid_at: '2027-02-09 12:00' });
 };
 M = team(busy);
@@ -426,14 +426,14 @@ begin('what waits for the office', M.site);
 v = visit('dashboard', ['user=staff']);
 const SETTINGS = '/wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings';
 const OFFICE = [
-  '2 | Proofs Of Payment To Check | Check each against the bank account, then choose Confirmed by Staff. | Open Registrations [btn] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=to_check',
-  '1 | New Tutor Application | Read it, then choose Shortlisted or Not Shortlisted. | Open Applications [btn] /wp-admin/edit.php?post_type=sxp_application',
-  '1 | Tutor Dashboard To Open | Nandi Mthembu has signed the tutor agreement. | Open Demo Reviews [btn] /demo-reviews/?id=713',
-  '1 | Task Log To Approve | A submitted month waits for an administrator to approve or reject it. | Open Task Log [btn] /task-log/?month=2027-01',
+  '2 | Proofs Of Payment To Check | Check each against the bank account, then choose Confirmed by Staff. Waiting for 3 days. | Open Registrations [btn] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=to_check',
+  '1 | New Tutor Application | Read it, then choose Shortlisted or Not Shortlisted. New today. | Open Applications [btn] /wp-admin/edit.php?post_type=sxp_application',
+  '1 | Tutor Dashboard To Open | Nandi Mthembu has signed the tutor agreement. Waiting since yesterday. | Open Demo Reviews [btn] /demo-reviews/?id=713',
+  '1 | Task Log To Approve | A submitted month waits to be approved or rejected. | Open Task Log [btn] /task-log/?month=2027-01',
   '1 | Task Log To Pay | An approved month is not marked as paid yet. Choose Mark As Paid once the payment is made. | Open Task Log [btn] /task-log/?month=2027-01',
-  '1 | Paid Package Not Set Up | The money is in and the classes are not open. Open the payment to see whose it is. | Open Package Payments [btn] /wp-admin/edit.php?post_type=sxp_payment',
-  '1 | Package Payment Failed | The card is tried again by itself and the family has been emailed. Classes close when the days of grace end. | Open Subscriptions [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_sub',
-  '2 | Registered With No Package | Each family is reminded twice by email. A call or a WhatsApp may help. | Open The List [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=no_package',
+  '1 | Paid Package Not Set Up | The money is in and the classes are not open. Open the payment to see whose it is. New today. | Open Package Payments [btn] /wp-admin/edit.php?post_type=sxp_payment',
+  '1 | Package Payment Failed | The card is tried again by itself and the family has been emailed. Classes close when the days of grace end. Waiting for 2 days. | Open Subscriptions [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_sub',
+  '2 | Registered With No Package | Each family is reminded twice by email. A call or a WhatsApp may help. Waiting for 3 days. | Open The List [btn btn-ghost] /wp-admin/edit.php?post_type=sxp_registration&sxp_mark=no_package',
 ];
 expect(JSON.stringify(waits(section(v.html, 'Waiting For The Office'))) === JSON.stringify(OFFICE), `what waits for the office: ${JSON.stringify(waits(section(v.html, 'Waiting For The Office')), null, 1)}`);
 // what is not set up: no Paystack key in this visit, no agreement, and only two of the year's courses published

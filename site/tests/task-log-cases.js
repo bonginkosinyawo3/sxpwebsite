@@ -333,7 +333,7 @@ begin('invoice details', M.site);
 v = open('tutor', FEB, ['get=sheet:details']);
 f = form(v.html);
 expect(f && f.form === 'details' && f.title === 'Invoice Details' && f.when === 'They go on every invoice, so you fill them in once.' && f.box('name') === 'Sipho Mokoena' && f.box('idno') === '' && f.box('account') === '' && f.buttons === 'Close,Save Details', `the details form: ${JSON.stringify(f)}`);
-expect(/Kept locked on the site\. Only you and the ScienceXperts administrators see these details\. They must match Annexure A of your contract\. For an ID number, a passport number is fine\./.test(f.words), 'the line under the details form');
+expect(/Kept locked on the site\. Only you, the directors and the Payments VA see these details\. They must match Annexure A of your contract\. For an ID number, a passport number is fine\./.test(f.words), 'the line under the details form');
 for (const [what, boxes, bad, words] of [
   ['nothing filled in', { name: '', idno: '', address: '', phone: '', holder: '', bank: '', account: '', branch: '' }, 'name,idno,phone,address,holder,bank,account,branch', Array(8).fill(LINE.fill)],
   ['an ID number too short', { idno: '12345' }, 'idno', [LINE.idno]],
