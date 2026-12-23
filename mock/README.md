@@ -45,7 +45,7 @@ A clickable static mock of the new site, used to agree the design with the owner
 | `reviews.html`, `review.html` | Demo Reviews: the list, and one application's demo video beside its assessment form, result and final outcome (`review.html?id=104`), with Download Video beside the profile circle (18 Dec, **Proposed**; in the mock it only says what the live site does) |
 
 ## Dashboard tour
-- `partials/dash-tour.html` (`{{dash-tour}}`) is the tour, and the live site runs the same script. Its steps are the elements that carry `data-tour` (the words) and `data-tour-title`, in page order.
+- `partials/dash-tour.html` (`{{dash-tour}}`) is the tour, and the live site runs the same script. Its steps are the elements that carry `data-tour` (the words) and `data-tour-title`, in page order, then each page of the menu (the `MENU` list in the script, found by the link's page), the profile circle and the tour's own button (23 Dec). The part on show carries `data-tour-on`.
 - It starts from `button.tour-link`, from `?tour=1`, and by itself on a first visit. The button says how a first visit is known: `data-first="device"` here (`localStorage` `sxp-tour-done`, set when the tour is finished or skipped; `?notour` stops it), `data-first="yes"` on the live site when the learner has not seen it.
 - While it is open the page behind does not scroll, Tab stays in the pop-up, and Escape closes it.
 

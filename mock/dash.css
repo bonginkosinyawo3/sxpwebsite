@@ -10,7 +10,7 @@ body.dash .card .btn{margin-top:0;width:auto;background:var(--blue);color:#fff}
 body.dash .card .btn:hover,body.dash .card .btn-blue:hover{background:var(--deep)}
 body.dash .sheet .btn-blue,body.dash .tour-pop .btn-blue{background:var(--blue)}
 body.dash .sheet .btn-blue:hover,body.dash .tour-pop .btn-blue:hover{background:var(--deep)}
-body.dash .card .btn-ghost{background:#fff;color:var(--deep);border-color:#d5dfee}
+body.dash .card .btn-ghost,body.dash .tour-pop .btn-ghost{background:#fff;color:var(--deep);border-color:#d5dfee}
 body.dash .card .btn-ghost:hover{background:var(--pale)}
 /* Join before the lesson opens: shaded and untappable */
 body.dash .card .btn[aria-disabled="true"],body.dash .card .btn.later{background:#e6ebf4;color:#9aa3b8;border-color:transparent;box-shadow:none;pointer-events:none;cursor:not-allowed}
@@ -214,6 +214,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
 .tour-bg{position:fixed;inset:0;background:rgba(18,28,64,.45);z-index:60}
 .tour-ring{position:fixed;z-index:61;border-radius:24px;box-shadow:0 0 0 4px #fff,0 0 0 9999px rgba(18,28,64,.45);pointer-events:none;transition:all .3s var(--ease)}
 .tour-pop{position:fixed;z-index:62;background:#fff;border-radius:18px;padding:22px 24px 20px;width:min(350px,calc(100vw - 32px));box-shadow:0 12px 50px -12px rgba(0,0,0,.24)}
+.tour-ring.small{border-radius:16px}
 .tour-pop:focus{outline:0}
 .tour-pop .step{display:block;font-size:13px;color:var(--muted);text-align:left}
 .tour-pop h4{font-size:19px;color:var(--deep);margin:6px 0 8px}
@@ -225,6 +226,7 @@ body.dash .card.tt-card{padding:0;overflow:hidden;max-width:980px}
 .tour-pop.below .arrow{top:-9px}
 .tour-pop.above .arrow{bottom:-9px}
 .tour-pop.over .arrow{display:none}
+.tour-pop .go{display:flex;align-items:center;gap:8px}
 @media (max-width:900px){
   .app{grid-template-columns:1fr}
   .side{display:none}

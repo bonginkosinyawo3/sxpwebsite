@@ -56,7 +56,7 @@ if ( $sxp_next ) :
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" data-tour-title="Live Lessons This Week" data-tour="All of this week's live lessons, day by day, with their times. Full Timetable opens the whole week on one page.">
     <div class="sec-head"><h2>Live Lessons This Week</h2><a href="<?php echo esc_url( sxp_url( 'timetable' ) ); ?>">Full Timetable</a></div>
     <div class="card lessons"><?php
 if ( $sxp_ahead ) {

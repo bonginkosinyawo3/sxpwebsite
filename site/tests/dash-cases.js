@@ -495,7 +495,7 @@ begin('the dashboard tour', FIRST_VISIT(siteFromMock().site));
 v = visit('dashboard', ['tutor', 'user=learner']);
 expect(tourButton(v.html) === 'first', `the first time Home is opened the tour button is "${tourButton(v.html)}"`);
 expect(/^\d{10}$/.test(String(tourSeen())), `the first visit is not kept with the learner: ${tourSeen()}`);
-expect(mockParts.length === 3 && JSON.stringify(tourParts(v.html)) === JSON.stringify(mockParts), `the parts the tour goes round and their words: ${JSON.stringify(tourParts(v.html))} | the mock's ${JSON.stringify(mockParts)}`);
+expect(mockParts.length === 4 && JSON.stringify(tourParts(v.html)) === JSON.stringify(mockParts), `the parts the tour goes round and their words: ${JSON.stringify(tourParts(v.html))} | the mock's ${JSON.stringify(mockParts)}`);
 expect(scriptsOf(v.html) === 'sxp-dash,sxp-live,sxp-tour,sxp-viewer', `Home's scripts: ${scriptsOf(v.html)}`);
 expect(/<noscript><style>\.topbar button\.tour-link\{display:none\}<\/style><\/noscript>/.test(v.html), 'the tour button is not hidden when JavaScript is off');
 const firstSeen = tourSeen();
@@ -512,7 +512,7 @@ for (const slug of ['my-courses', 'live-lessons', 'timetable', 'announcements', 
 // with no next lesson and no announcements the box for the next lesson still stands, and Announcements is not a part
 begin('the dashboard tour, a quiet week', (() => { const x = FIRST_VISIT(siteFromMock().site); x.options.sxp_timetable.slots = []; Object.keys(x.posts).forEach(id => { if (x.posts[id].type === 'sxp_announcement') delete x.posts[id]; }); return x; })());
 v = visit('dashboard', ['tutor', 'user=learner']);
-expect(tourButton(v.html) === 'first' && JSON.stringify(tourParts(v.html)) === JSON.stringify([mockParts[0], mockParts[2]]) && /<section class="next none" data-tour-title=/.test(v.html), `the tour's parts in a quiet week: "${tourButton(v.html)}" ${JSON.stringify(tourParts(v.html).map(x => x.split(':')[0]))}`);
+expect(tourButton(v.html) === 'first' && JSON.stringify(tourParts(v.html)) === JSON.stringify([mockParts[0], mockParts[2], mockParts[3]]) && /<section class="next none" data-tour-title=/.test(v.html), `the tour's parts in a quiet week: "${tourButton(v.html)}" ${JSON.stringify(tourParts(v.html).map(x => x.split(':')[0]))}`);
 // a learner with no courses yet: the button is there, but the tour waits for the first course before it starts by itself
 begin('the dashboard tour, before the first course', FIRST_VISIT(empty()));
 v = visit('dashboard', ['tutor', 'user=learner']);
