@@ -188,6 +188,13 @@
 #      list and Home's row; a draft removed (observe-cases.js); the lists, the form and what was submitted against
 #      the mock's observations.html and observation.html at five screen sizes as the tutor, the Subject Advisor and
 #      a director, and an observation started and submitted with JavaScript off (compare-observations.js)
+#  44. Marking (owner, 5 and 23 Dec): who gets the page and whose scripts each person marks; one assignment's
+#      scripts; a mark with everything the form refuses, saved and held where the learner does not see it; a
+#      script returned on its own, with the emails and who opens the marked script's files; Return All Marked; a
+#      returned mark corrected; Home's row; a mark given on Tutor LMS's own screen, work handed in again and an
+#      assignment with no total marks (mark-cases.js); the lists, one assignment and the script's form against the
+#      mock's marking.html at five screen sizes as the tutor, the Subject Advisor and a director, and a mark
+#      saved, returned and Return All Marked with JavaScript off (compare-marking.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -253,6 +260,7 @@ node "$HERE/pay-cases.js" "$THEME" "$OUT/pay-cases" || true
 node "$HERE/over-cases.js" "$THEME" "$OUT/over-cases" || true
 node "$HERE/atp-cases.js" "$THEME" "$OUT/atp-cases" || true
 node "$HERE/observe-cases.js" "$THEME" "$OUT/observe-cases" || true
+node "$HERE/mark-cases.js" "$THEME" "$OUT/mark-cases" || true
 node "$HERE/formula-cases.js" "$THEME" "$OUT/formula-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
@@ -298,6 +306,7 @@ node "$HERE/compare-payments.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-overview.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-atp.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-observations.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-marking.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-planner.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true

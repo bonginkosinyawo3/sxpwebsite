@@ -1392,6 +1392,9 @@ function add_comment_meta( $id, $key, $value, $unique = false ) {
 	}
 	return false;
 }
+function update_comment_meta( $id, $key, $value ) {
+	return add_comment_meta( $id, $key, $value );
+}
 function delete_comment_meta( $id, $key ) {
 	global $shim;
 	foreach ( $shim['db']['submissions'] ?? array() as $at => $note ) {
@@ -1428,7 +1431,13 @@ function get_comments( $args = array() ) {
 		if ( isset( $args['type'] ) && ( $note['comment_type'] ?? 'tutor_assignment' ) !== $args['type'] ) {
 			continue;
 		}
-		if ( 'any' !== ( $args['status'] ?? 'all' ) && ! in_array( (string) $note['comment_approved'], array( '0', '1' ), true ) ) {
+		// As WordPress reads a status: 'any' is every note, a word of the plugin's own ('submitted') only the notes
+		// that carry it, and anything else the notes people see as comments.
+		$status = (string) ( $args['status'] ?? 'all' );
+		if ( 'any' !== $status && ( in_array( $status, array( 'all', 'approve', 'hold', '' ), true ) ? ! in_array( (string) $note['comment_approved'], array( '0', '1' ), true ) : (string) $note['comment_approved'] !== $status ) ) {
+			continue;
+		}
+		if ( isset( $args['post_id'] ) && (int) $args['post_id'] && (int) $note['comment_post_ID'] !== (int) $args['post_id'] ) {
 			continue;
 		}
 		if ( isset( $args['meta_key'] ) && ! isset( $note['meta'][ $args['meta_key'] ] ) ) {

@@ -124,6 +124,7 @@ function sxp_dash_own_pages() {
 		'overview'      => 'overview',
 		'atp'           => 'atp',
 		'observations'  => 'observations',
+		'marking'       => 'marking',
 	);
 }
 
@@ -211,6 +212,14 @@ function sxp_dash_observe() {
 }
 
 /**
+ * Does the person logged in have Marking? A tutor, a Subject Advisor and a director mark the scripts learners hand
+ * in and return them. A VA has none (the plugin's inc/marking.php).
+ */
+function sxp_dash_marking() {
+	return sxp_dash_is_team() && function_exists( 'sxp_marking_list' ) && ! sxp_is_va( get_current_user_id() );
+}
+
+/**
  * Does the person logged in have the Year Planner? Everyone on the team (the plugin's inc/planner.php).
  */
 function sxp_dash_planner() {
@@ -255,6 +264,8 @@ function sxp_dash_menu() {
 			'tasklog'       => array( current_user_can( 'sxp_payments' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
 		) : array() ) + ( sxp_dash_planner() ? array(
 			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>' ),
+		) : array() ) + ( sxp_dash_marking() ? array(
+			'marking'       => array( 'Marking', '', sxp_url( 'marking' ), '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>' ),
 		) : array() ) + ( sxp_dash_atp() ? array(
 			'atp'           => array( 'ATPs', '', sxp_url( 'atp' ), '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>' ),
 		) : array() ) + ( sxp_dash_observe() ? array(
@@ -712,7 +723,7 @@ add_action(
 			// follows a file's link comes back to the file after logging in.
 			if ( 'assessment' === $own && function_exists( 'sxp_asked' ) ) {
 				$kept = array();
-				foreach ( array( 'id', 'from', 'learner', 'file' ) as $sxp_name ) {
+				foreach ( array( 'id', 'from', 'learner', 'file', 'marked' ) as $sxp_name ) {
 					$sxp_value = sxp_asked( $sxp_name );
 					if ( 1 === preg_match( '/^[a-z0-9]{1,20}$/', $sxp_value ) ) {
 						$kept[ $sxp_name ] = $sxp_value;
@@ -775,6 +786,11 @@ add_action(
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}
+		// Marking is a tutor's, a Subject Advisor's and a director's.
+		if ( 'marking' === $own && ! sxp_dash_marking() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
 		// Overview is a director's.
 		if ( 'overview' === $own && ! sxp_dash_overview() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
@@ -799,8 +815,9 @@ add_action(
 		}
 		// The page for one quiz or assignment is for a learner it is open to, and for their parent. A member of
 		// staff or a tutor gets Tutor LMS's own page for it; anyone else goes back to Assessments. A handed-in file
-		// asked for at this address is answered by the plugin, which checks who is asking (its sxp_work_send()).
-		if ( 'assessment' === $own && ! ( function_exists( 'sxp_work_send' ) && '' !== sxp_asked( 'file' ) ) ) {
+		// asked for at this address, or a file of the marked script the tutor returned, is answered by the plugin,
+		// which checks who is asking (its sxp_work_send() and sxp_marking_send()).
+		if ( 'assessment' === $own && ! ( function_exists( 'sxp_work_send' ) && ( '' !== sxp_asked( 'file' ) || '' !== sxp_asked( 'marked' ) ) ) ) {
 			$step = function_exists( 'sxp_asked' ) ? (int) sxp_asked( 'id' ) : 0;
 			if ( ! function_exists( 'sxp_assess_is_open' ) || sxp_dash_is_staff() || ! sxp_assess_is_open( $step, sxp_dash_learner_id() ) ) {
 				$kept = sxp_dash_is_staff() && function_exists( 'sxp_assess_kind' ) && '' !== sxp_assess_kind( $step ) ? get_permalink( $step ) : '';

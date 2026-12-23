@@ -58,6 +58,8 @@ function sxp_url( $key, $args = array() ) {
 		'atp'          => '/atp/',
 		// What a Subject Advisor saw in a tutor's live lesson: the lists, and one observation with ?id=.
 		'observations' => '/observations/',
+		// The scripts learners handed in: the lists, one assignment with ?id=, and a script's form with ?script=.
+		'marking'      => '/marking/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',

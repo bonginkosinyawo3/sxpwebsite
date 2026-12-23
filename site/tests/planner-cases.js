@@ -162,14 +162,14 @@ const form = html => {
 let M = school();
 begin('who gets the Year Planner', M.site);
 let v = open('tutor');
-same(menu(v.html), 'home,plans,tasklog,planner,atp,observations,courses,timetable,announcements,resources', "a tutor's menu");
+same(menu(v.html), 'home,plans,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources', "a tutor's menu");
 expect(/<h1>Year Planner<\/h1>/.test(v.html) && /<a data-key="planner" href="\/planner\/" class="active"[^>]*>(?:<svg[^>]*>.*?<\/svg>)?Planner<\/a>/.test(v.html), "a tutor's page has its heading, and Planner is the menu's active link");
 expect(!adds(v.html), 'a tutor has no Add Event');
 v = open('advisor');
-same(menu(v.html), 'home,reviews,tasklog,planner,atp,observations,courses,timetable,announcements,resources', "a Subject Advisor's menu");
+same(menu(v.html), 'home,reviews,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources', "a Subject Advisor's menu");
 expect(adds(v.html), 'a Subject Advisor has Add Event');
 v = open('staff');
-same(menu(v.html), 'home,plans,reviews,payments,tasklog,planner,atp,observations,overview,courses,live,timetable,announcements,resources', "an administrator's menu");
+same(menu(v.html), 'home,plans,reviews,payments,tasklog,planner,marking,atp,observations,overview,courses,live,timetable,announcements,resources', "an administrator's menu");
 expect(adds(v.html), 'an administrator has Add Event');
 v = open(`made${DIRECTOR}`);
 expect(adds(v.html) && /<h1>Year Planner<\/h1>/.test(v.html), 'a director has the page, with Add Event');

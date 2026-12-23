@@ -31,14 +31,14 @@ const extra = 'SXP.now=new Date(2027,1,9,14,10);';
 function site() {
   const M = siteFromMock(extra);
   const person = (login, name, roles) => ({ user_login: `${login}@example.com`, user_email: `${login}@example.com`, display_name: name, first_name: name.split(' ')[0], last_name: name.split(' ')[1], roles, registered: '2026-12-01 08:00:00' });
-  M.site.users = { [SA]: person('palesa', 'Palesa Mokoena', ['sxp_subject_advisor']), [ADMIN]: person('zanele', 'Zanele Dube', ['administrator']), [DIRECTOR]: person('sizwe', 'Sizwe Ndlovu', ['administrator']) };
+  M.site.users = { [SA]: person('palesa', 'Palesa Mokoena', ['sxp_subject_advisor']), [ADMIN]: person('zanele', 'Zanele Dube', ['sxp_va']), [DIRECTOR]: person('sizwe', 'Sizwe Ndlovu', ['administrator']) };
   M.site.usermeta[SA] = { sxp_advisor_subjects: ['Life Sciences'] };
   M.site.usermeta[DIRECTOR] = { sxp_director: '1' };
   addMockApplications(M, { advisor: SA, director: DIRECTOR });
   // a tutor agreement is saved, as it will be: without one the director's card says so (review-cases.js)
   M.site.posts[900] = { type: 'attachment', status: 'inherit', title: 'Tutor agreement 2027', url: '/wp-content/uploads/2027/01/tutor-agreement-2027.pdf' };
   M.site.options.sxp_settings = { notify_email: 'admin@example.com', agreement: '900' };
-  // a Proof of Payment to check, so that an administrator's Home has a row under Waiting For The Office to hold against the mock's
+  // a Proof of Payment to check, so that a VA's Home has a row under Awaiting Your Action to hold against the mock's
   M.site.posts[901] = { type: 'sxp_registration', status: 'private', title: 'A registration' };
   M.site.meta[901] = { _sxp_status: 'proof_uploaded', _sxp_year: '2027', _sxp_email: 'family@example.com' };
   return M.site;
@@ -185,19 +185,23 @@ const RATES = [4, 5, 4, 3, 5];
     const mock = async page => { await m.goto(MOCK + page); await settle(m); await m.addStyleTag({ content: '.mock-tools{display:none!important}' }); };
     const live = async page => { await t.goto(THEME + page); await settle(t); };
     const marks = () => t.evaluate(phone => [...document.querySelectorAll(phone ? '.tabbar a.active' : '.side nav a.active')].map(a => a.dataset.key || 'more').join(), phone);
-    // Home down to what waits: My Courses and Shortcuts are compared elsewhere. The office's two lists (22 Dec) show
-    // samples in the mock and the site's own rows here, so their words are checked by team-cases.js; here the first
-    // row of each is held against the mock's for its look, and the lists are left out of the word for word comparison.
-    const top = p => p.evaluate(() => [...document.querySelectorAll('#home > section.sec')].filter(s => /^(My Courses|Shortcuts|Waiting For The Office|Set-Up To Finish)$/.test(s.querySelector('h2').textContent)).forEach(s => s.remove()));
-    const office = async label => {
-      await looks(`${label}, the office's rows`, m, t, ['#home .as-row:first-child .ic.n', '#home .as-row:first-child .ic.n + div h3', '#home .as-row:first-child .ic.n + div p', '#home .as-row.no-ic:first-child h3', '#home .as-row.no-ic:first-child p', '#home .as-row.no-ic:first-child .btn']);
-      // the first row of each list sits as the mock's does: the square, the words and the button, each where the mock has it
-      const box = p => p.evaluate(() => ['.ic.n', '.no-ic'].map(k => { const row = [...document.querySelectorAll('#home .as-row')].find(r => k === '.no-ic' ? r.matches(k) : r.querySelector(k)); if (!row) return null; const r = row.getBoundingClientRect(), q = s => { const e = row.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left - r.left), Math.round(b.width), Math.round(b.height)]; }; const rs = getComputedStyle(row), bs = getComputedStyle(row.querySelector('.btn')); return [Math.round(r.width), q('.ic'), q('h3') && q('h3')[0], q('.btn') && [Math.round(r.right - row.querySelector('.btn').getBoundingClientRect().right), q('.btn')[2]], rs.padding, rs.gap, rs.gridTemplateColumns.split(' ').length, bs.margin, Math.round(row.querySelector('h3').parentElement.getBoundingClientRect().top - r.top)]; }));
+    // Home down to what waits here: the rows that lead to a review. The other lists (My Courses, Shortcuts, what
+    // waits for the VAs, the set-up, the month) are compared elsewhere, and so are the rows with a count (an ATP
+    // change to answer, a refund to approve, the office's rows): the mock shows samples and the site its own, so
+    // their words are checked by team-cases.js and va-cases.js. Here the first row with a count is held against the
+    // mock's for its look, and then those rows are left out of the word for word comparison.
+    const top = p => p.evaluate(() => [...document.querySelectorAll('#home > section.sec')].filter(s => !/^(Awaiting Your Action|Reviews Running Late)$/.test(s.querySelector('h2').textContent)).forEach(s => s.remove()));
+    const office = async (label, setup) => {
+      await looks(`${label}, the office's rows`, m, t, ['#home .as-row:first-child .ic.n', '#home .as-row:first-child .ic.n + div h3', '#home .as-row:first-child .ic.n + div p'].concat(setup ? ['#home .as-row.no-ic:first-child h3', '#home .as-row.no-ic:first-child p', '#home .as-row.no-ic:first-child .btn'] : []));
+      // the first row of each list sits as the mock's does: the square, the words and the button, each where the mock has it.
+      // For a VA it is the row both have, so that the button holds the same words and is as wide (on a phone it sits under them)
+      const box = p => p.evaluate(name => ['.ic.n', '.no-ic'].map(k => { const row = [...document.querySelectorAll('#home .as-row')].find(r => k === '.no-ic' ? r.matches(k) : r.querySelector(k) && (!name || r.querySelector('h3').textContent === name)); if (!row) return null; const r = row.getBoundingClientRect(), q = s => { const e = row.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left - r.left), Math.round(b.width), Math.round(b.height)]; }; const rs = getComputedStyle(row), bs = getComputedStyle(row.querySelector('.btn')); return [Math.round(r.width), q('.ic'), q('h3') && q('h3')[0], q('.btn') && [Math.round(r.right - row.querySelector('.btn').getBoundingClientRect().right), q('.btn')[2]], rs.padding, rs.gap, rs.gridTemplateColumns.split(' ').length, bs.margin, Math.round(row.querySelector('h3').parentElement.getBoundingClientRect().top - r.top)]; }), setup ? '' : 'Registered With No Package');
       const bm = await box(m), bt = await box(t);
       if (JSON.stringify(bm) !== JSON.stringify(bt)) errors.push(`${label}, the office's rows sit differently: mock ${JSON.stringify(bm)} | theme ${JSON.stringify(bt)}`);
       if (w === 1440 || w === 390) { await t.screenshot({ path: `${out}/home-office-${w}.png`, fullPage: true }); }
     };
-    const home = async (label, as) => { await mock(`team.html?as=${as}`); await live('dashboard/'); if (as === 'admin') await office(label); await top(m); await top(t); await same(label, m, t, '#home'); await looks(label, m, t, ['#home .sec-head h2', '#home .sec-head a', '#home .as-row h3', '#home .as-row p']); };
+    const counted = p => p.evaluate(() => { document.querySelectorAll('#home .as-row').forEach(r => r.querySelector('.ic.n') && r.remove()); document.querySelectorAll('#home > section.sec').forEach(s => { const l = s.querySelector('ul.as-rows'); if (l && !l.children.length) s.remove(); }); });
+    const home = async (label, as) => { await mock(`team.html?as=${as}`); await live('dashboard/'); if (as !== 'sa') await office(label, as === 'director'); await top(m); await top(t); await counted(m); await counted(t); await same(label, m, t, '#home'); await looks(label, m, t, ['#home .sec-head h2', '#home .sec-head a', '#home .as-row h3', '#home .as-row p']); };
 
     // ================= a Subject Advisor =================
     who = `made${SA}`;
@@ -262,24 +266,25 @@ const RATES = [4, 5, 4, 3, 5];
     await mock('reviews.html?as=sa'); await live('demo-reviews/');
     await same(`${at} the lists after the review`, m, t);
 
-    // ================= an administrator =================
+    // ================= a VA (the office, not a director) =================
     who = `made${ADMIN}`;
-    await home(`${at} an administrator's Home`, 'admin');
-    await mock('reviews.html?as=admin'); await live('demo-reviews/');
-    await same(`${at} an administrator's lists`, m, t);
-    await looks(`${at} an administrator's lists`, m, t, LIST);
+    await home(`${at} a VA's Home`, 'va');
+    await mock('reviews.html?as=va'); await live('demo-reviews/');
+    await same(`${at} a VA's lists`, m, t);
+    await looks(`${at} a VA's lists`, m, t, LIST);
     if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/reviews-admin-${w}.png`, fullPage: true });
-    expect(`${at} the menu marks for an administrator`, await marks(), phone ? 'more' : 'reviews');
-    await mock('review.html?id=98&as=admin'); await live('demo-reviews/?id=98');
-    await same(`${at} a review as an administrator reads it`, m, t);
-    await looks(`${at} a review as an administrator reads it`, m, t, HEAD.concat(RESULT));
-    expect(`${at} an administrator has no outcome to record`, await t.evaluate(() => [!!document.getElementById('out'), !!document.getElementById('rv-form')]), [false, false]);
-    await mock('review.html?id=97&as=admin'); await live('demo-reviews/?id=97');
+    // a VA's phone bar holds Demo Reviews (23 Dec), so it is marked there too
+    expect(`${at} the menu marks for a VA`, await marks(), 'reviews');
+    await mock('review.html?id=98&as=va'); await live('demo-reviews/?id=98');
+    await same(`${at} a review as a VA reads it`, m, t);
+    await looks(`${at} a review as a VA reads it`, m, t, HEAD.concat(RESULT));
+    expect(`${at} a VA has no outcome to record`, await t.evaluate(() => [!!document.getElementById('out'), !!document.getElementById('rv-form')]), [false, false]);
+    await mock('review.html?id=97&as=va'); await live('demo-reviews/?id=97');
     await same(`${at} a video still with the Subject Advisor`, m, t);
-    await mock('review.html?id=92&as=admin'); await live('demo-reviews/?id=92');
+    await mock('review.html?id=92&as=va'); await live('demo-reviews/?id=92');
     expect(`${at} the agreement's card`, await agreement(t), ['DIV', 'Tutor Agreement', 'Waiting for Nandi Mthembu to sign.', false]);
     await same(`${at} an approved application`, m, t);
-    await mock('review.html?id=99&as=admin'); await live('demo-reviews/?id=99');
+    await mock('review.html?id=99&as=va'); await live('demo-reviews/?id=99');
     await same(`${at} a video asked for again`, m, t);
 
     // ================= a director =================

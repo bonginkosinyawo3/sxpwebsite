@@ -661,6 +661,10 @@ function sxp_assess_handle() {
 		if ( '' !== sxp_asked( 'file' ) ) {
 			sxp_work_send( $id );
 		}
+		// A file of the marked script the tutor returned (inc/marking.php).
+		if ( '' !== sxp_asked( 'marked' ) ) {
+			sxp_marking_send( $id );
+		}
 		$lines = array(
 			'quiz'       => 'Your quiz was submitted.',
 			'assignment' => 'Your assignment was submitted.',

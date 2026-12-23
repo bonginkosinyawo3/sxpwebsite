@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marking — ScienceXperts eTutoring (mock)</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body class="dash" data-force-role="any">
+<div class="app">
+{{team-side}}
+<main class="content">
+  <a class="back-link" href="marking.html" id="mk-back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back To Marking</a>
+  <header class="topbar">
+    <div>
+      <h1 id="mk-name">Marking</h1>
+      <p class="sub" id="mk-sub"></p>
+    </div>
+    <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
+  </header>
+  <div class="narrow" id="list"></div>
+</main>
+</div>
+{{team-tabbar}}
+{{dash-scripts}}
+{{team-scripts}}
+<script>
+// Marking (the owner, 5 Dec: "tutor views scripts, marks them, returns the marked script and mark. Option to return all at
+// once or individually."; 23 Dec: build it properly). Proposed in its details.
+// The lists: the assignments of the person's courses with scripts handed in. One assignment (?id=): each learner's script. The
+// tutor opens a script's files, types the mark and a comment, and adds the marked script as files. Save Mark keeps it without
+// showing it to the learner; Return gives one script back, and Return All Marked every script that is marked and waiting.
+// The learner (and their parent) then sees the mark, the comment and the marked script on the assignment's page, and is emailed.
+// A returned mark can still be corrected. A VA has no Marking.
+// The live page is page-marking.php, which tests/compare-marking.js holds beside this one.
+(function(){
+  const role=TEAM.role, esc=TEAM.esc, box=document.getElementById('list'), K=TEAM.marking, q=new URLSearchParams(location.search), tutor=role==='tutor';
+  if(role==='va'||role==='pva'){ location.replace('team.html'); return; }
+  const as=tutor?'&as=tutor':'', here='marking.html'+(tutor?'?as=tutor':'');
+  const A=id=>SXP.assessments[id], num=n=>String(Math.round(n*100)/100);
+  const count=list=>{ const c={todo:0,held:0,back:0}; list.forEach(x=>c[K.state(x)]++); return c; };
+  const tally=c=>[c.todo?`${c.todo} to mark`:'',c.held?`${c.held} marked and not returned`:'',c.back?`${c.back} returned`:''].filter(Boolean).join(', ')+'.';
+  const sec=(title,rows,none,done)=>`<section class="sec"><div class="sec-head"><h2>${title}</h2></div>${rows.length?`<ul class="card as-rows${done?' done':''}">${rows.join('')}</ul>`:`<div class="card ann-none">${none}</div>`}</section>`;
+  const kind=n=>{ const e=(n.split('.').pop()||'').toLowerCase(); return e==='pdf'?'PDF':/^docx?$/.test(e)?'DOC':'IMG'; };
+  const id=q.get('id'), a=id&&A(id);
+
+  // ----- the lists -----
+  function lists(){
+    document.getElementById('mk-back').remove();          // the way back belongs to one assignment's page
+    document.getElementById('mk-sub').textContent=role==='director'?'The assignments learners handed in, in every course.':'The assignments your learners handed in.';
+    const by={}; K.mine().forEach(x=>(by[x.assess]=by[x.assess]||[]).push(x));
+    const open=[], done=[], wait=k=>Math.min(...by[k].filter(x=>!x.returned).map(x=>x.at)), last=k=>Math.max(...by[k].map(x=>x.returned));
+    const keys=Object.keys(by), busy=keys.filter(k=>by[k].some(x=>!x.returned)).sort((p,r)=>wait(p)-wait(r)), rest=keys.filter(k=>!busy.includes(k)).sort((p,r)=>last(r)-last(p));
+    busy.concat(rest).forEach(k=>{ const c=count(by[k]), s=A(k), look=SXP.courses[s.subject];
+      const row=`<li class="as-row"><div class="ic" style="background:${look.grad}">${look.short}</div><div><h3>${esc(s.title)}</h3><p>${TEAM.course(s.subject)}. ${tally(c)}</p></div>
+        <div class="act"><a class="btn ${c.todo||c.held?'':'btn-ghost'}" href="marking.html?id=${k}${as}">${c.todo||c.held?'Mark':'View'}</a></div></li>`;
+      (c.todo||c.held?open:done).push(row); });
+    box.innerHTML=sec('To Mark',open,'You are all caught up.')+sec('Returned',done,'No marked scripts returned yet.',true)
+      +'<p class="mock-tools">Mock only. On the live site the files open, and the learner is emailed when a script is returned. View this page as <a href="marking.html?as=tutor">the tutor</a>, <a href="marking.html?as=sa">the Subject Advisor</a> or <a href="marking.html?as=director">a director</a>.</p>'+TEAM.tools();
+  }
+
+  // ----- one assignment -----
+  function one(){
+    const mine=K.mine().filter(x=>x.assess===id), c=count(mine);
+    document.getElementById('mk-name').textContent=a.title;
+    document.getElementById('mk-sub').textContent=`${TEAM.course(a.subject)}. ${a.marks} marks.`;
+    document.getElementById('mk-back').href=here;
+    const got=x=>`${num(x.mark)} out of ${a.marks}.`;
+    const row=x=>{ const st=K.state(x), files=`${x.files.length} ${x.files.length===1?'file':'files'}`;
+      const line=st==='todo'?`Handed in ${TEAM.stamp(new Date(x.at))}. ${files}.`:st==='held'?`${got(x)} Not returned yet.`:`${got(x)} Returned ${TEAM.stamp(new Date(x.returned))}.`;
+      const acts=st==='todo'?`<button class="btn" type="button" data-mark="${x.id}">Mark</button>`
+        :st==='held'?`<button class="btn btn-ghost" type="button" data-mark="${x.id}">Edit</button><button class="btn" type="button" data-return="${x.id}">Return</button>`
+        :`<button class="btn btn-ghost" type="button" data-mark="${x.id}">Edit</button>`;
+      return `<li class="as-row no-ic"><div><h3>${esc(x.learner)}</h3><p>${line}</p></div><div class="act${st==='held'?' mk-two':''}">${acts}</div></li>`; };
+    const pick=st=>mine.filter(x=>K.state(x)===st).sort((p,r)=>st==='back'?r.returned-p.returned:p.at-r.at).map(row);
+    box.innerHTML=`<div class="pl-tools atp-tools"><div><p class="atp-said">${mine.length?tally(c).replace(/, /g,'. '):'Nothing has been handed in yet.'}</p></div><div class="pl-acts"><button class="btn btn-blue" type="button" id="mk-all"${c.held?'':' disabled'}>Return All Marked</button></div></div>`
+      +(c.todo?sec('To Mark',pick('todo'),''):'')+(c.held?sec('Marked, Not Returned',pick('held'),''):'')+(c.back?sec('Returned',pick('back'),'',true):'')
+      +(mine.length?'':'<div class="card ann-none">No learner has handed this assignment in yet.</div>')+TEAM.tools();
+  }
+
+  // ----- Mark Script: the learner's files, the mark, a comment and the marked script -----
+  function mark(x){
+    const st=K.state(x), had=(x.marked||[]).slice(); let files=had.slice();
+    TEAM.sheet.open(`<div class="sheet-head"><div><h2 id="team-title">${st==='todo'?'Mark Script':'Edit Mark'}</h2><p class="when">${esc(x.learner)}</p></div></div>
+      <dl class="pl-facts"><div><dt>Handed In</dt><dd>${TEAM.stamp(new Date(x.at)).replace(/^on /,'')}</dd></div>
+        <div><dt>Files</dt><dd><ul class="as-files">${x.files.map(n=>`<li><span>${kind(n)}</span><b><a href="#" data-open>${esc(n)}</a></b></li>`).join('')}</ul></dd></div></dl>
+      <form class="sheet-form" novalidate>
+        <div class="field" data-f="mark"><label for="mk-mark">Mark</label><input id="mk-mark" inputmode="decimal" autocomplete="off" value="${x.mark!=null?num(x.mark):''}"><small class="f-err" hidden></small><p class="f-hint">Out of ${a.marks}.</p></div>
+        <div class="field"><label for="mk-note">Comment For The Learner</label><textarea id="mk-note" rows="4">${esc(x.comment||'')}</textarea></div>
+        <div class="field" data-f="files"><label for="mk-add">Marked Script</label><ul class="as-files" id="mk-files"></ul><input type="file" id="mk-pick" multiple hidden accept=".pdf,.jpg,.jpeg,.png"><button class="btn btn-ghost" type="button" id="mk-add">Add Files</button><p class="f-hint">The script with your marking on it: up to 5 files, each a PDF, JPG or PNG of 8 MB or less.</p><small class="f-err" hidden></small></div>
+        <div class="sheet-foot"><button class="btn btn-ghost" type="button" data-close>Close</button>${st==='back'?'<button class="btn btn-blue" type="submit" data-how="keep">Save Changes</button>':'<button class="btn btn-ghost" type="submit" data-how="keep">Save Mark</button><button class="btn btn-blue" type="submit" data-how="return">Save And Return</button>'}</div>
+      </form>`);
+    const b=TEAM.sheet.body, f=n=>b.querySelector(`[data-f="${n}"]`), list=b.querySelector('#mk-files'), pick=b.querySelector('#mk-pick');
+    const bad=(n,t)=>{ const w=f(n), e=w.querySelector('.f-err'); w.classList.toggle('bad',!!t); e.hidden=!t; e.textContent=t||''; };
+    const show=()=>{ list.hidden=!files.length; list.innerHTML=files.map((n,i)=>`<li><span>${kind(n)}</span><b>${had.includes(n)?`<a href="#" data-open>${esc(n)}</a>`:esc(n.replace(/\.[^.]+$/,''))}</b><button class="quiet warn" type="button" data-drop="${i}">Remove</button></li>`).join(''); };
+    show();
+    b.querySelector('#mk-add').addEventListener('click',()=>pick.click());
+    pick.addEventListener('change',()=>{ let line=''; [...pick.files].forEach(p=>{ if(!/\.(pdf|jpe?g|png)$/i.test(p.name))line=line||'Add photos (JPG or PNG) or a PDF.'; else if(p.size>8*1024*1024)line=line||'The file is too big. The limit is 8 MB for each file.'; else if(files.length>=5)line=line||'Add up to 5 files.'; else files.push(p.name); }); pick.value=''; show(); bad('files',line); });
+    list.addEventListener('click',e=>{ const d=e.target.closest('[data-drop]'); if(d){ files.splice(+d.dataset.drop,1); show(); bad('files',''); } });
+    b.addEventListener('click',e=>{ if(e.target.closest('[data-open]')){ e.preventDefault(); DASH.toast('On the live site this opens the file.'); } });
+    b.querySelector('#mk-mark').addEventListener('input',()=>bad('mark',''));
+    b.querySelector('form').addEventListener('submit',e=>{ e.preventDefault();
+      const how=(e.submitter&&e.submitter.dataset.how)||'keep', typed=b.querySelector('#mk-mark').value.trim().replace(',','.');
+      if(!typed){ bad('mark','Add the mark first.'); b.querySelector('#mk-mark').focus(); return; }
+      if(!/^\d+(\.\d+)?$/.test(typed)||+typed>a.marks){ bad('mark',`The mark is a number from 0 to ${a.marks}.`); b.querySelector('#mk-mark').focus(); return; }
+      const now=DASH.now.getTime(), v={mark:+typed,comment:b.querySelector('#mk-note').value.trim(),marked:files,markedAt:now};
+      if(st==='back'){ K.set(x.id,v); TEAM.sheet.close(); one(); DASH.toast('Changes saved.'); return; }
+      K.set(x.id,how==='return'?{...v,held:false,returned:now}:{...v,held:true});
+      TEAM.sheet.close(); one(); DASH.toast(how==='return'?'The marked script was returned. The learner was emailed.':'Mark saved. It is not returned yet.'); });
+  }
+  box.addEventListener('click',e=>{
+    const m=e.target.closest('[data-mark]'), r=e.target.closest('[data-return]'), now=DASH.now.getTime();
+    if(m)return mark(K.mine().find(x=>x.id===+m.dataset.mark));
+    if(r){ K.set(+r.dataset.return,{held:false,returned:now}); one(); DASH.toast('The marked script was returned. The learner was emailed.'); return; }
+    if(e.target.closest('#mk-all')){ const held=K.mine().filter(x=>x.assess===id&&K.state(x)==='held'); if(!held.length)return;
+      held.forEach(x=>K.set(x.id,{held:false,returned:now})); one(); DASH.toast(held.length===1?'The marked script was returned. The learner was emailed.':`${held.length} marked scripts were returned. The learners were emailed.`); }
+  });
+  if(a&&a.kind==='assignment'&&(role==='director'||K.mine().some(x=>x.assess===id)||A(id).subject===(role==='sa'?SXP.team.sa.subject:SXP.team.tutor.subjects[0])))one(); else lists();
+})();
+</script>
+</body>
+</html>

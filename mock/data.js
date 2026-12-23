@@ -220,7 +220,7 @@ SXP.assessments = {
     about:['Six questions on solving quadratic equations, the nature of roots and quadratic inequalities. Show all your working.'],
     due:new Date(2027,1,2,18,0), marks:40,
     paper:{ t:'PDF', n:'Question paper' },
-    done:{ at:new Date(2027,1,1,19,42).getTime(), files:['Quadratics assignment.pdf'], mark:33, markedAt:new Date(2027,1,4,15,10).getTime(),
+    done:{ at:new Date(2027,1,1,19,42).getTime(), files:['Quadratics assignment.pdf'], mark:33, markedAt:new Date(2027,1,4,15,10).getTime(), marked:['Quadratics assignment marked.pdf'],
       feedback:['Well done, Thabo. Your factorising is accurate and you used the quadratic formula correctly every time.',
                 'In question 5 you solved the inequality as if it were an equation. Sketch the parabola first, then read off where it lies below the x-axis. We will go over this in the Saturday revision class.'] } },
   'm-a2': { kind:'assignment', subject:'Mathematics', topic:'Number patterns', title:'Number patterns investigation',
@@ -531,7 +531,7 @@ SXP.reviewForm = {
     ],
     sheets:{
       '31|2027-01':{ submitted:t(2027,2,1,18,20), changed:t(2027,2,5,10,2),
-        decisions:[{ what:'rejected', at:t(2027,2,4,9,30), name:'Zanele Dube', comment:'The marking line says 52 scripts, but the register shows that 42 learners wrote Test 1. Please correct the line and submit again.', files:[{t:'PDF',n:'Test 1 attendance register'}] }], lines:[
+        decisions:[{ what:'rejected', at:t(2027,2,4,9,30), name:'Busisiwe Radebe', comment:'The marking line says 52 scripts, but the register shows that 42 learners wrote Test 1. Please correct the line and submit again.', files:[{t:'PDF',n:'Test 1 attendance register'}] }], lines:[
         { id:1, date:'2027-01-05', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of plants', qty:1.5, at:t(2027,1,5,20,10) },
         { id:2, date:'2027-01-07', cat:'Live lesson', desc:'Gr 11 Life Sciences, Reproduction in plants', qty:1.5, at:t(2027,1,7,20,5) },
         { id:3, date:'2027-01-12', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of animals', qty:1.5, at:t(2027,1,12,20,15), notes:'Learners need one more lesson on body plans before the test.' },
@@ -544,7 +544,7 @@ SXP.reviewForm = {
         { id:1, date:'2027-02-02', cat:'Live lesson', desc:'Gr 11 Life Sciences, Human impact on the environment', qty:1.5, at:t(2027,2,2,20,10) },
         { id:2, date:'2027-02-04', cat:'Live lesson', desc:'Gr 11 Life Sciences, Photosynthesis', qty:1.5, at:t(2027,2,4,20,5) },
         { id:3, date:'2027-02-06', cat:'Facilitated lesson (general)', desc:'Gr 11 Life Sciences, questions from the week', qty:1, at:t(2027,2,6,12,30) } ] },
-      '51|2027-01':{ submitted:t(2027,2,2,9,5), changed:null, decisions:[{ what:'approved', at:t(2027,2,4,11,15), name:'Zanele Dube' }], lines:[
+      '51|2027-01':{ submitted:t(2027,2,2,9,5), changed:null, decisions:[{ what:'approved', at:t(2027,2,4,11,15), name:'Busisiwe Radebe' }], lines:[
         { id:1, date:'2027-01-06', cat:'Tutor meeting', desc:'Term 1 planning with the Life Sciences tutors', at:t(2027,1,6,17,0) },
         { id:2, date:'2027-01-13', cat:'Session observation', desc:'Observed the Gr 11 Life Sciences live lesson for 20 minutes; slides and pacing reviewed', at:t(2027,1,13,20,30), notes:'To suggest diagrams on the slides at the next meeting.' },
         { id:3, date:'2027-01-20', cat:'Test paper set', desc:'Gr 12 Life Sciences Term 1 Test 1: main, supplementary and both memos', qty:1, link:'https://drive.google.com/file/d/example-test-12', at:t(2027,1,20,15,10) },
@@ -659,6 +659,26 @@ SXP.observations = [
     notes:['No class plan was posted, and the lesson is two weeks behind the ATP.','','','Questions from the class were left to the end and then cut short.','The working was typed, which made the steps hard to follow.'],
     well:'The content was correct, and the worked examples were well chosen.',
     work:'Use the writing pad for every worked example, and post the class plan. I will observe again within two weeks.', outcome:2, read:new Date(2027,1,4,7,30).getTime() }
+];
+
+// ---- Marking ----
+// The owner, 5 Dec: "Marking: tutor views scripts, marks them, returns the marked script and mark. Option to return all at
+// once or individually."; 23 Dec: build it properly. Each script is what one learner handed in for an assignment of
+// SXP.assessments: when (at) and the files. Once the tutor has marked it: mark, comment and the marked script's files (marked).
+// held: marked, and not returned to the learner yet. returned: when the learner was given it. Everyone is made up.
+SXP.marking = [
+  { id:1, assess:'ls-a1', learner:'Thabo Nkosi', at:new Date(2027,1,8,19,42).getTime(), files:['Body plans page 1.jpg','Body plans page 2.jpg'] },
+  { id:2, assess:'ls-a1', learner:'Aisha Patel', at:new Date(2027,1,8,17,15).getTime(), files:['Comparing body plans.pdf'] },
+  { id:3, assess:'ls-a1', learner:'Kabelo Dlamini', at:new Date(2027,1,7,20,5).getTime(), files:['Body plans assignment.docx'] },
+  { id:4, assess:'ls-a1', learner:'Naledi Mahlangu', at:new Date(2027,1,6,16,30).getTime(), files:['Naledi body plans.pdf'], mark:24, held:true, markedAt:new Date(2027,1,9,9,20).getTime(),
+    comment:'Good comparisons in questions 1 to 3. In question 4, name the type of symmetry before you describe it.', marked:['Naledi body plans marked.pdf'] },
+  { id:5, assess:'ls-a1', learner:'Liam Naidoo', at:new Date(2027,1,5,18,10).getTime(), files:['Body plans.pdf'], mark:27, markedAt:new Date(2027,1,8,10,45).getTime(), returned:new Date(2027,1,8,10,45).getTime(),
+    comment:'Excellent work. Your table of the six phyla is clear and complete.', marked:['Body plans marked.pdf'] },
+  { id:6, assess:'ls-a1', learner:'Zinhle Khoza', at:new Date(2027,1,5,15,25).getTime(), files:['Assignment page 1.jpg','Assignment page 2.jpg','Assignment page 3.jpg'], mark:19, markedAt:new Date(2027,1,8,10,45).getTime(), returned:new Date(2027,1,8,10,45).getTime(),
+    comment:'', marked:[] },
+  { id:7, assess:'m-a1', learner:'Thabo Nkosi', at:new Date(2027,1,1,19,42).getTime(), files:['Quadratics assignment.pdf'], mark:33, markedAt:new Date(2027,1,4,15,10).getTime(), returned:new Date(2027,1,4,15,10).getTime(),
+    comment:'Well done, Thabo. Your factorising is accurate and you used the quadratic formula correctly every time.', marked:['Quadratics assignment marked.pdf'] },
+  { id:8, assess:'m-a2', learner:'Thabo Nkosi', at:new Date(2027,1,7,17,5).getTime(), files:['Number patterns page 1.jpg','Number patterns page 2.jpg'] }
 ];
 
 // ----- The office (the owner, 23 Dec): what the VA Dashboard and the directors' show. Everyone and every amount here is made up. -----

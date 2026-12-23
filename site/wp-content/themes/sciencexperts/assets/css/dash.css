@@ -1296,3 +1296,10 @@ body.dash .atp-tools .btn-blue:hover{background:var(--deep)}
 .rv.ob .ob-read{margin-top:8px}
 .rv-foot .quiet.warn{margin-right:auto}
 @media (max-width:900px){ .rv-foot .quiet.warn{margin:0 auto} }
+/* Marking (23 Dec): the row of a script that is marked and not returned has two buttons; Return All Marked rests when there is nothing to return */
+body.dash .atp-tools .btn[disabled]{background:#e6ebf3;color:#9aa3b5;cursor:default}
+.as-row .act.mk-two{gap:10px}
+.pl-facts .as-files{margin:0}
+.team-sheet .as-files li b a{color:inherit;text-decoration:none}
+.team-sheet .as-files li b a:hover{text-decoration:underline}
+

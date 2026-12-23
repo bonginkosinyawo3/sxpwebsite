@@ -64,8 +64,9 @@ $sxp_mine = ! $sxp_admin && function_exists( 'sxp_tutor_waiting' ) ? sxp_tutor_w
 // The changes tutors asked for to the ATPs this person writes (the plugin's inc/atp.php).
 $sxp_asks = function_exists( 'sxp_atp_waiting' ) ? sxp_atp_waiting( $sxp_me ) : array();
 if ( ! $sxp_admin ) {
-	// With the observations of a tutor's lessons they have not read yet (the plugin's inc/observe.php).
-	$sxp_mine = array_merge( $sxp_mine, $sxp_asks, function_exists( 'sxp_observe_waiting' ) ? sxp_observe_waiting( $sxp_me ) : array() );
+	// With the scripts a tutor has still to mark (inc/marking.php) and the observations of their lessons they have
+	// not read yet (inc/observe.php).
+	$sxp_mine = array_merge( $sxp_mine, $sxp_asks, function_exists( 'sxp_marking_waiting' ) ? sxp_marking_waiting( $sxp_me ) : array(), function_exists( 'sxp_observe_waiting' ) ? sxp_observe_waiting( $sxp_me ) : array() );
 }
 if ( $sxp_waiting && ! $sxp_admin ) {
 	// A Subject Advisor: with the reviews, in one list.
@@ -167,14 +168,14 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	<?php endif; ?>
     </section>
 	<?php if ( $sxp_waiting && $sxp_waiting['late'] ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2><a href="<?php echo esc_url( $sxp_waiting['all'] ); ?>">View All</a></div>
+    <section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_waiting['late'] ); ?>
       </ul>
     </section>
 	<?php endif; ?>
 <?php elseif ( $sxp_waiting ) : ?>
-    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_waiting['title'] ); ?></h2><a href="<?php echo esc_url( $sxp_waiting['all'] ); ?>">View All</a></div>
+    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_waiting['title'] ); ?></h2><?php echo $sxp_dir ? '' : '<a href="' . esc_url( $sxp_waiting['all'] ) . '">View All</a>'; // a director's rows are of more than one kind (reviews, refunds), so the mock gives the list no one page to lead to. ?></div>
 	<?php if ( $sxp_waiting['rows'] ) : ?>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_waiting['rows'] ); ?>

@@ -100,6 +100,13 @@ else :
 		<?php if ( '' !== $sxp_as['feedback'] ) : ?>
       <div class="card as-card"><h2><?php echo esc_html( 'Feedback From ' . sxp_assess_whose() . ' Tutor' ); ?></h2><div class="prose fb"><?php echo $sxp_as['feedback']; // the tutor's own words, cleaned by the plugin's sxp_assignment_work(). ?></div></div>
 		<?php endif; ?>
+		<?php
+		// The script as the tutor marked it, when one was returned with the mark (the plugin's inc/marking.php).
+		$sxp_back_files = function_exists( 'sxp_marking_returned_files' ) ? sxp_marking_returned_files( (int) sxp_asked( 'id' ), sxp_dash_learner_id() ) : array();
+		if ( $sxp_back_files ) :
+			?>
+      <div class="card as-card"><h2><?php echo esc_html( sxp_assess_whose() . ' Marked Script' ); ?></h2><p class="m"><?php echo esc_html( 'As ' . sxp_dash_whose( 'your', "{first}'s" ) . ' tutor marked it.' ); ?></p><?php sxp_assess_files( $sxp_back_files ); ?></div>
+		<?php endif; ?>
 	<?php endif; ?>
 	<?php if ( '' !== $sxp_about || '' !== $sxp_facts || $sxp_as['paper'] ) : // an assignment with nothing set yet has no such card. ?>
       <div class="card as-card"><?php echo $sxp_about; ?><?php echo '' !== $sxp_facts ? '<p class="m">' . esc_html( $sxp_facts ) . '</p>' : ''; ?>

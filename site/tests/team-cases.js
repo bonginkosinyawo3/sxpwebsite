@@ -105,7 +105,7 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,plans,reviews,payments,tasklog,planner,atp,observations,overview,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,reviews,payments,tasklog,planner,marking,atp,observations,overview,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="live" href="\/live-lessons\/"><svg[\s\S]*?<\/svg>Live Lessons<\/a>/.test(v.html), 'Live Lessons is not in an administrator\'s menu');
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
@@ -120,12 +120,13 @@ expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Qui
 expect(/<div class="narrow" id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><a href="\/live-lessons\/">View All<\/a><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>The next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html) && !/<h2>Class Plans<\/h2>/.test(v.html), "the next live lesson on an administrator's Home, before joining opens");
 // the profile circle: the team's own Account Settings (22 Dec), and no Subscription, which is a family's
 expect(!/sxp-tour|data-tour|tour-link/.test(v.html) && !/Subscription/.test(v.html) && /<a role="menuitem" href="\/account-settings\/"><svg[^>]*>.*?<\/svg>Account Settings<\/a>/.test(v.html) && /role="menuitem" href="[^"]*logout[^"]*"/.test(v.html), "an administrator's Home has a learner's things");
-// with nothing waiting, an administrator who may decide is told so
-expect(/<h2>Awaiting Your Action<\/h2><a href="\/demo-reviews\/">View All<\/a>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
+// with nothing waiting, an administrator who may decide is told so. The list has no View All (23 Dec, as the mock):
+// a director's rows are of more than one kind (reviews to decide, refunds to approve)
+expect(/<h2>Awaiting Your Action<\/h2><\/div>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
 
 v = visit('dashboard', ['user=tutor']);
 expect(/rendered dash-team\.php/.test(v.log) && /<h1>Good afternoon, Sipho<\/h1>\s*<p class="sub">Tutor<\/p>/.test(v.html), "a tutor's Home");
-expect(menu(v.html) === 'home,plans,tasklog,planner,atp,observations,courses,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
 expect(r.map(x => x.name).join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 12 Mathematics' && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-life-sciences | Edit In Tutor LMS [edit-link] ${BUILDER(LS)} | Open Course [btn] ${firstStep(LS)}` && r[1].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a tutor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
@@ -484,7 +485,8 @@ expect(v.html.indexOf('<h2>Awaiting Your Action</h2>') < v.html.indexOf('<h2>Cla
 expect(/<h2[^>]*>January 2027<\/h2>|>January 2027</.test(visit('task-log', ['user=tutor', 'get=month:2027-01']).html), 'the Task Log did not open on January');
 v = visit('dashboard', ['user=tutor2']);
 r = waits(section(v.html, 'Awaiting Your Action'));
-expect(r.length === 2 && /Class Plans? To Post/.test(r[0]) && r[1] === '1 | Task Log To Submit | Your task log for January 2027 was due on Wednesday 3 February and is not submitted yet. | Open Task Log [btn] /task-log/?month=2027-01', `what waits for a tutor with a month not submitted: ${JSON.stringify(r, null, 1)}`);
+// and the script a learner of theirs handed in, to mark (23 Dec, inc/marking.php)
+expect(r.length === 3 && /Class Plans? To Post/.test(r[0]) && r[1] === '1 | Task Log To Submit | Your task log for January 2027 was due on Wednesday 3 February and is not submitted yet. | Open Task Log [btn] /task-log/?month=2027-01' && r[2] === '1 | Script To Mark | Handed in for Number patterns investigation. | Open Marking [btn] /marking/', `what waits for a tutor with a month not submitted: ${JSON.stringify(r, null, 1)}`);
 // before the day it is due, the row says when
 v = visit('dashboard', ['user=tutor2'], '2027-02-02T09:00');
 expect(waits(section(v.html, 'Awaiting Your Action')).some(x => x.includes('| Task Log To Submit | Your task log for January 2027 is due on Wednesday 3 February. |')), 'the row before the due day');

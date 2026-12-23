@@ -38,6 +38,8 @@ b.setAttribute('data-role',r);})();</script>
     <a data-team="tutor" href="planner.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
     <a data-team="sa" href="planner.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
     <a data-team="va pva director" href="planner.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
+    <a data-team="tutor" href="marking.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Marking</a>
+    <a data-team="sa director" href="marking.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Marking</a>
     <a data-team="tutor" href="atp.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ATPs</a>
     <a data-team="sa va pva director" href="atp.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ATPs</a>
     <a data-team="tutor" href="observations.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Observations</a>
@@ -403,6 +405,8 @@ window.TEAM=(function(){
     if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'});
     const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role==='tutor').id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
     if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
+    const todo=marking.mine().filter(x=>marking.state(x)==='todo'), first=todo.length?SXP.assessments[todo[0].assess]:null;
+    if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html?as=tutor'});
     const unread=observe.mine().filter(o=>o.at&&!o.read);
     if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
@@ -416,6 +420,16 @@ window.TEAM=(function(){
   });
   // Anything else a team page keeps in this browser (the Task Log's lines and details): read it, or with a value save it
   const store=(k,v)=>{ if(v!==undefined){ s[k]=v; keep(); } return s[k]; };
+  // ----- Marking (marking.html): the scripts learners handed in, with what was done in this browser laid over the sample. A
+  // tutor and a Subject Advisor have the assignments of their subject, a director every one. -----
+  const marking=(function(){
+    const ms=()=>(s.marking=s.marking||{});
+    const all=()=>SXP.marking.map(x=>({...x,...(ms()[x.id]||{})}));
+    const mine=()=>all().filter(x=>role==='director'||SXP.assessments[x.assess].subject===(role==='sa'?SXP.team.sa.subject:SXP.team.tutor.subjects[0]));
+    return { mine, set(id,v){ ms()[id]={...(ms()[id]||{}),...v}; keep(); },
+      // where a script stands: todo (no mark), held (marked, not returned) or back (returned)
+      state:x=>x.returned?'back':x.mark!=null?'held':'todo' };
+  })();
   // ----- Session observations (observations.html, observation.html): the sample with what was done in this browser laid over
   // it. A tutor has the ones about them, a Subject Advisor the ones of their subject, a director every one. -----
   const observe=(function(){
@@ -435,7 +449,7 @@ window.TEAM=(function(){
       add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
       remove(id){ os().gone[id]=1; keep(); } };
   })();
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,
+  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,marking,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

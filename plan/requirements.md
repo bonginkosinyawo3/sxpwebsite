@@ -73,7 +73,7 @@ Still open:
 - Full-screen option, big fonts, enough padding, consistent readable font.
 - **Assessment:** assignment builder, test builder, quizzes (several types).
 - **Exam room** for quarterly tests: learner's camera on while writing on paper; the question paper visible on screen at the same time; then scan and upload the script; await results.
-- **Marking:** tutor views scripts, marks them, returns the marked script and mark. Option to return all at once or individually.
+- **Marking:** tutor views scripts, marks them, returns the marked script and mark. Option to return all at once or individually. **Built 23 Dec** (Proposed in its details): the Marking page on the team's dashboard, see `site/README.md`, "How marking goes".
 - **Progress tracking:** flag prolonged inactivity, missed live lessons, low engagement with the dashboard.
 - **Timetable as a table, with a PDF (owner, 8 Dec).** The owner sent the 2026 "Group Sessions Timetable" (a Word document saved as PDF on 14 Jan 2026) and asked for the full timetable to be an actual timetable like it, with the option to download a PDF onto the device. Built: a table of Day, Time and Subject, and a Download PDF button that makes a one-page A4 PDF of the same table.
   - The 2026 document has two kinds of session per subject each week, a Live one of 2 hours and a Facilitated one of 1 hour the next evening, all between 19:00 and 22:10, Monday to Sunday. The 2027 packages say 3 live lessons a week of 1h30. The mock keeps the 2027 model and sample times, and the Type column says "Live" on every row.

@@ -29,8 +29,8 @@ const errors = [];
 // ---------- the site: the mock's four people and their months, at the mock's moment ----------
 // The stand-in's own tutor, second tutor, Subject Advisor and administrator take the mock's names, so the numbers
 // on the invoices are the mock's too.
-const ADMIN = 1, NOW = '2027-02-09T14:10', FEB = '2027-02', JAN = '2027-01';
-const USER = { 31: 'tutor', 32: 'tutor2', 51: 'advisor', 33: 'made33', [ADMIN]: 'staff' };
+const ADMIN = 62, NOW = '2027-02-09T14:10', FEB = '2027-02', JAN = '2027-01';
+const USER = { 31: 'tutor', 32: 'tutor2', 51: 'advisor', 33: 'made33', [ADMIN]: 'pva' };
 const EARLY = '2027-01-04T09:00';   // when the invoice details were saved: before any month was submitted
 const extra = 'SXP.now=new Date(2027,1,9,14,10);';
 const md5 = s => crypto.createHash('md5').update('shim-nonce' + s).digest('hex');
@@ -42,7 +42,7 @@ function build() {
     32: addCourse(s, M.next, { curric: 'CAPS', grade: 12, subject: 'Mathematics', topics: [], enrolled: false }),
     33: addCourse(s, M.next, { curric: 'IEB', grade: 12, subject: 'Physical Sciences', topics: [], enrolled: false }),
   };
-  s.users = { [ADMIN]: { display_name: 'Zanele Dube', first_name: 'Zanele', last_name: 'Dube' } };
+  s.users = {};
   for (const p of T.people) {
     const [first, last] = p.name.split(' ');
     // each account was made in February, so January is the first month it reaches, as in the mock
@@ -69,7 +69,7 @@ function build() {
     kept.posts[++id] = { type: 'sxp_task_log', status: 'publish', title: `${p.name}, ${names[+month.slice(5) - 1]} ${month.slice(0, 4)}`, author: +who };
     kept.meta[id] = { _sxp_log_key: `${who}-${month}`, _sxp_log_month: month, _sxp_log: {
       kind: p.kind, next: sh.lines.reduce((n, l) => Math.max(n, l.id), 0) + 1, submitted: at(sh.submitted), changed: at(sh.changed), rates: null, signed: sh.submitted ? (p.details || p).name : '', again: !!sh.again, refs: sh.lines.filter(l => l.auto).map(l => 'review-104-' + at(l.at)),
-      decisions: (sh.decisions || []).map(d => ({ what: d.what, at: at(d.at), by: 1, name: d.name, comment: d.comment || '', files: (d.files || []).map(fileOf) })),
+      decisions: (sh.decisions || []).map(d => ({ what: d.what, at: at(d.at), by: ADMIN, name: d.name, comment: d.comment || '', files: (d.files || []).map(fileOf) })),
       lines: sh.lines.map(l => ({ id: l.id, date: l.date, cat: l.cat, desc: l.desc, qty: l.qty === undefined ? null : l.qty, rate: l.rate === undefined ? null : l.rate, link: l.link || '', notes: l.notes || '', at: at(l.at), edited: at(l.edited), late: !!l.late, removed: at(l.removed), files: (l.files || []).map(fileOf), auto: l.auto ? 'review-104-' + at(l.at) : '' })),
     } };
   }
@@ -110,7 +110,7 @@ const server = http.createServer((req, res) => {
       }
     } else if (req.method === 'POST') for (const [k, v] of new URLSearchParams(body0.toString('utf8'))) sent.push(`post=${k}:${v}`);
     const page = path.join(work, `page-${++visits}.html`);
-    const run = spawnSync('php', [shim, theme, 'named', page, 'slug=task-log', `db=${db}`, 'tutor', `user=${who}`, `now=${NOW}`, ...[...url.searchParams].map(([k, v]) => `get=${k}:${v}`), ...sent], { encoding: 'utf8' });
+    const run = spawnSync('php', [shim, theme, 'named', page, 'slug=task-log', `db=${db}`, 'tutor', 'vas=on', `user=${who}`, `now=${NOW}`, ...[...url.searchParams].map(([k, v]) => `get=${k}:${v}`), ...sent], { encoding: 'utf8' });
     if (run.status !== 0 || /Warning|Notice|Deprecated|Fatal/.test(run.stderr + run.stdout)) errors.push(`the stand-in gave a PHP notice or stopped on ${req.method} ${req.url}: ${(run.stderr + run.stdout).trim().slice(0, 240)}`);
     const body = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : '';
     const to = /^REDIRECT (.*)$/m.exec(body), json = /^JSON (.*)$/m.exec(body);
@@ -361,8 +361,9 @@ const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3',
     if (w === 1440) await pdfs('a Subject Advisor, submitted');
 
     // ================= an administrator =================
-    who = 'staff'; put(); await m.evaluate(() => localStorage.clear());
-    await mock('task-log.html?as=admin'); await live('task-log/');
+    // the office's view is a Payments VA's and a director's (owner, 23 Dec); here the Payments VA
+    who = 'pva'; put(); await m.evaluate(() => localStorage.clear());
+    await mock('task-log.html?as=pva'); await live('task-log/');
     await same(`${at} everyone's month`, m, t);
     await looks(`${at} everyone's month`, m, t, LIST.concat(['.tl-month b', '.tl-month .btn']));
     if (shot) await t.screenshot({ path: `${out}/task-logs-${w}.png`, fullPage: true });
@@ -403,13 +404,13 @@ const LIST = ['.topbar h1', '.sec-head h2', '.as-rows', '.as-row', '.as-row h3',
     await same(`${at} a month just approved`, m, t);
     await looks(`${at} a month just approved`, m, t, ['.tl-status', '.tl-status .state', '.tl-send p', '.tl-send .btn']);
     const jan = logOf(32, '2027-01') || { decisions: [] };
-    expect(`${at} the decisions as kept`, jan.decisions.map(d => [d.what, d.name, d.comment, d.files.map(f => `${f.name}.${f.ext}`).join()]), [['rejected', 'Zanele Dube', 'The lesson on 20 January ran for 1.5 hours, not 2.', 'Teams attendance 20 Jan.xlsx'], ['approved', 'Zanele Dube', '', '']]);
+    expect(`${at} the decisions as kept`, jan.decisions.map(d => [d.what, d.name, d.comment, d.files.map(f => `${f.name}.${f.ext}`).join()]), [['rejected', 'Busisiwe Radebe', 'The lesson on 20 January ran for 1.5 hours, not 2.', 'Teams attendance 20 Jan.xlsx'], ['approved', 'Busisiwe Radebe', '', '']]);
     // marked as paid (22 Dec): the mock's button, and the site's form of one button
     await go('.tl-send .btn-blue');
     await said(`${at} the month marked as paid`, 'Task log marked as paid.');
     await same(`${at} a month marked as paid`, m, t);
     await looks(`${at} a month marked as paid`, m, t, ['.tl-status', '.tl-status .state', '.tl-send p', '.tl-send .btn']);
-    expect(`${at} the mark as kept`, [!!(logOf(32, '2027-01') || {}).paid, ((logOf(32, '2027-01') || {}).paid || {}).name], [true, 'Zanele Dube']);
+    expect(`${at} the mark as kept`, [!!(logOf(32, '2027-01') || {}).paid, ((logOf(32, '2027-01') || {}).paid || {}).name], [true, 'Busisiwe Radebe']);
     if (shot) await t.screenshot({ path: `${out}/task-log-paid-${w}.png`, fullPage: true });
     await go('.tl-back');
     await same(`${at} everyone's January after the decisions`, m, t);

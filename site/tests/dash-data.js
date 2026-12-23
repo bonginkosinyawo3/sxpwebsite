@@ -93,6 +93,7 @@ function addCourse(site, next, { curric, grade, subject, topics, status = 'publi
           const meta = t.mark == null ? {} : { assignment_mark: String(t.mark), evaluate_time: t.markedAt ? local(t.markedAt) : '' };
           if (t.files) meta.sxp_work_files = t.files.map((f, fi) => { const ext = f.split('.').pop().toLowerCase(); return { file: kept(`${sid}-${k}-${fi}`), type: KINDS[ext] || '', ext, name: f }; });
           if (t.feedback) meta.instructor_note = textHtml(t.feedback);
+          if (t.marked && t.mark != null) meta.sxp_marked_files = t.marked.map((f, fi) => { const ext = f.split('.').pop().toLowerCase(); return { file: kept(`${sid}-${k}-m${fi}`), type: KINDS[ext] || '', ext, name: f }; });
           site.submissions.push({ comment_ID: site.submissions.length + 1, comment_post_ID: sid, user_id: LEARNER, comment_type: 'tutor_assignment', comment_approved: t.approved || 'submitted',
             comment_date_gmt: gmt(at), meta });
         }

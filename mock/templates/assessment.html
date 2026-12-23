@@ -87,7 +87,9 @@
     // Marked: the mark comes first, then what the tutor wrote
     if(r&&r.mark!=null){
       top=`<div class="card as-card as-result"><div><h2>${parent?who:'You'} Got ${r.mark} Out Of ${a.marks}</h2><p class="m">Marked ${A.stamp(r.markedAt)}.</p></div><a class="btn" href="${course}">${BACK}</a></div>`
-        +(r.feedback&&r.feedback.length?`<div class="card as-card"><h2>Feedback From ${whose} Tutor</h2><div class="prose fb">${r.feedback.map(p=>`<p>${esc(p)}</p>`).join('')}</div></div>`:'');
+        +(r.feedback&&r.feedback.length?`<div class="card as-card"><h2>Feedback From ${whose} Tutor</h2><div class="prose fb">${r.feedback.map(p=>`<p>${esc(p)}</p>`).join('')}</div></div>`:'')
+        // the script as the tutor marked it, when one was returned with the mark
+        +(r.marked&&r.marked.length?`<div class="card as-card"><h2>${whose} Marked Script</h2><p class="m">As ${parent?who+"'s":'your'} tutor marked it.</p>${fileList(r.marked)}</div>`:'');
       work=`<h2>${whose} Work</h2><p class="m">Submitted ${A.stamp(r.at)}.</p>${fileList(r.files)}`;
     }
     else if(r)work=`<h2>${parent?who+"'s":'Your'} Work</h2><p class="m">Submitted ${A.stamp(r.at)}. ${parent?who+"'s":'Your'} tutor will mark it and return it here.</p>${fileList(r.files)}`;

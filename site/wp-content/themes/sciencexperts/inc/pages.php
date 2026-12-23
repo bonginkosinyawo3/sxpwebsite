@@ -44,6 +44,7 @@ function sxp_pages() {
 		'overview'          => 'Overview',
 		'atp'               => 'ATPs',
 		'observations'      => 'Observations',
+		'marking'           => 'Marking',
 	) + sxp_legal_pages();
 }
 
