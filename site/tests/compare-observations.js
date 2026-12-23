@@ -1,12 +1,13 @@
 // Compares Observations on the live site (page-observations.php, drawn by the WordPress stand-in) with the mock's
 // observations.html and observation.html, box by box and word by word, at five screen sizes: as the tutor (the list
-// with what is new, and one observation), as the Subject Advisor (the lists, a draft's form, the form sent with a
-// part missing, a submitted observation unread and read, Observe A Lesson and what it says with no day) and as a
-// director (the follow-up list, one observation, and Observe A Lesson with every tutor). The live site is given the
-// mock's own made-up observations (mock/data.js, SXP.observations); the mock is given the stand-in's people, so the
-// two must say the same. Then what the mock cannot show: an observation started, sent with a part missing and
-// submitted with JavaScript off. Who may do what, each refusal, the email and the Task Log line are checked in
-// observe-cases.js. The pages are served by this script itself, on a port of its own.
+// with what is new, and one report), as the Subject Advisor (the lists, a draft's form, the form sent with a part
+// missing, the submitted reports a director has and has not read, Observe A Lesson and what it says with no day) and
+// as a director (the reports to read, one opened for the first time, Share With The Tutor asked once more and done,
+// and Observe A Lesson with every tutor). The live site is given the mock's own made-up observations (mock/data.js,
+// SXP.observations); the mock is given the stand-in's people, so the two must say the same. Then what the mock
+// cannot show: an observation started, sent with a part missing and submitted with JavaScript off. Who may do what,
+// each refusal, the emails and the Task Log line are checked in observe-cases.js. The pages are served by this
+// script itself, on a port of its own.
 // Usage: node compare-observations.js <theme folder> <folder the stand-in's pages are in> <folder for the screenshots>
 const { chromium } = require('playwright');
 require('./calm.js'); // less motion while boxes are measured
@@ -28,13 +29,15 @@ const errors = [];
 // ---------- the site: the mock's observations, with the stand-in's team, at the mock's moment ----------
 const STAFF = 1, TUTOR = 31, TUTOR2 = 32, ADVISOR = 51;
 const KEY = s => 'caps-11-' + s.toLowerCase().replace(/ /g, '-');
+// One more report, which no director has opened yet. On both sides.
+const MORE = `;SXP.observations.push({ id:5, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-01', at:new Date(2027,1,1,19,0).getTime(), topic:'Biodiversity of plants: mosses and ferns', number:4, hours:2, time:'17:00', ticks:[[1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1]], comments:'An excellent lesson. Nothing to add.' });`;
 // The mock's people are named as the stand-in names them: its tutor, its Subject Advisor and its director. On the
-// live site Mathematics has no Subject Advisor, so its observation is the director's.
-const FOR_MOCK = `;Object.assign(SXP.team.tutor,{first:'Sipho',name:'Sipho Mokoena'});Object.assign(SXP.team.sa,{first:'Palesa',name:'Palesa Khumalo'});Object.assign(SXP.team.director,{first:'Site',name:'Site Owner'});
-SXP.observations.forEach(o=>{ if(o.tutor==='Lerato Khumalo')o.tutor='Sipho Mokoena'; o.by=o.subject==='Mathematics'?'Site Owner':'Palesa Khumalo'; });SXP.observeTutors.forEach(t=>{ if(t.tutor==='Lerato Khumalo')t.tutor='Sipho Mokoena'; });`;
+// live site Mathematics has no Subject Advisor, so its report is the director's own, which is the directors' already.
+const FOR_MOCK = MORE + `;Object.assign(SXP.team.tutor,{first:'Sipho',name:'Sipho Mokoena'});Object.assign(SXP.team.sa,{first:'Palesa',name:'Palesa Khumalo'});Object.assign(SXP.team.director,{first:'Site',name:'Site Owner'});
+SXP.observations.forEach(o=>{ if(o.tutor==='Lerato Khumalo')o.tutor='Sipho Mokoena'; o.by=o.subject==='Mathematics'?'Site Owner':'Palesa Khumalo'; if(o.subject==='Mathematics'&&o.at)o.seen=o.at; if(o.seen)o.seenBy='Site Owner'; });SXP.observeTutors.forEach(t=>{ if(t.tutor==='Lerato Khumalo')t.tutor='Sipho Mokoena'; });`;
 const ID = id => 9200 + id;   // an observation's number on the live site, from its number in the mock
 function site() {
-  const M = siteFromMock('SXP.now=new Date(2027,1,9,14,10);');
+  const M = siteFromMock('SXP.now=new Date(2027,1,9,14,10);' + MORE);
   M.site.usermeta[STAFF] = { sxp_director: '1' };
   M.site.usermeta[TUTOR] = { _tutor_instructor_course_id: [String(M.ids['Life Sciences'])] };
   M.site.usermeta[TUTOR2] = { _tutor_instructor_course_id: [String(M.ids['Mathematics'])] };
@@ -42,11 +45,12 @@ function site() {
   M.site.options.sxp_settings = { notify_email: 'admin@example.com' };
   const secs = ms => String(sast(new Date(ms)));
   for (const o of M.SXP.observations) {
-    const f = o.at ? o : (o.draft || {});
+    const f = o.at ? o : (o.draft || {}), own = o.subject === 'Mathematics', seen = own && o.at ? o.at : o.seen;
     M.site.posts[ID(o.id)] = { type: 'sxp_observe', status: 'private', title: 'Observation' };
-    M.site.meta[ID(o.id)] = { _sxp_course: KEY(o.subject), _sxp_tutor: String(o.subject === 'Mathematics' ? TUTOR2 : TUTOR), _sxp_by: String(o.subject === 'Mathematics' ? STAFF : ADVISOR), _sxp_lesson: o.lesson,
+    M.site.meta[ID(o.id)] = { _sxp_course: KEY(o.subject), _sxp_tutor: String(own ? TUTOR2 : TUTOR), _sxp_by: String(own ? STAFF : ADVISOR), _sxp_lesson: o.lesson,
       _sxp_state: o.at ? 'sent' : 'draft', _sxp_at: o.at ? secs(o.at) : '', _sxp_read: o.read ? secs(o.read) : '',
-      _sxp_form: JSON.stringify({ ratings: [0, 1, 2, 3, 4].map(i => (f.ratings || [])[i] || 0), notes: [0, 1, 2, 3, 4].map(i => (f.notes || [])[i] || ''), well: f.well || '', work: f.work || '', outcome: f.outcome == null ? -1 : f.outcome }) };
+      _sxp_seen: seen ? secs(seen) : '', _sxp_seen_by: seen ? String(STAFF) : '', _sxp_shared: o.shared ? secs(o.shared) : '', _sxp_shared_by: o.shared ? String(STAFF) : '',
+      _sxp_form: JSON.stringify({ topic: f.topic || '', number: f.number || 0, hours: f.hours || 0, time: f.time || '', ticks: f.ticks || [], comments: f.comments || '' }) };
   }
   return M.site;
 }
@@ -145,11 +149,11 @@ async function same(label, m, t, roots = '.content') {
     const shot = async (name, whole = true) => { if (w === 1440 || w === 390) await t.screenshot({ path: path.join(out, `observe-${name}-${w}.png`), fullPage: whole }); };
     const open = async id => { await m.click(`a[href^="observation.html?id=${id}"]`); await t.goto(`${LIVE}/observations/?id=${ID(id)}`); };
 
-    // ----- the tutor: the list with what is new, then one observation -----
+    // ----- the tutor: the list with what is new, then one report -----
     await fresh('tutor'); await t.goto(`${LIVE}/observations/`);
     await same(`${tag} the tutor's list`, m, t); await shot('tutor');
     await open(2);
-    await same(`${tag} the tutor's observation`, m, t); await shot('tutor-one');
+    await same(`${tag} the tutor's report`, m, t); await shot('tutor-one');
 
     // ----- the Subject Advisor: the lists, a draft, a part missing, what was submitted, and Observe A Lesson -----
     await fresh('sa'); await t.goto(`${LIVE}/observations/`);
@@ -161,20 +165,30 @@ async function same(label, m, t, roots = '.content') {
     await m.click('#ob-drop'); await t.click('#ob-drop');
     await same(`${tag} remove a draft, asked once more`, m, t);
     await m.goto(`${MOCK}observations.html?as=sa`); await open(2);
-    await same(`${tag} a submitted observation, unread`, m, t);
+    await same(`${tag} a report shared with the tutor, unread`, m, t); await shot('report');
     await m.goto(`${MOCK}observations.html?as=sa`); await open(1);
-    await same(`${tag} a submitted observation, read`, m, t);
+    await same(`${tag} a report the tutor has read`, m, t);
+    await m.goto(`${MOCK}observations.html?as=sa`); await open(5);
+    await same(`${tag} a report no director has read`, m, t);
     await m.goto(`${MOCK}observations.html?as=sa`); await m.click('#ob-new'); await t.goto(`${LIVE}/observations/?new=1`);
     await same(`${tag} observe a lesson`, m, t, '.team-sheet'); await shot('new', false);
     await m.fill('#o-lesson', ''); await t.fill('#o-lesson', '');
     await m.click('.team-sheet [type=submit]'); await Promise.all([t.waitForNavigation(), t.click('#ob-go')]);
     await same(`${tag} observe a lesson with no day`, m, t, '.team-sheet');
 
-    // ----- a director: the follow-up list, one observation, and every tutor under Observe A Lesson -----
+    // ----- a director: the reports to read, one read for the first time and shared, and every tutor under Observe A Lesson -----
     await fresh('director'); await t.goto(`${LIVE}/observations/`);
     await same(`${tag} a director's lists`, m, t); await shot('director');
+    await open(5);
+    await same(`${tag} a director reads a report for the first time`, m, t); await shot('director-one');
+    await m.click('#ob-share'); await t.click('#ob-share');
+    await same(`${tag} share with the tutor, asked once more`, m, t);
+    await m.click('#ob-share'); await Promise.all([t.waitForNavigation(), t.click('#ob-share')]);
+    await same(`${tag} a report once it is shared`, m, t);
+    await m.goto(`${MOCK}observations.html?as=director`); await t.goto(`${LIVE}/observations/`);
+    await same(`${tag} a director's lists once it is read`, m, t);
     await open(4);
-    await same(`${tag} a director reads one`, m, t);
+    await same(`${tag} a director's own report`, m, t);
     await m.goto(`${MOCK}observations.html?as=director`); await m.click('#ob-new'); await t.goto(`${LIVE}/observations/?new=1`);
     await same(`${tag} a director observes a lesson`, m, t, '.team-sheet');
     await ctx.close();
@@ -193,16 +207,22 @@ async function same(label, m, t, roots = '.content') {
     if (name.trim() !== 'Sipho Mokoena') errors.push(`with JavaScript off, the form did not open: ${name}`);
     await Promise.all([p.waitForNavigation(), p.click('#ob-send')]);
     const asks = await p.textContent('#ob-say');
-    if (asks !== 'Please rate Lesson Preparation first.') errors.push(`with JavaScript off, a part missing: ${asks}`);
-    for (let i = 0; i < 5; i++) await p.check(`input[name=rating_${i}][value="4"]`);
-    await p.fill('textarea[name=well]', 'Clear and calm.'); await p.fill('textarea[name=work]', 'Watch the time.'); await p.check('input[name=outcome][value="1"]');
+    if (asks !== 'Please add the topic of the lesson.') errors.push(`with JavaScript off, a part missing: ${asks}`);
+    // a box is brought to the middle of the screen first, clear of the bar at the foot of a phone
+    const tick = async sel => { await p.locator(sel).evaluate(e => e.scrollIntoView({ block: 'center' })); await p.check(sel); };
+    await p.fill('input[name=topic]', 'Body plans'); await p.fill('input[name=number]', '6'); await p.fill('input[name=time]', '17:00'); await tick('input[name=hours][value="1"]');
+    await tick('input[name=tick_0_0]'); await tick('input[name=tick_1_6]');
     await Promise.all([p.waitForNavigation(), p.click('#ob-draft')]);
-    const kept = await p.inputValue('textarea[name=well]');
-    if (kept !== 'Clear and calm.' || !/Draft saved\./.test(await p.textContent('noscript .toast, .toast').catch(() => '') || '')) errors.push(`with JavaScript off, a draft: ${kept}`);
+    const kept = await p.inputValue('input[name=topic]');
+    if (kept !== 'Body plans' || !(await p.isChecked('input[name=tick_1_6]')) || !/Draft saved\./.test(await p.textContent('noscript .toast, .toast').catch(() => '') || '')) errors.push(`with JavaScript off, a draft: ${kept}`);
+    await Promise.all([p.waitForNavigation(), p.click('#ob-send')]);
+    const still = await p.textContent('#ob-say');
+    if (still !== 'Please add your comments.') errors.push(`with JavaScript off, the comments missing: ${still}`);
+    await p.fill('textarea[name=comments]', 'Clear and calm.');
     await Promise.all([p.waitForNavigation(), p.click('#ob-send')]);
     const total = await p.textContent('.as-result h2').catch(() => '');
     const says = await p.textContent('noscript .toast, .toast').catch(() => '');
-    if (total !== '20 Out Of 25' || !/Your observation was submitted\./.test(says || '')) errors.push(`with JavaScript off, submitted: ${total} ${says}`);
+    if (total !== '2 Of 16 Ticked' || !/Your report was sent to the directors\./.test(says || '')) errors.push(`with JavaScript off, submitted: ${total} ${says}`);
     await ctx.close();
   }
   await browser.close();

@@ -1,23 +1,25 @@
 <?php
 /**
- * Session observations: what a Subject Advisor saw in a tutor's live lesson (owner, 5 Dec: "Session observation" is
- * among a Subject Advisor's work; 23 Dec: build "the observation form", properly). Proposed.
+ * Lesson observations: what a Subject Advisor saw in a tutor's live lesson, after the owner's Lesson Observation
+ * form (23 Dec, assets/reference-docs/lesson-observation-form.png): "this is what session observation is about,
+ * and the report is mostly to us directors from the subject advisor".
  *
  * The dashboard page /observations/ (the theme's page-observations.php; the mock: mock/templates/observations.html
  * and observation.html).
  *
  *   Who observes  The Subject Advisor of the course's subject (the subjects ticked on their account), and a director
- *                 for any course. They choose the tutor with the course and the day of the lesson, then rate five
- *                 things from 1 to 5, each with room for a note, say what went well and what to work on, and choose
- *                 the outcome. A draft can be saved and removed, and is its writer's alone.
- *   Once sent     It cannot be changed. The tutor is emailed that it is there (the email carries no rating and no
- *                 comment) and reads all of it on the page, which keeps when they first did. The subject's Subject
- *                 Advisors and the directors read it too. A VA has no observations: they are about a person's work.
+ *                 for any course. They choose the tutor with the course and the day of the lesson, then fill in the
+ *                 owner's form: the topic, the lesson number, the duration and the time, "tick all that apply"
+ *                 under Slide Material and Lesson Proceeding, and their comments. A draft can be saved and removed,
+ *                 and is its writer's alone.
+ *   Once sent     It cannot be changed, and it is signed with its writer's name and the time. Each director is
+ *                 emailed that it is there (the email carries no tick and no comment) and reads it on the page,
+ *                 which keeps when the first of them did. The subject's Subject Advisors read it too. A VA has no
+ *                 observations: they are about a person's work.
+ *   The tutor     Proposed: reads a report only once a director has shared it with them, and is emailed then.
  *   Task Log      A Subject Advisor's observation adds its own line to their task log (Session observation).
  *
- * The owner has not sent a form for observing a session. Three of the five things are asked and levelled in the
- * words of the owner's demo video form (inc/demo-reviews.php); Lesson Preparation and Use Of The Online Classroom,
- * and the three outcomes, are Claude's.
+ * The lines of the form are the owner's, with the spelling slips put right.
  *
  * @package ScienceXperts
  */
@@ -51,77 +53,96 @@ add_action(
 );
 
 /**
- * The form: the five things that are rated, each with its five levels from 5 down to 1, and the outcomes.
+ * The owner's form: the two lists of lines to tick, and the two lesson durations.
  */
 function sxp_observe_form() {
-	$demo = sxp_demo_form()['criteria'];
-	$from = function ( $one ) {
-		return array(
-			't'      => $one['t'],
-			'q'      => $one['q'],
-			'levels' => $one['levels'],
-		);
-	};
 	return array(
-		'criteria' => array(
+		'groups' => array(
 			array(
-				't'      => 'Lesson Preparation',
-				'q'      => 'How well was the lesson prepared, and did it follow the class plan and the ATP?',
-				'levels' => array( 'Fully prepared: the class plan was posted and followed, and the lesson is on track with the ATP', 'Well prepared, with small departures from the class plan or the ATP', 'Prepared, but the lesson drifted from the class plan or is behind the ATP', 'Little sign of preparation, and no class plan was posted', 'Not prepared for the lesson' ),
+				't'     => 'Slide Material',
+				'ticks' => array(
+					'SXP slide template is used',
+					'Cover page clearly indicates the topic of the lesson and the lesson number',
+					'Learning outcomes clearly indicated on the second slide',
+					'Learning outcomes match the lesson plan\'s learning outcomes',
+					'Learning outcomes presented in a learner-friendly manner',
+					'Font used is easy for learners to see, even when viewed on a cellphone',
+					'Text is adequate and not distracting, and learners can easily follow',
+					'Examples of problems or questions clearly presented on the slide material',
+					'Problems are specific to the concept taught: a few are presented, not a long list that may exhaust learners',
+				),
 			),
-			$from( $demo[2] ),
-			$from( $demo[1] ),
-			$from( $demo[3] ),
 			array(
-				't'      => 'Use Of The Online Classroom',
-				'q'      => 'How well does the tutor use the screen, the pen and the time?',
-				'levels' => array( 'Clear on-screen writing throughout, a steady pace, and the lesson started and ended on time', 'Clear writing and good use of the screen, and on time', 'Writing or screen sharing was inconsistent, or the lesson ran over', 'Limited on-screen writing or interaction, and the time was poorly used', 'No writing or visual explanation, or the lesson started late or ended early' ),
+				't'     => 'Lesson Proceeding',
+				'ticks' => array(
+					'Tutor warmly invites learners to the lesson, for example with a greeting, an ice-breaker or small talk',
+					'Tutor is audible and clearly explains concepts to learners',
+					'Tutor takes questions and checks if learners understand concepts',
+					'Tutor promotes learner engagement by asking questions or presenting problems for learners to do on their own during or after the lesson',
+					'Tutor\'s pace is adequate and learners can follow through the lesson',
+					'Lesson addresses the learning objectives',
+					'Tutor gives learners a break of at least 5 minutes',
+				),
 			),
 		),
-		'outcomes' => array( 'Meets the standard', 'Meets the standard with support', 'Follow-up observation needed' ),
+		'hours'  => array(
+			1 => '1 Hour',
+			2 => '2 Hours',
+		),
 	);
 }
 
 /**
- * The most letters each box holds, and how many days back a lesson may be.
+ * The most letters each box holds, the highest lesson number, and how many days back a lesson may be.
  */
 function sxp_observe_limits() {
 	return array(
-		'note' => 1000,
-		'text' => 2000,
-		'back' => 366,
+		'topic'  => 200,
+		'text'   => 3000,
+		'number' => 999,
+		'back'   => 366,
 	);
 }
 
 /**
  * An observation's details. course: the course's key. tutor, by: the accounts of the tutor and of who observed.
- * lesson: the day of the lesson (2027-02-04). state: draft or sent. form: what is filled in, as JSON (ratings,
- * notes, well, work, outcome). at: when it was submitted. read: when the tutor first opened it.
+ * lesson: the day of the lesson (2027-02-04). state: draft or sent. form: what is filled in, as JSON (topic,
+ * number, hours, time, ticks, comments). at: when it was submitted. seen, seen_by: when a director first opened
+ * the report, and who. shared, shared_by: when a director shared it with the tutor, and who. read: when the tutor
+ * first opened it.
  */
 function sxp_observe_fields() {
-	return array( 'course', 'tutor', 'by', 'lesson', 'state', 'form', 'at', 'read' );
+	return array( 'course', 'tutor', 'by', 'lesson', 'state', 'form', 'at', 'read', 'seen', 'seen_by', 'shared', 'shared_by' );
 }
 
 /**
- * What is filled in on a form, in one shape: five ratings (0: not rated), five notes, the two summaries and the
- * outcome (-1: not chosen).
+ * What is filled in on a form, in one shape: the topic, the lesson number (0: not given), the duration in hours
+ * (0: not chosen), the time of the observation (17:00, or empty), the ticks of each list (1 or 0 for each line)
+ * and the comments.
  *
  * @param mixed $form Anything; what is not right in it is left empty.
  */
 function sxp_observe_tidy( $form ) {
-	$form  = is_array( $form ) ? $form : array();
-	$known = sxp_observe_form();
-	$clean = array(
-		'ratings' => array(),
-		'notes'   => array(),
-		'well'    => is_string( $form['well'] ?? null ) ? $form['well'] : '',
-		'work'    => is_string( $form['work'] ?? null ) ? $form['work'] : '',
-		'outcome' => ( isset( $form['outcome'] ) && is_numeric( $form['outcome'] ) && isset( $known['outcomes'][ (int) $form['outcome'] ] ) ) ? (int) $form['outcome'] : -1,
+	$form   = is_array( $form ) ? $form : array();
+	$known  = sxp_observe_form();
+	$number = is_scalar( $form['number'] ?? null ) ? (int) $form['number'] : 0;
+	$hours  = is_scalar( $form['hours'] ?? null ) ? (int) $form['hours'] : 0;
+	$clean  = array(
+		'topic'    => is_string( $form['topic'] ?? null ) ? $form['topic'] : '',
+		'number'   => ( $number >= 1 && $number <= sxp_observe_limits()['number'] ) ? $number : 0,
+		'hours'    => isset( $known['hours'][ $hours ] ) ? $hours : 0,
+		'time'     => ( is_string( $form['time'] ?? null ) && preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $form['time'] ) ) ? $form['time'] : '',
+		'ticks'    => array(),
+		'comments' => is_string( $form['comments'] ?? null ) ? $form['comments'] : '',
 	);
-	foreach ( array_keys( $known['criteria'] ) as $at ) {
-		$rating             = (int) ( $form['ratings'][ $at ] ?? 0 );
-		$clean['ratings'][] = ( $rating >= 1 && $rating <= 5 ) ? $rating : 0;
-		$clean['notes'][]   = is_string( $form['notes'][ $at ] ?? null ) ? $form['notes'][ $at ] : '';
+	$ticks  = is_array( $form['ticks'] ?? null ) ? $form['ticks'] : array();
+	foreach ( $known['groups'] as $g => $group ) {
+		$given = is_array( $ticks[ $g ] ?? null ) ? $ticks[ $g ] : array();
+		$row   = array();
+		foreach ( array_keys( $group['ticks'] ) as $at ) {
+			$row[] = empty( $given[ $at ] ) ? 0 : 1;
+		}
+		$clean['ticks'][] = $row;
 	}
 	return $clean;
 }
@@ -129,8 +150,8 @@ function sxp_observe_tidy( $form ) {
 /**
  * One observation, or null.
  *
- * @return array|null id, course, tutor, by, lesson, state, at, read, and the form's parts (ratings, notes, well, work,
- *                    outcome).
+ * @return array|null id, course, tutor, by, lesson, state, at, read, seen, seen_by, shared, shared_by, and the form's
+ *                    parts (topic, number, hours, time, ticks, comments).
  */
 function sxp_observe_get( $id ) {
 	$one   = sxp_bill_record_get( 'sxp_observe', (int) $id, sxp_observe_fields() );
@@ -138,7 +159,7 @@ function sxp_observe_get( $id ) {
 	if ( ! $one || ! in_array( $one['state'], array( 'draft', 'sent' ), true ) || ! isset( $known[ $one['course'] ] ) ) {
 		return null;
 	}
-	foreach ( array( 'tutor', 'by', 'at', 'read' ) as $number ) {
+	foreach ( array( 'tutor', 'by', 'at', 'read', 'seen', 'seen_by', 'shared', 'shared_by' ) as $number ) {
 		$one[ $number ] = (int) $one[ $number ];
 	}
 	$form = sxp_observe_tidy( json_decode( $one['form'], true ) );
@@ -147,10 +168,26 @@ function sxp_observe_get( $id ) {
 }
 
 /**
- * The points of an observation, out of 25.
+ * How many lines of an observation are ticked, and of how many.
+ *
+ * @return int[] array( ticked, lines ).
  */
-function sxp_observe_total( $one ) {
-	return (int) array_sum( array_map( 'intval', (array) ( $one['ratings'] ?? array() ) ) );
+function sxp_observe_count( $one ) {
+	$ticked = 0;
+	$lines  = 0;
+	foreach ( sxp_observe_form()['groups'] as $g => $group ) {
+		$lines  += count( $group['ticks'] );
+		$ticked += (int) array_sum( array_map( 'intval', (array) ( $one['ticks'][ $g ] ?? array() ) ) );
+	}
+	return array( $ticked, $lines );
+}
+
+/**
+ * The same in words: "14 of 16 ticked".
+ */
+function sxp_observe_count_line( $one ) {
+	list( $ticked, $lines ) = sxp_observe_count( $one );
+	return $ticked . ' of ' . $lines . ' ticked';
 }
 
 /**
@@ -159,6 +196,14 @@ function sxp_observe_total( $one ) {
 function sxp_observe_day( $lesson ) {
 	$day = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $lesson, new DateTimeZone( 'Africa/Johannesburg' ) );
 	return $day ? sxp_demo_day( $day->getTimestamp() + 12 * HOUR_IN_SECONDS ) : '';
+}
+
+/**
+ * The day and the time of an observation: "Thursday 4 February at 17:00".
+ */
+function sxp_observe_when( $one ) {
+	$time = (string) ( $one['time'] ?? '' );
+	return sxp_observe_day( $one['lesson'] ) . ( '' !== $time ? ' at ' . $time : '' );
 }
 
 /**
@@ -218,8 +263,8 @@ function sxp_observe_pairs( $user_id ) {
 }
 
 /**
- * May this person open this observation? Its writer always. Once it is submitted: the tutor it is about, the
- * subject's Subject Advisors and a director.
+ * May this person open this observation? Its writer always. Once it is submitted: a director, and the subject's
+ * Subject Advisors. The tutor it is about only once a director has shared it with them, whatever else they are.
  *
  * @param int|WP_User $user An account, or its number.
  * @param array|null  $one  From sxp_observe_get().
@@ -235,7 +280,13 @@ function sxp_observe_may_read( $user, $one ) {
 	if ( 'sent' !== $one['state'] ) {
 		return false;
 	}
-	return (int) $user->ID === $one['tutor'] || sxp_observe_may_write( $user, $one['course'] );
+	if ( user_can( $user, 'manage_options' ) ) {
+		return true;
+	}
+	if ( (int) $user->ID === $one['tutor'] ) {
+		return (bool) $one['shared'];
+	}
+	return sxp_team_advises( $user, $one['course'] );
 }
 
 /**
@@ -284,28 +335,20 @@ function sxp_observe_list( $user_id ) {
 }
 
 /**
- * Of a list of submitted observations, the ones that ask for a follow-up and have none yet: the newest lesson of a
- * tutor in a course says Follow-up observation needed.
+ * Of a list of submitted observations, the reports no director has opened yet. A director's own report is the
+ * directors' already (sxp_observe_save()).
  *
  * @param array[] $sent From sxp_observe_list().
  */
-function sxp_observe_follow_ups( $sent ) {
-	$again = array();
-	foreach ( $sent as $one ) {
-		if ( 2 !== $one['outcome'] ) {
-			continue;
-		}
-		$later = false;
-		foreach ( $sent as $other ) {
-			if ( $other['tutor'] === $one['tutor'] && $other['course'] === $one['course'] && strcmp( $other['lesson'], $one['lesson'] ) > 0 ) {
-				$later = true;
+function sxp_observe_fresh( $sent ) {
+	return array_values(
+		array_filter(
+			$sent,
+			function ( $one ) {
+				return ! $one['seen'];
 			}
-		}
-		if ( ! $later ) {
-			$again[] = $one;
-		}
-	}
-	return $again;
+		)
+	);
 }
 
 /**
@@ -354,14 +397,18 @@ function sxp_observe_start( $pair, $lesson, &$errors ) {
 		'Observation: ' . $found['title'] . ', ' . $lesson,
 		sxp_observe_fields(),
 		array(
-			'course' => $found['course'],
-			'tutor'  => (string) $found['tutor'],
-			'by'     => (string) $me,
-			'lesson' => $lesson,
-			'state'  => 'draft',
-			'form'   => (string) wp_json_encode( sxp_observe_tidy( array() ) ),
-			'at'     => '',
-			'read'   => '',
+			'course'    => $found['course'],
+			'tutor'     => (string) $found['tutor'],
+			'by'        => (string) $me,
+			'lesson'    => $lesson,
+			'state'     => 'draft',
+			'form'      => (string) wp_json_encode( sxp_observe_tidy( array() ) ),
+			'at'        => '',
+			'read'      => '',
+			'seen'      => '',
+			'seen_by'   => '',
+			'shared'    => '',
+			'shared_by' => '',
 		)
 	);
 	if ( ! $id ) {
@@ -380,50 +427,54 @@ function sxp_observe_posted() {
 		return function_exists( 'mb_substr' ) ? mb_substr( (string) $text, 0, $most ) : substr( (string) $text, 0, $most );
 	};
 	$form   = array(
-		'ratings' => array(),
-		'notes'   => array(),
-		'well'    => trim( $cut( sxp_posted( 'well', 'message' ), $limits['text'] ) ),
-		'work'    => trim( $cut( sxp_posted( 'work', 'message' ), $limits['text'] ) ),
-		'outcome' => '' === sxp_posted( 'outcome' ) ? -1 : (int) sxp_posted( 'outcome' ),
+		'topic'    => trim( $cut( sxp_posted( 'topic' ), $limits['topic'] ) ),
+		'number'   => (int) sxp_posted( 'number' ),
+		'hours'    => (int) sxp_posted( 'hours' ),
+		'time'     => substr( sxp_posted( 'time' ), 0, 5 ),
+		'ticks'    => array(),
+		'comments' => trim( $cut( sxp_posted( 'comments', 'message' ), $limits['text'] ) ),
 	);
-	foreach ( array_keys( sxp_observe_form()['criteria'] ) as $at ) {
-		$form['ratings'][] = (int) sxp_posted( 'rating_' . $at );
-		$form['notes'][]   = trim( $cut( sxp_posted( 'note_' . $at, 'message' ), $limits['note'] ) );
+	foreach ( sxp_observe_form()['groups'] as $g => $group ) {
+		$form['ticks'][ $g ] = array();
+		foreach ( array_keys( $group['ticks'] ) as $at ) {
+			$form['ticks'][ $g ][ $at ] = '1' === sxp_posted( 'tick_' . $g . '_' . $at ) ? 1 : 0;
+		}
 	}
 	return sxp_observe_tidy( $form );
 }
 
 /**
- * The first part of an observation that is still missing, for the line that asks for it. A note is never needed.
+ * The first part of an observation that is still missing, for the line that asks for it. No tick is ever needed:
+ * the form says "tick all that apply".
  *
- * @return array|null array( where, words ): the card's place on the form (the five things, then 5 What Went Well,
- *                    6 What To Work On, 7 Outcome), and the line.
+ * @return array|null array( where, words ): the card's place on the form (0 Lesson Details, then the lists, then
+ *                    the comments), and the line.
  */
 function sxp_observe_missing( $form ) {
-	$known = sxp_observe_form();
-	$count = count( $known['criteria'] );
-	foreach ( $known['criteria'] as $at => $one ) {
-		if ( empty( $form['ratings'][ $at ] ) ) {
-			return array( $at, 'Please rate ' . $one['t'] . ' first.' );
-		}
+	$last = count( sxp_observe_form()['groups'] ) + 1;
+	if ( '' === trim( (string) ( $form['topic'] ?? '' ) ) ) {
+		return array( 0, 'Please add the topic of the lesson.' );
 	}
-	if ( '' === trim( (string) ( $form['well'] ?? '' ) ) ) {
-		return array( $count, 'Please say what went well.' );
+	if ( empty( $form['number'] ) ) {
+		return array( 0, 'Please add the lesson number.' );
 	}
-	if ( '' === trim( (string) ( $form['work'] ?? '' ) ) ) {
-		return array( $count + 1, 'Please say what to work on.' );
+	if ( '' === (string) ( $form['time'] ?? '' ) ) {
+		return array( 0, 'Please add the time of the observation.' );
 	}
-	if ( ! isset( $known['outcomes'][ (int) ( $form['outcome'] ?? -1 ) ] ) ) {
-		return array( $count + 2, 'Please choose the outcome.' );
+	if ( empty( $form['hours'] ) ) {
+		return array( 0, 'Please choose the lesson duration.' );
+	}
+	if ( '' === trim( (string) ( $form['comments'] ?? '' ) ) ) {
+		return array( $last, 'Please add your comments.' );
 	}
 	return null;
 }
 
 /**
- * Saves the form that was just sent, as a draft or as the finished observation.
+ * Saves the form that was just sent, as a draft or as the finished report.
  *
  * @param int  $id     The observation.
- * @param bool $submit True for Submit Observation, false for Save Draft.
+ * @param bool $submit True for Submit Report, false for Save Draft.
  * @return string sent; missing (a part is not filled in: kept as a draft); draft; or '' when this person did not
  *                write it or it was submitted already.
  */
@@ -436,17 +487,45 @@ function sxp_observe_save( $id, $submit ) {
 	$form = sxp_observe_posted();
 	$data = array( 'form' => (string) wp_json_encode( $form ) );
 	if ( $submit && ! sxp_observe_missing( $form ) ) {
+		$now           = (string) sxp_now()->getTimestamp();
 		$data['state'] = 'sent';
-		$data['at']    = (string) sxp_now()->getTimestamp();
+		$data['at']    = $now;
+		if ( user_can( $me, 'manage_options' ) ) {
+			// A director's own report is the directors' already.
+			$data['seen']    = $now;
+			$data['seen_by'] = (string) $me;
+		}
 		sxp_bill_record_set( $one['id'], sxp_observe_fields(), $data );
 		$one = sxp_observe_get( $one['id'] );
-		sxp_mail_observed( $one );
+		sxp_mail_observe_report( $one );
 		// The observation is work a Subject Advisor logs: it adds its own line to their task log.
 		sxp_observe_log( $me, $one );
 		return 'sent';
 	}
 	sxp_bill_record_set( $one['id'], sxp_observe_fields(), $data );
 	return $submit ? 'missing' : 'draft';
+}
+
+/**
+ * Shares a submitted report with the tutor it is about: they are emailed, and read all of it from then on. Only a
+ * director does, and once. Proposed.
+ */
+function sxp_observe_share( $id ) {
+	$me  = (int) get_current_user_id();
+	$one = sxp_observe_get( $id );
+	if ( ! $one || 'sent' !== $one['state'] || $one['shared'] || ! user_can( $me, 'manage_options' ) ) {
+		return false;
+	}
+	sxp_bill_record_set(
+		$one['id'],
+		sxp_observe_fields(),
+		array(
+			'shared'    => (string) sxp_now()->getTimestamp(),
+			'shared_by' => (string) $me,
+		)
+	);
+	sxp_mail_observed( sxp_observe_get( $one['id'] ) );
+	return true;
 }
 
 /**
@@ -462,16 +541,63 @@ function sxp_observe_remove( $id ) {
 }
 
 /**
- * Notes that the tutor opened their observation, the first time they do.
+ * Notes who opened a submitted report, the first time: a director (the first of them), and the tutor it was shared
+ * with.
  */
 function sxp_observe_opened( $one, $user_id ) {
-	if ( $one && 'sent' === $one['state'] && ! $one['read'] && (int) $user_id === $one['tutor'] ) {
-		sxp_bill_record_set( $one['id'], sxp_observe_fields(), array( 'read' => (string) sxp_now()->getTimestamp() ) );
+	$user_id = (int) $user_id;
+	if ( ! $one || 'sent' !== $one['state'] ) {
+		return;
+	}
+	$now = (string) sxp_now()->getTimestamp();
+	if ( $one['shared'] && ! $one['read'] && $user_id === $one['tutor'] ) {
+		sxp_bill_record_set( $one['id'], sxp_observe_fields(), array( 'read' => $now ) );
+	}
+	if ( ! $one['seen'] && $user_id !== $one['by'] && user_can( $user_id, 'manage_options' ) ) {
+		sxp_bill_record_set(
+			$one['id'],
+			sxp_observe_fields(),
+			array(
+				'seen'    => $now,
+				'seen_by' => (string) $user_id,
+			)
+		);
 	}
 }
 
 /**
- * To the tutor: a lesson of theirs was observed, and where to read it. The email carries no rating and no comment.
+ * To each director: the report of a lesson observation was submitted, and where to read it. The email carries no
+ * tick and no comment. One person per email, and nobody is emailed about their own report.
+ */
+function sxp_mail_observe_report( $one ) {
+	if ( ! $one || ! function_exists( 'sxp_pay_director_emails' ) ) {
+		return;
+	}
+	$known = sxp_courses_expected();
+	$title = $known[ $one['course'] ]['title'] ?? 'a course';
+	$by    = sxp_pay_name( $one['by'] );
+	$tutor = sxp_pay_name( $one['tutor'] );
+	$own   = get_userdata( (int) $one['by'] );
+	$lines = array(
+		( '' !== $by ? $by : 'A Subject Advisor' ) . ' observed ' . ( '' !== $tutor ? $tutor . "'s" : "a tutor's" ) . ' live lesson of ' . sxp_observe_day( $one['lesson'] ) . ' for ' . $title . ', and submitted the report.',
+		'',
+		'It is on your dashboard, under Observations.',
+		'',
+		'Read it: ' . sxp_observe_page_url( array( 'id' => (string) $one['id'] ) ),
+		'',
+		'ScienceXperts eTutoring',
+	);
+	foreach ( sxp_pay_director_emails() as $to ) {
+		if ( $own && 0 === strcasecmp( (string) $to, (string) $own->user_email ) ) {
+			continue;
+		}
+		wp_mail( $to, 'Lesson observation report: ' . $title, implode( "\n", $lines ) );
+	}
+}
+
+/**
+ * To the tutor, when a director shares the report with them: a lesson of theirs was observed, and where to read
+ * it. The email carries no tick and no comment.
  */
 function sxp_mail_observed( $one ) {
 	$tutor = $one ? get_userdata( (int) $one['tutor'] ) : null;
@@ -482,9 +608,9 @@ function sxp_mail_observed( $one ) {
 	$title = $known[ $one['course'] ]['title'] ?? 'your course';
 	$name  = sxp_pay_name( $one['by'] );
 	$lines = array(
-		( '' !== $name ? $name : 'Your Subject Advisor' ) . ' observed your live lesson of ' . sxp_observe_day( $one['lesson'] ) . ' for ' . $title . '.',
+		( '' !== $name ? $name : 'Your Subject Advisor' ) . ' observed your live lesson of ' . sxp_observe_day( $one['lesson'] ) . ' for ' . $title . ', and the directors have shared the report with you.',
 		'',
-		'What they saw, what went well and what to work on are on your dashboard, under Observations.',
+		'It is on your dashboard, under Observations.',
 		'',
 		'Read it: ' . sxp_observe_page_url( array( 'id' => (string) $one['id'] ) ),
 		'',
@@ -538,7 +664,7 @@ function sxp_observe_log( $user_id, $one ) {
 }
 
 /**
- * What waits for a tutor on Home: the observations of their lessons they have not opened yet.
+ * What waits for a tutor on Home: the reports shared with them that they have not opened yet.
  *
  * @return array[] None, or one row: count, title, line, button, ghost and link.
  */
@@ -550,7 +676,7 @@ function sxp_observe_waiting( $user_id ) {
 	$mine = array();
 	foreach ( sxp_bill_record_find( 'sxp_observe', 'tutor', (string) (int) $user->ID ) as $id ) {
 		$one = sxp_observe_get( $id );
-		if ( $one && 'sent' === $one['state'] && ! $one['read'] ) {
+		if ( $one && 'sent' === $one['state'] && $one['shared'] && ! $one['read'] ) {
 			$mine[] = $one;
 		}
 	}
@@ -560,7 +686,7 @@ function sxp_observe_waiting( $user_id ) {
 	usort(
 		$mine,
 		function ( $a, $b ) {
-			return $b['at'] <=> $a['at'];
+			return $b['shared'] <=> $a['shared'];
 		}
 	);
 	$one  = 1 === count( $mine );
@@ -573,7 +699,46 @@ function sxp_observe_waiting( $user_id ) {
 			'button' => 'Open Observations',
 			'ghost'  => false,
 			'link'   => sxp_observe_page_url(),
-			'at'     => min( array_column( $mine, 'at' ) ),
+			'at'     => min( array_column( $mine, 'shared' ) ),
+		),
+	);
+}
+
+/**
+ * What waits for a director on Home: the reports no director has opened yet.
+ *
+ * @return array[] None, or one row as sxp_office_rows() makes them.
+ */
+function sxp_observe_director_rows() {
+	$new = array();
+	foreach ( sxp_bill_record_find( 'sxp_observe', 'state', 'sent' ) as $id ) {
+		$one = sxp_observe_get( $id );
+		if ( $one && 'sent' === $one['state'] && ! $one['seen'] ) {
+			$new[] = $one;
+		}
+	}
+	if ( ! $new ) {
+		return array();
+	}
+	usort(
+		$new,
+		function ( $a, $b ) {
+			return $a['at'] <=> $b['at'];
+		}
+	);
+	$one   = 1 === count( $new );
+	$by    = sxp_pay_name( $new[0]['by'] );
+	$tutor = sxp_pay_name( $new[0]['tutor'] );
+	return array(
+		array(
+			'count'  => count( $new ),
+			'title'  => $one ? 'Observation Report To Read' : 'Observation Reports To Read',
+			'line'   => $one ? ( '' !== $by ? $by : 'A Subject Advisor' ) . ' observed ' . ( '' !== $tutor ? $tutor . "'s" : "a tutor's" ) . ' lesson of ' . sxp_observe_day( $new[0]['lesson'] ) . '.' : 'The Subject Advisors submitted them.',
+			'button' => 'Open Observations',
+			'link'   => sxp_observe_page_url(),
+			'ghost'  => false,
+			'for'    => 'director',
+			'at'     => (int) $new[0]['at'],
 		),
 	);
 }
@@ -605,14 +770,14 @@ function sxp_observe_code( $form, $id = 0 ) {
 
 /**
  * Answers the Observations page's forms, before the page is drawn: Observe A Lesson (start), the form itself
- * (draft, send) and Remove Draft (remove).
+ * (draft, send), Remove Draft (remove) and Share With The Tutor (share).
  */
 function sxp_observe_handle() {
 	if ( ! is_page( 'observations' ) || ! is_user_logged_in() || ! sxp_is_post() ) {
 		return;
 	}
 	$wish = sxp_posted( 'sxp_observe' );
-	if ( ! in_array( $wish, array( 'start', 'draft', 'send', 'remove' ), true ) ) {
+	if ( ! in_array( $wish, array( 'start', 'draft', 'send', 'remove', 'share' ), true ) ) {
 		return;
 	}
 	$me   = (int) get_current_user_id();
@@ -647,7 +812,9 @@ function sxp_observe_handle() {
 	$mine = $one && sxp_observe_may_read( $me, $one );
 	$did  = 'again';
 	if ( $mine && $good ) {
-		if ( 'remove' === $wish ) {
+		if ( 'share' === $wish ) {
+			$did = sxp_observe_share( $id ) ? 'shared' : 'again';
+		} elseif ( 'remove' === $wish ) {
 			if ( sxp_observe_remove( $id ) ) {
 				// Back to the lists, where the draft is no longer: the mock says nothing more.
 				wp_safe_redirect( sxp_observe_page_url() );

@@ -408,7 +408,7 @@ window.TEAM=(function(){
     if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
     const todo=marking.mine().filter(x=>marking.state(x)==='todo'), first=todo.length?SXP.assessments[todo[0].assess]:null;
     if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html?as=tutor'});
-    const unread=observe.mine().filter(o=>o.at&&!o.read);
+    const unread=observe.mine().filter(o=>o.shared&&!o.read);
     if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
   }
@@ -438,14 +438,18 @@ window.TEAM=(function(){
     const all=()=>[...os().added,...SXP.observations].filter(o=>!os().gone[o.id]).map(o=>({...o,...(os().set[o.id]||{})}));
     const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     return { iso,
-      // a draft is its writer's alone
-      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.at))),
+      // a draft is its writer's alone; the report is the directors' and the subject's Subject Advisors', and the tutor's
+      // once a director has shared it
+      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.shared))),
       // whose lessons this person may observe: a Subject Advisor their subject's tutors, a director every tutor
       tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(role==='sa'&&t.subject===SXP.team.sa.subject)).sort((a,b)=>a.tutor.localeCompare(b.tutor)),
       day:d=>day(new Date(d+'T00:00:00')),
-      total:o=>o.ratings.reduce((n,x)=>n+x,0),
-      // the newest observation of a tutor in a course says a follow-up is needed
-      followUps:done=>done.filter(o=>o.outcome===2&&!done.some(x=>x.tutor===o.tutor&&x.subject===o.subject&&x.lesson>o.lesson)),
+      // how many lines are ticked, of how many: "14 of 16 ticked"
+      count:o=>{ const t=(o.ticks||[]).flat(); return `${t.filter(Boolean).length} of ${SXP.observeForm.groups.reduce((n,g)=>n+g.ticks.length,0)} ticked`; },
+      // the day and the time of the observation: "Thursday 4 February at 17:00"
+      when:o=>day(new Date(o.lesson+'T00:00:00'))+(o.time?' at '+o.time:''),
+      // the reports no director has opened yet
+      unseen:()=>role==='director'?all().filter(o=>o.at&&!o.seen&&o.by!==DASH.me.name):[],
       set(id,v){ os().set[id]={...(os().set[id]||{}),...v}; keep(); },
       add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
       remove(id){ os().gone[id]=1; keep(); } };
@@ -457,67 +461,85 @@ DASH.face();
 </script>
 
 <script>
-// One observation of a live lesson (the owner, 23 Dec: "the observation form", properly). Proposed, with the wording of the
-// owner's demo video form where the same thing is asked (data.js, SXP.observeForm).
-// The Subject Advisor (or a director) rates five things from 1 to 5, may add a note to each, then says what went well, what to
-// work on, and the outcome. A draft can be saved, and removed. Once submitted it cannot be changed. The tutor reads it, and the page keeps
-// when they first did; a director reads every tutor's.
+// One observation of a live lesson, after the owner's Lesson Observation form (23 Dec; data.js, SXP.observeForm): the lesson's
+// details, "tick all that apply" under Slide Material and Lesson Proceeding, and the comments. A draft can be saved, and
+// removed. Once submitted it cannot be changed, and it is signed with its writer's name and the time.
+// "The report is mostly to us directors from the subject advisor": the directors read it, and the page keeps when the first of
+// them did. Proposed: a director may share it with the tutor, who then reads all of it; the page keeps when they first did.
 (function(){
-  const id=+new URLSearchParams(location.search).get('id'), F=SXP.observeForm, esc=TEAM.esc, role=TEAM.role, sa=role==='sa', tutor=role==='tutor', box=document.getElementById('ob'), O=TEAM.observe;
+  const id=+new URLSearchParams(location.search).get('id'), F=SXP.observeForm, esc=TEAM.esc, role=TEAM.role, tutor=role==='tutor', dir=role==='director', box=document.getElementById('ob'), O=TEAM.observe;
   let A=O.mine().find(o=>o.id===id);
-  if(!A||(tutor&&!A.at)){ location.replace('observations.html'+(tutor?'?as=tutor':'')); return; }
+  if(!A){ location.replace('observations.html'+(tutor?'?as=tutor':'')); return; }
   if(tutor)document.querySelector('.back-link').href='observations.html?as=tutor';
-  const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  // The observation as it was sent: the total and the outcome, each rating with its level and its note, then the two summaries.
+  const TICK='<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const text=t=>esc(t).replace(/\n/g,'<br>'), stamp=t=>TEAM.stamp(new Date(t));
+  // The report as it was sent: how much is ticked and who has read it, the lesson's details, each line ticked or not, the comments.
   function result(o){
-    const seen=tutor?'':`<p class="m ob-read">${o.read?`Read by ${esc(o.tutor)} ${TEAM.stamp(new Date(o.read))}.`:'Not read by the tutor yet.'}</p>`;
-    return `<div class="card as-card as-result"><div><h2>${O.total(o)} Out Of 25</h2><p class="m">${F.outcomes[o.outcome]}. Observed by ${esc(o.by)} ${TEAM.stamp(new Date(o.at))}.</p>${seen}</div></div>`
-      +F.criteria.map((c,i)=>`<div class="card as-card as-q"><h2>${c.t}</h2><p class="m">${c.q}</p>
-        <div class="as-ans"><div class="row right"><span class="mark">${TICK}</span>${c.levels[5-o.ratings[i]]}<small>${o.ratings[i]} out of 5</small></div></div>
-        ${o.notes[i]?`<p class="why">${esc(o.notes[i])}</p>`:''}</div>`).join('')
-      +`<div class="card as-card as-q"><h2>What Went Well</h2><p class="why">${esc(o.well)}</p></div><div class="card as-card as-q"><h2>What To Work On</h2><p class="why">${esc(o.work)}</p></div>`;
+    const read=tutor?'':`<p class="m ob-read">${o.seen?`Read by ${esc(o.seenBy)} ${stamp(o.seen)}.`:'Not read by a director yet.'}</p>
+        <p class="m ob-read" id="ob-shared">${o.shared?`Shared with ${esc(o.tutor)} ${stamp(o.shared)}. ${o.read?`Read ${stamp(o.read)}.`:'Not read by the tutor yet.'}`:'Not shared with the tutor.'}</p>`;
+    const share=dir&&!o.shared?`<div class="act"><button class="btn btn-ghost" type="button" id="ob-share">Share With The Tutor</button></div>`:'';
+    const facts=[['Tutor',esc(o.tutor)],['Subject And Grade',TEAM.course(o.subject)],['Topic',esc(o.topic)],['Lesson Number',o.number],['Lesson Duration',F.hours[o.hours-1].toLowerCase()],['Observed',O.when(o)]];
+    return `<div class="card as-card as-result"><div><h2>${O.count(o).replace(/\b[a-z]/g,c=>c.toUpperCase())}</h2><p class="m">Observed by ${esc(o.by)}. Submitted ${stamp(o.at)}.</p>${read}</div>${share}</div>
+      <div class="card as-card as-q"><h2>Lesson Details</h2><dl class="pl-facts ob-facts">${facts.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl></div>`
+      +F.groups.map((g,i)=>{ const t=o.ticks[i]||[];
+        return `<div class="card as-card as-q"><h2>${g.t}</h2><p class="m">${t.filter(Boolean).length} of ${g.ticks.length} ticked.</p>
+        <ul class="ob-ticks">${g.ticks.map((x,k)=>`<li${t[k]?' class="on"':''}><span class="mark">${t[k]?TICK:''}</span><span><span class="sr">${t[k]?'Ticked: ':'Not ticked: '}</span>${x}</span></li>`).join('')}</ul></div>`; }).join('')
+      +`<div class="card as-card as-q"><h2>Comments</h2><p class="why">${text(o.comments)}</p><p class="m ob-sign">Signed by ${esc(o.by)} ${stamp(o.at)}.</p></div>`;
   }
-  // The Subject Advisor's form
+  // The form
   function form(){
-    const d=A.draft||{ratings:[],notes:[]};
-    return `<div class="card as-card"><p class="m">Fill this in after the lesson. ${esc(A.tutor)} is emailed when you submit it, and reads all of it.</p></div>`
-      +F.criteria.map((c,i)=>`<div class="card as-card as-q" id="c${i}"><h2>${c.t}</h2><p class="m">${c.q}</p>
-        <div class="as-ans">${c.levels.map((l,k)=>`<label><input type="radio" name="r${i}" value="${5-k}"${d.ratings[i]===5-k?' checked':''}><b class="lv">${5-k}</b>${l}</label>`).join('')}</div>
-        <div class="field"><label for="n${i}">Observations</label><textarea id="n${i}" rows="2">${esc(d.notes[i]||'')}</textarea></div></div>`).join('')
-      +`<div class="card as-card as-q" id="c5"><h2>What Went Well</h2><div class="field"><textarea id="n5" rows="3" aria-label="What Went Well">${esc(d.well||'')}</textarea></div></div>
-      <div class="card as-card as-q" id="c6"><h2>What To Work On</h2><div class="field"><textarea id="n6" rows="3" aria-label="What To Work On">${esc(d.work||'')}</textarea></div></div>
-      <div class="card as-card as-q" id="c7"><h2>Outcome</h2>
-        <div class="as-ans">${F.outcomes.map((r,k)=>`<label><input type="radio" name="out" value="${k}"${d.outcome===k?' checked':''}>${r}</label>`).join('')}</div></div>
-      <div class="as-foot rv-foot"><button class="quiet warn" type="button" id="ob-drop">Remove Draft</button><p class="say" id="ob-say" role="status"></p><button class="btn btn-ghost" type="button" id="ob-draft">Save Draft</button><button class="btn" type="button" id="ob-send">Submit Observation</button></div>`;
+    const d=A.draft||{}, t=d.ticks||[];
+    return `<div class="card as-card"><p class="m">Fill this in as you watch the lesson, or straight after. Your report goes to the directors when you submit it.</p></div>
+      <div class="card as-card as-q" id="c0"><h2>Lesson Details</h2>
+        <div class="field"><label for="o-topic">Topic</label><input id="o-topic" type="text" maxlength="200" value="${esc(d.topic||'')}"></div>
+        <div class="ob-two"><div class="field"><label for="o-number">Lesson Number</label><input id="o-number" type="number" min="1" max="999" inputmode="numeric" value="${d.number||''}"></div>
+          <div class="field"><label for="o-time">Time Of The Observation</label><input id="o-time" type="time" value="${esc(d.time||'')}"></div></div>
+        <p class="ob-lab" id="o-hours">Lesson Duration</p>
+        <div class="as-ans ob-hours" role="radiogroup" aria-labelledby="o-hours">${F.hours.map((h,k)=>`<label><input type="radio" name="hours" value="${k+1}"${d.hours===k+1?' checked':''}>${h}</label>`).join('')}</div></div>`
+      +F.groups.map((g,i)=>`<div class="card as-card as-q" id="c${i+1}"><h2>${g.t}</h2><p class="m">Tick all that apply.</p>
+        <div class="as-ans">${g.ticks.map((x,k)=>`<label><input type="checkbox" name="tick_${i}_${k}" value="1"${(t[i]||[])[k]?' checked':''}>${x}</label>`).join('')}</div></div>`).join('')
+      +`<div class="card as-card as-q" id="c3"><h2>Comments</h2><div class="field"><textarea id="o-comments" rows="5" aria-label="Comments">${esc(d.comments||'')}</textarea></div>
+        <p class="m ob-sign">Your name and the time are added as your signature when you submit.</p></div>
+      <div class="as-foot rv-foot"><button class="quiet warn" type="button" id="ob-drop">Remove Draft</button><p class="say" id="ob-say" role="status"></p><button class="btn btn-ghost" type="button" id="ob-draft">Save Draft</button><button class="btn" type="button" id="ob-send">Submit Report</button></div>`;
   }
   function draw(){
     A=O.mine().find(o=>o.id===id);
-    if(tutor&&A.at&&!A.read){ O.set(id,{read:DASH.now.getTime()}); A=O.mine().find(o=>o.id===id); }   // the tutor has opened it
+    if(dir&&A.at&&!A.seen&&A.by!==TEAM.me.name)O.set(id,{seen:DASH.now.getTime(),seenBy:TEAM.me.name});   // a director has opened the report
+    if(tutor&&A.shared&&!A.read)O.set(id,{read:DASH.now.getTime()});                                     // the tutor has opened it
+    A=O.mine().find(o=>o.id===id);
     document.getElementById('ob-name').textContent=tutor?TEAM.course(A.subject):A.tutor;
     document.getElementById('ob-sub').textContent=`${tutor?'':TEAM.course(A.subject)+'. '}Lesson of ${O.day(A.lesson)}.`;
     box.innerHTML=`<div class="as-list rv-form">${A.at?result(A):form()}</div>`;
     document.querySelectorAll('.content>.mock-tools').forEach(e=>e.remove()); box.insertAdjacentHTML('afterend',TEAM.tools());
   }
   function read(){
-    const pick=n=>{ const x=box.querySelector(`input[name="${n}"]:checked`); return x?+x.value:null; }, v=i=>box.querySelector('#n'+i).value.trim();
-    return { ratings:F.criteria.map((c,i)=>pick('r'+i)), notes:F.criteria.map((c,i)=>v(i)), well:v(5), work:v(6), outcome:pick('out') };
+    const hours=box.querySelector('input[name="hours"]:checked'), n=parseInt(box.querySelector('#o-number').value,10);
+    return { topic:box.querySelector('#o-topic').value.trim(), number:n>=1&&n<=999?n:null, hours:hours?+hours.value:null, time:box.querySelector('#o-time').value,
+      ticks:F.groups.map((g,i)=>g.ticks.map((x,k)=>box.querySelector(`input[name="tick_${i}_${k}"]`).checked?1:0)), comments:box.querySelector('#o-comments').value.trim() };
   }
   const say=(t,at)=>{ box.querySelectorAll('.as-q.miss').forEach(c=>c.classList.remove('miss')); const s=document.getElementById('ob-say'); if(s)s.textContent=t;
     if(at){ at.classList.add('miss'); at.scrollIntoView({behavior:'smooth',block:'center'}); } };
   box.addEventListener('change',()=>{ const s=document.getElementById('ob-say'); if(s&&s.textContent)say(''); });
   box.addEventListener('click',e=>{
+    // Share With The Tutor asks once more, where it stands
+    const share=e.target.closest('#ob-share');
+    if(share&&dir&&A.at&&!A.shared){
+      if(share.dataset.sure){ O.set(id,{shared:DASH.now.getTime()}); draw(); DASH.toast(`Shared with ${A.tutor}.`); }
+      else { share.dataset.sure='1'; share.textContent='Share It Now'; share.classList.remove('btn-ghost'); document.getElementById('ob-shared').textContent=`${A.tutor} is emailed, and reads all of it, the comments too.`; }
+      return; }
     if(A.at||A.by!==TEAM.me.name)return;
     const drop=e.target.closest('#ob-drop');
     if(drop){ if(drop.dataset.sure){ O.remove(id); location.href='observations.html'; } else { drop.dataset.sure='1'; drop.textContent='Remove It For Good'; } return; }
     if(e.target.closest('#ob-draft')){ O.set(id,{draft:read()}); DASH.toast('Draft saved.'); return; }
     if(e.target.closest('#ob-send')){
-      const v=read();
-      for(let i=0;i<F.criteria.length;i++)if(!v.ratings[i])return say(`Please rate ${F.criteria[i].t} first.`,box.querySelector('#c'+i));
-      if(!v.well)return say('Please say what went well.',box.querySelector('#c5'));
-      if(!v.work)return say('Please say what to work on.',box.querySelector('#c6'));
-      if(v.outcome==null)return say('Please choose the outcome.',box.querySelector('#c7'));
-      O.set(id,{...v,at:DASH.now.getTime(),draft:null});
-      draw(); scrollTo({top:0}); DASH.toast('Your observation was submitted.');
+      const v=read(), c0=box.querySelector('#c0');
+      if(!v.topic)return say('Please add the topic of the lesson.',c0);
+      if(!v.number)return say('Please add the lesson number.',c0);
+      if(!v.time)return say('Please add the time of the observation.',c0);
+      if(!v.hours)return say('Please choose the lesson duration.',c0);
+      if(!v.comments)return say('Please add your comments.',box.querySelector('#c3'));
+      O.set(id,{...v,at:DASH.now.getTime(),draft:null,...(dir?{seen:DASH.now.getTime(),seenBy:TEAM.me.name}:{})});
+      draw(); scrollTo({top:0}); DASH.toast('Your report was sent to the directors.');
     }
   });
   draw();

@@ -83,7 +83,8 @@ $sxp_has    = array(
 $sxp_shared = (bool) $sxp_has['office']; // there are VAs to wait for
 $sxp_theirs = array();
 if ( $sxp_dir ) {
-	$sxp_own_rows = array_merge( function_exists( 'sxp_pay_director_rows' ) ? sxp_pay_director_rows() : array(), $sxp_asks );
+	// With the observation reports no director has opened yet (inc/observe.php).
+	$sxp_own_rows = array_merge( function_exists( 'sxp_pay_director_rows' ) ? sxp_pay_director_rows() : array(), $sxp_asks, function_exists( 'sxp_observe_director_rows' ) ? sxp_observe_director_rows() : array() );
 	foreach ( $sxp_office as $sxp_at => $sxp_one ) {
 		$sxp_one['line'] = trim( $sxp_one['line'] . ' ' . sxp_office_ago( $sxp_one['at'] ) );
 		if ( $sxp_shared && $sxp_has[ $sxp_one['for'] ] ) {

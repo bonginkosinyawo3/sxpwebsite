@@ -407,7 +407,7 @@ window.TEAM=(function(){
     if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
     const todo=marking.mine().filter(x=>marking.state(x)==='todo'), first=todo.length?SXP.assessments[todo[0].assess]:null;
     if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html?as=tutor'});
-    const unread=observe.mine().filter(o=>o.at&&!o.read);
+    const unread=observe.mine().filter(o=>o.shared&&!o.read);
     if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
   }
@@ -437,14 +437,18 @@ window.TEAM=(function(){
     const all=()=>[...os().added,...SXP.observations].filter(o=>!os().gone[o.id]).map(o=>({...o,...(os().set[o.id]||{})}));
     const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     return { iso,
-      // a draft is its writer's alone
-      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.at))),
+      // a draft is its writer's alone; the report is the directors' and the subject's Subject Advisors', and the tutor's
+      // once a director has shared it
+      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.shared))),
       // whose lessons this person may observe: a Subject Advisor their subject's tutors, a director every tutor
       tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(role==='sa'&&t.subject===SXP.team.sa.subject)).sort((a,b)=>a.tutor.localeCompare(b.tutor)),
       day:d=>day(new Date(d+'T00:00:00')),
-      total:o=>o.ratings.reduce((n,x)=>n+x,0),
-      // the newest observation of a tutor in a course says a follow-up is needed
-      followUps:done=>done.filter(o=>o.outcome===2&&!done.some(x=>x.tutor===o.tutor&&x.subject===o.subject&&x.lesson>o.lesson)),
+      // how many lines are ticked, of how many: "14 of 16 ticked"
+      count:o=>{ const t=(o.ticks||[]).flat(); return `${t.filter(Boolean).length} of ${SXP.observeForm.groups.reduce((n,g)=>n+g.ticks.length,0)} ticked`; },
+      // the day and the time of the observation: "Thursday 4 February at 17:00"
+      when:o=>day(new Date(o.lesson+'T00:00:00'))+(o.time?' at '+o.time:''),
+      // the reports no director has opened yet
+      unseen:()=>role==='director'?all().filter(o=>o.at&&!o.seen&&o.by!==DASH.me.name):[],
       set(id,v){ os().set[id]={...(os().set[id]||{}),...v}; keep(); },
       add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
       remove(id){ os().gone[id]=1; keep(); } };
@@ -456,36 +460,39 @@ DASH.face();
 </script>
 
 <script>
-// Session observations (the owner, 23 Dec: build "the observation form", properly). Proposed: a Subject Advisor observes a
-// live lesson of a course of their subject and fills in the form (observation.html); a director may observe any course's. The
-// tutor reads what was submitted here, and a director reads every tutor's. A draft is its writer's alone. A VA has no
-// observations: they are about a person's work.
+// Lesson observations, after the owner's Lesson Observation form (23 Dec: "the report is mostly to us directors from the subject
+// advisor"). A Subject Advisor observes a live lesson of a course of their subject and fills in the form (observation.html); a
+// director may observe any course's. The report goes to the directors, who read it here, and the subject's Subject Advisors read
+// it too. Proposed: a director may share a report with the tutor, who then reads it here. A draft is its writer's alone. A VA
+// has no observations: they are about a person's work.
 // The live page is page-observations.php, which tests/compare-observations.js holds beside this one.
 (function(){
   const role=TEAM.role, esc=TEAM.esc, box=document.getElementById('list'), F=SXP.observeForm, O=TEAM.observe;
   if(role==='va'||role==='pva'){ location.replace('team.html'); return; }
   const sa=role==='sa', tutor=role==='tutor';
-  document.getElementById('ob-sub').textContent=tutor?'What your Subject Advisor saw in your live lessons.':sa?'What you saw in the live lessons of your subject.':'What the Subject Advisors saw in each tutor\'s live lessons.';
+  document.getElementById('ob-sub').textContent=tutor?'The lesson observations the directors shared with you.':sa?'Your reports to the directors on the live lessons of your subject.':'The Subject Advisors\' reports on each tutor\'s live lessons.';
   const row=(o,line,btn,ghost,flag)=>{ const c=SXP.courses[o.subject];
     return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${tutor?TEAM.course(o.subject):esc(o.tutor)}</h3><p>${line}</p></div>
       <div class="act">${flag?`<span class="state ${flag[0]}">${flag[1]}</span>`:''}<a class="btn ${ghost?'btn-ghost':''}" href="observation.html?id=${o.id}${tutor?'&as=tutor':''}">${btn}</a></div></li>`; };
   const sec=(title,rows,none,done)=>`<section class="sec"><div class="sec-head"><h2>${title}</h2></div>${rows.length?`<ul class="card as-rows${done?' done':''}">${rows.join('')}</ul>`:`<div class="card ann-none">${none}</div>`}</section>`;
-  const sent=o=>`${tutor?'':TEAM.course(o.subject)+'. '}Lesson of ${O.day(o.lesson)}. ${O.total(o)} out of 25. ${F.outcomes[o.outcome]}.`;
+  // "CAPS Grade 11 Life Sciences. Lesson of Thursday 4 February. 14 of 16 ticked."
+  const sent=o=>`${tutor?'':TEAM.course(o.subject)+'. '}Lesson of ${O.day(o.lesson)}. ${O.count(o)}.`;
   function draw(){
     const all=O.mine(), drafts=all.filter(o=>!o.at), done=all.filter(o=>o.at).sort((a,b)=>b.at-a.at);
     const top=`<div class="pl-tools atp-tools"><div></div><div class="pl-acts"><button class="btn btn-blue" type="button" id="ob-new">Observe A Lesson</button></div></div>`
         +(drafts.length?sec('Drafts',drafts.map(o=>row(o,`${TEAM.course(o.subject)}. Lesson of ${O.day(o.lesson)}. Not submitted yet.`,'Continue')),''):'');
     let html='';
     if(sa){
-      html=top+sec('Submitted',done.map(o=>row(o,sent(o)+' '+(o.read?`Read by the tutor ${TEAM.stamp(new Date(o.read))}.`:'Not read by the tutor yet.'),'View',true)),'No observations submitted yet.',true);
+      html=top+sec('Submitted',done.map(o=>row(o,sent(o)+' '+(o.seen?`Read by a director ${TEAM.stamp(new Date(o.seen))}.`:'Not read by a director yet.'),'View',true)),'No observations submitted yet.',true);
     } else if(tutor){
-      html=sec('Your Observations',done.map(o=>row(o,`${sent(o)} Observed by ${esc(o.by)}.`,'View',!!o.read,o.read?null:['wait','New'])),'No lesson of yours has been observed yet.',true);
+      html=sec('Your Observations',done.map(o=>row(o,`${sent(o)} Observed by ${esc(o.by)}.`,'View',!!o.read,o.read?null:['wait','New'])),'No observation has been shared with you yet.',true);
     } else {
-      const again=O.followUps(done);
-      html=top+(again.length?sec('Follow-Up Needed',again.map(o=>row(o,sent(o)+` Observed by ${esc(o.by)}.`,'View')),''):'')
-        +sec('Submitted',done.map(o=>row(o,sent(o)+` Observed by ${esc(o.by)}.`,'View',true)),'No observations submitted yet.',true);
+      // a director: the reports nobody among the directors has opened come first
+      const fresh=done.filter(o=>!o.seen&&o.by!==TEAM.me.name), rest=done.filter(o=>!fresh.includes(o));
+      html=top+(fresh.length?sec('Reports To Read',fresh.map(o=>row(o,sent(o)+` Observed by ${esc(o.by)}.`,'Read Report')),''):'')
+        +(rest.length||!fresh.length?sec('Reports',rest.map(o=>row(o,sent(o)+` Observed by ${esc(o.by)}.`,'View',true)),'No observations submitted yet.',true):'');
     }
-    box.innerHTML=html+'<p class="mock-tools">Mock only. On the live site the tutor is emailed when an observation is submitted, and it is added to the Subject Advisor\'s Task Log. View this page as <a href="observations.html?as=tutor">the tutor</a>, <a href="observations.html?as=sa">the Subject Advisor</a> or <a href="observations.html?as=director">a director</a>.</p>'+TEAM.tools();
+    box.innerHTML=html+'<p class="mock-tools">Mock only. On the live site the directors are emailed when a report is submitted, and it is added to the Subject Advisor\'s Task Log. View this page as <a href="observations.html?as=sa">the Subject Advisor</a>, <a href="observations.html?as=director">a director</a> or <a href="observations.html?as=tutor">the tutor</a>.</p>'+TEAM.tools();
   }
   // Start an observation: the tutor with the course, and the day of the lesson
   function start(){
@@ -504,7 +511,7 @@ DASH.face();
       if(i.value>today)return bad('Choose a day that has been.');
       const t=who[+b.querySelector('#o-tutor').value];
       if(O.mine().some(o=>o.by===TEAM.me.name&&o.subject===t.subject&&o.lesson===i.value&&o.tutor===t.tutor))return bad('You have an observation of this lesson already.');
-      location.href='observation.html?id='+O.add({subject:t.subject,tutor:t.tutor,by:TEAM.me.name,lesson:i.value,draft:{ratings:[],notes:[]}}); });
+      location.href='observation.html?id='+O.add({subject:t.subject,tutor:t.tutor,by:TEAM.me.name,lesson:i.value,draft:{topic:'',number:null,hours:null,time:'',ticks:F.groups.map(g=>g.ticks.map(()=>0)),comments:''}}); });
   }
   box.addEventListener('click',e=>{ if(e.target.closest('#ob-new'))start(); });
   draw();

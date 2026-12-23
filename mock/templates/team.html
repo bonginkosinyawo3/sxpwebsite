@@ -58,6 +58,8 @@
     const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), ask=TEAM.office.refunds().filter(r=>r.state==='asked');
     const rows=todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. Decide the final outcome.`,'View Review'));
     if(ask.length)rows.push(`<li class="as-row"><div class="ic n">${ask.length}</div><div><h3>${ask.length===1?'Refund To Approve':'Refunds To Approve'}</h3><p>${ask.length===1?`${esc(TEAM.office.who(ask[0].by))} recorded a refund of ${TEAM.fmt(ask[0].amount)} for ${esc(ask[0].learner)}.`:'The Payments VA recorded them.'} Approve or decline ${ask.length===1?'it':'each'}.</p></div><div class="act"><a class="btn" href="payments.html?tab=refunds">Open Payments</a></div></li>`);
+    const obs=TEAM.observe.unseen();
+    if(obs.length)rows.push(`<li class="as-row"><div class="ic n">${obs.length}</div><div><h3>${obs.length===1?'Observation Report To Read':'Observation Reports To Read'}</h3><p>${obs.length===1?`${esc(obs[0].by)} observed ${esc(obs[0].tutor)}'s lesson of ${TEAM.observe.day(obs[0].lesson)}.`:'The Subject Advisors submitted them.'}</p></div><div class="act"><a class="btn" href="observations.html">Open Observations</a></div></li>`);
     html+=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${list(rows)}</section>${lateSec}${TEAM.theirs()}`;
   } else html+=TEAM.yours()+lateSec;
   box.innerHTML=html+TEAM.shortcuts()+TEAM.tools();

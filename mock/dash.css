@@ -1295,6 +1295,27 @@ body.dash .atp-tools .btn-blue:hover{background:var(--deep)}
 .rv.ob{grid-template-columns:minmax(0,1fr)}
 .rv.ob .as-q>h2+.field{margin-top:14px}
 .rv.ob .ob-read{margin-top:8px}
+.rv.ob .ob-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.rv.ob .ob-two input{height:54px}
+.rv.ob .ob-lab{margin:22px 0 8px;font-size:16px;font-weight:600;color:var(--ink);max-width:none}
+.rv.ob .ob-hours{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rv.ob .ob-sign{margin:16px 0 0}
+.rv.ob .as-result .act{flex:none}
+.ob-facts{margin-top:16px;padding-top:0;border-top:0}
+.ob-facts div{grid-template-columns:170px minmax(0,1fr)}
+.ob-ticks{list-style:none;margin:0;padding:0}
+.ob-ticks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;align-items:start;padding:13px 0;border-top:1px solid #edf1f8;font-size:17px;line-height:1.45;color:var(--muted)}
+.ob-ticks li:first-child{border-top:0;padding-top:0}
+.ob-ticks li:last-child{padding-bottom:0}
+.ob-ticks li.on{color:var(--ink)}
+.ob-ticks .mark{width:22px;height:22px;margin-top:1px;border:1.5px solid #d5dfee;border-radius:6px;display:grid;place-items:center}
+.ob-ticks li.on .mark{border-color:transparent}
+.ob-ticks .tick{width:20px;height:20px;color:var(--blue);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:900px){
+  .rv.ob .ob-two{grid-template-columns:minmax(0,1fr)}
+  .ob-facts div{grid-template-columns:minmax(0,1fr);gap:2px}
+  .ob-ticks li{font-size:16px}
+}
 .rv-foot .quiet.warn{margin-right:auto}
 @media (max-width:900px){ .rv-foot .quiet.warn{margin:0 auto} }
 /* Marking (23 Dec): the row of a script that is marked and not returned has two buttons; Return All Marked rests when there is nothing to return */

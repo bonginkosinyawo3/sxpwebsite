@@ -1,10 +1,11 @@
-// Session observations (owner, 5 Dec: "Session observation" is among a Subject Advisor's work; 23 Dec: build "the
-// observation form", properly), checked with the WordPress stand-in (shim.php). No browser is needed.
+// Lesson observations, after the owner's Lesson Observation form (23 Dec: "the report is mostly to us directors from
+// the subject advisor"), checked with the WordPress stand-in (shim.php). No browser is needed.
 // The dashboard page /observations/ (the plugin's inc/observe.php, the theme's page-observations.php).
 // This plays who gets the page; Observe A Lesson with everything it refuses and whose lessons each person may
-// observe; the form saved as a draft, sent with a part missing, and submitted, with the email and the Task Log line;
-// who reads a submitted observation and the note of when the tutor first did; a director observing, the follow-up
-// list and Home's row; and a draft removed.
+// observe; the form saved as a draft, sent with a part missing, and submitted, with the email to the directors and
+// the Task Log line; who reads a submitted report and the note of when a director first did; a director sharing it
+// with the tutor, and the tutor reading it; a director observing; a Subject Advisor who is observed; and a draft
+// removed.
 // Usage: node site/tests/observe-cases.js <theme folder> <folder for the output>
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -52,8 +53,12 @@ const errs = html => [...html.matchAll(/<small class="f-err" role="alert">([^<]*
 const toast = html => un((html.match(/<div class="[^"]*" id="(?:ob|list)" data-said="([^"]*)"/) || [])[1] || '');
 const say = html => un((html.match(/<p class="say" id="ob-say" role="status">([^<]*)<\/p>/) || [])[1] || '');
 const missCard = html => (html.match(/<div class="card as-card as-q miss" id="(c\d)"/) || [])[1] || '';
-const result = html => { const m = html.match(/<div class="card as-card as-result"><div><h2>([^<]*)<\/h2><p class="m">([^<]*)<\/p>(?:<p class="m ob-read">([^<]*)<\/p>)?/); return m ? un(`${m[1]} | ${m[2]}${m[3] ? ' | ' + m[3] : ''}`) : ''; };
-const marks = html => [...html.matchAll(/<div class="row right"><span class="mark">.*?<\/span>([^<]*)<small>(\d) out of 5<\/small><\/div><\/div>\s*(?:<p class="why">([^<]*)<\/p>)?/g)].map(m => `${m[2]}${m[3] ? ' ' + un(m[3]) : ''}`);
+// the top of a report: "14 Of 16 Ticked | Observed by … | Read by … | Shared with …"
+const result = html => { const m = html.match(/<div class="card as-card as-result"><div><h2>([^<]*)<\/h2><p class="m">([^<]*)<\/p>((?:<p class="m ob-read"[^>]*>[^<]*<\/p>)*)/); return m ? un([m[1], m[2], ...[...m[3].matchAll(/>([^<]+)<\/p>/g)].map(x => x[1])].join(' | ')) : ''; };
+const facts = html => [...html.matchAll(/<div><dt>([^<]*)<\/dt><dd>([^<]*)<\/dd><\/div>/g)].map(m => un(`${m[1]}: ${m[2]}`));
+// each list of the report: "Slide Material: 8 of 9 ticked. 111111110"
+const groups = html => html.split('<div class="card as-card as-q"><h2>').slice(1).filter(c => c.includes('<ul class="ob-ticks">')).map(c => `${c.match(/^([^<]*)<\/h2><p class="m">([^<]*)<\/p>/).slice(1).join(': ')} ${[...c.matchAll(/<li( class="on")?><span class="mark">/g)].map(m => (m[1] ? 1 : 0)).join('')}`);
+const shareBtn = html => { const m = html.match(/<button class="btn( btn-ghost)?" type="submit" id="ob-share" form="([^"]*)"[^>]*>([^<]*)<\/button>/); return m ? `${m[3]}${m[1] ? '(ghost)' : ''} ${m[2]}` : ''; };
 const mails = () => site().mail.map(m => `${m.to.join(',')} | ${m.subject}`);
 const records = () => Object.entries(site().posts).filter(([, p]) => p.type === 'sxp_observe').map(([id]) => +id);
 const meta = (id, key) => site().meta[id]['_sxp_' + key];
@@ -63,15 +68,18 @@ const STAFF = 1, LEARNER = 21, TUTOR = 31, TUTOR2 = 32, PARENT = 41, ADVISOR = 5
 const as = who => `user=${{ [STAFF]: 'staff', [PVA]: 'pva', [VA]: 'va', [TUTOR]: 'tutor', [TUTOR2]: 'tutor2', [ADVISOR]: 'advisor', [LEARNER]: 'learner', [PARENT]: 'parent' }[who]}`;
 const get = o => Object.entries(o).map(([k, x]) => `get=${k}:${x}`);
 const LS = 'caps-11-life-sciences', MA = 'caps-11-mathematics';
+const DIRECTOR = 'owner@example.com'; // the one administrator ticked as a director
 const fields = o => Object.entries(o).map(([k, x]) => `post=${k}:${x}`);
 const start = (who, pair, lesson, code) => [as(who), ...get({ new: 1 }), ...fields({ sxp_observe: 'start', pair, lesson, code: code || md5(`sxp_observe_start_${who}_0`) })];
-// the form as it is sent: ratings and notes by place, then the rest
+// the form as it is sent: the lesson's details, a 1 for each line that is ticked, and the comments
 const form = (who, id, wish, f = {}, code) => [as(who), ...get({ id }), ...fields({ sxp_observe: wish, id, code: code || md5(`sxp_observe_save_${who}_${id}`),
-  ...Object.fromEntries((f.ratings || []).flatMap((r, i) => r ? [[`rating_${i}`, r]] : [])), ...Object.fromEntries((f.notes || []).flatMap((n, i) => n ? [[`note_${i}`, n]] : [])),
-  ...(f.well ? { well: f.well } : {}), ...(f.work ? { work: f.work } : {}), ...(f.outcome != null ? { outcome: f.outcome } : {}) })];
+  ...Object.fromEntries(['topic', 'number', 'hours', 'time', 'comments'].flatMap(k => f[k] != null ? [[k, f[k]]] : [])),
+  ...Object.fromEntries((f.ticks || []).flatMap((g, i) => g.flatMap((t, k) => t ? [[`tick_${i}_${k}`, 1]] : []))) })];
 const drop = (who, id, code) => [as(who), ...get({ id }), ...fields({ sxp_observe: 'remove', id, code: code || md5(`sxp_observe_remove_${who}_${id}`) })];
+const share = (who, id, code) => [as(who), ...get({ id }), ...fields({ sxp_observe: 'share', id, code: code || md5(`sxp_observe_share_${who}_${id}`) })];
 const newId = v => +((sentTo(v).match(/[?&]id=(\d+)/) || [])[1] || 0);
-const WHOLE = { ratings: [4, 5, 4, 4, 3], notes: ['The class plan was posted and followed.', '', '', '', 'The lesson ran ten minutes over.'], well: 'Clear explanations of the plant groups.', work: 'Keep an eye on the time.', outcome: 0 };
+const WHOLE = { topic: 'Biodiversity of plants', number: 5, hours: 1, time: '17:00', ticks: [[1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 0]], comments: 'A well prepared lesson. It ran ten minutes over, with no break.' };
+const PRIVATE = /ticked|well prepared|ten minutes|slide template|@example\.com|teams\.microsoft/i;
 
 // The mock's two courses, a director, a VA and a Payments VA, two tutors with a course each, and a Subject Advisor
 // with Life Sciences ticked. Mathematics has no Subject Advisor.
@@ -90,15 +98,15 @@ function team(more = () => {}) {
 let M = team();
 begin('who gets the page', M.site);
 let v;
-for (const [who, line] of [[TUTOR, 'What your Subject Advisor saw in your live lessons.'], [ADVISOR, 'What you saw in the live lessons of your subject.'], [STAFF, "What the Subject Advisors saw in each tutor's live lessons."]]) {
+for (const [who, line] of [[TUTOR, 'The lesson observations the directors shared with you.'], [ADVISOR, 'Your reports to the directors on the live lessons of your subject.'], [STAFF, "The Subject Advisors' reports on each tutor's live lessons."]]) {
   v = visit('observations', [as(who)]);
   expect(h1(v.html) === 'Observations' && menu(v.html).split(',').includes('observations'), `${who} does not get Observations`);
   same(sub(v.html), line, `the line under the heading for ${who}`);
   expect(button(v.html) === (who !== TUTOR), `Observe A Lesson for ${who}`);
 }
-same(lists(visit('observations', [as(TUTOR)]).html), ['Your Observations: (No lesson of yours has been observed yet.)'], 'a tutor with nothing yet');
+same(lists(visit('observations', [as(TUTOR)]).html), ['Your Observations: (No observation has been shared with you yet.)'], 'a tutor with nothing yet');
 same(lists(visit('observations', [as(ADVISOR)]).html), ['Submitted: (No observations submitted yet.)'], 'a Subject Advisor with nothing yet');
-same(lists(visit('observations', [as(STAFF)]).html), ['Submitted: (No observations submitted yet.)'], 'a director with nothing yet');
+same(lists(visit('observations', [as(STAFF)]).html), ['Reports: (No observations submitted yet.)'], 'a director with nothing yet');
 for (const who of [VA, PVA, LEARNER, PARENT]) {
   v = visit('observations', [as(who)]);
   expect(sentTo(v) !== '' && h1(v.html) !== 'Observations', `${who} is not sent away from Observations`);
@@ -159,34 +167,42 @@ v = visit('observations', [as(ADVISOR)]);
 same(lists(v.html), [`Drafts: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Tuesday 9 February. Not submitted yet. | Continue ?id=${A1 + 1}`, `Drafts: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. Not submitted yet. | Continue ?id=${A1}`, 'Submitted: (No observations submitted yet.)'], "the Subject Advisor's lists");
 v = visit('observations', [as(ADVISOR), ...get({ id: A1 })]);
 same([h1(v.html), sub(v.html)], ['Sipho Mokoena', 'CAPS Grade 11 Life Sciences. Lesson of Monday 8 February.'], 'the heading of the form');
-expect(/Fill this in after the lesson\. Sipho Mokoena is emailed when you submit it, and reads all of it\./.test(v.html), 'the line at the top of the form');
-same([...v.html.matchAll(/<div class="card as-card as-q" id="c\d"(?: data-t="[^"]*")?><h2>([^<]*)<\/h2>/g)].map(m => m[1]), ['Lesson Preparation', 'Subject Knowledge', 'Communication Skills', 'Learner-Centred Approach', 'Use Of The Online Classroom', 'What Went Well', 'What To Work On', 'Outcome'], 'the parts of the form');
+expect(/Fill this in as you watch the lesson, or straight after\. Your report goes to the directors when you submit it\./.test(v.html), 'the line at the top of the form');
+// the owner's form: the lesson's details, the two lists to tick, the comments
+same([...v.html.matchAll(/<div class="card as-card as-q" id="c\d"><h2>([^<]*)<\/h2>/g)].map(m => m[1]), ['Lesson Details', 'Slide Material', 'Lesson Proceeding', 'Comments'], 'the parts of the form');
+same([...part(v.html, 'id="c0"', 'id="c1"').matchAll(/<label for="[^"]*">([^<]*)<\/label>|<p class="ob-lab"[^>]*>([^<]*)<\/p>|<label><input type="radio" name="hours" value="(\d)">([^<]*)<\/label>/g)].map(m => m[1] || m[2] || `${m[3]} ${m[4]}`), ['Topic', 'Lesson Number', 'Time Of The Observation', 'Lesson Duration', '1 1 Hour', '2 2 Hours'], 'what Lesson Details asks');
+const boxes = [...v.html.matchAll(/<label><input type="checkbox" name="(tick_\d_\d)" value="1">([^<]*)<\/label>/g)].map(m => [m[1], un(m[2])]);
+same([boxes.filter(b => b[0].startsWith('tick_0_')).length, boxes.filter(b => b[0].startsWith('tick_1_')).length], [9, 7], 'how many lines each list has');
+same([boxes[0][1], boxes[6][1], boxes[9][1], boxes[15][1]], ['SXP slide template is used', 'Text is adequate and not distracting, and learners can easily follow', 'Tutor warmly invites learners to the lesson, for example with a greeting, an ice-breaker or small talk', 'Tutor gives learners a break of at least 5 minutes'], "the owner's lines");
+expect((v.html.match(/<p class="m">Tick all that apply\.<\/p>/g) || []).length === 2 && /Your name and the time are added as your signature when you submit\./.test(v.html), 'the lines under the lists and the comments');
 // a draft is its writer's alone
 for (const who of [TUTOR, STAFF, TUTOR2]) {
   expect(sentTo(visit('observations', [as(who), ...get({ id: A1 })])).endsWith('/observations/'), `${who} opens a draft that is not theirs`);
   expect(!lists(visit('observations', [as(who)]).html).some(r => r.includes('Not submitted yet')), `${who} sees a draft that is not theirs`);
 }
 same(home(visit('dashboard', [as(TUTOR)]).html).filter(r => /Observation/.test(r)), [], 'Home for the tutor while it is a draft');
+same(home(visit('dashboard', [as(STAFF)]).html).filter(r => /Observation/.test(r)), [], 'Home for a director while it is a draft');
 
 // ---------- the form: a draft, a part missing, submitted ----------
 M = team();
 begin('filling it in', M.site);
 const B = newId(visit('observations', start(ADVISOR, `${TUTOR}|${LS}`, '2027-02-08')));
-v = visit('observations', form(ADVISOR, B, 'draft', { ratings: [4], notes: ['The class plan was posted.'], well: 'Calm and clear.' }));
+v = visit('observations', form(ADVISOR, B, 'draft', { topic: 'Biodiversity', ticks: [[1, 0, 1], [0, 1]] }));
 expect(/[?&]id=\d+&did=draft$/.test(sentTo(v).replace(/&#038;|&amp;/g, '&')), `a draft does not save (${sentTo(v)})`);
 v = visit('observations', [as(ADVISOR), ...get({ id: B, did: 'draft' })]);
 same(toast(v.html), 'Draft saved.', 'the line after a draft');
-expect(/name="rating_0" value="4" checked/.test(v.html) && />The class plan was posted\.<\/textarea>/.test(v.html) && />Calm and clear\.<\/textarea>/.test(v.html), 'the draft is not shown as it was saved');
-expect(!/name="rating_1" value="\d" checked/.test(v.html), 'a rating that was not given is ticked');
-// each part still missing is asked for in turn, and what is filled in is kept
+same([...v.html.matchAll(/name="(tick_\d_\d)" value="1" checked/g)].map(m => m[1]), ['tick_0_0', 'tick_0_2', 'tick_1_1'], 'the ticks of the draft');
+expect(/name="topic" type="text" maxlength="200" value="Biodiversity"/.test(v.html) && !/name="hours" value="\d" checked/.test(v.html) && /name="number"[^>]* value=""/.test(v.html), 'the draft is not shown as it was saved');
+// each part still missing is asked for in turn, and what is filled in is kept; no tick is ever needed
 const steps = [
-  [{}, 'c0', 'Please rate Lesson Preparation first.'],
-  [{ ratings: [4] }, 'c1', 'Please rate Subject Knowledge first.'],
-  [{ ratings: [4, 5, 9, 4, 3] }, 'c2', 'Please rate Communication Skills first.'],
-  [{ ratings: [4, 5, 4, 4, 3] }, 'c5', 'Please say what went well.'],
-  [{ ratings: [4, 5, 4, 4, 3], well: 'Clear.' }, 'c6', 'Please say what to work on.'],
-  [{ ratings: [4, 5, 4, 4, 3], well: 'Clear.', work: 'The time.' }, 'c7', 'Please choose the outcome.'],
-  [{ ratings: [4, 5, 4, 4, 3], well: 'Clear.', work: 'The time.', outcome: 7 }, 'c7', 'Please choose the outcome.'],
+  [{}, 'c0', 'Please add the topic of the lesson.'],
+  [{ topic: 'Biodiversity' }, 'c0', 'Please add the lesson number.'],
+  [{ topic: 'Biodiversity', number: 1000 }, 'c0', 'Please add the lesson number.'],
+  [{ topic: 'Biodiversity', number: 5 }, 'c0', 'Please add the time of the observation.'],
+  [{ topic: 'Biodiversity', number: 5, time: '25:00' }, 'c0', 'Please add the time of the observation.'],
+  [{ topic: 'Biodiversity', number: 5, time: '17:00' }, 'c0', 'Please choose the lesson duration.'],
+  [{ topic: 'Biodiversity', number: 5, time: '17:00', hours: 3 }, 'c0', 'Please choose the lesson duration.'],
+  [{ topic: 'Biodiversity', number: 5, time: '17:00', hours: 1 }, 'c3', 'Please add your comments.'],
 ];
 for (const [f, card, line] of steps) {
   v = visit('observations', form(ADVISOR, B, 'send', f));
@@ -194,6 +210,7 @@ for (const [f, card, line] of steps) {
   v = visit('observations', [as(ADVISOR), ...get({ id: B, did: 'missing' })]);
   same([missCard(v.html), say(v.html)], [card, line], 'what is asked for');
 }
+expect(/name="number"[^>]* value="5"/.test(v.html) && /name="time" type="time" value="17:00"/.test(v.html) && /name="hours" value="1" checked/.test(v.html), 'what was filled in is not kept');
 same([meta(B, 'state'), site().mail.length], ['draft', 0], 'after the tries');
 // nobody else saves it, and a code that is not right saves nothing
 visit('observations', form(STAFF, B, 'send', WHOLE));
@@ -201,76 +218,142 @@ visit('observations', form(TUTOR, B, 'send', WHOLE));
 v = visit('observations', form(ADVISOR, B, 'send', WHOLE, 'wrong'));
 expect(/did=again$/.test(sentTo(v)) && meta(B, 'state') === 'draft', 'a code that is not right saves the form');
 same(toast(visit('observations', [as(ADVISOR), ...get({ id: B, did: 'again' })]).html), 'That did not save. Please try again.', 'the line when it did not save');
-// submitted
+// submitted: the report goes to the directors, and the tutor is told nothing
 v = visit('observations', form(ADVISOR, B, 'send', WHOLE));
 expect(/did=sent$/.test(sentTo(v)), `the observation is not submitted (${sentTo(v)})`);
-same([meta(B, 'state'), +meta(B, 'at') > 0, meta(B, 'read')], ['sent', true, ''], 'the observation as kept');
-same(mails(), ['sipho@example.com | Your lesson was observed: CAPS Grade 11 Life Sciences'], 'who is emailed');
-expect(/Palesa Khumalo observed your live lesson of Monday 8 February for CAPS Grade 11 Life Sciences\./.test(site().mail[0].message) && /Read it: \S*\/observations\/\?id=\d+/.test(site().mail[0].message), 'what the email says');
-expect(!/out of 25|Keep an eye|Clear explanations|Meets the standard|@example\.com|teams\.microsoft/.test(site().mail[0].message), 'the email carries a rating, a comment or an address');
+same([meta(B, 'state'), +meta(B, 'at') > 0, meta(B, 'seen'), meta(B, 'shared'), meta(B, 'read')], ['sent', true, '', '', ''], 'the report as kept');
+same(mails(), [`${DIRECTOR} | Lesson observation report: CAPS Grade 11 Life Sciences`], 'who is emailed');
+expect(/^Palesa Khumalo observed Sipho Mokoena's live lesson of Monday 8 February for CAPS Grade 11 Life Sciences, and submitted the report\./.test(site().mail[0].message) && /Read it: \S*\/observations\/\?id=\d+/.test(site().mail[0].message), `what the email says (${site().mail[0].message})`);
+expect(!PRIVATE.test(site().mail[0].message), 'the email carries a tick, a comment or an address');
 v = visit('observations', [as(ADVISOR), ...get({ id: B, did: 'sent' })]);
-same(toast(v.html), 'Your observation was submitted.', 'the line after submitting');
-same(result(v.html), '20 Out Of 25 | Meets the standard. Observed by Palesa Khumalo today at 14:10. | Not read by the tutor yet.', 'the result');
-same(marks(v.html), ['4 The class plan was posted and followed.', '5', '4', '4', '3 The lesson ran ten minutes over.'], 'each rating with its note');
-expect(/<h2>What Went Well<\/h2><p class="why">Clear explanations of the plant groups\.<\/p>/.test(v.html) && /<h2>What To Work On<\/h2><p class="why">Keep an eye on the time\.<\/p>/.test(v.html), 'the two summaries');
-expect(!/id="ob-form"/.test(v.html), 'a submitted observation still has its form');
+same(toast(v.html), 'Your report was sent to the directors.', 'the line after submitting');
+same(result(v.html), '14 Of 16 Ticked | Observed by Palesa Khumalo. Submitted today at 14:10. | Not read by a director yet. | Not shared with the tutor.', 'the top of the report');
+same(facts(v.html), ['Tutor: Sipho Mokoena', 'Subject And Grade: CAPS Grade 11 Life Sciences', 'Topic: Biodiversity of plants', 'Lesson Number: 5', 'Lesson Duration: 1 hour', 'Observed: Monday 8 February at 17:00'], 'the lesson details');
+same(groups(v.html), ['Slide Material: 8 of 9 ticked. 111111110', 'Lesson Proceeding: 6 of 7 ticked. 1111110'], 'each line ticked or not');
+expect(/<h2>Comments<\/h2><p class="why">A well prepared lesson\. It ran ten minutes over, with no break\.<\/p><p class="m ob-sign">Signed by Palesa Khumalo today at 14:10\.<\/p>/.test(v.html), 'the comments and the signature');
+expect(!/id="ob-form"/.test(v.html) && shareBtn(v.html) === '', 'a submitted report still has its form, or a Subject Advisor may share it');
 // it cannot be changed or removed
-v = visit('observations', form(ADVISOR, B, 'send', { ...WHOLE, outcome: 2 }));
+v = visit('observations', form(ADVISOR, B, 'send', { ...WHOLE, comments: 'Changed.' }));
 visit('observations', drop(ADVISOR, B));
-same([meta(B, 'state'), JSON.parse(meta(B, 'form')).outcome, site().mail.length], ['sent', 0, 1], 'a submitted observation changed');
+same([meta(B, 'state'), JSON.parse(meta(B, 'form')).comments, site().mail.length], ['sent', WHOLE.comments, 1], 'a submitted report changed');
 // its line in the Subject Advisor's task log, once
 v = visit('task-log', [as(ADVISOR)]);
 expect(un(v.html).includes('Session observation with written report: CAPS Grade 11 Life Sciences, Sipho Mokoena, lesson of Monday 8 February'), 'the Task Log has no line for the observation');
 expect(/Added from Observations/.test(v.html) && (v.html.match(/Session observation with written report/g) || []).length === 1, 'the Task Log line is not marked, or is there twice');
 
-// ---------- who reads it ----------
+// ---------- who reads it: the directors first ----------
 begin('reading it', site());
-same(home(visit('dashboard', [as(TUTOR)]).html).filter(r => /Observation/.test(r)).map(r => r.replace(/https?:\/\/[^/]*/, '')), ['1 Observation To Read | Palesa Khumalo observed your lesson of Monday 8 February. | Open Observations /observations/'], 'Home for the tutor');
-same(lists(visit('observations', [as(TUTOR)]).html), [`Your Observations: CAPS Grade 11 Life Sciences | Lesson of Monday 8 February. 20 out of 25. Meets the standard. Observed by Palesa Khumalo. | New View ?id=${B}`], "the tutor's list");
-same(lists(visit('observations', [as(ADVISOR)]).html), [`Submitted: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 20 out of 25. Meets the standard. Not read by the tutor yet. | View(ghost) ?id=${B}`], "the Subject Advisor's list");
-// the Subject Advisor and a director opening it is not the tutor reading it
-visit('observations', [as(STAFF), ...get({ id: B })]);
-same(meta(B, 'read'), '', 'read, before the tutor opened it');
-v = visit('observations', [as(TUTOR), ...get({ id: B })], '2027-02-10T08:05');
+const flat = rows => rows.filter(r => /Observation/.test(r)).map(r => r.replace(/https?:\/\/[^/]*/, ''));
+same(flat(home(visit('dashboard', [as(STAFF)]).html)), ["1 Observation Report To Read | Palesa Khumalo observed Sipho Mokoena's lesson of Monday 8 February. | Open Observations /observations/"], 'Home for a director');
+same(flat(home(visit('dashboard', [as(TUTOR)]).html)), [], 'Home for the tutor before it is shared');
+same(lists(visit('observations', [as(TUTOR)]).html), ['Your Observations: (No observation has been shared with you yet.)'], "the tutor's list before it is shared");
+expect(sentTo(visit('observations', [as(TUTOR), ...get({ id: B })])).endsWith('/observations/'), 'the tutor opens a report that was not shared');
+same(lists(visit('observations', [as(ADVISOR)]).html), [`Submitted: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 14 of 16 ticked. Not read by a director yet. | View(ghost) ?id=${B}`], "the Subject Advisor's list");
+same(lists(visit('observations', [as(STAFF)]).html), [`Reports To Read: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 14 of 16 ticked. Observed by Palesa Khumalo. | Read Report ?id=${B}`], "a director's list");
+// the Subject Advisor opening it is not a director reading it
+visit('observations', [as(ADVISOR), ...get({ id: B })]);
+same(meta(B, 'seen'), '', 'read by a director, before one opened it');
+v = visit('observations', [as(STAFF), ...get({ id: B })], '2027-02-10T08:05');
+same([h1(v.html), sub(v.html)], ['Sipho Mokoena', 'CAPS Grade 11 Life Sciences. Lesson of Monday 8 February.'], "a director's heading");
+same(result(v.html), '14 Of 16 Ticked | Observed by Palesa Khumalo. Submitted on Tuesday 9 February at 14:10. | Read by Site Owner today at 08:05. | Not shared with the tutor.', "the top of a director's report");
+same([+meta(B, 'seen') > 0, meta(B, 'seen_by')], [true, String(STAFF)], 'the page does not keep when a director opened it');
+same(shareBtn(v.html), 'Share With The Tutor(ghost) ob-share-sure', 'Share With The Tutor');
+const SEEN = meta(B, 'seen');
+visit('observations', [as(STAFF), ...get({ id: B })], '2027-02-11T09:00');
+same(meta(B, 'seen'), SEEN, 'the first time a director opened it');
+same(flat(home(visit('dashboard', [as(STAFF)], '2027-02-10T08:10').html)), [], 'Home for a director once it is read');
+same(lists(visit('observations', [as(STAFF)], '2027-02-10T08:10').html), [`Reports: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 14 of 16 ticked. Observed by Palesa Khumalo. | View(ghost) ?id=${B}`], "a director's list once read");
+same(lists(visit('observations', [as(ADVISOR)], '2027-02-10T08:10').html), [`Submitted: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 14 of 16 ticked. Read by a director today at 08:05. | View(ghost) ?id=${B}`], "the Subject Advisor's list once read");
+
+// ---------- a director shares it with the tutor ----------
+begin('sharing it', site());
+// it asks once more
+v = visit('observations', [as(STAFF), ...get({ id: B, share: 1 })], '2027-02-10T08:15');
+same(shareBtn(v.html), 'Share It Now ob-share-go', 'sharing does not ask once more');
+expect(result(v.html).endsWith('| Sipho Mokoena is emailed, and reads all of it, the comments too.'), `what sharing says first (${result(v.html)})`);
+// only a director shares, and not with a code that is not right
+visit('observations', share(ADVISOR, B), '2027-02-10T08:16');
+visit('observations', share(TUTOR, B), '2027-02-10T08:16');
+v = visit('observations', share(STAFF, B, 'wrong'), '2027-02-10T08:16');
+same([meta(B, 'shared'), site().mail.length, /did=again$/.test(sentTo(v))], ['', 1, true], 'shared by someone else, or with a code that is not right');
+v = visit('observations', share(STAFF, B), '2027-02-10T08:20');
+expect(/did=shared$/.test(sentTo(v)), `the report is not shared (${sentTo(v)})`);
+same([+meta(B, 'shared') > 0, meta(B, 'shared_by'), meta(B, 'read')], [true, String(STAFF), ''], 'the sharing as kept');
+same(mails().slice(1), ['sipho@example.com | Your lesson was observed: CAPS Grade 11 Life Sciences'], 'who is emailed when it is shared');
+expect(/^Palesa Khumalo observed your live lesson of Monday 8 February for CAPS Grade 11 Life Sciences, and the directors have shared the report with you\./.test(site().mail[1].message) && /Read it: \S*\/observations\/\?id=\d+/.test(site().mail[1].message), `what the tutor's email says (${site().mail[1].message})`);
+expect(!PRIVATE.test(site().mail[1].message), "the tutor's email carries a tick, a comment or an address");
+v = visit('observations', [as(STAFF), ...get({ id: B, did: 'shared' })], '2027-02-10T08:21');
+same(toast(v.html), 'Shared with Sipho Mokoena.', 'the line after sharing');
+expect(result(v.html).endsWith('| Shared with Sipho Mokoena today at 08:20. Not read by the tutor yet.') && shareBtn(v.html) === '', `a shared report on a director's page (${result(v.html)})`);
+// shared once
+visit('observations', share(STAFF, B), '2027-02-10T08:30');
+same(site().mail.length, 2, 'shared twice');
+// the tutor reads it
+same(flat(home(visit('dashboard', [as(TUTOR)], '2027-02-10T08:30').html)), ['1 Observation To Read | Palesa Khumalo observed your lesson of Monday 8 February. | Open Observations /observations/'], 'Home for the tutor');
+same(lists(visit('observations', [as(TUTOR)], '2027-02-10T08:30').html), [`Your Observations: CAPS Grade 11 Life Sciences | Lesson of Monday 8 February. 14 of 16 ticked. Observed by Palesa Khumalo. | New View ?id=${B}`], "the tutor's list");
+v = visit('observations', [as(TUTOR), ...get({ id: B })], '2027-02-10T09:00');
 same([h1(v.html), sub(v.html)], ['CAPS Grade 11 Life Sciences', 'Lesson of Monday 8 February.'], "the tutor's heading");
-same(result(v.html), '20 Out Of 25 | Meets the standard. Observed by Palesa Khumalo on Tuesday 9 February at 14:10.', "the tutor's result");
+same(result(v.html), '14 Of 16 Ticked | Observed by Palesa Khumalo. Submitted on Tuesday 9 February at 14:10.', "the top of the tutor's report");
+expect(groups(v.html).length === 2 && /Signed by Palesa Khumalo/.test(v.html) && shareBtn(v.html) === '', 'what the tutor reads');
 expect(+meta(B, 'read') > 0, 'the page does not keep when the tutor opened it');
 const READ = meta(B, 'read');
 visit('observations', [as(TUTOR), ...get({ id: B })], '2027-02-11T09:00');
 same(meta(B, 'read'), READ, 'the first time the tutor opened it');
-same(home(visit('dashboard', [as(TUTOR)], '2027-02-10T08:10').html).filter(r => /Observation/.test(r)), [], 'Home once it is read');
-same(lists(visit('observations', [as(TUTOR)], '2027-02-10T08:10').html), [`Your Observations: CAPS Grade 11 Life Sciences | Lesson of Monday 8 February. 20 out of 25. Meets the standard. Observed by Palesa Khumalo. | View(ghost) ?id=${B}`], "the tutor's list once read");
-same(lists(visit('observations', [as(ADVISOR)], '2027-02-10T08:10').html), [`Submitted: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 20 out of 25. Meets the standard. Read by the tutor today at 08:05. | View(ghost) ?id=${B}`], "the Subject Advisor's list once read");
-expect(result(visit('observations', [as(ADVISOR), ...get({ id: B })], '2027-02-10T08:10').html).endsWith('| Read by Sipho Mokoena today at 08:05.'), 'the Subject Advisor is not told the tutor read it');
-same(lists(visit('observations', [as(STAFF)], '2027-02-10T08:10').html), [`Submitted: Sipho Mokoena | CAPS Grade 11 Life Sciences. Lesson of Monday 8 February. 20 out of 25. Meets the standard. Observed by Palesa Khumalo. | View(ghost) ?id=${B}`], "a director's list");
+same(flat(home(visit('dashboard', [as(TUTOR)], '2027-02-10T09:10').html)), [], 'Home once it is read');
+same(lists(visit('observations', [as(TUTOR)], '2027-02-10T09:10').html), [`Your Observations: CAPS Grade 11 Life Sciences | Lesson of Monday 8 February. 14 of 16 ticked. Observed by Palesa Khumalo. | View(ghost) ?id=${B}`], "the tutor's list once read");
+expect(result(visit('observations', [as(ADVISOR), ...get({ id: B })], '2027-02-10T09:10').html).endsWith('| Shared with Sipho Mokoena today at 08:20. Read today at 09:00.'), 'the Subject Advisor is not told the tutor read it');
 // nobody else opens it
 for (const who of [TUTOR2, VA, PVA, LEARNER, PARENT]) {
   v = visit('observations', [as(who), ...get({ id: B })]);
-  expect(sentTo(v) !== '' && !/Out Of 25/.test(v.html), `${who} opens the observation`);
+  expect(sentTo(v) !== '' && !/Of 16 Ticked/.test(v.html), `${who} opens the report`);
 }
 
-// ---------- a director observes; the follow-up list; Home's row ----------
+// ---------- a director observes ----------
 M = team();
 begin('a director observes', M.site);
 const C1 = newId(visit('observations', start(STAFF, `${TUTOR2}|${MA}`, '2027-02-03')));
-v = visit('observations', form(STAFF, C1, 'send', { ratings: [2, 4, 3, 2, 2], well: 'The content was correct.', work: 'Use the writing pad.', outcome: 2 }));
-expect(/did=sent$/.test(sentTo(v)), `a director's observation is not submitted (${sentTo(v)})`);
-same(mails(), ['kagiso.molefe@example.com | Your lesson was observed: CAPS Grade 11 Mathematics'], 'who is emailed');
-expect(/^Site Owner observed your live lesson of Wednesday 3 February for CAPS Grade 11 Mathematics\./.test(site().mail[0].message), 'who the email names');
-same(lists(visit('observations', [as(STAFF)]).html), [`Follow-Up Needed: Kagiso Molefe | CAPS Grade 11 Mathematics. Lesson of Wednesday 3 February. 13 out of 25. Follow-up observation needed. Observed by Site Owner. | View ?id=${C1}`, `Submitted: Kagiso Molefe | CAPS Grade 11 Mathematics. Lesson of Wednesday 3 February. 13 out of 25. Follow-up observation needed. Observed by Site Owner. | View(ghost) ?id=${C1}`], "a director's lists");
+// nothing ticked is a report too
+v = visit('observations', form(STAFF, C1, 'send', { topic: 'Number patterns', number: 4, hours: 2, time: '18:00', comments: 'The slides were not on the template.' }));
+expect(/did=sent$/.test(sentTo(v)), `a director's report is not submitted (${sentTo(v)})`);
+// a director's own report is the directors' already, and nobody is emailed their own
+same([mails(), meta(C1, 'seen') === meta(C1, 'at'), meta(C1, 'seen_by')], [[], true, String(STAFF)], "a director's own report");
+same(lists(visit('observations', [as(STAFF)]).html), [`Reports: Kagiso Molefe | CAPS Grade 11 Mathematics. Lesson of Wednesday 3 February. 0 of 16 ticked. Observed by Site Owner. | View(ghost) ?id=${C1}`], "a director's lists");
+same(flat(home(visit('dashboard', [as(STAFF)]).html)), [], "Home for a director after their own report");
+v = visit('observations', [as(STAFF), ...get({ id: C1 })]);
+same([facts(v.html)[4], groups(v.html)], ['Lesson Duration: 2 hours', ['Slide Material: 0 of 9 ticked. 000000000', 'Lesson Proceeding: 0 of 7 ticked. 0000000']], 'a report with nothing ticked');
 // the Life Sciences Subject Advisor has nothing of Mathematics
 same(lists(visit('observations', [as(ADVISOR)]).html), ['Submitted: (No observations submitted yet.)'], 'another subject for the Subject Advisor');
-expect(sentTo(visit('observations', [as(ADVISOR), ...get({ id: C1 })])) !== '', "the Subject Advisor opens another subject's observation");
-// a later lesson observed: the follow-up is done
-const C2 = newId(visit('observations', start(STAFF, `${TUTOR2}|${MA}`, '2027-02-08')));
-same(lists(visit('observations', [as(STAFF)]).html).map(r => r.split(':')[0]), ['Drafts', 'Follow-Up Needed', 'Submitted'], 'with a draft of the follow-up');
-visit('observations', form(STAFF, C2, 'send', { ratings: [4, 4, 4, 3, 4], well: 'The writing pad was used throughout.', work: 'Leave time for questions.', outcome: 0 }), '2027-02-09T15:00');
-same(lists(visit('observations', [as(STAFF)], '2027-02-09T15:05').html).map(r => r.split(' | ')[0]), ['Submitted: Kagiso Molefe', 'Submitted: Kagiso Molefe'], 'once the follow-up was observed');
-same(home(visit('dashboard', [as(TUTOR2)], '2027-02-09T15:05').html).filter(r => /Observation/.test(r)).map(r => r.replace(/https?:\/\/[^/]*/, '')), ['2 Observations To Read | Site Owner observed your lesson of Monday 8 February. There are more. | Open Observations /observations/'], 'Home with two to read');
+expect(sentTo(visit('observations', [as(ADVISOR), ...get({ id: C1 })])) !== '', "the Subject Advisor opens another subject's report");
 // a director keeps no task log, so no line is added anywhere
 expect(!JSON.stringify(site().usermeta).includes('Session observation with written report') && !JSON.stringify(site().options).includes('Session observation with written report'), 'a task log line was added for a director');
+// two shared with the tutor: Home counts both, and names the one shared last
+visit('observations', share(STAFF, C1), '2027-02-09T15:00');
+const C2 = newId(visit('observations', start(STAFF, `${TUTOR2}|${MA}`, '2027-02-08')));
+same(lists(visit('observations', [as(STAFF)]).html).map(r => r.split(':')[0]), ['Drafts', 'Reports'], 'with a draft');
+visit('observations', form(STAFF, C2, 'send', { ...WHOLE, topic: 'Number patterns' }), '2027-02-09T15:05');
+visit('observations', share(STAFF, C2), '2027-02-09T15:10');
+same(mails(), ['kagiso.molefe@example.com | Your lesson was observed: CAPS Grade 11 Mathematics', 'kagiso.molefe@example.com | Your lesson was observed: CAPS Grade 11 Mathematics'], 'who is emailed');
+expect(/^Site Owner observed your live lesson of Wednesday 3 February for CAPS Grade 11 Mathematics, and the directors have shared/.test(site().mail[0].message), 'who the email names');
+same(flat(home(visit('dashboard', [as(TUTOR2)], '2027-02-09T15:15').html)), ['2 Observations To Read | Site Owner observed your lesson of Monday 8 February. There are more. | Open Observations /observations/'], 'Home with two to read');
 // the other tutor has none of it
-same(lists(visit('observations', [as(TUTOR)]).html), ['Your Observations: (No lesson of yours has been observed yet.)'], 'the other tutor');
+same(lists(visit('observations', [as(TUTOR)]).html), ['Your Observations: (No observation has been shared with you yet.)'], 'the other tutor');
+
+// ---------- a Subject Advisor who is observed ----------
+// The stand-in has no account that both advises and tutors, so a director's observation is made to be about the
+// Subject Advisor of the same subject.
+M = team();
+begin('a Subject Advisor observed', M.site);
+const E = newId(visit('observations', start(STAFF, `${TUTOR}|${LS}`, '2027-02-08')));
+const kept = site(); kept.meta[E]._sxp_tutor = String(ADVISOR); fs.writeFileSync(db, JSON.stringify(kept));
+visit('observations', form(STAFF, E, 'send', WHOLE));
+same(meta(E, 'state'), 'sent', 'the report about the Subject Advisor');
+// the report about them is not theirs to read as the subject's Subject Advisor
+expect(!lists(visit('observations', [as(ADVISOR)]).html).some(r => r.includes(`?id=${E}`)), 'a Subject Advisor sees the report about their own lesson before it is shared');
+expect(sentTo(visit('observations', [as(ADVISOR), ...get({ id: E })])).endsWith('/observations/'), 'a Subject Advisor opens the report about their own lesson before it is shared');
+visit('observations', share(STAFF, E), '2027-02-09T15:00');
+expect(lists(visit('observations', [as(ADVISOR)], '2027-02-09T15:05').html).some(r => r.startsWith('Your Observations: CAPS Grade 11 Life Sciences |') && r.endsWith(`New View ?id=${E}`)), `the shared report is not under Your Observations (${lists(visit('observations', [as(ADVISOR)], '2027-02-09T15:05').html).join(' / ')})`);
+v = visit('observations', [as(ADVISOR), ...get({ id: E })], '2027-02-09T15:06');
+expect(/Of 16 Ticked/.test(v.html) && !/ob-read/.test(v.html) && +meta(E, 'read') > 0, 'the Subject Advisor reading the report about their own lesson');
 
 // ---------- a draft removed ----------
 M = team();

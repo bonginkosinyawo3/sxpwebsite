@@ -404,7 +404,7 @@ window.TEAM=(function(){
     if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
     const todo=marking.mine().filter(x=>marking.state(x)==='todo'), first=todo.length?SXP.assessments[todo[0].assess]:null;
     if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html?as=tutor'});
-    const unread=observe.mine().filter(o=>o.at&&!o.read);
+    const unread=observe.mine().filter(o=>o.shared&&!o.read);
     if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
   }
@@ -434,14 +434,18 @@ window.TEAM=(function(){
     const all=()=>[...os().added,...SXP.observations].filter(o=>!os().gone[o.id]).map(o=>({...o,...(os().set[o.id]||{})}));
     const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     return { iso,
-      // a draft is its writer's alone
-      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.at))),
+      // a draft is its writer's alone; the report is the directors' and the subject's Subject Advisors', and the tutor's
+      // once a director has shared it
+      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.shared))),
       // whose lessons this person may observe: a Subject Advisor their subject's tutors, a director every tutor
       tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(role==='sa'&&t.subject===SXP.team.sa.subject)).sort((a,b)=>a.tutor.localeCompare(b.tutor)),
       day:d=>day(new Date(d+'T00:00:00')),
-      total:o=>o.ratings.reduce((n,x)=>n+x,0),
-      // the newest observation of a tutor in a course says a follow-up is needed
-      followUps:done=>done.filter(o=>o.outcome===2&&!done.some(x=>x.tutor===o.tutor&&x.subject===o.subject&&x.lesson>o.lesson)),
+      // how many lines are ticked, of how many: "14 of 16 ticked"
+      count:o=>{ const t=(o.ticks||[]).flat(); return `${t.filter(Boolean).length} of ${SXP.observeForm.groups.reduce((n,g)=>n+g.ticks.length,0)} ticked`; },
+      // the day and the time of the observation: "Thursday 4 February at 17:00"
+      when:o=>day(new Date(o.lesson+'T00:00:00'))+(o.time?' at '+o.time:''),
+      // the reports no director has opened yet
+      unseen:()=>role==='director'?all().filter(o=>o.at&&!o.seen&&o.by!==DASH.me.name):[],
       set(id,v){ os().set[id]={...(os().set[id]||{}),...v}; keep(); },
       add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
       remove(id){ os().gone[id]=1; keep(); } };

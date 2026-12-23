@@ -1,6 +1,6 @@
 // Observations (page-observations.php): the line after a save; the observation checked before it is sent, as the
 // mock does it (the first part still empty is named and brought into view); a draft saved without leaving the page;
-// Remove Draft asking once more in place; and Observe A Lesson, the form over the page. Every form works without
+// Remove Draft and Share With The Tutor asking once more in place; and Observe A Lesson, the form over the page. Every form works without
 // this script, and the plugin checks everything again (inc/observe.php).
 (function(){
   'use strict';
@@ -15,15 +15,17 @@
   // ----- the observation's form -----
   const form=document.getElementById('ob-form'), say=document.getElementById('ob-say');
   if(form){
-    const cards=[...form.querySelectorAll('.as-q')], rated=cards.filter(c=>c.dataset.t), rest=cards.slice(rated.length);
+    const cards=[...form.querySelectorAll('.as-q')], first=cards[0], last=cards[cards.length-1];
     const tell=(t,at)=>{ cards.forEach(c=>c.classList.remove('miss')); if(say)say.textContent=t;
       if(at){ at.classList.add('miss'); at.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'}); } };
-    // the first part that is still empty, with the line that asks for it; a note under a rating is never needed
+    // the first part that is still empty, with the line that asks for it; no tick is ever needed
     function missing(){
-      for(const c of rated)if(!c.querySelector('input[type=radio]:checked'))return [`Please rate ${c.dataset.t} first.`,c];
-      if(!rest[0].querySelector('textarea').value.trim())return ['Please say what went well.',rest[0]];
-      if(!rest[1].querySelector('textarea').value.trim())return ['Please say what to work on.',rest[1]];
-      if(!rest[2].querySelector('input[type=radio]:checked'))return ['Please choose the outcome.',rest[2]];
+      const v=n=>form.elements[n], n=parseInt(v('number').value,10);
+      if(!v('topic').value.trim())return ['Please add the topic of the lesson.',first];
+      if(!(n>=1&&n<=+v('number').max))return ['Please add the lesson number.',first];
+      if(!v('time').value)return ['Please add the time of the observation.',first];
+      if(!form.querySelector('input[name=hours]:checked'))return ['Please choose the lesson duration.',first];
+      if(!v('comments').value.trim())return ['Please add your comments.',last];
       return null;
     }
     form.addEventListener('change',()=>{ if(say&&say.textContent)tell(''); });
@@ -48,6 +50,11 @@
     const drop=document.getElementById('ob-drop');
     if(drop)drop.addEventListener('click',e=>{ if(drop.getAttribute('form')==='ob-sure'){ e.preventDefault(); drop.setAttribute('form','ob-gone'); drop.textContent='Remove It For Good'; } });
   }
+
+  // Share With The Tutor asks once more where it stands
+  const share=document.getElementById('ob-share');
+  if(share)share.addEventListener('click',e=>{ if(share.getAttribute('form')==='ob-share-sure'){ e.preventDefault(); share.setAttribute('form','ob-share-go'); share.textContent='Share It Now'; share.classList.remove('btn-ghost');
+    const line=document.getElementById('ob-shared'); if(line&&share.dataset.sure)line.textContent=share.dataset.sure; } });
 
   // ----- Observe A Lesson, over the page -----
   const sheet=document.getElementById('ob-sheet'), start=document.getElementById('ob-start');

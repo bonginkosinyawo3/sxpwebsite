@@ -623,42 +623,52 @@ SXP.atps = (function(){
 })();
 
 // ---- Session observations ----
-// The owner, 5 Dec: Session observation is among a Subject Advisor's work; 23 Dec: build "the observation form", properly.
-// The owner has not sent a form for observing a session, so this one is Proposed: Subject Knowledge, Communication Skills and
-// Learner-Centred Approach are asked and levelled in the words of the owner's demo video form (SXP.reviewForm), and Lesson
-// Preparation and Use Of The Online Classroom are Claude's. levels run from 5 down to 1.
-SXP.observeForm = (function(){
-  const R=SXP.reviewForm.criteria;
-  return {
-    criteria:[
-      { t:'Lesson Preparation', q:'How well was the lesson prepared, and did it follow the class plan and the ATP?',
-        levels:['Fully prepared: the class plan was posted and followed, and the lesson is on track with the ATP','Well prepared, with small departures from the class plan or the ATP','Prepared, but the lesson drifted from the class plan or is behind the ATP','Little sign of preparation, and no class plan was posted','Not prepared for the lesson'] },
-      R[2], R[1], R[3],
-      { t:'Use Of The Online Classroom', q:'How well does the tutor use the screen, the pen and the time?',
-        levels:['Clear on-screen writing throughout, a steady pace, and the lesson started and ended on time','Clear writing and good use of the screen, and on time','Writing or screen sharing was inconsistent, or the lesson ran over','Limited on-screen writing or interaction, and the time was poorly used','No writing or visual explanation, or the lesson started late or ended early'] }
-    ],
-    outcomes:['Meets the standard','Meets the standard with support','Follow-up observation needed']
-  };
-})();
+// The owner's Lesson Observation form (23 Dec, assets/reference-docs/lesson-observation-form.png): the lesson's details, then
+// "tick all that apply" under Slide Material and Lesson Proceeding, then the Subject Advisor's comments. The lines are the
+// owner's, with the spelling slips put right. "The report is mostly to us directors from the subject advisor."
+SXP.observeForm = {
+  groups:[
+    { t:'Slide Material', ticks:[
+      'SXP slide template is used',
+      'Cover page clearly indicates the topic of the lesson and the lesson number',
+      'Learning outcomes clearly indicated on the second slide',
+      'Learning outcomes match the lesson plan\'s learning outcomes',
+      'Learning outcomes presented in a learner-friendly manner',
+      'Font used is easy for learners to see, even when viewed on a cellphone',
+      'Text is adequate and not distracting, and learners can easily follow',
+      'Examples of problems or questions clearly presented on the slide material',
+      'Problems are specific to the concept taught: a few are presented, not a long list that may exhaust learners' ] },
+    { t:'Lesson Proceeding', ticks:[
+      'Tutor warmly invites learners to the lesson, for example with a greeting, an ice-breaker or small talk',
+      'Tutor is audible and clearly explains concepts to learners',
+      'Tutor takes questions and checks if learners understand concepts',
+      'Tutor promotes learner engagement by asking questions or presenting problems for learners to do on their own during or after the lesson',
+      'Tutor\'s pace is adequate and learners can follow through the lesson',
+      'Lesson addresses the learning objectives',
+      'Tutor gives learners a break of at least 5 minutes' ] }
+  ],
+  hours:['1 Hour','2 Hours']
+};
 // Whose lessons can be observed, each with the subject of the course.
 SXP.observeTutors = [ { tutor:'Lerato Khumalo', subject:'Life Sciences' }, { tutor:'Kagiso Molefe', subject:'Mathematics' } ];
-// Each observation: the course's subject, the tutor, who observed, the day of the lesson, and once it is submitted (at): the five
-// ratings in the order of SXP.observeForm.criteria, a note for any of them, what went well, what to work on, and the outcome (its
-// place in SXP.observeForm.outcomes). read: when the tutor first opened it. draft: what is filled in so far. Everyone is made up.
+// Each observation: the course's subject, the tutor, who observed, the day of the lesson, and once it is submitted (at): the
+// topic, the lesson number, the duration (hours: 1 or 2), the time of the observation, the ticks of each group in the order of
+// SXP.observeForm.groups, and the comments. seen: when a director first opened the report, and who (seenBy). shared: when a
+// director shared it with the tutor; read: when the tutor first opened it. draft: what is filled in so far. Everyone is made up.
 SXP.observations = [
-  { id:3, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-08', draft:{ ratings:[4,null,null,null,null], notes:['The class plan was posted the day before.','','','',''] } },
-  { id:2, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-04', at:new Date(2027,1,4,19,30).getTime(), ratings:[4,5,4,4,3],
-    notes:['The class plan was posted and followed. One week behind the ATP after the practical.','Accurate throughout, and the IEB and CAPS differences were pointed out.','','She asked each learner a question before moving on.','The lesson ran ten minutes over.'],
-    well:'Clear explanations of the plant groups, and every learner was drawn in by name. The diagrams were drawn live with the pen.',
-    work:'Keep an eye on the time: leave the last ten minutes for questions, and end on the half hour.', outcome:0 },
-  { id:1, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-01-21', at:new Date(2027,0,21,18,45).getTime(), ratings:[3,4,3,3,3],
-    notes:['No class plan was posted for this lesson.','','','',''],
-    well:'Good subject knowledge, and a calm manner with the class.',
-    work:'Post the class plan before each lesson, and stop to check that the class is following before a new idea.', outcome:1, read:new Date(2027,0,22,8,10).getTime() },
-  { id:4, subject:'Mathematics', tutor:'Kagiso Molefe', by:'Thandiwe Sibiya', lesson:'2027-02-03', at:new Date(2027,1,3,20,5).getTime(), ratings:[2,4,3,2,2],
-    notes:['No class plan was posted, and the lesson is two weeks behind the ATP.','','','Questions from the class were left to the end and then cut short.','The working was typed, which made the steps hard to follow.'],
-    well:'The content was correct, and the worked examples were well chosen.',
-    work:'Use the writing pad for every worked example, and post the class plan. I will observe again within two weeks.', outcome:2, read:new Date(2027,1,4,7,30).getTime() }
+  { id:3, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-08',
+    draft:{ topic:'Biodiversity of animals: body plans', number:6, hours:1, time:'', ticks:[[1,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,0]], comments:'' } },
+  { id:2, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-02-04', at:new Date(2027,1,4,19,30).getTime(),
+    topic:'Biodiversity of plants: the four plant groups', number:5, hours:1, time:'17:00', ticks:[[1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,0]],
+    comments:'A well prepared lesson. The slides followed the template and the outcomes matched the lesson plan. Every learner was drawn in by name, and the diagrams were drawn live with the pen.\n\nThe practice slide listed twelve problems, which was too many for one hour, and the lesson ran ten minutes over with no break. I have asked Lerato to keep to five problems and to plan the break.',
+    seen:new Date(2027,1,5,8,15).getTime(), seenBy:'Sizwe Ndlovu', shared:new Date(2027,1,5,8,20).getTime() },
+  { id:1, subject:'Life Sciences', tutor:'Lerato Khumalo', by:'Palesa Mokoena', lesson:'2027-01-21', at:new Date(2027,0,21,18,45).getTime(),
+    topic:'Biodiversity and classification: the five kingdoms', number:2, hours:1, time:'17:00', ticks:[[1,1,0,0,1,1,1,1,1],[1,1,0,1,1,1,1]],
+    comments:'Good subject knowledge and a calm manner with the class. The learning outcomes were not on the second slide and did not match the lesson plan. Lerato moved on to a new idea without checking that the class was following.',
+    seen:new Date(2027,0,22,8,10).getTime(), seenBy:'Sizwe Ndlovu', shared:new Date(2027,0,22,8,30).getTime(), read:new Date(2027,0,22,14,20).getTime() },
+  { id:4, subject:'Mathematics', tutor:'Kagiso Molefe', by:'Thandiwe Sibiya', lesson:'2027-02-03', at:new Date(2027,1,3,20,5).getTime(),
+    topic:'Number patterns: arithmetic sequences', number:4, hours:2, time:'18:00', ticks:[[0,1,1,1,0,0,1,1,0],[1,1,0,0,1,1,0]],
+    comments:'The content was correct and the worked examples were well chosen. The slides were not on the SXP template and the font was too small to read on a cellphone. Questions from the class were left to the end and then cut short, and there was no break in the two hours. I will observe again within two weeks.' }
 ];
 
 // ---- Marking ----
