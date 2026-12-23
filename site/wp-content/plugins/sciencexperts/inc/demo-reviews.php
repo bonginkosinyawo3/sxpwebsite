@@ -437,6 +437,9 @@ function sxp_demo_outcome_save( $id, $me, $outcome ) {
 		)
 	);
 	sxp_applicant_mail_outcome( sxp_application_get( $id ) );
+	if ( function_exists( 'sxp_did' ) ) {
+		sxp_did( 'Applications', 'Gave the outcome of the demo review of application ' . $id . ': ' . sxp_demo_form()['outcomes'][ $outcome ] . '.', (int) $me );
+	}
 	return 'outcome';
 }
 
@@ -475,6 +478,9 @@ function sxp_demo_tutor_open( $id ) {
 	}
 	sxp_application_set( $id, array( 'tutor_at' => (string) sxp_now()->getTimestamp() ) );
 	sxp_applicant_mail_tutor( $record );
+	if ( function_exists( 'sxp_did' ) ) {
+		sxp_did( 'Applications', 'Opened the tutor dashboard for application ' . $id . ( '' !== trim( (string) $record['job_title'] ) ? ', ' . trim( (string) $record['job_title'] ) : '' ) . '.' );
+	}
 	return 'tutor';
 }
 

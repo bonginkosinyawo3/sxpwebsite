@@ -173,6 +173,10 @@
 #      kept for the directors (pay-cases.js); the page and every form against the mock's payments.html at five
 #      screen sizes, Find A Learner as it is typed, and the forms with JavaScript off (compare-payments.js, which
 #      serves the pages itself on a spare port)
+#  41. The directors' Overview (owner, 23 Dec): who gets the page; The Year's numbers against records counted by
+#      hand, and the month on a director's Home; Team, with when each last logged in; Activity, with the line kept
+#      for each thing the office does and what a line leaves out (over-cases.js); the three parts against the
+#      mock's overview.html at five screen sizes, and Show with JavaScript off (compare-overview.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -235,6 +239,7 @@ node "$HERE/applicant-cases.js" "$THEME" "$OUT/applicant-cases" || true
 node "$HERE/team-cases.js" "$THEME" "$OUT/team-cases" || true
 node "$HERE/va-cases.js" "$THEME" "$OUT/va-cases" || true
 node "$HERE/pay-cases.js" "$THEME" "$OUT/pay-cases" || true
+node "$HERE/over-cases.js" "$THEME" "$OUT/over-cases" || true
 node "$HERE/formula-cases.js" "$THEME" "$OUT/formula-cases" || true
 node "$HERE/plan-cases.js" "$THEME" "$OUT/plan-cases" || true
 node "$HERE/eye-cases.js" "$THEME" "$OUT/eye-cases" || true
@@ -277,6 +282,7 @@ node "$HERE/compare-eye.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-reviews.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-task-log.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-payments.js" "$THEME" "$ROOT" "$OUT/shots" || true
+node "$HERE/compare-overview.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/compare-planner.js" "$THEME" "$ROOT" "$OUT/shots" || true
 node "$HERE/check-motion.js" "$OUT/shots" || true
 pkill -f "http.server 8765" || true

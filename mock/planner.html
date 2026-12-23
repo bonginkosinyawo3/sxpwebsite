@@ -391,7 +391,7 @@ window.TEAM=(function(){
   const theirs=()=>{ const rows=waits(), y=O.year, m=y.months[y.months.length-1];
     return `<section class="sec"><div class="sec-head"><h2>Waiting For The VAs</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(r=>waitRow({...r,ghost:true,p:r.p+' '+ago(r.since)})).join('')}</ul>`:'<div class="card ann-none">Nothing is waiting for the VAs.</div>'}</section>
     <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>
-    <section class="sec"><div class="sec-head"><h2>${m.m}</h2><a href="overview.html">View Overview</a></div><div class="card nums"><div><b>${fmt(m.in)}</b><span>Received</span></div><div><b>${y.packages}</b><span>Packages Running</span></div><div><b>${behind().length}</b><span>Behind On Payment</span></div><div><b>${y.registered}</b><span>Registered This Year</span></div></div></section>`; };
+    <section class="sec"><div class="sec-head"><h2>${m.m}</h2><a href="overview.html">View Overview</a></div><div class="card nums"><div><b>${fmt(m.in)}</b><span>Received</span></div><div><b>${y.packages}</b><span>Packages Running</span></div><div><b>${behind().length}</b><span>Behind On Payment</span></div><div><b>${y.registered}</b><span>Registered For ${y.name}</span></div></div></section>`; };
   // What waits for a tutor: the live lessons of the next seven days with no class plan, and a task log that was sent back.
   function tutorWaits(){
     const rows=[], up=lessons(7).filter(l=>{ const p=plan(l); return !(p&&p.topic); });

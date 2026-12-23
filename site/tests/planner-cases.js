@@ -169,7 +169,7 @@ v = open('advisor');
 same(menu(v.html), 'home,reviews,tasklog,planner,courses,timetable,announcements,resources', "a Subject Advisor's menu");
 expect(adds(v.html), 'a Subject Advisor has Add Event');
 v = open('staff');
-same(menu(v.html), 'home,plans,reviews,tasklog,planner,courses,live,timetable,announcements,resources', "an administrator's menu");
+same(menu(v.html), 'home,plans,reviews,payments,tasklog,planner,overview,courses,live,timetable,announcements,resources', "an administrator's menu");
 expect(adds(v.html), 'an administrator has Add Event');
 v = open(`made${DIRECTOR}`);
 expect(adds(v.html) && /<h1>Year Planner<\/h1>/.test(v.html), 'a director has the page, with Add Event');

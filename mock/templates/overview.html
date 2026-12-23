@@ -27,6 +27,7 @@
 // The Year: the totals. Team: everyone on the team, what each is and may reach, and when each last logged in.
 // Activity: what the VAs and the directors did with money and with people's records, who did it and when.
 // Everyone and every number is made up. Proposed.
+// The live page is the theme's page-overview.php, and is held against this one by site/tests/compare-overview.js.
 (function(){
   const O=TEAM.office, esc=TEAM.esc, fmt=TEAM.fmt, box=document.getElementById('over'), Y=SXP.office.year;
   if(!O.dir){ location.replace('team.html'); return; }
@@ -35,28 +36,29 @@
   let tab=TABS.some(t=>t[0]===asked)?asked:'year', kind='';
   const at=t=>TEAM.at(new Date(t));
   const num=(n,w)=>`<div><b>${n}</b><span>${w}</span></div>`;
+  const none=w=>`<div class="card ann-none">${w}</div>`;
 
   function draw(){
     let html=`<div class="pl-tools pay-tools"><div class="pl-seg pay-seg">${TABS.map(t=>`<a href="#" data-tab="${t[0]}"${tab===t[0]?' aria-current="true"':''}>${t[1]}</a>`).join('')}</div>${tab==='team'?'<div class="pl-acts"><a class="btn btn-blue" href="#" data-lms>Add Someone</a></div>':''}</div>`;
     if(tab==='year'){
-      const top=Math.max(...Y.classes.map(c=>c[1])), pay=Y.tutorPay;
-      html+=`<section class="sec"><div class="sec-head"><h2>2027 So Far</h2></div>
+      const top=Math.max(1,...Y.classes.map(c=>c[1])), pay=Y.tutorPay;
+      html+=`<section class="sec"><div class="sec-head"><h2>${Y.name} So Far</h2></div>
           <div class="card nums">${num(Y.registered,'Registered')}${num(Y.paidFee,'Registration Fee Paid')}${num(Y.packages,'Packages Running')}${num(O.behind().length,'Behind On Payment')}</div></section>
         <section class="sec"><div class="sec-head"><h2>Payments By Month</h2><a href="payments.html?tab=history">View Payments</a></div>
-          <div class="card pays hist">${Y.months.slice().reverse().map(m=>`<div class="pay-row"><div><h3>${m.m}</h3><p>${m.n} payments.${m.back?` ${fmt(m.back)} refunded.`:''}</p></div><div class="pay-amt">${fmt(m.in)}</div><span></span></div>`).join('')}</div></section>
+          ${Y.months.length?`<div class="card pays hist">${Y.months.slice().reverse().map(m=>`<div class="pay-row"><div><h3>${m.m}</h3><p>${m.n===1?'1 payment.':m.n+' payments.'}${m.back?` ${fmt(m.back)} refunded.`:''}</p></div><div class="pay-amt">${fmt(m.in)}</div><span></span></div>`).join('')}</div>`:none('No payments yet.')}</section>
         <section class="sec"><div class="sec-head"><h2>Tutor Pay</h2><a href="task-log.html">View Task Logs</a></div>
           <div class="card nums two">${num(fmt(pay.approved),'Approved For '+pay.month)}${num(fmt(pay.paid),'Marked As Paid')}</div></section>
         <section class="sec"><div class="sec-head"><h2>Learners In Each Class</h2></div>
-          <div class="card ov-bars">${Y.classes.map(c=>`<div class="ov-bar"><span>${c[0]}</span><i><em style="width:${Math.round(c[1]/top*100)}%"></em></i><b>${c[1]}</b></div>`).join('')}</div></section>`;
+          ${Y.classes.length?`<div class="card ov-bars">${Y.classes.map(c=>`<div class="ov-bar"><span>${c[0]}</span><i><em style="width:${Math.round(c[1]/top*100)}%"></em></i><b>${c[1]}</b></div>`).join('')}</div>`:none('No learner is in a class yet.')}</section>`;
     } else if(tab==='team'){
-      html+=`<section class="sec"><div class="sec-head"><h2>Everyone On The Team</h2></div><ul class="card as-rows">${SXP.office.people.map(p=>`<li class="as-row no-ic"><div><h3>${esc(p.name)}</h3><p>${p.is}. ${p.is==='Tutor'||p.is==='Subject Advisor'?p.can:'May reach: '+p.can.toLowerCase()}. Last logged in ${TEAM.stamp(new Date(p.last))}.</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>Change</a></div></li>`).join('')}</ul></section>`;
+      html+=`<section class="sec"><div class="sec-head"><h2>Everyone On The Team</h2></div><ul class="card as-rows">${SXP.office.people.map(p=>`<li class="as-row no-ic"><div><h3>${esc(p.name)}</h3><p>${p.is}. ${p.is==='Tutor'||p.is==='Subject Advisor'?p.can:'May reach: '+p.can.toLowerCase()}. ${p.last?`Last logged in ${TEAM.stamp(new Date(p.last))}.`:'No log in noted yet.'}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>Change</a></div></li>`).join('')}</ul></section>`;
     } else {
       const kinds=[...new Set(O.did().map(d=>d.kind))].sort(), list=O.did().filter(d=>!kind||d.kind===kind);
       html+=`<section class="sec"><div class="sec-head"><h2>What Was Done</h2></div>
         <div class="field pay-find"><label for="ov-kind">Show</label><select id="ov-kind"><option value="">Everything</option>${kinds.map(k=>`<option${k===kind?' selected':''}>${k}</option>`).join('')}</select></div>
-        <ul class="card as-rows">${list.map(d=>`<li class="as-row no-ic"><div><h3>${esc(O.who(d.by))}</h3><p>${esc(d.what)}</p></div><div class="act"><span class="ov-when">${at(d.at)}</span></div></li>`).join('')}</ul></section>`;
+        ${list.length?`<ul class="card as-rows">${list.map(d=>`<li class="as-row no-ic"><div><h3>${esc(O.who(d.by))}</h3><p>${esc(d.what)}</p></div><div class="act"><span class="ov-when">${at(d.at)}</span></div></li>`).join('')}</ul>`:none('Nothing has been noted yet.')}</section>`;
     }
-    box.innerHTML=html+`<p class="mock-tools">Mock only. Everyone and every number here is made up. On the live site Change and Add Someone open the account in WP Admin, already logged in; a VA is an account with the role Virtual Assistant, and a Payments VA has Payments ticked as well. Activity keeps what was done with money, registrations, applications, the timetable, announcements and the team.</p>`;
+    box.innerHTML=html+`<p class="mock-tools">Mock only. Everyone and every number here is made up. On the live site Change and Add Someone open the account in WP Admin, already logged in; a VA is an account with the role Virtual Assistant, and a Payments VA has Payments ticked as well. Activity keeps what was done with money, registrations, applications, the timetable, announcements, task logs and the team, for 400 days.</p>`;
   }
   box.addEventListener('click',e=>{ const t=e.target.closest('[data-tab]'); if(!t)return; e.preventDefault(); tab=t.dataset.tab; history.replaceState(null,'','?tab='+tab); draw(); });
   box.addEventListener('change',e=>{ if(e.target.id==='ov-kind'){ kind=e.target.value; draw(); } });

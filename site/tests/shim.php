@@ -2594,8 +2594,11 @@ do_action( 'init' );
 
 // A scheduled job, run in place of a visit.
 if ( $shim['cron'] ) {
-	list( $shim_hook, $shim_id ) = explode( ':', $shim['cron'] );
-	do_action( $shim_hook, (int) $shim_id );
+	// What follows the colon is handed to the job: a number, or words (the login of someone who logs in).
+	$shim_job  = explode( ':', $shim['cron'], 2 );
+	$shim_hook = $shim_job[0];
+	$shim_id   = (string) ( $shim_job[1] ?? '' );
+	do_action( $shim_hook, preg_match( '/^-?\d*$/', $shim_id ) ? (int) $shim_id : $shim_id );
 	file_put_contents( $shim['out'], "CRON $shim_hook\n" );
 	exit( empty( $GLOBALS['shim_notices'] ) ? 0 : 1 );
 }

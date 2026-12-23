@@ -35,7 +35,7 @@ function sxp_overview_most() {
  *
  * @param string $year The year of the classes, as on a registration: "2027".
  * @return array registrations (status words => count), registered (the total), packages (state words => count),
- *               package_total, behind (each: sub, learner, says, cents), months (Y-m => array( count, cents )),
+ *               package_total, running (packages whose classes are open today), behind (each: sub, learner, says, cents), months (Y-m => array( count, cents )),
  *               income (cents), classes (each: key, title, learners), learners (accounts in at least one class),
  *               clipped (true when a kind has more records than sxp_overview_most()).
  */
@@ -46,6 +46,7 @@ function sxp_overview_view( $year ) {
 		'registered'    => 0,
 		'packages'      => array(),
 		'package_total' => 0,
+		'running'       => 0,
 		'behind'        => array(),
 		'months'        => array(),
 		'income'        => 0,
@@ -96,6 +97,10 @@ function sxp_overview_view( $year ) {
 		$state = sxp_sub_admin_state( $sub );
 		$view['packages'][ $state[0] ] = ( $view['packages'][ $state[0] ] ?? 0 ) + 1;
 		++$view['package_total'];
+		// A package runs while its classes are open: also in the days of grace, and to the end of a cancelled month.
+		if ( sxp_sub_is_open( $sub ) ) {
+			++$view['running'];
+		}
 		$payments = sxp_sub_payments( (int) $sub['id'] );
 		if ( in_array( $state[0], array( 'Payment Failed', 'Classes Closed' ), true ) ) {
 			$due              = sxp_sub_due_payment( $sub, $payments );

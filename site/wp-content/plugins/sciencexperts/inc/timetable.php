@@ -602,6 +602,9 @@ add_action(
 			$all['slots'] = $kept;
 		}
 		update_option( 'sxp_timetable', $all, false );
+		if ( function_exists( 'sxp_did' ) ) {
+			sxp_did( 'Timetable', 'dates' === $tab ? 'Saved the first and last day of lessons and the breaks.' : 'Saved the timetable of ' . $sets[ $tab ][2] . '.' );
+		}
 		wp_safe_redirect( sxp_timetable_admin_url( $tab, array( 'sxp_saved' => '1' ) ) );
 		exit;
 	}

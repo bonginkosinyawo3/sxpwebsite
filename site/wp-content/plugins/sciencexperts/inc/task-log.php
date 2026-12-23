@@ -1328,6 +1328,10 @@ function sxp_log_handle() {
 			return;
 		}
 		sxp_log_mail_paid( $sheet );
+		if ( function_exists( 'sxp_did' ) ) {
+			$whose = get_userdata( (int) $owner );
+			sxp_did( 'Task Logs', 'Marked the ' . sxp_log_month_name( $month ) . ' task log of ' . ( $whose ? $whose->display_name : 'someone no longer on the site' ) . ' as paid.' );
+		}
 		nocache_headers();
 		wp_safe_redirect( sxp_page_url( 'tasklog', array( 'who' => (string) $owner, 'month' => $month, 'did' => 'paid' ) ) );
 		exit;
@@ -1400,6 +1404,10 @@ function sxp_log_handle() {
 			return;
 		}
 		sxp_log_mail_decided( $sheet, $decision );
+		if ( function_exists( 'sxp_did' ) ) {
+			$whose = get_userdata( (int) $owner );
+			sxp_did( 'Task Logs', ( 'approved' === $what ? 'Approved' : 'Rejected' ) . ' the ' . sxp_log_month_name( $month ) . ' task log of ' . ( $whose ? $whose->display_name : 'someone no longer on the site' ) . '.' );
+		}
 		nocache_headers();
 		wp_safe_redirect( sxp_page_url( 'tasklog', array( 'who' => (string) $owner, 'month' => $month, 'did' => $what ) ) );
 		exit;

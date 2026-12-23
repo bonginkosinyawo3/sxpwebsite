@@ -174,10 +174,18 @@ function sxp_va_profile_save( $user_id ) {
 	if ( ! sxp_is_va( $user_id ) ) {
 		return;
 	}
+	$had  = sxp_is_payments_va( $user_id );
+	$user = get_userdata( $user_id );
 	if ( '' !== sxp_posted( 'sxp_va_payments' ) ) {
 		update_user_meta( $user_id, 'sxp_va_payments', '1' );
+		if ( ! $had && $user && function_exists( 'sxp_did' ) ) {
+			sxp_did( 'Team', 'Ticked Payments for ' . $user->display_name . '.' );
+		}
 	} else {
 		delete_user_meta( $user_id, 'sxp_va_payments' );
+		if ( $had && $user && function_exists( 'sxp_did' ) ) {
+			sxp_did( 'Team', 'Took the Payments tick off ' . $user->display_name . '.' );
+		}
 	}
 }
 add_action( 'personal_options_update', 'sxp_va_profile_save' );

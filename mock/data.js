@@ -574,7 +574,8 @@ SXP.reviewForm = {
 // refunds: asked (waits for a director), approved (to pay back), paid (paid back) or declined. by: who recorded it (SXP.office.people).
 // payments: the latest package payments and registration fees, family by family, newest first. A payment that failed shows when the
 // card was last tried and what is due (the late fee joins it a day after the billing date). No totals here: those are the directors' (overview).
-// did: what the office did, for the directors' Activity. people: the office, for the directors' Team.
+// did: what the office did, for the directors' Activity, worded as the live site words each line (the plugin's inc/oversight.php).
+// people: the office, for the directors' Team.
 (function(){
   const t=(y,m,d,h,i)=>new Date(y,m-1,d,h||0,i||0).getTime();
   SXP.office = {
@@ -616,18 +617,18 @@ SXP.reviewForm = {
       { id:33, name:'Ayanda Mkhize', is:'Tutor', can:'CAPS Grade 11 Physical Sciences', last:t(2027,1,29,9,40) }
     ],
     did:[
-      { at:t(2027,2,9,8,41), by:3, kind:'Payments', what:'Marked the January task log of Thandiwe Sibiya as paid.' },
-      { at:t(2027,2,9,8,12), by:1, kind:'Timetable', what:'Moved CAPS Grade 11 Mathematics on Thursday 11 February to 17:00, and told the class.' },
+      { at:t(2027,2,9,8,41), by:3, kind:'Task Logs', what:'Marked the January 2027 task log of Thandiwe Sibiya as paid.' },
+      { at:t(2027,2,9,8,12), by:1, kind:'Timetable', what:'Changed one day: The CAPS Grade 11 Mathematics lesson of Thursday 11 February has moved to Thursday 11 February, 17:00 to 18:30. The class was told.' },
       { at:t(2027,2,8,16,2), by:1, kind:'Applications', what:'Shortlisted application 104, Gr. 11 CAPS Mathematics Tutor.' },
       { at:t(2027,2,8,11,30), by:3, kind:'Payments', what:'Recorded a refund of R500 for Ayesha Patel. It waits for a director.' },
-      { at:t(2027,2,8,9,3), by:1, kind:'Announcements', what:'Posted "Mid-term break", to every learner and parent, with an email.' },
-      { at:t(2027,2,5,14,22), by:3, kind:'Payments', what:'Confirmed the proof of payment for REG-1039.' },
+      { at:t(2027,2,8,9,3), by:1, kind:'Announcements', what:'Posted the announcement "Mid-term break".' },
+      { at:t(2027,2,5,14,22), by:3, kind:'Payments', what:'Confirmed the Proof of Payment for REG-1039.' },
       { at:t(2027,2,2,16,20), by:2, kind:'Payments', what:'Approved the refund of R300 for Thando Zwane.' },
       { at:t(2027,2,2,9,0), by:3, kind:'Payments', what:'Recorded a refund of R300 for Thando Zwane. It waits for a director.' },
       { at:t(2027,2,1,10,15), by:2, kind:'Team', what:'Ticked Payments for Busisiwe Radebe.' }
     ],
     // the directors' Overview: the year so far
-    year:{ registered:86, paidFee:79, packages:61, behind:2, ended:4,
+    year:{ name:2027, registered:86, paidFee:79, packages:61, behind:2, ended:4,
       months:[ {m:'January 2027', in:41350, n:68, back:125}, {m:'February 2027', in:17900, n:27, back:300} ],
       classes:[ ['CAPS Grade 10 Mathematics',9],['CAPS Grade 10 Life Sciences',6],['CAPS Grade 11 Mathematics',14],['CAPS Grade 11 Life Sciences',11],['CAPS Grade 11 Physical Sciences',12],['CAPS Grade 12 Mathematics',16],['CAPS Grade 12 Physical Sciences',13],['IEB Grade 12 Mathematics',7],['IEB Grade 12 Life Sciences',5] ],
       tutorPay:{ month:'January 2027', approved:18450, paid:12300 } }

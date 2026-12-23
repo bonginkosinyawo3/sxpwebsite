@@ -537,6 +537,10 @@ add_action(
 		$kept[] = $read['change'];
 		update_option( 'sxp_timetable_changes', $kept, false );
 		$told = ( '1' === $read['rows']['tell'] ) ? sxp_change_tell( $read['change'] ) : 0;
+		if ( function_exists( 'sxp_did' ) ) {
+			$known = sxp_courses_expected();
+			sxp_did( 'Timetable', 'Changed one day: ' . sxp_change_says( $read['change'], (string) ( $known[ $read['change']['course'] ]['title'] ?? '' ) ) . ( $told ? ' The class was told.' : '' ) );
+		}
 		wp_safe_redirect( sxp_timetable_admin_url( 'changes', array( 'sxp_saved' => $told ? 'told' : 'change' ) ) );
 		exit;
 	}
@@ -551,12 +555,19 @@ add_action(
 		check_admin_referer( 'sxp_remove_change' );
 		$id   = sxp_timetable_sent( 'id' );
 		$kept = array();
+		$gone = null;
 		foreach ( sxp_timetable_changes() as $saved ) {
 			if ( $saved['id'] !== $id ) {
 				$kept[] = $saved;
+			} else {
+				$gone = $saved;
 			}
 		}
 		update_option( 'sxp_timetable_changes', $kept, false );
+		if ( $gone && function_exists( 'sxp_did' ) ) {
+			$known = sxp_courses_expected();
+			sxp_did( 'Timetable', 'Removed a change for one day: ' . sxp_change_says( $gone, (string) ( $known[ $gone['course'] ]['title'] ?? '' ) ) );
+		}
 		wp_safe_redirect( sxp_timetable_admin_url( 'changes', array( 'sxp_saved' => 'removed' ) ) );
 		exit;
 	}

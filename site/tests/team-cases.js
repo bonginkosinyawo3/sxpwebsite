@@ -105,7 +105,7 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,plans,reviews,payments,tasklog,planner,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,reviews,payments,tasklog,planner,overview,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="live" href="\/live-lessons\/"><svg[\s\S]*?<\/svg>Live Lessons<\/a>/.test(v.html), 'Live Lessons is not in an administrator\'s menu');
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
@@ -113,7 +113,7 @@ expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ step
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
 expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
-expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Payments /payments/', 'Task Logs /task-log/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'Settings /wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
+expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Payments /payments/', 'Task Logs /task-log/', 'Overview /overview/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'Settings /wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
 // nothing of a learner's Home: no tour, no Account Settings or Subscription in the profile menu. The next live lesson
 // of any course comes first, with View All and Join On Teams, which cannot be pressed yet and carries no link
 // (owner, 19 Dec: administrators "see and access everything, so courses, meeting links, timetables, everything")
@@ -161,7 +161,7 @@ for (const who of ['learner', 'parent']) {
 for (const who of ['staff', 'tutor', 'advisor']) expect(sentTo(visit('assessments', [`user=${who}`])) === '/dashboard/', `${who} on assessments was not sent Home`);
 const asked = html => [...html.matchAll(/<details class="fold"><summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
 const HELP = {
-  staff: ['How does an applicant become a tutor?', 'Where do I change the timetable or a Teams link?', 'How do I cancel, move or add one lesson?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'Where do I check a Proof of Payment?', 'What happens when a package payment fails?', 'How does a refund work?', 'How do I approve a task log?', 'How do I make someone a VA?', 'How do I change my details or my password?'],
+  staff: ['How does an applicant become a tutor?', 'Where do I change the timetable or a Teams link?', 'How do I cancel, move or add one lesson?', 'Where do I post an announcement?', 'How do I see who is in a class?', 'Where do I check a Proof of Payment?', 'What happens when a package payment fails?', 'How does a refund work?', 'How do I approve a task log?', 'How do I make someone a VA?', 'Where do I see what the VAs did?', 'Where are the totals?', 'How do I change my details or my password?'],
   tutor: ['How do I join my live lesson?', 'How do I post a class plan?', 'Who is in my class?', 'How do I send an announcement to my class?', 'Where do I add or change lessons, quizzes and assignments?', 'How do I type a formula?', 'What if one of my lessons must move or be cancelled?', 'How do I say which live lesson a recording is of?', 'Where do I mark work?', 'How do I log my hours and get paid?', 'How do I change my details or my password?'],
   advisor: ['How do I review a demo video?', 'How do I join a live lesson of my subject?', 'How do I see who is in a class?', 'How do I log my tasks and get paid?', 'How do I add an event to the planner?', 'How do I change my details or my password?'],
 };
@@ -193,7 +193,7 @@ expect(shortcuts(v.html).join(' | ') === 'Go To Tutor LMS /dashboard/my-courses 
 v = visit('resources', ['user=tutor']);
 expect(topLink(v.html) === '' && !/edit-link|wp-admin/.test(v.html), 'a kept-out tutor is offered Add Resource or Edit');
 v = visit('dashboard', ['user=staff']);
-expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 12, 'an administrator is kept out too');
+expect(rows(section(v.html, 'My Courses'))[0].links[1] === `Edit In Tutor LMS [edit-link] ${BUILDER(M.ids['Mathematics'])}` && shortcuts(v.html).length === 13, 'an administrator is kept out too');
 
 // ---------- what waits: the demo videos ----------
 // Three applications with a demo video: Life Sciences still with the Subject Advisor and late, Mathematics with the

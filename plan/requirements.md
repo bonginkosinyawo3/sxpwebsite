@@ -403,6 +403,15 @@ The owner's words: "make our directors dashboard comprehensive to include all fu
 - Team: everyone on the team, what each is and may do, and when each last logged in.
 - Activity: what the office did with money and with people's records, who did it and when.
 
+**Built 23 Dec** as the Overview page (how it works: `site/README.md`, "How the Overview goes"). Claude's choices, for the owner to confirm:
+- "Packages Running" counts a package while its classes are open, also in the days of grace.
+- "Payments By Month" is what came in (package payments and registration fees); what was paid back is said beside it and not taken off.
+- Tutor pay is shown for last month only.
+- A log in is noted for the team only, and only from the day this is deployed.
+- Activity keeps each line for 400 days.
+
+**Not built yet:** document banks; analytics beyond these counts (for example how many learners watch recordings, or which classes are joined most).
+
 ## 8. Live classes
 - Currently **Microsoft Teams**. Do not move to Zoom unless benefits clearly outweigh the cost (many learners).
 

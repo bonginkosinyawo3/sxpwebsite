@@ -138,7 +138,7 @@ same(menu(v.html), 'home,reviews,tasklog,planner,courses,timetable,announcements
 expect(/<h1>Task Log<\/h1>/.test(v.html) && /<h2>Tasks<\/h2>/.test(v.html), "a Subject Advisor's page");
 for (const who of ['staff', `made${DIRECTOR}`]) {
   v = visit([`user=${who}`]);
-  same(menu(v.html), 'home,plans,reviews,tasklog,planner,courses,live,timetable,announcements,resources', `the menu of ${who}`);
+  same(menu(v.html), 'home,plans,reviews,payments,tasklog,planner,overview,courses,live,timetable,announcements,resources', `the menu of ${who}`);
   expect(/<h1>Task Logs<\/h1>/.test(v.html) && part(v.html, 'data-key="tasklog"', '</a>').endsWith('</svg>Task Logs'), `the page and menu link of ${who}`);
 }
 // on a phone the Task Log is under More: it is not in the bar

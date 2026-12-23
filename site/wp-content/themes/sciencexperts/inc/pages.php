@@ -41,6 +41,7 @@ function sxp_pages() {
 		'task-log'          => 'Task Log',
 		'planner'           => 'Year Planner',
 		'payments'          => 'Payments',
+		'overview'          => 'Overview',
 	) + sxp_legal_pages();
 }
 

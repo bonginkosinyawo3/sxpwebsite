@@ -121,6 +121,7 @@ function sxp_dash_own_pages() {
 		'task-log'      => 'tasklog',
 		'planner'       => 'planner',
 		'payments'      => 'payments',
+		'overview'      => 'overview',
 	);
 }
 
@@ -185,6 +186,13 @@ function sxp_dash_payments() {
 }
 
 /**
+ * Does the person logged in have Overview? A director alone (the plugin's inc/oversight.php).
+ */
+function sxp_dash_overview() {
+	return sxp_dash_is_team() && function_exists( 'sxp_oversight_tabs' ) && current_user_can( 'manage_options' );
+}
+
+/**
  * Does the person logged in have the Year Planner? Everyone on the team (the plugin's inc/planner.php).
  */
 function sxp_dash_planner() {
@@ -214,7 +222,7 @@ function sxp_dash_menu() {
 		// More on a phone as well.
 		// Since 23 Dec the office is the directors and the VAs (the plugin's inc/va.php): where these lines say an
 		// administrator, a VA has the same pages, and Task Logs only with Payments ticked (a VA has no log of their own).
-		// Payments (23 Dec) is a Payments VA's and a director's, under More on a phone.
+		// Payments (23 Dec) is a Payments VA's and a director's, under More on a phone. Overview is a director's.
 		return array(
 			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
 		) + ( sxp_dash_plans() ? array(
@@ -227,6 +235,8 @@ function sxp_dash_menu() {
 			'tasklog'       => array( current_user_can( 'sxp_payments' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
 		) : array() ) + ( sxp_dash_planner() ? array(
 			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>' ),
+		) : array() ) + ( sxp_dash_overview() ? array(
+			'overview'      => array( 'Overview', '', sxp_url( 'overview' ), '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' ),
 		) : array() ) + array(
 			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
 		) + ( current_user_can( 'sxp_office' ) ? array(
@@ -728,6 +738,11 @@ add_action(
 		}
 		// Payments is a Payments VA's and a director's.
 		if ( 'payments' === $own && ! sxp_dash_payments() ) {
+			wp_safe_redirect( sxp_dash_home_url() );
+			exit;
+		}
+		// Overview is a director's.
+		if ( 'overview' === $own && ! sxp_dash_overview() ) {
 			wp_safe_redirect( sxp_dash_home_url() );
 			exit;
 		}

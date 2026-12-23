@@ -52,6 +52,8 @@ function sxp_url( $key, $args = array() ) {
 		// The team's page: the year's calendar, with its events and their tasks (?view=, ?at=, ?event=).
 		'planner'      => '/planner/',
 		'payments'     => '/payments/',
+		// The directors' page: the year's totals, the team and what the office did (?tab=, ?kind=).
+		'overview'     => '/overview/',
 		'terms'        => '/terms-and-conditions/',
 		'privacy'      => '/privacy-policy/',
 		'cancellation' => '/cancellation-policy/',
