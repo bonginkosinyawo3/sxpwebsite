@@ -156,7 +156,7 @@ $sxp_field( 'g-email', 'parent_email', 'Parent Email', 'email', $sxp_empty['pare
     <div class="panel fee">
       <div class="stepbar">Registration, step 2 of 2</div>
       <h2>Registration Fee: Last Step</h2>
-      <p class="sub">You need to pay a Registration Fee of <strong id="fee-amount"><?php echo esc_html( sxp_fact( 'fee' ) ); ?></strong> once-off to register for ScienceXperts eTutoring. <a href="<?php sxp_link( 'terms' ); ?>"<?php echo $sxp_blank; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>T's &amp; C's Apply.</a></p>
+      <p class="sub">You need to pay a Registration Fee of <strong id="fee-amount"><?php echo esc_html( sxp_register_fee() ); ?></strong> once-off to register for ScienceXperts eTutoring. <a href="<?php sxp_link( 'terms' ); ?>"<?php echo $sxp_blank; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>T's &amp; C's Apply.</a></p>
 <?php
 $sxp_line = 'pay' === $sxp_step ? ( $sxp_errors['form'] ?? ( $sxp_errors['paymethod'] ?? ( $sxp_notices[ $sxp_state['notice'] ] ?? '' ) ) ) : '';
 ?>

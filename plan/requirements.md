@@ -411,6 +411,12 @@ The owner's words: "make our directors dashboard comprehensive to include all fu
 - A log in is noted for the team only, and only from the day this is deployed.
 - Activity keeps each line for 400 days.
 
+**Changing the website from WP Admin (owner, 23 Dec):** "on wordpress / WP admin, give directors/administrators functionalities to make changes on the website such as being able to change prices of packages on website etc". **Built 23 Dec** under WP Admin, Registrations, Settings, for directors only: the registration fee, each package's price, the late payment fee and the contact details the website shows. How it works and the rules: `site/README.md`, "What a director can change". Claude's choices, for the owner to confirm:
+- A family already paying keeps the price they started on while they keep the same number of subjects. A change to more or fewer subjects is priced as packages are priced that day.
+- A registration keeps the fee it was made at, paid or not. A package chosen but not paid for keeps the price it was chosen at.
+- The year, the sale date, the subjects of each grade and what a package includes are not changeable there.
+- Still to say: what else should be changeable from WP Admin (the request ends in "etc"). Candidates: the wording of Home's headline and steps, the common questions on Help, the days of grace and retry days, the tutor pay rates.
+
 **Not built yet:** document banks; analytics beyond these counts (for example how many learners watch recordings, or which classes are joined most).
 
 ## 8. Live classes

@@ -533,7 +533,7 @@ function sxp_bill_change_effect( $sub, $payment ) {
 		$sub['id'],
 		array(
 			'subjects'   => implode( '|', $subjects ),
-			'price'      => (int) $plan['price'],
+			'price'      => sxp_sub_price_for( $sub, count( $subjects ) ),
 			'paid_level' => (int) $sub['paid_level'] + intdiv( (int) $payment['cents'], 100 ),
 		)
 	);

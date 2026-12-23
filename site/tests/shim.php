@@ -159,8 +159,8 @@ foreach ( $argv as $shim_arg ) {
 			// a name that ends in [] is one of several ticked boxes: post=subjects[]:Mathematics post=subjects[]:Accounting
 			if ( '[]' === substr( $shim_name, -2 ) ) {
 				$_POST[ substr( $shim_name, 0, -2 ) ][] = $shim_value;
-			} elseif ( preg_match( '/^(\w+)\[(\w+)\]$/', $shim_name, $shim_key ) ) {
-				// a name with a key is one of several named boxes: post=sxp_q[12]:34
+			} elseif ( preg_match( '/^(\w+)\[([\w-]+)\]$/', $shim_name, $shim_key ) ) {
+				// a name with a key is one of several named boxes: post=sxp_q[12]:34 post=price[caps-2]:550
 				$_POST[ $shim_key[1] ][ $shim_key[2] ] = $shim_value;
 			} else {
 				$_POST[ $shim_name ] = $shim_value;

@@ -195,6 +195,10 @@
 #      assignment with no total marks (mark-cases.js); the lists, one assignment and the script's form against the
 #      mock's marking.html at five screen sizes as the tutor, the Subject Advisor and a director, and a mark
 #      saved, returned and Return All Marked with JavaScript off (compare-marking.js)
+#  45. What a director can change in WP Admin (owner, 23 Dec): the page and who may save it; a changed fee, package
+#      price and late payment fee on every page that names them; values that cannot be right; a family already
+#      paying keeps its price and a registration keeps its fee; the contact details on the pages, in the
+#      policies and in the emails (settings-cases.js)
 # Needs php, python3, node with Playwright, and pdfinfo and pdftotext (poppler-utils) to read the Task Log's and
 # the Year Planner's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -269,6 +273,7 @@ node "$HERE/example-cases.js" "$THEME" "$OUT/example-cases" || true
 node "$HERE/task-log-cases.js" "$THEME" "$OUT/task-log-cases" || true
 node "$HERE/planner-cases.js" "$THEME" "$OUT/planner-cases" || true
 node "$HERE/nudge-cases.js" "$THEME" "$OUT/nudge-cases" || true
+node "$HERE/settings-cases.js" "$THEME" "$OUT/settings-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)

@@ -37,7 +37,7 @@ function sxp_registration_statuses() {
  * The details a record holds. Each is saved as a hidden field of the post, named _sxp_<name>.
  */
 function sxp_registration_fields() {
-	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag', 'made_at', 'confirm_told', 'nudged', 'nudge_last', 'proof_at' );
+	return array( 'learner_first', 'learner_last', 'learner_email', 'learner_phone', 'parent_name', 'parent_phone', 'parent_email', 'year', 'status', 'method', 'proof_url', 'proof_file', 'reference', 'tried', 'paid_at', 'amount', 'token', 'terms_at', 'code', 'proof_check', 'proof_flag', 'made_at', 'confirm_told', 'nudged', 'nudge_last', 'proof_at', 'fee' );
 }
 
 add_action(
@@ -101,8 +101,34 @@ function sxp_registration_create( $data ) {
 	}
 	$data['token']   = sxp_random_code();
 	$data['made_at'] = (string) ( function_exists( 'sxp_now' ) ? sxp_now()->getTimestamp() : time() );
+	// The fee as it is today stays with the registration: a later change of the fee leaves it alone.
+	$data['fee'] = (string) sxp_fee_rand();
 	sxp_registration_set( $id, $data );
 	return (int) $id;
+}
+
+/**
+ * The registration fee before a director could change it (23 Dec 2026): what every registration made until then
+ * owed, in rand. Such a registration holds no fee of its own.
+ */
+function sxp_fee_before() {
+	return 125;
+}
+
+/**
+ * The fee a registration owes or has paid, in rand: the fee on the day it was made, whatever the fee is now.
+ * So a past payment never changes when the fee does, and a family is asked for the fee they were shown.
+ *
+ * @param array $record A registration, or at least its 'id'.
+ */
+function sxp_registration_fee_rand( $record ) {
+	$own = 0;
+	if ( is_array( $record ) && isset( $record['fee'] ) ) {
+		$own = (int) $record['fee'];
+	} elseif ( is_array( $record ) && ! empty( $record['id'] ) ) {
+		$own = (int) get_post_meta( (int) $record['id'], '_sxp_fee', true );
+	}
+	return $own > 0 ? $own : sxp_fee_before();
 }
 
 /**

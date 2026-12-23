@@ -122,7 +122,7 @@ if ( 'check' === $sxp_tab ) {
 	foreach ( $sxp_proofs as $sxp_row ) {
 		$sxp_rows[] = $sxp_line(
 			$sxp_row['learner'] . ( '' !== $sxp_row['ref'] ? ', ' . $sxp_row['ref'] : '' ),
-			( '' !== $sxp_row['year'] ? 'For ' . $sxp_row['year'] . '. ' : '' ) . 'The registration fee of ' . $sxp_money( 100 * sxp_fee_rand() ) . '. Sent ' . sxp_demo_stamp( $sxp_row['at'] ) . '.',
+			( '' !== $sxp_row['year'] ? 'For ' . $sxp_row['year'] . '. ' : '' ) . 'The registration fee of ' . $sxp_money( (int) $sxp_row['cents'] ) . '. Sent ' . sxp_demo_stamp( $sxp_row['at'] ) . '.',
 			'<a class="btn" href="' . esc_url( $sxp_to( 'check', array( 'proof' => (string) $sxp_row['id'] ) ) ) . '">Check Proof</a>'
 		);
 	}
@@ -212,7 +212,7 @@ $sxp_done  = '<a class="btn btn-blue" href="' . esc_url( $sxp_back ) . '" data-c
 if ( 'proof' === $sxp_open ) :
 	$sxp_here = $sxp_to( 'check', array( 'proof' => (string) $sxp_one['id'] ) );
 	$sxp_top( 'Check Proof Of Payment', $sxp_one['learner'] . ( '' !== $sxp_one['year'] ? ', for ' . $sxp_one['year'] : '' ) );
-	echo '    <dl class="pl-facts">' . $sxp_fact( 'Reference', $sxp_one['ref'] ) . $sxp_fact( 'Amount', $sxp_money( 100 * sxp_fee_rand() ) ) . $sxp_fact( 'Parent', $sxp_one['parent'] ) . $sxp_fact( 'Sent', sxp_pay_at( $sxp_one['at'] ) ) . $sxp_fact( 'First Look', $sxp_one['look'] ) . "</dl>\n";
+	echo '    <dl class="pl-facts">' . $sxp_fact( 'Reference', $sxp_one['ref'] ) . $sxp_fact( 'Amount', $sxp_money( (int) $sxp_one['cents'] ) ) . $sxp_fact( 'Parent', $sxp_one['parent'] ) . $sxp_fact( 'Sent', sxp_pay_at( $sxp_one['at'] ) ) . $sxp_fact( 'First Look', $sxp_one['look'] ) . "</dl>\n";
 	echo '    <ul class="resources pay-file">';
 	foreach ( $sxp_one['files'] as $sxp_at => $sxp_file ) {
 		echo '<li><a href="' . esc_url( $sxp_file['url'] ) . '" target="_blank" rel="noopener"><span class="ft">' . esc_html( $sxp_file['tag'] ) . '</span>' . esc_html( 'Proof Of Payment' . ( count( $sxp_one['files'] ) > 1 ? ' ' . ( $sxp_at + 1 ) : '' ) ) . '</a></li>';

@@ -80,6 +80,16 @@ function sxp_fee_cents() {
 }
 
 /**
+ * The fee the Register page asks for, as "R125": the fee of the registration being paid for when it is saved
+ * already, else the fee as it is today.
+ */
+function sxp_register_fee() {
+	$state  = sxp_register_state();
+	$record = '' !== $state['token'] ? sxp_registration_by_token( $state['token'] ) : null;
+	return 'R' . ( $record ? sxp_registration_fee_rand( $record ) : sxp_fee_rand() );
+}
+
+/**
  * Sends the visitor to the Register page, at a step of it, and stops.
  */
 function sxp_register_go( $args = array() ) {
@@ -390,7 +400,7 @@ function sxp_register_send_to_paystack( $record ) {
 	$page = sxp_paystack_start(
 		$reference,
 		'' !== $record['parent_email'] ? $record['parent_email'] : $record['learner_email'],
-		sxp_fee_cents(),
+		100 * sxp_registration_fee_rand( $record ),
 		sxp_page_url( 'register', array( 'step' => 'return', 'r' => $record['token'] ) ),
 		array(
 			'registration' => (int) $record['id'],
@@ -419,7 +429,7 @@ function sxp_register_confirm_payment( $record ) {
 	$tries = array_slice( array_reverse( array_filter( explode( ',', $record['tried'] ) ) ), 0, 5 );
 	$seen  = array();
 	foreach ( $tries as $reference ) {
-		$check = sxp_paystack_check( $reference, sxp_fee_cents() );
+		$check = sxp_paystack_check( $reference, 100 * sxp_registration_fee_rand( $record ) );
 		if ( is_wp_error( $check ) ) {
 			$seen['unknown'] = true;
 			continue;

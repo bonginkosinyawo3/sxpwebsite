@@ -82,7 +82,8 @@ function sxp_text_has( $text, $rand, $account, $code ) {
  *               'found' and 'missing' list amount, account and reference; 'fee' and 'code' are what was looked for.
  */
 function sxp_proof_look( $checked, $record ) {
-	$rand = sxp_fee_rand();
+	// the fee this registration was made at, which is the amount its proof should show
+	$rand = sxp_registration_fee_rand( $record );
 	$code = sxp_code_looks_right( $record['code'] ?? '' ) ? $record['code'] : '';
 	$look = array(
 		'flag'    => 'eye',

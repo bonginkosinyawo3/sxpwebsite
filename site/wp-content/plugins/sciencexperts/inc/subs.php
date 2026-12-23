@@ -47,7 +47,10 @@ function sxp_billing_retry_days() {
  * in one payment.
  */
 function sxp_late_fee_rand() {
-	return 60;
+	// A director can change it under Registrations, Settings (owner, 23 Dec). A payment that already carries
+	// the fee keeps the fee it was given.
+	$saved = function_exists( 'sxp_site_setting' ) ? (int) sxp_site_setting( 'late_fee' ) : 0;
+	return $saved > 0 ? $saved : 60;
 }
 
 /**
@@ -620,6 +623,23 @@ function sxp_sub_plan( $curric, $count ) {
 }
 
 /**
+ * The monthly price a subscription would pay for a number of subjects, in rand, or 0 when there is no such package.
+ * While the number of subjects stays the same it is the subscription's own price: a family keeps the price they
+ * started on when a director changes a price (owner, 23 Dec), and a swap of one subject for another does not
+ * move them to the new price. Any other number of subjects is at that package's price as it is today.
+ */
+function sxp_sub_price_for( $sub, $count ) {
+	$plan = sxp_sub_plan( $sub['curric'], $count );
+	if ( ! $plan ) {
+		return 0;
+	}
+	if ( (int) $count === count( $sub['subject_list'] ) && (int) $sub['price'] > 0 ) {
+		return (int) $sub['price'];
+	}
+	return (int) $plan['price'];
+}
+
+/**
  * The subjects a subscription can choose from (its curriculum and grade), and the most it can hold.
  *
  * @return array( string[] subjects, int most )
@@ -687,7 +707,7 @@ function sxp_sub_view( $sub, $viewer_id ) {
 			'id'     => 0,
 			'date'   => $fee_day,
 			'what'   => 'Registration fee',
-			'cents'  => 100 * sxp_fee_rand(),
+			'cents'  => 100 * sxp_registration_fee_rand( $registration ),
 			'fee'    => 0,
 			'status' => 'paid',
 			'kind'   => 'fee',
@@ -779,7 +799,7 @@ function sxp_sub_change_quote( $view, $subjects ) {
 		$quote['error'] = 'Choose up to ' . sxp_subject_words( $most ) . '.';
 		return $quote;
 	}
-	$quote['price'] = (int) $plan['price'];
+	$quote['price'] = sxp_sub_price_for( $sub, $count );
 	// The payment for the next billing date at the new price: less than the price when it covers only some days.
 	$quote['next_rand'] = intdiv( sxp_sub_next_cents( $sub, $quote['price'] ), 100 );
 	if ( 'paid' === $view['pay'] ) {

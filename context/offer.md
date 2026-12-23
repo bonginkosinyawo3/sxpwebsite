@@ -1,6 +1,8 @@
 # Offer: plans, pricing, services
 
 Single source of truth for plans and prices. Every page pulls from here; never copy prices elsewhere.
+
+**From 23 Dec 2026 a director can change the registration fee, each package's price and the late payment fee on the live site** (WP Admin, Registrations, Settings; `site/README.md`, "What a director can change"). The figures below are the ones the site starts from. When a director changes one on the site, change it here too, so that this file still says what families pay.
 Source: the live Wix site, read 2026-12-04. Owner to confirm anything marked TBD.
 
 ## Curricula and grades

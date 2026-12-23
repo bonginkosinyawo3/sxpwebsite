@@ -154,7 +154,7 @@ function sxp_fee_rand() {
 function sxp_mail_registered( $record ) {
 	$learner = trim( $record['learner_first'] . ' ' . $record['learner_last'] );
 	$year    = $record['year'];
-	$fee     = 'R' . sxp_fee_rand();
+	$fee     = 'R' . sxp_registration_fee_rand( $record );
 	$phone   = function_exists( 'sxp_fact' ) ? sxp_fact( 'phone' ) : '';
 
 	// The registration's own payment reference, such as REG-1042. (One from before references has none.)

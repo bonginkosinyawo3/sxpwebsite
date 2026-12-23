@@ -4,7 +4,10 @@
  *
  * They mirror the project notes: prices and the class catalogue in context/offer.md,
  * contact details in context/business.md. Change a figure here and every page follows.
- * Later these come from Tutor LMS and the site's settings.
+ *
+ * A director can change some of them in WP Admin, under Registrations, Settings (the plugin's inc/settings.php,
+ * owner, 23 Dec): the registration fee, each package's price, and the contact details. What is saved there comes
+ * before the figure written here; anything not changed there keeps the figure written here.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -34,8 +37,62 @@ function sxp_fact( $key ) {
 		);
 		// The sale date as the pages write it: "15 Dec 2026".
 		$facts['sale_date'] = gmdate( 'j M Y', strtotime( $facts['sale_starts'] . ' 00:00:00 UTC' ) );
+		$facts              = sxp_facts_saved( $facts );
 	}
 	return isset( $facts[ $key ] ) ? $facts[ $key ] : '';
+}
+
+/**
+ * What a director saved under Registrations, Settings, or an empty list. Each value was checked when it was saved,
+ * and is checked again where it is used.
+ */
+function sxp_site_saved() {
+	$saved = get_option( 'sxp_site', array() );
+	return is_array( $saved ) ? $saved : array();
+}
+
+/**
+ * A South African phone number as its ten digits ("0638818244"), or '' when what was typed is not one.
+ * "063 881 8244", "+27 63 881 8244" and "27638818244" are all the same number.
+ */
+function sxp_phone_digits( $typed ) {
+	$digits = preg_replace( '/\D/', '', (string) $typed );
+	if ( 11 === strlen( $digits ) && 0 === strpos( $digits, '27' ) ) {
+		$digits = '0' . substr( $digits, 2 );
+	}
+	return 1 === preg_match( '/^0[1-9][0-9]{8}$/', $digits ) ? $digits : '';
+}
+
+/**
+ * The facts with a director's changes laid over them: the fee, the contact details and the links that follow
+ * from the phone number.
+ */
+function sxp_facts_saved( $facts ) {
+	$saved = sxp_site_saved();
+	if ( isset( $saved['fee'] ) && (int) $saved['fee'] > 0 ) {
+		$facts['fee'] = 'R' . (int) $saved['fee'];
+	}
+	foreach ( array( 'location', 'instagram', 'youtube', 'tiktok' ) as $name ) {
+		if ( isset( $saved[ $name ] ) && is_string( $saved[ $name ] ) && '' !== trim( $saved[ $name ] ) ) {
+			$facts[ $name ] = trim( $saved[ $name ] );
+		}
+	}
+	if ( isset( $saved['email'] ) && is_string( $saved['email'] ) && is_email( $saved['email'] ) ) {
+		$facts['email'] = $saved['email'];
+	}
+	// The phone number is written "063 881 8244"; the link to call it and the WhatsApp link follow it. WhatsApp
+	// can have a number of its own.
+	$phone = sxp_phone_digits( isset( $saved['phone'] ) ? $saved['phone'] : '' );
+	$chat  = sxp_phone_digits( isset( $saved['whatsapp'] ) ? $saved['whatsapp'] : '' );
+	if ( '' !== $phone ) {
+		$facts['phone']         = substr( $phone, 0, 3 ) . ' ' . substr( $phone, 3, 3 ) . ' ' . substr( $phone, 6 );
+		$facts['phone_link']    = 'tel:+27' . substr( $phone, 1 );
+		$facts['whatsapp_link'] = 'https://wa.me/27' . substr( $phone, 1 );
+	}
+	if ( '' !== $chat ) {
+		$facts['whatsapp_link'] = 'https://wa.me/27' . substr( $chat, 1 );
+	}
+	return $facts;
 }
 
 /**
@@ -78,9 +135,27 @@ function sxp_on_sale() {
 
 /**
  * The monthly group packages, per curriculum. A price of null means "not confirmed yet".
- * Each subject brings 3 live lessons a week, 12 a month.
+ * Each subject brings 3 live lessons a week, 12 a month. A price a director saved in WP Admin comes before
+ * the price written here.
  */
 function sxp_plans() {
+	$plans  = sxp_plans_written();
+	$saved  = sxp_site_saved();
+	$prices = isset( $saved['prices'] ) && is_array( $saved['prices'] ) ? $saved['prices'] : array();
+	foreach ( $plans as $curric => $list ) {
+		foreach ( $list as $at => $plan ) {
+			if ( isset( $prices[ $plan['key'] ] ) && (int) $prices[ $plan['key'] ] > 0 ) {
+				$plans[ $curric ][ $at ]['price'] = (int) $prices[ $plan['key'] ];
+			}
+		}
+	}
+	return $plans;
+}
+
+/**
+ * The packages with the prices written in this file: what the site charges until a director changes a price.
+ */
+function sxp_plans_written() {
 	return array(
 		'caps' => array(
 			array( 'key' => 'caps-1', 'subjects' => 1, 'price' => 300 ),
