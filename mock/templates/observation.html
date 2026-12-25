@@ -32,10 +32,12 @@
 // "The report is mostly to us directors from the subject advisor": the directors read it, and the page keeps when the first of
 // them did. Proposed: a director may share it with the tutor, who then reads all of it; the page keeps when they first did.
 (function(){
-  const id=+new URLSearchParams(location.search).get('id'), F=SXP.observeForm, esc=TEAM.esc, role=TEAM.role, tutor=role==='tutor', dir=role==='director', box=document.getElementById('ob'), O=TEAM.observe;
+  const id=+new URLSearchParams(location.search).get('id'), F=SXP.observeForm, esc=TEAM.esc, role=TEAM.role, dir=role==='director', box=document.getElementById('ob'), O=TEAM.observe;
   let A=O.mine().find(o=>o.id===id);
-  if(!A){ location.replace('observations.html'+(tutor?'?as=tutor':'')); return; }
-  if(tutor)document.querySelector('.back-link').href='observations.html?as=tutor';
+  if(!A){ location.replace('observations.html'+(role==='tutor'?'?as=tutor':'')); return; }
+  // a tutor reads the observation of their own lesson; so does someone who is both, when the lesson was theirs
+  const tutor=role==='tutor'||(TEAM.both&&A.tutor===TEAM.me.name&&A.by!==TEAM.me.name);
+  if(role==='tutor')document.querySelector('.back-link').href='observations.html?as=tutor';
   const TICK='<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const text=t=>esc(t).replace(/\n/g,'<br>'), stamp=t=>TEAM.stamp(new Date(t));
   // The report as it was sent: how much is ticked and who has read it, the lesson's details, each line ticked or not, the comments.

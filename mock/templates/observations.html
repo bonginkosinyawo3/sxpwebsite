@@ -34,8 +34,8 @@
 (function(){
   const role=TEAM.role, esc=TEAM.esc, box=document.getElementById('list'), F=SXP.observeForm, O=TEAM.observe;
   if(role==='va'||role==='pva'){ location.replace('team.html'); return; }
-  const sa=role==='sa', tutor=role==='tutor';
-  document.getElementById('ob-sub').textContent=tutor?'The lesson observations the directors shared with you.':sa?'Your reports to the directors on the live lessons of your subject.':'The Subject Advisors\' reports on each tutor\'s live lessons.';
+  const sa=TEAM.isSA, tutor=role==='tutor', both=TEAM.both;
+  document.getElementById('ob-sub').textContent=tutor?'The lesson observations the directors shared with you.':both?'Your reports to the directors on the live lessons of your subject, and the observations of your own lessons.':sa?'Your reports to the directors on the live lessons of your subject.':'The Subject Advisors\' reports on each tutor\'s live lessons.';
   const row=(o,line,btn,ghost,flag)=>{ const c=SXP.courses[o.subject];
     return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${tutor?TEAM.course(o.subject):esc(o.tutor)}</h3><p>${line}</p></div>
       <div class="act">${flag?`<span class="state ${flag[0]}">${flag[1]}</span>`:''}<a class="btn ${ghost?'btn-ghost':''}" href="observation.html?id=${o.id}${tutor?'&as=tutor':''}">${btn}</a></div></li>`; };
@@ -48,7 +48,10 @@
         +(drafts.length?sec('Drafts',drafts.map(o=>row(o,`${TEAM.course(o.subject)}. Lesson of ${O.day(o.lesson)}. Not submitted yet.`,'Continue')),''):'');
     let html='';
     if(sa){
-      html=top+sec('Submitted',done.map(o=>row(o,sent(o)+' '+(o.seen?`Read by a director ${TEAM.stamp(new Date(o.seen))}.`:'Not read by a director yet.'),'View',true)),'No observations submitted yet.',true);
+      // someone who is both: the observations of their own lessons that the directors shared, under their reports
+      const about=both?done.filter(o=>o.tutor===TEAM.me.name&&o.by!==TEAM.me.name):[], mineDone=done.filter(o=>!about.includes(o));
+      html=top+sec('Submitted',mineDone.map(o=>row(o,sent(o)+' '+(o.seen?`Read by a director ${TEAM.stamp(new Date(o.seen))}.`:'Not read by a director yet.'),'View',true)),'No observations submitted yet.',true)
+        +(both?sec('Your Observations',about.map(o=>row({...o,tutor:TEAM.course(o.subject)},`Lesson of ${O.day(o.lesson)}. ${O.count(o)}. Observed by ${esc(o.by)}.`,'View',!!o.read,o.read?null:['wait','New'])),'No observation has been shared with you yet.',true):'');
     } else if(tutor){
       html=sec('Your Observations',done.map(o=>row(o,`${sent(o)} Observed by ${esc(o.by)}.`,'View',!!o.read,o.read?null:['wait','New'])),'No observation has been shared with you yet.',true);
     } else {

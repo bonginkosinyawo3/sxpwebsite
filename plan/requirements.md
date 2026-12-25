@@ -346,6 +346,18 @@ The owner's go-ahead (17 Dec): "Class plans posted by tutors… The tutor dashbo
 - Task log categories: Session observation, Test paper set, Recruitment (demo video review), Marking, pre-approved additional work. Monthly base fee plus per-item rates. Built 19 Dec with the tutor's (section 4, "Built 19 Dec as the Task Log"), with every category of the Subject Advisor's spreadsheet.
 - **Session observations. Built 23 Dec, and rebuilt the same day after the owner's Lesson Observation form** (`assets/reference-docs/lesson-observation-form.png`; how it works: `site/README.md`, "How observations go"). The form is the owner's: the lesson's details, "tick all that apply" under Slide Material and Lesson Proceeding, and the Subject Advisor's comments. Owner, 23 Dec: "the report is mostly to us directors from the subject advisor", so the directors are emailed and read it first. Claude's choices, for the owner to confirm: the tutor reads a report only once a director shares it; the writer's name and the time stand as the signature; the comments are needed and no tick is; a director may observe too.
 
+## 5b. Subject Advisor And Tutor (owner, 25 Dec)
+Owner, 25 Dec: "Subject advisors can also be tutors so add a category where a dashboard accommodates both and you can assign a role that has both roles included so they can get that kind of dashboard". And, the same day: "But some are just subject advisors so keep the single role one".
+
+- **A third role beside the two**, named **Subject Advisor And Tutor**. Subject Advisor and tutor stay as they are.
+- **One dashboard with both sets of work.** Everything a Subject Advisor has for the subjects ticked on their account (Demo Reviews, writing ATPs, observing lessons, joining the subject's live lessons) and everything a tutor has for their own courses (Class Plans, Marking, Edit In Tutor LMS, the observations of their own lessons). Home lists what waits from both in one list.
+- Claude's choices, for the owner to confirm (**Proposed**):
+  - **One Task Log and one invoice a month**, holding the tutor's sessions and the Subject Advisor's tasks together, with the Subject Advisor's monthly base fee. The other way is two logs and two invoices a month, one under each contract.
+  - **Nobody observes their own lesson.** Where a person is both the tutor and the Subject Advisor of a course, a director observes their lessons, and shares the report with them as with any tutor. They write the ATP of a course of their subject, so they change it themselves and do not ask for a change.
+  - The Year Planner shows them the events for the Subject Advisors and the events for the tutors, and they add events as a Subject Advisor does.
+  - **Each role means what it says.** Given Subject Advisor And Tutor, the account is made a tutor in Tutor LMS by itself. Changed to Subject Advisor, the tutor's side goes (the courses ticked are kept, and come back with the role).
+- **Built 25 Dec**, in the mock (`team.html?as=both`) and on the live site. How the role works there: `site/README.md`, "How a Subject Advisor And Tutor goes".
+
 ## 6. VA Dashboard (owner, 23 Dec)
 The owner's words: "the main administrators are just us two directors, admin as in virtual assistants, finance admin are that subset and they should have their own dashboard - so one dashboard for all admin not directors and then for payments admin it will be similar features but with finance functionalities excluding total revenue and analytics etc - just to facilitate refunds, verifying, other general stuff. so with that said create this dashboard and we can call it VA dashboard." And: "ensure comprehensiveness to include relevant aspects for our business and in general."
 

@@ -32,10 +32,10 @@
 // The live page is page-atp.php, which tests/compare-atp.js holds beside this one.
 (function(){
   const role=TEAM.role, esc=TEAM.esc, box=document.getElementById('atp'), q=new URLSearchParams(location.search);
-  const edits=role==='sa'||role==='director', asksFor=role==='tutor', me=SXP.team[role].name;
+  const edits=TEAM.isSA||role==='director', asksFor=role==='tutor', me=SXP.team[role].name;      // someone who is both writes the plans of their subject
   const st=TEAM.store('atps')||JSON.parse(JSON.stringify(SXP.atps)), keep=()=>TEAM.store('atps',st);
   // The courses this person has: a tutor's own, a Subject Advisor's subject, and every course for the office
-  const own=role==='tutor'?SXP.team.tutor.subjects:role==='sa'?[SXP.team.sa.subject]:Object.keys(SXP.courses);
+  const own=role==='tutor'?SXP.team.tutor.subjects:TEAM.isSA?[...new Set([...TEAM.advises,...TEAM.tutors])]:Object.keys(SXP.courses);
   const planOf=s=>st.plans.find(p=>p.subject===s);
   const seen=s=>{ const p=planOf(s); return edits||!!(p&&p.shared); };          // a draft is the writer's alone
   const list=own.filter(s=>edits||seen(s));

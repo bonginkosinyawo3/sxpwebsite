@@ -14,9 +14,13 @@
  *   get=name:value      a value in the page's address, for example get=curric:IEB or get=as:parent
  *   post=name:value     a value sent by a form; any of these makes the visit a form being sent.
  *                       post=subjects[]:Mathematics, given more than once, sends a list of ticked boxes
- *   user=learner|staff|tutor|tutor2|advisor|parent|va|pva  the visitor is already logged in (the learner is Thabo
- *                       Nkosi, number 21; tutor2 is a second tutor, number 32; the advisor is a Subject Advisor,
- *                       number 51; va is a VA, number 61, and pva a Payments VA, number 62: see vas=on)
+ *   user=learner|staff|tutor|tutor2|advisor|both|parent|va|pva  the visitor is already logged in (the learner is
+ *                       Thabo Nkosi, number 21; tutor2 is a second tutor, number 32; the advisor is a Subject Advisor,
+ *                       number 51; both is a Subject Advisor And Tutor, number 52: see both=on; va is a VA, number
+ *                       61, and pva a Payments VA, number 62: see vas=on)
+ *   both=on             the site has someone who is a Subject Advisor and a tutor (the plugin's role Subject Advisor
+ *                       And Tutor, with Tutor LMS's instructor role beside it). Without it the site has nobody who
+ *                       is both, as before 25 Dec
  *   vas=on              the site has a VA and a Payments VA (the plugin's role Virtual Assistant). Without it the
  *                       site has none: the directors do the office's work themselves, as before 23 Dec
  *   hour=15             the hour of the day the dashboard's greeting goes by
@@ -178,6 +182,12 @@ foreach ( $argv as $shim_arg ) {
 		if ( in_array( $shim['user'], array( 'va', 'pva' ), true ) ) {
 			$shim['vas'] = true;
 		}
+		if ( 'both' === $shim['user'] ) {
+			$shim['both'] = true;
+		}
+	}
+	if ( 'both=on' === $shim_arg ) {
+		$shim['both'] = true;
 	}
 	if ( 'vas=on' === $shim_arg ) {
 		$shim['vas'] = true;
@@ -450,6 +460,11 @@ function shim_people() {
 		$people[61] = array( 'role' => 'va', 'roles' => array( 'sxp_va' ), 'user_login' => 'zanele', 'display_name' => 'Zanele Dube', 'first_name' => 'Zanele', 'last_name' => 'Dube', 'user_email' => 'zanele.dube@example.com' );
 		$people[62] = array( 'role' => 'pva', 'roles' => array( 'sxp_va' ), 'user_login' => 'busisiwe', 'display_name' => 'Busisiwe Radebe', 'first_name' => 'Busisiwe', 'last_name' => 'Radebe', 'user_email' => 'busisiwe.radebe@example.com' );
 	}
+	// both=on (and user=both): someone with the plugin's role Subject Advisor And Tutor (inc/staff.php), who is one of
+	// Tutor LMS's instructors as well.
+	if ( ! empty( $shim['both'] ) ) {
+		$people[52] = array( 'role' => 'both', 'roles' => array( 'sxp_advisor_tutor', 'tutor_instructor' ), 'user_login' => 'khanyi', 'display_name' => 'Khanyi Mabaso', 'first_name' => 'Khanyi', 'last_name' => 'Mabaso', 'user_email' => 'khanyi.mabaso@example.com' );
+	}
 	// An account made in the run (Add New User, shim_user_screen_save()) is kept whole in the site.
 	foreach ( (array) ( $shim['db']['users'] ?? array() ) as $id => $made ) {
 		if ( ! isset( $people[ $id ] ) && isset( $made['user_email'] ) ) {
@@ -546,6 +561,9 @@ function get_users( $args ) {
 		if ( isset( $args['role'] ) && ! in_array( $args['role'], $person['roles'], true ) ) {
 			continue;
 		}
+		if ( isset( $args['role__in'] ) && ! array_intersect( (array) $args['role__in'], $person['roles'] ) ) {
+			continue;
+		}
 		if ( isset( $args['capability'] ) && ! user_can( (int) $id, $args['capability'] ) ) {
 			continue;
 		}
@@ -608,6 +626,47 @@ function delete_metadata( $kind, $id, $key, $value = '', $all = false ) {
 function get_userdata( $id ) {
 	$people = shim_people();
 	return isset( $people[ (int) $id ] ) ? (object) $people[ (int) $id ] : false;
+}
+// An account with its roles, as WordPress's own: set_role() leaves the one role and says so (set_user_role, with the
+// roles the account had), unless that one role is all it has already; add_role() and remove_role() change one.
+#[AllowDynamicProperties]
+class WP_User {
+	public $ID    = 0;
+	public $roles = array();
+	public function __construct( $id = 0 ) {
+		$person = get_userdata( (int) $id );
+		if ( $person ) {
+			foreach ( get_object_vars( $person ) as $key => $value ) {
+				$this->$key = $value;
+			}
+			$this->roles = array_values( (array) $person->roles );
+		}
+	}
+	private function keep() {
+		global $shim;
+		$shim['db']['users'][ (int) $this->ID ]['roles'] = array_values( $this->roles );
+	}
+	public function add_role( $role ) {
+		if ( $this->ID && '' !== (string) $role && ! in_array( $role, $this->roles, true ) ) {
+			$this->roles[] = $role;
+			$this->keep();
+		}
+	}
+	public function remove_role( $role ) {
+		if ( $this->ID && in_array( $role, $this->roles, true ) ) {
+			$this->roles = array_values( array_diff( $this->roles, array( $role ) ) );
+			$this->keep();
+		}
+	}
+	public function set_role( $role ) {
+		if ( ! $this->ID || ( 1 === count( $this->roles ) && current( $this->roles ) === $role ) ) {
+			return;
+		}
+		$old         = $this->roles;
+		$this->roles = '' !== (string) $role ? array( (string) $role ) : array();
+		$this->keep();
+		do_action( 'set_user_role', (int) $this->ID, $role, $old );
+	}
 }
 // Whose account an email address belongs to, or false.
 function email_exists( $email ) {
@@ -710,9 +769,9 @@ function wp_update_user( $userdata ) {
 			$shim['db']['users'][ $id ][ $field ] = $userdata[ $field ];
 		}
 	}
-	// a new role takes the place of the old one
+	// a new role takes the place of the old ones
 	if ( isset( $userdata['role'] ) ) {
-		$shim['db']['users'][ $id ]['roles'] = array( (string) $userdata['role'] );
+		( new WP_User( $id ) )->set_role( (string) $userdata['role'] );
 	}
 	if ( ! empty( $userdata['user_pass'] ) ) {
 		$shim['db']['users'][ $id ]['user_pass'] = 'shim-hash:' . $userdata['user_pass'];
@@ -1144,6 +1203,19 @@ if ( $shim['tutor'] ) {
 		static $config = null;
 		return $config ? $config : ( $config = new Shim_Tutor_Config() );
 	}
+	// As Tutor LMS's User::set_user_role(): whoever is given its instructor role, or had it before a change of role,
+	// is one of its instructors afterwards (its Utils::add_instructor_role(): the three notes, and the role).
+	add_action(
+		'set_user_role',
+		function ( $user_id, $role, $old_roles ) {
+			if ( 'tutor_instructor' === $role || in_array( 'tutor_instructor', (array) $old_roles, true ) ) {
+				update_user_meta( $user_id, '_is_tutor_instructor', time() );
+				update_user_meta( $user_id, '_tutor_instructor_status', 'approved' );
+				update_user_meta( $user_id, '_tutor_instructor_approved', time() );
+				( new WP_User( $user_id ) )->add_role( 'tutor_instructor' );
+			}
+		}
+	);
 	function get_tutor_option( $key = null, $default = false ) {
 		return tutor_utils()->get_option( $key, $default );
 	}
@@ -1932,7 +2004,7 @@ function shim_user_screen_save( $id ) {
 		$shim['db']['users'][ $id ] = array( 'user_email' => (string) ( $_POST['email'] ?? 'new@example.com' ), 'display_name' => 'A New Account' );
 	}
 	if ( isset( $_POST['role'] ) && current_user_can( 'promote_users' ) ) {
-		$shim['db']['users'][ $id ]['roles'] = array( $_POST['role'] );
+		( new WP_User( $id ) )->set_role( (string) $_POST['role'] );
 	}
 	do_action( $new ? 'user_register' : 'profile_update', $id );
 	return '';

@@ -412,6 +412,7 @@ SXP.announcements = [
       { id:31, role:'tutor', name:'Lerato Khumalo' }, { id:51, role:'sa', name:'Palesa Mokoena' }, { id:1, role:'va', name:'Zanele Dube' },
       { id:3, role:'pva', name:'Busisiwe Radebe' }, { id:2, role:'director', name:'Sizwe Ndlovu' }, { id:32, role:'tutor', name:'Thandiwe Sibiya' }, { id:33, role:'tutor', name:'Ayanda Mkhize' }
     ],
+    both:{ id:52, role:'both', name:'Khanyi Mabaso' },      // joins people when the pages are looked at as her (team-scripts)
     breaks:[ { from:'2027-03-20', to:'2027-04-06' }, { from:'2027-06-26', to:'2027-07-19' }, { from:'2027-09-25', to:'2027-10-04' }, { from:'2027-12-09', to:'2027-12-31' } ],
     events:[
       { id:1, kind:'meeting', title:'Team Welcome And Term 1 Planning', date:'2027-01-11', start:'18:00', finish:'19:00', place:'Microsoft Teams', link:TEAMS, for:'all', by:1, lead:1,
@@ -459,6 +460,8 @@ SXP.team = {
   applicant:{ first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'Gr. 11 CAPS Life Sciences Tutor' },
   tutor:    { first:'Lerato', name:'Lerato Khumalo', email:'lerato@example.com', title:'CAPS Grade 11 Life Sciences', subjects:['Life Sciences'] },
   sa:       { first:'Palesa', name:'Palesa Mokoena', email:'palesa@example.com', title:'Life Sciences Subject Advisor', subject:'Life Sciences' },
+  // Someone who is both (owner, 25 Dec: "Subject advisors can also be tutors"): the Subject Advisor's work for a subject and a tutor's for their own courses
+  both:     { first:'Khanyi', name:'Khanyi Mabaso', email:'khanyi@example.com', title:'Life Sciences Subject Advisor And Tutor', subject:'Life Sciences', subjects:['Life Sciences'] },
   va:       { first:'Zanele', name:'Zanele Dube', email:'zanele@example.com', title:'Virtual Assistant' },
   pva:      { first:'Busisiwe', name:'Busisiwe Radebe', email:'busisiwe@example.com', title:'Payments Virtual Assistant' },
   director: { first:'Sizwe', name:'Sizwe Ndlovu', email:'sizwe@example.com', title:'Director' }
@@ -529,6 +532,9 @@ SXP.reviewForm = {
         details:{ name:'Thandiwe Sibiya', idno:'950611 0230 08 9', address:'22 Kloof Road, Mowbray, Cape Town, 7700', phone:'071 555 0119', holder:'Miss T Sibiya', bank:'Standard Bank', account:'0700 400 050', branch:'051001', type:'Savings' } },
       { id:33, kind:'tutor', name:'Ayanda Mkhize', email:'ayanda@example.com', what:'IEB Grade 12 Physical Sciences', subject:'Physical Sciences', details:null }
     ],
+    // A Subject Advisor who also tutors keeps one log with both kinds of line (Proposed). She joins people when the pages are looked at as her.
+    both:{ id:52, kind:'both', role:'both', name:'Khanyi Mabaso', email:'khanyi@example.com', what:'Life Sciences, Grades 10 to 12', subject:'Life Sciences',
+      details:{ name:'Khanyi Mabaso', idno:'910527 0308 08 4', address:'3 Erica Lane, Pinelands, Cape Town, 7405', phone:'083 555 0164', holder:'Ms K Mabaso', bank:'Nedbank', account:'1100 500 060', branch:'198765', type:'Savings' } },
     sheets:{
       '31|2027-01':{ submitted:t(2027,2,1,18,20), changed:t(2027,2,5,10,2),
         decisions:[{ what:'rejected', at:t(2027,2,4,9,30), name:'Busisiwe Radebe', comment:'The marking line says 52 scripts, but the register shows that 42 learners wrote Test 1. Please correct the line and submit again.', files:[{t:'PDF',n:'Test 1 attendance register'}] }], lines:[
@@ -553,6 +559,17 @@ SXP.reviewForm = {
       '51|2027-02':{ submitted:null, changed:null, lines:[
         { id:1, date:'2027-02-03', cat:'Management meeting', desc:'Monthly meeting with admin and the directors', at:t(2027,2,3,18,0) },
         { id:2, date:'2027-02-04', cat:'Recruitment (demo review)', desc:'Demo video review with written report, application 104: Gr. 11 CAPS Life Sciences Tutor', qty:1, auto:true, link:'https://sciencexperts.co.za/demo-reviews/', at:t(2027,2,4,19,15) } ] },
+      '52|2027-01':{ submitted:t(2027,2,1,17,40), changed:null, decisions:[{ what:'approved', at:t(2027,2,4,11,40), name:'Busisiwe Radebe' }], lines:[
+        { id:1, date:'2027-01-06', cat:'Tutor meeting', desc:'Term 1 planning with the Life Sciences tutors', at:t(2027,1,6,17,5) },
+        { id:2, date:'2027-01-11', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of plants', qty:1.5, at:t(2027,1,11,20,10) },
+        { id:3, date:'2027-01-18', cat:'Live lesson', desc:'Gr 11 Life Sciences, Reproduction in plants', qty:1.5, at:t(2027,1,18,20,5) },
+        { id:4, date:'2027-01-21', cat:'Session observation', desc:'Observed the Gr 10 Life Sciences live lesson for 20 minutes', at:t(2027,1,21,20,30) },
+        { id:5, date:'2027-01-25', cat:'Live lesson', desc:'Gr 11 Life Sciences, Biodiversity of animals', qty:1.5, at:t(2027,1,25,20,15) },
+        { id:6, date:'2027-01-27', cat:'Recruitment (demo review)', desc:'Demo video of a Life Sciences applicant, with a written report', qty:1, at:t(2027,1,27,18,0) } ] },
+      '52|2027-02':{ submitted:null, changed:null, lines:[
+        { id:1, date:'2027-02-01', cat:'Live lesson', desc:'Gr 11 Life Sciences, Body plans', qty:1.5, at:t(2027,2,1,20,10) },
+        { id:2, date:'2027-02-03', cat:'Management meeting', desc:'Monthly meeting with admin and the directors', at:t(2027,2,3,18,5) },
+        { id:3, date:'2027-02-08', cat:'Live lesson', desc:'Gr 11 Life Sciences, Tissues', qty:1.5, at:t(2027,2,8,20,5) } ] },
       '32|2027-01':{ submitted:t(2027,1,31,20,15), changed:null, lines:[
         { id:1, date:'2027-01-06', cat:'Live lesson', desc:'Gr 12 Mathematics, Sequences and series', qty:2, at:t(2027,1,6,21,0) },
         { id:2, date:'2027-01-13', cat:'Live lesson', desc:'Gr 12 Mathematics, Functions and inverses', qty:2, at:t(2027,1,13,21,0) },

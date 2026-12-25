@@ -26,7 +26,7 @@
 // Admin and the directors: the reviews that wait for the final outcome, the videos still with a Subject Advisor, then the decided ones.
 // A director decides; a VA sees the same list, as waiting for a director.
 (function(){
-  const sa=TEAM.role==='sa', box=document.getElementById('list'), esc=TEAM.esc, all=TEAM.mine(), F=TEAM.F;
+  const sa=TEAM.isSA, box=document.getElementById('list'), esc=TEAM.esc, all=TEAM.mine(), F=TEAM.F;
   const row=(a,line,btn,ghost)=>{ const c=SXP.courses[a.subject];
     return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${esc(a.name)}, application ${a.id}</h3><p>${a.position}. ${line}</p></div>
       <div class="act">${btn?`<a class="btn ${ghost?'btn-ghost':''}" href="review.html?id=${a.id}">${btn}</a>`:''}</div></li>`; };

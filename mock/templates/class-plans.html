@@ -28,11 +28,11 @@
 // The tutor's live lessons of the next seven days, each with its class plan: the topic, what the class is about, the points it
 // covers, what to do before it, and the materials. A saved plan is what learners and parents read in Class Details (live.html).
 (function(){
-  if(TEAM.role!=='tutor'){ location.replace('tutor.html'); return; }       // an applicant has no classes yet
+  if(!TEAM.isTutor){ location.replace('tutor.html'); return; }       // an applicant has no classes yet
   const box=document.getElementById('days'), esc=TEAM.esc, L=TEAM.course; let up=[];
   const kind=n=>{ const x=(n.split('.').pop()||'').toLowerCase(); return ({pdf:'PDF',doc:'DOC',docx:'DOC',ppt:'PPT',pptx:'PPT',xls:'XLS',xlsx:'XLS',jpg:'JPG',jpeg:'JPG',png:'PNG'})[x]||'FILE'; };
   function draw(){
-    up=TEAM.lessons(7);
+    up=TEAM.lessons(7,true);      // the lessons of the tutor's own courses
     if(!up.length){ box.innerHTML='<div class="card empty">No Live Lessons In The Next 7 Days</div>'+TEAM.tools(); return; }
     const groups={}; up.forEach((u,i)=>{ u.i=i; (groups[u.start.toDateString()]=groups[u.start.toDateString()]||[]).push(u); });
     box.innerHTML=Object.values(groups).map(list=>{

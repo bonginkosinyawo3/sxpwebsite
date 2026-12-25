@@ -63,6 +63,15 @@
       notes:['Submit with your Task Log and Progress Reports by the 3rd of the month.','Payment by EFT on or about the 7th, and no later than the 15th; disputed amounts may be deferred while undisputed amounts are paid on time.','This is not a tax invoice; the Subject Advisor is not registered for VAT.','Rates are governed by Annexure A; where this invoice and Annexure A differ, Annexure A prevails.','Meetings, observations, reviews, ATP work and reports are covered by the monthly base fee and are not billed per item.'],
       guide:'Category guide. Covered by your monthly base fee, logged for the record: Tutor meeting, Management meeting, Session observation, Material QA, Lesson plan review, ATP / curriculum work, Assessment, Parent communication, Escalation, Admin / other. With a fee: Test paper set (sets delivered: main, supplementary or sick, and both memos), Recruitment (demo review) (videos reviewed with a written report), Marking (scripts marked, one line for each examination, since the fee applies per exam). Pre-approved additional work: with the approval linked.' }
   };
+  // Someone who is a Subject Advisor and a tutor (owner, 25 Dec) keeps one log and sends one invoice (Proposed): the tutor's
+  // sessions with the Subject Advisor's tasks, each category once, and the monthly base fee.
+  CFG.both={ ...CFG.sa, word:'Subject Advisor And Tutor', lines:'Sessions And Tasks', log:'Subject Advisor And Tutor Task Log', invoice:'Subject Advisor And Tutor Invoice', prefix:'SAT',
+    cats:[...CFG.tutor.cats.filter(c=>!c.own&&!CFG.sa.cats.some(x=>x.c===c.c)),...CFG.sa.cats],
+    rates:{...CFG.tutor.rates,...CFG.sa.rates},
+    services:[...CFG.tutor.services,...CFG.sa.services.filter(s=>!CFG.tutor.services.some(t=>t[2]===s[2]))],
+    declaration:'I confirm that the sessions, tasks and services invoiced above were rendered as an independent contractor under the Tutor Contract and the Subject Advisor Contract; that the Task Log is accurate and evidence-linked; that the monthly Progress Reports have been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+    notes:['Submit with your Task Log and Progress Reports by the 3rd of the month.','Payment by EFT on or about the 7th, and no later than the 15th; disputed amounts may be deferred while undisputed amounts are paid on time.','This is not a tax invoice; the Subject Advisor and Tutor is not registered for VAT.','Rates are governed by Annexure A of each contract; where this invoice and Annexure A differ, Annexure A prevails.','Meetings, observations, reviews, ATP work and reports are covered by the monthly base fee and are not billed per item.'],
+    guide:CFG.tutor.guide.replace(/ Test paper set:.*$/,'')+' '+CFG.sa.guide.replace(/^Category guide\. /,'') };
   const COMPANY=['ScienceXperts (Pty) Ltd','Registration number 2026/599294/07','sciencexpertstutoring@gmail.com','129 Main Rd, Observatory, Cape Town, 7925'];
   const DETAILS=[['name','Full Name'],['idno','ID Number'],['address','Address'],['phone','Phone'],['holder','Account Holder'],['bank','Bank'],['account','Account Number'],['branch','Branch Code'],['type','Account Type']];
 
@@ -96,7 +105,7 @@
   const FILE_MAX=3, kind=n=>{ const e=(n.split('.').pop()||'').toUpperCase(); return e==='JPEG'?'JPG':e.slice(0,4); };
   const fileRows=(fs,drop)=>fs.map((f,i)=>`<li><span>${esc(f.t)}</span><b>${esc(f.n)}</b>${drop?`<button class="quiet warn" type="button" data-drop="${i}">Remove</button>`:''}</li>`).join('');
   const cat=(kind,c)=>CFG[kind].cats.find(x=>x.c===c)||{c};
-  const title=p=>p.kind==='sa'?p.subject+' Subject Advisor':p.what+' Tutor';       // as the team's Home says it
+  const title=p=>p.kind==='both'?p.subject+' Subject Advisor And Tutor':p.kind==='sa'?p.subject+' Subject Advisor':p.what+' Tutor';       // as the team's Home says it
   const ratesOf=kind=>Object.fromEntries(Object.entries(CFG[kind].rates).map(([k,v])=>[k,v[1]]));
 
   // ----- what a month comes to: each line's fee, and the invoice's rows -----
@@ -233,11 +242,11 @@
   function draw(){
     const h1=document.getElementById('tl-h1'), sub=document.getElementById('tl-sub');
     if(admin&&!view.who){ h1.textContent='Task Logs'; sub.hidden=true; drawAll(view.month); return; }
-    const p=admin?person(view.who):T.people.find(x=>x.role===(role==='sa'?'sa':'tutor'));
+    const p=admin?person(view.who):mine();
     h1.textContent='Task Log'; sub.hidden=!admin; sub.textContent=admin?p.name+', '+title(p):'';
     drawSheet(p,view.month,admin);
   }
-  const mine=()=>T.people.find(x=>x.role===(role==='sa'?'sa':'tutor'));
+  const mine=()=>T.people.find(x=>x.role===(role==='both'?'both':role==='sa'?'sa':'tutor'));
 
   // ----- the forms, each in the sheet over the page -----
   const field=(id,label,inner,hint)=>`<div class="field" data-f="${id}"><label for="tl-${id}">${label}</label>${inner}${hint?`<p class="f-hint"${hint===true?' hidden':''}>${hint===true?'':hint}</p>`:''}<small class="f-err" hidden></small></div>`;

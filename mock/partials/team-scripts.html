@@ -8,6 +8,12 @@
 // under sxp-team-v1, so one step can be followed from the applicant to the Subject Advisor to admin. On the real site it is saved.
 window.TEAM=(function(){
   const KEY='sxp-team-v1', F=SXP.reviewForm, now=DASH.now, role=document.body.dataset.role;
+  // Someone can be both a Subject Advisor and a tutor (owner, 25 Dec): isSA and isTutor are both true for them. advises: the
+  // subjects whose Subject Advisor this person is; tutors: the subjects of their own courses. as: what a link to a page that
+  // is everyone's carries, so that the page shows this person's.
+  const both=role==='both', isSA=role==='sa'||both, isTutor=role==='tutor'||both, ME=SXP.team[role]||{};
+  const advises=isSA?[ME.subject]:[], tutors=isTutor?ME.subjects:[], as=both?'?as=both':role==='tutor'?'?as=tutor':'';
+  if(both){ [SXP.taskLogs,SXP.planner].forEach(x=>{ if(x&&x.both&&!x.people.includes(x.both))x.people.push(x.both); }); }
   let s={}; try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
   const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} };
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -30,7 +36,7 @@ window.TEAM=(function(){
   }
   const set=(id,v)=>{ s.apps=s.apps||{}; s.apps[id]={...(s.apps[id]||{}),...v}; keep(); };
   const all=()=>SXP.applications.map(a=>app(a.id));
-  const mine=()=>all().filter(a=>role!=='sa'||a.subject===SXP.team.sa.subject);   // a Subject Advisor sees their own subject
+  const mine=()=>all().filter(a=>!isSA||advises.includes(a.subject));   // a Subject Advisor sees their own subject
   const total=r=>r.ratings.reduce((n,x)=>n+x,0);
   const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
   const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
@@ -39,7 +45,7 @@ window.TEAM=(function(){
   // has everything but the money and the high-end control, and a Payments VA the money without the totals).
   const every=role==='va'||role==='pva'||role==='director', money=role==='pva'||role==='director', dir=role==='director';
   const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
-  function lessons(days){ const out=[], own=role==='sa'?[SXP.team.sa.subject]:SXP.team.tutor.subjects;
+  function lessons(days,taught){ const out=[], own=taught?tutors:isSA||isTutor?[...new Set([...advises,...tutors])]:SXP.team.tutor.subjects;   // taught: the tutor's own courses only
     for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
       SXP.timetable.filter(x=>(every||own.includes(x.subject))&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
     return out.sort((a,b)=>a.start-b.start); }
@@ -66,12 +72,12 @@ window.TEAM=(function(){
   sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
   // "Mock only": look at the pages as someone else, or start again
-  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="va">VA</button>, <button type="button" data-as="pva">Payments VA</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="both">Subject Advisor And Tutor</button>, <button type="button" data-as="va">VA</button>, <button type="button" data-as="pva">Payments VA</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
   // The shortcuts on Home (owner, 18 Dec): the screens each role uses most. On the live site each opens already logged in, and
   // only the ones a person can open are shown. A VA has no Tutor LMS and no settings; a Payments VA adds the money's pages; a
   // director has them all (owner, 23 Dec). The pages of the mock open; the rest say where they lead.
   const VA=['Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications'];
-  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],va:VA,
+  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],both:['Go To Tutor LMS','Quiz Attempts','Add Resource','Demo Reviews'],va:VA,
     pva:['Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Payments','Task Logs','Registrations','Tutor Applications'],
     director:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Payments','Task Logs','Overview','Registrations','Tutor Applications','Settings','WP Admin']};
   const PAGE={'Demo Reviews':'reviews.html','Payments':'payments.html','Task Logs':'task-log.html','Overview':'overview.html'};
@@ -122,15 +128,18 @@ window.TEAM=(function(){
     <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>
     <section class="sec"><div class="sec-head"><h2>${m.m}</h2><a href="overview.html">View Overview</a></div><div class="card nums"><div><b>${fmt(m.in)}</b><span>Received</span></div><div><b>${y.packages}</b><span>Packages Running</span></div><div><b>${behind().length}</b><span>Behind On Payment</span></div><div><b>${y.registered}</b><span>Registered For ${y.name}</span></div></div></section>`; };
   // What waits for a tutor: the live lessons of the next seven days with no class plan, and a task log that was sent back.
-  function tutorWaits(){
-    const rows=[], up=lessons(7).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
-    if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'});
-    const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role==='tutor').id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
-    if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
+  function tutorRows(){
+    const rows=[], up=lessons(7,true).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
+    if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'+(both?as:'')});
+    const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role===(both?'both':'tutor')).id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
+    if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m+(both?'&as=both':'')});
     const todo=marking.mine().filter(x=>marking.state(x)==='todo'), first=todo.length?SXP.assessments[todo[0].assess]:null;
-    if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html?as=tutor'});
-    const unread=observe.mine().filter(o=>o.shared&&!o.read);
-    if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
+    if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html'+(as||'?as=tutor')});
+    const unread=observe.mine().filter(o=>o.shared&&!o.read&&o.tutor===ME.name);
+    if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html'+(as||'?as=tutor')});
+    return rows;
+  }
+  function tutorWaits(){ const rows=tutorRows();
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
   }
   document.addEventListener('click',e=>{
@@ -147,7 +156,7 @@ window.TEAM=(function(){
   const marking=(function(){
     const ms=()=>(s.marking=s.marking||{});
     const all=()=>SXP.marking.map(x=>({...x,...(ms()[x.id]||{})}));
-    const mine=()=>all().filter(x=>role==='director'||SXP.assessments[x.assess].subject===(role==='sa'?SXP.team.sa.subject:SXP.team.tutor.subjects[0]));
+    const mine=()=>all().filter(x=>role==='director'||(isSA||isTutor?[...advises,...tutors]:[SXP.team.tutor.subjects[0]]).includes(SXP.assessments[x.assess].subject));
     return { mine, set(id,v){ ms()[id]={...(ms()[id]||{}),...v}; keep(); },
       // where a script stands: todo (no mark), held (marked, not returned) or back (returned)
       state:x=>x.returned?'back':x.mark!=null?'held':'todo' };
@@ -161,9 +170,10 @@ window.TEAM=(function(){
     return { iso,
       // a draft is its writer's alone; the report is the directors' and the subject's Subject Advisors', and the tutor's
       // once a director has shared it
-      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.shared))),
+      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(isSA&&advises.includes(o.subject))||(isTutor&&o.tutor===ME.name&&o.shared))),
       // whose lessons this person may observe: a Subject Advisor their subject's tutors, a director every tutor
-      tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(role==='sa'&&t.subject===SXP.team.sa.subject)).sort((a,b)=>a.tutor.localeCompare(b.tutor)),
+      tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(isSA&&advises.includes(t.subject)&&t.tutor!==ME.name)).sort(   // nobody observes their own lesson
+        (a,b)=>a.tutor.localeCompare(b.tutor)),
       day:d=>day(new Date(d+'T00:00:00')),
       // how many lines are ticked, of how many: "14 of 16 ticked"
       count:o=>{ const t=(o.ticks||[]).flat(); return `${t.filter(Boolean).length} of ${SXP.observeForm.groups.reduce((n,g)=>n+g.ticks.length,0)} ticked`; },
@@ -175,7 +185,7 @@ window.TEAM=(function(){
       add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
       remove(id){ os().gone[id]=1; keep(); } };
   })();
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,marking,
+  return {role,both,isSA,isTutor,advises,tutors,as,waitRow,tutorRows,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,marking,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

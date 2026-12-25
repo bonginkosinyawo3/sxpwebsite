@@ -141,7 +141,9 @@ function sxp_log_marking_word() {
 }
 
 /**
- * The two kinds of task log, as the owner's spreadsheets set them out.
+ * The kinds of task log: the two the owner's spreadsheets set out, and a third for someone who is a Subject Advisor
+ * and a tutor (owner, 25 Dec), which holds both: the tutor's sessions and the Subject Advisor's tasks in one log, and
+ * one invoice with the monthly base fee (Claude's choice, Proposed; the other way is two logs a month).
  *
  * Each: word (what the person is), lines (the heading over the lines), log and invoice (the PDF's two titles), prefix
  * (of the invoice number), own (how a pre-approved task reads on the invoice), base (the words of the monthly base
@@ -163,7 +165,7 @@ function sxp_log_kinds() {
 		'hint' => 'How many sets: main, supplementary or sick, and both memos.',
 	);
 	$own     = 'How many, at the rate that was approved. Add the approval as a link or a file.';
-	return array(
+	$kinds = array(
 		'tutor' => array(
 			'word'        => 'Tutor',
 			'lines'       => 'Sessions And Tasks',
@@ -247,11 +249,50 @@ function sxp_log_kinds() {
 			'guide'       => 'Category guide. Covered by your monthly base fee, logged for the record: Tutor meeting, Management meeting, Session observation, Material QA, Lesson plan review, ATP / curriculum work, Assessment, Parent communication, Escalation, Admin / other. With a fee: Test paper set (sets delivered: main, supplementary or sick, and both memos), Recruitment (demo review) (videos reviewed with a written report), Marking (scripts marked, one line for each examination, since the fee applies per exam). Pre-approved additional work: with the approval linked.',
 		),
 	);
+	// Both: each category once, the tutor's sessions first; every rate; the invoice's rows of both.
+	$tutor = $kinds['tutor'];
+	$sa    = $kinds['sa'];
+	$named = array_column( $sa['cats'], 'c' );
+	$cats  = array();
+	foreach ( $tutor['cats'] as $cat ) {
+		if ( empty( $cat['own'] ) && ! in_array( $cat['c'], $named, true ) ) {
+			$cats[] = $cat;
+		}
+	}
+	$billed   = array_column( $tutor['services'], 2 );
+	$services = $tutor['services'];
+	foreach ( $sa['services'] as $service ) {
+		if ( ! in_array( $service[2], $billed, true ) ) {
+			$services[] = $service;
+		}
+	}
+	$kinds['both'] = array(
+		'word'        => 'Subject Advisor And Tutor',
+		'lines'       => 'Sessions And Tasks',
+		'log'         => 'Subject Advisor And Tutor Task Log',
+		'invoice'     => 'Subject Advisor And Tutor Invoice',
+		'prefix'      => 'SAT',
+		'own'         => $sa['own'],
+		'base'        => $sa['base'],
+		'cats'        => array_merge( $cats, $sa['cats'] ),
+		'rates'       => $tutor['rates'] + $sa['rates'],
+		'services'    => $services,
+		'declaration' => 'I confirm that the sessions, tasks and services invoiced above were rendered as an independent contractor under the Tutor Contract and the Subject Advisor Contract; that the Task Log is accurate and evidence-linked; that the monthly Progress Reports have been submitted; and that I am responsible for my own income tax (including provisional tax where applicable) on amounts received.',
+		'notes'       => array(
+			'Submit with your Task Log and Progress Reports by the 3rd of the month.',
+			'Payment by EFT on or about the 7th, and no later than the 15th; disputed amounts may be deferred while undisputed amounts are paid on time.',
+			'This is not a tax invoice; the Subject Advisor and Tutor is not registered for VAT.',
+			'Rates are governed by Annexure A of each contract; where this invoice and Annexure A differ, Annexure A prevails.',
+			'Meetings, observations, reviews, ATP work and reports are covered by the monthly base fee and are not billed per item.',
+		),
+		'guide'       => preg_replace( '/ Test paper set:.*$/', '', $tutor['guide'] ) . ' ' . preg_replace( '/^Category guide\. /', '', $sa['guide'] ),
+	);
+	return $kinds;
 }
 
 /**
- * Which task log an account keeps: 'sa' for a Subject Advisor, 'tutor' for a tutor, '' for anyone else (an
- * administrator sees the logs and keeps none).
+ * Which task log an account keeps: 'sa' for a Subject Advisor, 'tutor' for a tutor, 'both' for someone who is both,
+ * '' for anyone else (an administrator sees the logs and keeps none).
  *
  * @param int|WP_User $user An account, or its number.
  */
@@ -261,7 +302,7 @@ function sxp_log_kind( $user ) {
 		return '';
 	}
 	if ( sxp_is_advisor( $user ) ) {
-		return 'sa';
+		return sxp_is_tutor( $user ) ? 'both' : 'sa';
 	}
 	return sxp_is_tutor( $user ) ? 'tutor' : '';
 }
@@ -480,6 +521,21 @@ function sxp_log_sheet( $post, $user_id, $month ) {
 			return ( $a['date'] <=> $b['date'] ) ?: ( $a['id'] <=> $b['id'] );
 		}
 	);
+	// A month that is not submitted yet follows the person: someone who became a Subject Advisor And Tutor this
+	// month logs both kinds of line in it from then on. Only when every line already there has a place in the new
+	// kind of log; a submitted month keeps the kind it was submitted as. So does a month from before the change (the
+	// month the role was given is noted on the account, inc/staff.php; without a note, the month it is now), so that
+	// an earlier month of a tutor does not gain the Subject Advisor's base fee.
+	$now_kind = sxp_log_kind( $user_id );
+	if ( '' !== $now_kind && $now_kind !== $kind && empty( $kept['submitted'] ) ) {
+		$since = 'both' === $now_kind ? (string) get_user_meta( (int) $user_id, 'sxp_both_since', true ) : '';
+		$since = sxp_log_is_month( $since ) ? $since : sxp_now()->format( 'Y-m' );
+		$fits  = (string) $month >= $since;
+		foreach ( $lines as $line ) {
+			$fits = $fits && null !== sxp_log_cat( $now_kind, $line['cat'] );
+		}
+		$kind = $fits ? $now_kind : $kind;
+	}
 	$decisions = array();
 	foreach ( (array) ( $kept['decisions'] ?? array() ) as $one ) {
 		$one = sxp_log_decision( $one );
@@ -910,41 +966,54 @@ function sxp_log_may_see( $viewer_id, $owner_id ) {
  */
 function sxp_log_title( $user_id, $kind ) {
 	$title = sxp_team_title( (int) $user_id );
+	$now   = sxp_log_kind( $user_id );
 	if ( 'tutor' === $kind ) {
-		return '' === $title || 'Tutor' === $title ? 'Tutor' : $title . ' Tutor';
+		// An older month of someone who is a Subject Advisor as well by now: their title is no course's name.
+		return '' === $title || 'Tutor' === $title || 'tutor' !== $now ? 'Tutor' : $title . ' Tutor';
 	}
-	return '' === $title || 'sa' !== sxp_log_kind( $user_id ) ? 'Subject Advisor' : $title;
+	if ( 'both' === $kind ) {
+		return '' === $title || 'both' !== $now ? 'Subject Advisor And Tutor' : $title;
+	}
+	return '' === $title || 'sa' !== $now ? 'Subject Advisor' : $title;
 }
 
 /**
  * The subject and grades a person works with, for the head of the PDF: a tutor's courses, or a Subject Advisor's
- * subjects with "Grades 10 to 12".
+ * subjects with "Grades 10 to 12". Someone who is both: their subjects, then any course they tutor in another subject.
  */
 function sxp_log_what( $user_id, $kind ) {
-	$out = array();
-	if ( 'sa' === $kind ) {
+	$out     = array();
+	$courses = array();
+	if ( 'tutor' !== $kind ) {
 		foreach ( sxp_advisor_subjects( (int) $user_id ) as $subject ) {
 			$out[] = sxp_team_subject( $subject );
 		}
-	} else {
+	}
+	if ( 'sa' !== $kind ) {
 		$known = sxp_courses_expected();
 		foreach ( sxp_tutor_course_keys( (int) $user_id ) as $key ) {
-			if ( isset( $known[ $key ] ) ) {
-				$out[] = $known[ $key ]['title'];
+			if ( isset( $known[ $key ] ) && ! in_array( $known[ $key ]['subject'], $out, true ) ) {
+				$courses[] = $known[ $key ]['title'];
 			}
 		}
 	}
+	if ( 'tutor' === $kind ) {
+		return implode( ', ', $courses );
+	}
 	// A Subject Advisor works with every grade of their subjects.
-	return implode( ', ', $out ) . ( 'sa' === $kind && $out ? ', Grades 10 to 12' : '' );
+	$subjects = implode( ', ', $out ) . ( $out ? ', Grades 10 to 12' : '' );
+	return implode( '; ', array_filter( array( $subjects, implode( ', ', $courses ) ) ) );
 }
 
 /**
  * A person's first subject, for the colour of their square in the administrators' list. '' when there is none.
  */
 function sxp_log_subject( $user_id, $kind ) {
-	if ( 'sa' === $kind ) {
+	if ( 'tutor' !== $kind ) {
 		$subjects = sxp_advisor_subjects( (int) $user_id );
-		return $subjects ? sxp_team_subject( $subjects[0] ) : '';
+		if ( $subjects || 'sa' === $kind ) {
+			return $subjects ? sxp_team_subject( $subjects[0] ) : '';
+		}
 	}
 	$known = sxp_courses_expected();
 	$keys  = sxp_tutor_course_keys( (int) $user_id );
@@ -960,7 +1029,7 @@ function sxp_log_subject( $user_id, $kind ) {
  */
 function sxp_log_list( $month ) {
 	$ids = array_merge(
-		array_map( 'intval', (array) get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ) ),
+		sxp_advisor_ids(),
 		array_map( 'intval', (array) get_users( array( 'capability' => 'edit_tutor_course', 'fields' => 'ID' ) ) )
 	);
 	$kept = get_posts(
@@ -1832,7 +1901,7 @@ function sxp_log_remind() {
 	$sent  = 0;
 	$ids   = array_unique(
 		array_merge(
-			array_map( 'intval', (array) get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ) ),
+			sxp_advisor_ids(),
 			array_map( 'intval', (array) get_users( array( 'capability' => 'edit_tutor_course', 'fields' => 'ID' ) ) )
 		)
 	);
@@ -1897,7 +1966,7 @@ add_action(
  */
 function sxp_log_add_review( $user_id, $record ) {
 	$user_id = (int) $user_id;
-	if ( 'sa' !== sxp_log_kind( $user_id ) ) {
+	if ( ! in_array( sxp_log_kind( $user_id ), array( 'sa', 'both' ), true ) ) {
 		return;
 	}
 	$review = sxp_application_part( $record, 'review' );
@@ -1907,7 +1976,7 @@ function sxp_log_add_review( $user_id, $record ) {
 	$sheet  = sxp_log_read( $user_id, $day->format( 'Y-m' ) );
 	$cat    = sxp_log_cat( $sheet['kind'], 'Recruitment (demo review)' );
 	$limits = sxp_log_limits();
-	if ( 'sa' !== $sheet['kind'] || ! $cat || in_array( $ref, $sheet['refs'], true ) || count( $sheet['lines'] ) >= $limits['lines'] ) {
+	if ( ! in_array( $sheet['kind'], array( 'sa', 'both' ), true ) || ! $cat || in_array( $ref, $sheet['refs'], true ) || count( $sheet['lines'] ) >= $limits['lines'] ) {
 		return;
 	}
 	$desc             = 'Demo video review with written report, application ' . (int) $record['id'] . ': ' . (string) $record['job_title'];

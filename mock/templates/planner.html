@@ -52,19 +52,20 @@
   const LIMIT={links:5,files:5,tasks:12};
   const addDays=(s,n)=>{ if(!s)return s; const d=day(s); d.setDate(d.getDate()+n); return iso(d); };
   const between=(a,b)=>Math.round((day(b)-day(a))/864e5);
-  const admin=role==='va'||role==='pva'||role==='director', canAdd=admin||role==='sa';      // the office: a VA, a Payments VA, a director (owner, 23 Dec)
-  const me=P.people.find(p=>p.role===(admin?role:role==='sa'?'sa':'tutor'));
+  const admin=role==='va'||role==='pva'||role==='director', canAdd=admin||TEAM.isSA;      // the office: a VA, a Payments VA, a director (owner, 23 Dec)
+  const me=P.people.find(p=>p.role===(admin||role==='both'?role:role==='sa'?'sa':'tutor'));
   const person=id=>P.people.find(p=>p.id===+id)||{name:'Someone who has left',id:0};
   const PEOPLE=P.people.slice().sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:1);   // the lists of people go by name
   const group={tutor:'tutors',sa:'sas',va:'admins',pva:'admins',director:'admins'};
+  const groups=role==='both'?['sas','tutors']:[group[role]];      // someone who is both is in the Subject Advisors' group and the tutors'
 
   // ----- the events: the sample, with what was done in this browser laid over it -----
   let kept=TEAM.store('planner')||{events:{},next:900};
   const save=()=>TEAM.store('planner',kept);
   const own=()=>P.events.map(e=>kept.events[e.id]===undefined?e:kept.events[e.id]).concat(Object.values(kept.events).filter(e=>e&&!P.events.some(x=>x.id===e.id))).filter(Boolean).map(e=>JSON.parse(JSON.stringify(e)));
-  const mayChange=e=>!e.auto&&(admin||(role==='sa'&&e.by===me.id));
+  const mayChange=e=>!e.auto&&(admin||(TEAM.isSA&&e.by===me.id));
   // an event is seen by those it is for, by whoever added it or is responsible for it, by anyone with a task in it, and by the office
-  const sees=e=>admin||e.for==='all'||e.for===group[role]||e.by===me.id||e.lead===me.id||(e.tasks||[]).some(t=>t.who===me.id);
+  const sees=e=>admin||e.for==='all'||groups.includes(e.for)||e.by===me.id||e.lead===me.id||(e.tasks||[]).some(t=>t.who===me.id);
   // what shows by itself: the day the task logs are due (the 3rd), and the school breaks from the timetable's dates
   function auto(from,to){
     const out=[];
@@ -156,7 +157,7 @@
         ${(e.files||[]).length?`<h3 class="tl-sub">Files</h3><ul class="tl-files">${e.files.map(f=>`<li><a href="#" data-proof>${esc(f.n)}</a> <span>${esc(f.t)}</span></li>`).join('')}</ul>`:''}
         ${tasks?`<h3 class="tl-sub">Tasks</h3><div class="pl-tasks">${tasks}</div>`:''}
       </div>
-      <div class="sheet-foot">${mayChange(e)?`<a class="btn btn-ghost" href="#" data-edit="${e.id}">Edit Event</a>`:''}${e.auto==='due'?`<a class="btn btn-ghost" href="task-log.html${role==='tutor'?'?as=tutor':role==='sa'?'?as=sa':''}">${admin?'Task Logs':'Task Log'}</a>`:''}${e.auto?'':`<a class="btn btn-ghost" href="#" data-ics="${e.id}">Add To Calendar</a>`}<a class="btn btn-blue" href="#" data-close>Close</a></div>`);
+      <div class="sheet-foot">${mayChange(e)?`<a class="btn btn-ghost" href="#" data-edit="${e.id}">Edit Event</a>`:''}${e.auto==='due'?`<a class="btn btn-ghost" href="task-log.html${role==='tutor'?'?as=tutor':role==='sa'?'?as=sa':role==='both'?'?as=both':''}">${admin?'Task Logs':'Task Log'}</a>`:''}${e.auto?'':`<a class="btn btn-ghost" href="#" data-ics="${e.id}">Add To Calendar</a>`}<a class="btn btn-blue" href="#" data-close>Close</a></div>`);
     const b=TEAM.sheet.body; b.oninput=b.onchange=null;
     b.onsubmit=ev=>{ ev.preventDefault(); const t=ev.target.querySelector('[data-tick]'); if(t){ toggle(t.dataset.tick); show(id); } };
     b.onclick=ev=>{ const t=ev.target;

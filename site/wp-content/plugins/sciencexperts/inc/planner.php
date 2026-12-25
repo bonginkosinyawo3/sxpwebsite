@@ -210,6 +210,20 @@ function sxp_planner_group( $user_id ) {
 }
 
 /**
+ * Every group a team member is in. Someone who is a Subject Advisor and a tutor (owner, 25 Dec) is in both: they
+ * see the events for the Subject Advisors and the events for the tutors, and are told of each.
+ *
+ * @return string[]
+ */
+function sxp_planner_groups( $user_id ) {
+	$group = sxp_planner_group( $user_id );
+	if ( '' === $group ) {
+		return array();
+	}
+	return 'sas' === $group && sxp_is_tutor( (int) $user_id ) ? array( 'sas', 'tutors' ) : array( $group );
+}
+
+/**
  * May this person add events? Subject Advisors and administrators.
  */
 function sxp_planner_may_add( $user_id ) {
@@ -236,7 +250,7 @@ function sxp_planner_sees( $user_id, $event ) {
 	if ( '' === $group || ! $event ) {
 		return false;
 	}
-	if ( ! empty( $event['auto'] ) || 'admins' === $group || 'all' === $event['for'] || $event['for'] === $group || (int) $event['by'] === $user_id || (int) $event['lead'] === $user_id ) {
+	if ( ! empty( $event['auto'] ) || 'admins' === $group || 'all' === $event['for'] || in_array( $event['for'], sxp_planner_groups( $user_id ), true ) || (int) $event['by'] === $user_id || (int) $event['lead'] === $user_id ) {
 		return true;
 	}
 	foreach ( $event['tasks'] as $task ) {
@@ -259,7 +273,7 @@ function sxp_planner_people() {
 		array_merge(
 			array_map( 'intval', (array) get_users( array( 'capability' => 'manage_options', 'fields' => 'ID' ) ) ),
 			sxp_va_ids(),
-			array_map( 'intval', (array) get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ) ),
+			sxp_advisor_ids(),
 			array_map( 'intval', (array) get_users( array( 'capability' => 'edit_tutor_course', 'fields' => 'ID' ) ) )
 		)
 	);
@@ -567,7 +581,7 @@ function sxp_planner_shift( $event, $by ) {
 function sxp_planner_audience( $event ) {
 	$ids = array();
 	foreach ( array_keys( sxp_planner_people() ) as $id ) {
-		if ( 'all' === $event['for'] || sxp_planner_group( $id ) === $event['for'] ) {
+		if ( 'all' === $event['for'] || in_array( $event['for'], sxp_planner_groups( $id ), true ) ) {
 			$ids[] = (int) $id;
 		}
 	}

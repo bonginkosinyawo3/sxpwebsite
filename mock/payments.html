@@ -13,12 +13,15 @@
      the administrators are the two directors; "admin" are the virtual assistants, and a payments admin is one of them). tutor.html and
      class-plans.html belong to the tutor, who is an applicant until the dashboard is unlocked; the other pages take the role from
      ?as=sa|va|pva|director, kept in the browser. task-log.html and planner.html are everyone's (data-force-role="any"): there ?as=tutor shows the
-     tutor's; so is team-help.html (22 Dec). Menu links carry data-team with the roles that see them. -->
-<script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','va','pva','director'];
+     tutor's; so is team-help.html (22 Dec). Menu links carry data-team with the roles that see them.
+     ?as=both is someone who is a Subject Advisor and a tutor (owner, 25 Dec): kept in the browser like the others, and class-plans.html
+     shows theirs when it is asked for with ?as=both. -->
+<script>(function(){var b=document.body,f=b.getAttribute('data-force-role'),r=null,S={},own=['sa','both','va','pva','director'];
 try{S=JSON.parse(localStorage.getItem('sxp-team-v1'))||{};}catch(e){}
 var q=null;try{q=new URLSearchParams(location.search).get('as');}catch(e){}
 if(q==='admin')q='va';
-if(f==='tutor')r=S.apps&&S.apps[101]&&S.apps[101].unlocked?'tutor':'applicant';
+if(f==='tutor'&&q==='both')r='both';
+else if(f==='tutor')r=S.apps&&S.apps[101]&&S.apps[101].unlocked?'tutor':'applicant';
 else if(f==='any'&&q==='tutor')r='tutor';
 else{try{if(own.indexOf(q)>=0)localStorage.setItem('sxp-team-role',q);r=localStorage.getItem('sxp-team-role');}catch(e){}if(r==='admin')r='va';if(own.indexOf(r)<0)r='sa';}
 b.setAttribute('data-role',r);})();</script>
@@ -36,31 +39,34 @@ if(!v)return;b.setAttribute('data-look',v);if(v!=='before')b.classList.add('tloo
 <aside class="side">
   <button class="side-close" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <a href="tutor.html" data-team="applicant tutor" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
-  <a href="team.html" data-team="sa va pva director" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
+  <a href="team.html" data-team="sa both va pva director" aria-label="Dashboard home"><img class="logo" src="img/logo.svg" alt="ScienceXperts eTutoring"></a>
   <nav aria-label="Dashboard">
     <a data-team="applicant tutor" href="tutor.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
     <a data-team="tutor" href="class-plans.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Class Plans</a>
-    <a data-team="sa va pva director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
-    <a data-team="sa va pva director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Demo Reviews</a>
+    <a data-team="sa both va pva director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</a>
+    <a data-team="both" href="class-plans.html?as=both"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Class Plans</a>
+    <a data-team="sa both va pva director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Demo Reviews</a>
     <a data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
     <a data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
+    <a data-team="both" href="task-log.html?as=both"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Log</a>
     <a class="active" data-team="pva director" href="payments.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>Payments</a>
     <a data-team="pva director" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Task Logs</a>
     <a data-team="tutor" href="planner.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
     <a data-team="sa" href="planner.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
+    <a data-team="both" href="planner.html?as=both"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
     <a data-team="va pva director" href="planner.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>Planner</a>
     <a data-team="tutor" href="marking.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Marking</a>
-    <a data-team="sa director" href="marking.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Marking</a>
+    <a data-team="sa both director" href="marking.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Marking</a>
     <a data-team="tutor" href="atp.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ATPs</a>
-    <a data-team="sa va pva director" href="atp.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ATPs</a>
+    <a data-team="sa both va pva director" href="atp.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ATPs</a>
     <a data-team="tutor" href="observations.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Observations</a>
-    <a data-team="sa director" href="observations.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Observations</a>
+    <a data-team="sa both director" href="observations.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Observations</a>
     <a data-team="director" href="overview.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Overview</a>
   </nav>
   <div class="side-foot">
     <a data-team="tutor" href="team-help.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
-    <a data-team="sa va pva director" href="team-help.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
-    <a href="#" data-team="tutor director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>
+    <a data-team="sa both va pva director" href="team-help.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>Help</a>
+    <a href="#" data-team="tutor both director" data-lms><svg class="nav-ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Go To Tutor LMS</a>
     <a href="index.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></svg>Log Out</a>
   </div>
 </aside>
@@ -76,10 +82,12 @@ if(!v)return;b.setAttribute('data-look',v);if(v!=='before')b.classList.add('tloo
 <nav class="tabbar team-bar" aria-label="Dashboard">
   <a data-team="tutor" href="tutor.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
   <a data-team="tutor" href="class-plans.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Class Plans</span></a>
-  <a data-team="sa va pva director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
-  <a data-team="sa va director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Demo Reviews</span></a>
+  <a data-team="sa both va pva director" href="team.html"><svg class="nav-ic" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+  <a data-team="both" href="class-plans.html?as=both"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span>Class Plans</span></a>
+  <a data-team="sa both va director" href="reviews.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Demo Reviews</span></a>
   <a data-team="tutor" href="task-log.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
   <a data-team="sa" href="task-log.html?as=sa"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
+  <a data-team="both" href="task-log.html?as=both"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Log</span></a>
   <a class="active" data-team="pva director" href="payments.html"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg><span>Payments</span></a>
   <a data-team="pva" href="task-log.html"><svg class="nav-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Task Logs</span></a>
   <a data-team="tutor" href="planner.html?as=tutor"><svg class="nav-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg><span>Planner</span></a>
@@ -294,6 +302,12 @@ window.DASH = (function(){
 // under sxp-team-v1, so one step can be followed from the applicant to the Subject Advisor to admin. On the real site it is saved.
 window.TEAM=(function(){
   const KEY='sxp-team-v1', F=SXP.reviewForm, now=DASH.now, role=document.body.dataset.role;
+  // Someone can be both a Subject Advisor and a tutor (owner, 25 Dec): isSA and isTutor are both true for them. advises: the
+  // subjects whose Subject Advisor this person is; tutors: the subjects of their own courses. as: what a link to a page that
+  // is everyone's carries, so that the page shows this person's.
+  const both=role==='both', isSA=role==='sa'||both, isTutor=role==='tutor'||both, ME=SXP.team[role]||{};
+  const advises=isSA?[ME.subject]:[], tutors=isTutor?ME.subjects:[], as=both?'?as=both':role==='tutor'?'?as=tutor':'';
+  if(both){ [SXP.taskLogs,SXP.planner].forEach(x=>{ if(x&&x.both&&!x.people.includes(x.both))x.people.push(x.both); }); }
   let s={}; try{ s=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
   const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(s)); }catch(e){} };
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -316,7 +330,7 @@ window.TEAM=(function(){
   }
   const set=(id,v)=>{ s.apps=s.apps||{}; s.apps[id]={...(s.apps[id]||{}),...v}; keep(); };
   const all=()=>SXP.applications.map(a=>app(a.id));
-  const mine=()=>all().filter(a=>role!=='sa'||a.subject===SXP.team.sa.subject);   // a Subject Advisor sees their own subject
+  const mine=()=>all().filter(a=>!isSA||advises.includes(a.subject));   // a Subject Advisor sees their own subject
   const total=r=>r.ratings.reduce((n,x)=>n+x,0);
   const due=a=>a.late?`It was due ${day(a.due)}.`:`Due ${day(a.due)}, in ${DASH.until(a.due)}.`;
   const outcome=o=>(o.what==='Resubmit Video'?'New video asked for':o.what==='Approved'?'Approved':'Not approved')+' '+stamp(o.at)+'.';
@@ -325,7 +339,7 @@ window.TEAM=(function(){
   // has everything but the money and the high-end control, and a Payments VA the money without the totals).
   const every=role==='va'||role==='pva'||role==='director', money=role==='pva'||role==='director', dir=role==='director';
   const key=l=>l.subject+'|'+l.day+'|'+l.start.getHours().toString().padStart(2,'0')+':'+l.start.getMinutes().toString().padStart(2,'0');
-  function lessons(days){ const out=[], own=role==='sa'?[SXP.team.sa.subject]:SXP.team.tutor.subjects;
+  function lessons(days,taught){ const out=[], own=taught?tutors:isSA||isTutor?[...new Set([...advises,...tutors])]:SXP.team.tutor.subjects;   // taught: the tutor's own courses only
     for(let i=0;i<days;i++){ const d=new Date(now); d.setDate(now.getDate()+i);
       SXP.timetable.filter(x=>(every||own.includes(x.subject))&&x.day===d.getDay()).forEach(x=>{ const l=DASH.lessonOn(x,d); if(l.end>=now)out.push(l); }); }
     return out.sort((a,b)=>a.start-b.start); }
@@ -352,12 +366,12 @@ window.TEAM=(function(){
   sheet.addEventListener('click',e=>{ if(e.target.closest('[data-close]'))close(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!sheet.hidden)close(); });
   // "Mock only": look at the pages as someone else, or start again
-  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="va">VA</button>, <button type="button" data-as="pva">Payments VA</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
+  const tools=()=>`<p class="mock-tools">Mock only. View as <button type="button" data-as="tutor">Applicant Or Tutor</button>, <button type="button" data-as="sa">Subject Advisor</button>, <button type="button" data-as="both">Subject Advisor And Tutor</button>, <button type="button" data-as="va">VA</button>, <button type="button" data-as="pva">Payments VA</button> or <button type="button" data-as="director">Director</button>, or <button type="button" data-team-reset>Reset The Team Pages</button>.</p>`;
   // The shortcuts on Home (owner, 18 Dec): the screens each role uses most. On the live site each opens already logged in, and
   // only the ones a person can open are shown. A VA has no Tutor LMS and no settings; a Payments VA adds the money's pages; a
   // director has them all (owner, 23 Dec). The pages of the mock open; the rest say where they lead.
   const VA=['Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Registrations','Tutor Applications'];
-  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],va:VA,
+  const SHORT={tutor:['Go To Tutor LMS','Quiz Attempts','Add Resource'],sa:['Add Resource','Demo Reviews'],both:['Go To Tutor LMS','Quiz Attempts','Add Resource','Demo Reviews'],va:VA,
     pva:['Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Payments','Task Logs','Registrations','Tutor Applications'],
     director:['Go To Tutor LMS','Quiz Attempts','Post Announcement','Add Resource','Edit Timetable','Demo Reviews','Payments','Task Logs','Overview','Registrations','Tutor Applications','Settings','WP Admin']};
   const PAGE={'Demo Reviews':'reviews.html','Payments':'payments.html','Task Logs':'task-log.html','Overview':'overview.html'};
@@ -408,15 +422,18 @@ window.TEAM=(function(){
     <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div><ul class="card as-rows">${SETUP.map(r=>`<li class="as-row no-ic"><div><h3>${r.t}</h3><p>${r.p}</p></div><div class="act"><a class="btn btn-ghost" href="#" data-lms>${r.b}</a></div></li>`).join('')}</ul></section>
     <section class="sec"><div class="sec-head"><h2>${m.m}</h2><a href="overview.html">View Overview</a></div><div class="card nums"><div><b>${fmt(m.in)}</b><span>Received</span></div><div><b>${y.packages}</b><span>Packages Running</span></div><div><b>${behind().length}</b><span>Behind On Payment</span></div><div><b>${y.registered}</b><span>Registered For ${y.name}</span></div></div></section>`; };
   // What waits for a tutor: the live lessons of the next seven days with no class plan, and a task log that was sent back.
-  function tutorWaits(){
-    const rows=[], up=lessons(7).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
-    if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'});
-    const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role==='tutor').id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
-    if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m});
+  function tutorRows(){
+    const rows=[], up=lessons(7,true).filter(l=>{ const p=plan(l); return !(p&&p.topic); });
+    if(up.length)rows.push({n:up.length,t:up.length===1?'Class Plan To Post':'Class Plans To Post',p:`For your live ${up.length===1?'lesson':'lessons'} of the next seven days. The first is on ${day(up[0].start)} at ${DASH.time(up[0].start)}.`,b:'Open Class Plans',href:'class-plans.html'+(both?as:'')});
+    const T=SXP.taskLogs, m='2027-01', who=T.people.find(x=>x.role===(both?'both':'tutor')).id, sh=((s.logs||{})[who+'|'+m])||T.sheets[who+'|'+m], d=sh&&(sh.decisions||[]).slice(-1)[0];
+    if(sh&&sh.submitted&&d&&d.what==='rejected'&&d.at>=sh.submitted)rows.push({n:1,t:'Task Log Sent Back',p:'Your task log for January 2027 was not approved. Read the comment, change it, and submit it again.',b:'Open Task Log',href:'task-log.html?month='+m+(both?'&as=both':'')});
     const todo=marking.mine().filter(x=>marking.state(x)==='todo'), first=todo.length?SXP.assessments[todo[0].assess]:null;
-    if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html?as=tutor'});
-    const unread=observe.mine().filter(o=>o.shared&&!o.read);
-    if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html?as=tutor'});
+    if(todo.length)rows.push({n:todo.length,t:todo.length===1?'Script To Mark':'Scripts To Mark',p:new Set(todo.map(x=>x.assess)).size===1?`Handed in for ${esc(first.title)}.`:'Handed in for your assignments.',b:'Open Marking',href:'marking.html'+(as||'?as=tutor')});
+    const unread=observe.mine().filter(o=>o.shared&&!o.read&&o.tutor===ME.name);
+    if(unread.length)rows.push({n:unread.length,t:unread.length===1?'Observation To Read':'Observations To Read',p:`${esc(unread[0].by)} observed your lesson of ${observe.day(unread[0].lesson)}.${unread.length>1?' There are more.':''}`,b:'Open Observations',href:'observations.html'+(as||'?as=tutor')});
+    return rows;
+  }
+  function tutorWaits(){ const rows=tutorRows();
     return `<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${rows.length?`<ul class="card as-rows">${rows.map(waitRow).join('')}</ul>`:'<div class="card ann-none">You are all caught up.</div>'}</section>`;
   }
   document.addEventListener('click',e=>{
@@ -433,7 +450,7 @@ window.TEAM=(function(){
   const marking=(function(){
     const ms=()=>(s.marking=s.marking||{});
     const all=()=>SXP.marking.map(x=>({...x,...(ms()[x.id]||{})}));
-    const mine=()=>all().filter(x=>role==='director'||SXP.assessments[x.assess].subject===(role==='sa'?SXP.team.sa.subject:SXP.team.tutor.subjects[0]));
+    const mine=()=>all().filter(x=>role==='director'||(isSA||isTutor?[...advises,...tutors]:[SXP.team.tutor.subjects[0]]).includes(SXP.assessments[x.assess].subject));
     return { mine, set(id,v){ ms()[id]={...(ms()[id]||{}),...v}; keep(); },
       // where a script stands: todo (no mark), held (marked, not returned) or back (returned)
       state:x=>x.returned?'back':x.mark!=null?'held':'todo' };
@@ -447,9 +464,10 @@ window.TEAM=(function(){
     return { iso,
       // a draft is its writer's alone; the report is the directors' and the subject's Subject Advisors', and the tutor's
       // once a director has shared it
-      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(role==='sa'&&o.subject===SXP.team.sa.subject)||(role==='tutor'&&o.tutor===SXP.team.tutor.name&&o.shared))),
+      mine:()=>all().filter(o=>(o.at||o.by===DASH.me.name)&&(role==='director'||(isSA&&advises.includes(o.subject))||(isTutor&&o.tutor===ME.name&&o.shared))),
       // whose lessons this person may observe: a Subject Advisor their subject's tutors, a director every tutor
-      tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(role==='sa'&&t.subject===SXP.team.sa.subject)).sort((a,b)=>a.tutor.localeCompare(b.tutor)),
+      tutors:()=>SXP.observeTutors.filter(t=>role==='director'||(isSA&&advises.includes(t.subject)&&t.tutor!==ME.name)).sort(   // nobody observes their own lesson
+        (a,b)=>a.tutor.localeCompare(b.tutor)),
       day:d=>day(new Date(d+'T00:00:00')),
       // how many lines are ticked, of how many: "14 of 16 ticked"
       count:o=>{ const t=(o.ticks||[]).flat(); return `${t.filter(Boolean).length} of ${SXP.observeForm.groups.reduce((n,g)=>n+g.ticks.length,0)} ticked`; },
@@ -461,7 +479,7 @@ window.TEAM=(function(){
       add(o){ o.id=Math.max(0,...all().map(x=>x.id),...Object.keys(os().gone).map(Number))+1; os().added.unshift(o); keep(); return o.id; },
       remove(id){ os().gone[id]=1; keep(); } };
   })();
-  return {role,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,marking,
+  return {role,both,isSA,isTutor,advises,tutors,as,waitRow,tutorRows,me:DASH.me,F,esc,day,stamp,at,app,set,all,mine,total,due,outcome,lessons,nextLesson,plan,savePlan,key,course,sheet:{open,close,body},tools,shortcuts,office,yours,theirs,fmt,ago,tutorWaits,store,observe,marking,
     wipe(id){ if(s.apps)delete s.apps[id]; keep(); }};
 })();
 DASH.face();

@@ -880,7 +880,7 @@ body.dash .help-tour .btn{min-height:48px;padding:0 22px;font-size:16px;border-r
 
 /* ----- The team's pages (17 Dec): a tutor applicant, a tutor, a Subject Advisor, an administrator, a director ----- */
 /* a menu link shows to the roles named in its data-team */
-body[data-role="applicant"] [data-team]:not([data-team~="applicant"]),body[data-role="tutor"] [data-team]:not([data-team~="tutor"]),body[data-role="sa"] [data-team]:not([data-team~="sa"]),body[data-role="va"] [data-team]:not([data-team~="va"]),body[data-role="pva"] [data-team]:not([data-team~="pva"]),body[data-role="director"] [data-team]:not([data-team~="director"]){display:none!important}
+body[data-role="applicant"] [data-team]:not([data-team~="applicant"]),body[data-role="tutor"] [data-team]:not([data-team~="tutor"]),body[data-role="sa"] [data-team]:not([data-team~="sa"]),body[data-role="both"] [data-team]:not([data-team~="both"]),body[data-role="va"] [data-team]:not([data-team~="va"]),body[data-role="pva"] [data-team]:not([data-team~="pva"]),body[data-role="director"] [data-team]:not([data-team~="director"]){display:none!important}
 /* the applicant's page: the stages of the application, and beside them what to do next */
 .apply{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
 body.dash .apply .card{padding:34px 36px 36px}

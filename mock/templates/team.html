@@ -33,8 +33,10 @@
 // A VA: the office's work. A Payments VA: that and the money's. Both see which reviews are running late, to remind the
 // Subject Advisor. A director: the finished reviews to decide on, alone (the owner, 18 Dec), and the refunds to approve; then
 // everything that waits for the VAs with how long it has waited, the set-up only a director finishes, and the month in numbers.
+// Someone who is a Subject Advisor and a tutor (the owner, 25 Dec) has both on one Home: the reviews and the tutor's own rows in
+// one list, then the class plans of their next lessons and their own courses, as a tutor's Home has them. It is as wide as a tutor's.
 (function(){
-  const me=TEAM.me, sa=TEAM.role==='sa', dir=TEAM.role==='director', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
+  const me=TEAM.me, sa=TEAM.isSA, both=TEAM.both, dir=TEAM.role==='director', box=document.getElementById('home'), h=DASH.now.getHours(), esc=TEAM.esc;
   document.getElementById('greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', '+me.first;
   document.getElementById('who').textContent=me.title;
   const all=TEAM.mine();
@@ -50,10 +52,23 @@
     const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due);
     const rows=todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review'));
     // The changes tutors asked for to the ATPs of this Subject Advisor's courses (atp.html)
-    const asks=(TEAM.store('atps')||SXP.atps).asks.filter(a=>a.state==='asked'&&a.subject===SXP.team.sa.subject);
+    const asks=(TEAM.store('atps')||SXP.atps).asks.filter(a=>a.state==='asked'&&TEAM.advises.includes(a.subject));
     if(asks.length)rows.push(`<li class="as-row"><div class="ic n">${asks.length}</div><div><h3>${asks.length===1?'ATP Change To Answer':'ATP Changes To Answer'}</h3><p>${asks.length===1?`${esc(asks[0].by)} asked for a change to the plan of ${TEAM.course(asks[0].subject)}.`:'Tutors asked for changes to the plans of your courses.'}</p></div><div class="act"><a class="btn" href="atp.html">Open ATPs</a></div></li>`);
+    if(both)TEAM.tutorRows().forEach(r=>rows.push(TEAM.waitRow(r)));      // with what waits for them as a tutor
     html+=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2><a href="reviews.html">View All</a></div>
       ${list(rows)}</section>`;
+    if(both){
+      box.classList.remove('narrow');
+      const L=TEAM.course, plans=TEAM.lessons(7,true).slice(0,3).map((l,i)=>{ const p=TEAM.plan(l);
+        return `<div class="lesson cplan"><div class="when"><b>${DASH.time(l.start)}</b><span>${DASH.dayLabel(l.start)}</span></div>
+          <div><h3>${L(l.subject)}</h3><p>${p&&p.topic?esc(p.topic):'No class plan yet'}</p></div>
+          <a class="btn ${p&&p.topic?'btn-ghost':''}" href="class-plans.html?as=both&open=${i}">${p&&p.topic?'Edit Plan':'Add Plan'}</a></div>`; }).join('');
+      const courses=TEAM.tutors.map(s=>{ const c=SXP.courses[s], steps=DASH.courseLessons(s,true), hid=steps.filter(x=>x.hidden).length;
+        return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L(s)}</h3><p>You tutor this course. ${steps.length} steps${hid?`, ${hid} hidden from learners`:''}.</p></div>
+          <div class="act two"><a class="edit-link" href="class-list.html?subject=${encodeURIComponent(s)}">Class List</a><a class="edit-link" href="#" data-lms>Edit In Tutor LMS</a><a class="btn" href="course.html?subject=${encodeURIComponent(s)}&as=tutor">Open Course</a></div></li>`; }).join('');
+      html+=`<section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="class-plans.html?as=both">View All</a></div><div class="card lessons">${plans||'<div class="empty">No Live Lessons In The Next 7 Days</div>'}</div></section>
+        <section class="sec"><div class="sec-head"><h2>My Courses</h2></div><ul class="card as-rows">${courses}</ul></section>`;
+    }
   } else if(dir){
     const todo=all.filter(a=>a.state==='reviewed').sort((a,b)=>a.review.at-b.review.at), ask=TEAM.office.refunds().filter(r=>r.state==='asked');
     const rows=todo.map(a=>row(a,`${a.position}. Reviewed ${TEAM.stamp(a.review.at)}: ${TEAM.total(a.review)} out of 25. Decide the final outcome.`,'View Review'));

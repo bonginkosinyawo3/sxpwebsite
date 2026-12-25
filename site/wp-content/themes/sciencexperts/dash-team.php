@@ -11,6 +11,9 @@
  * the mock's. A Subject Advisor's Home starts with the next live lesson of their subjects and Join On Teams too
  * (owner, 18 Dec: "they should as well"), and an administrator's with the next live lesson of any course, with
  * View All leading to every lesson of the next two weeks (owner, 19 Dec: "see and access everything").
+ * Someone who is a Subject Advisor and a tutor (owner, 25 Dec) has both on one Home, as the mock's team.html: the
+ * next live lesson, one list of what waits for them (the reviews with the tutor's rows), their class plans, and
+ * their courses, where the ones they tutor say so.
  *
  * Since 22 Dec (the owner asked to close the gaps in each person's way through the site) Home also says what else
  * waits, from the plugin's inc/office.php. A tutor: class plans not posted for the lessons ahead and a task log
@@ -35,6 +38,7 @@ $sxp_waiting = sxp_team_waiting( $sxp_me );
 $sxp_courses = sxp_team_courses( $sxp_me );
 $sxp_links   = sxp_team_shortcuts();
 $sxp_tutor   = sxp_is_tutor( $sxp_me );
+$sxp_both    = $sxp_tutor && sxp_is_advisor( $sxp_me ) && ! current_user_can( 'sxp_office' );
 // The lessons ahead that the person may join: a tutor's own, a Subject Advisor's subjects' (owner, 18 Dec), and
 // every course's for a director (owner, 19 Dec) and a VA (Proposed, 23 Dec).
 $sxp_dir     = current_user_can( 'manage_options' );
@@ -147,7 +151,12 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	<?php endif; ?>
     </section>
 <?php endif; ?>
-<?php if ( $sxp_tutor ) : ?>
+<?php
+// A tutor's class plans come under what waits for them. For someone who is a Subject Advisor as well, that list is
+// the one further down, so the section is kept and drawn after it.
+ob_start();
+if ( $sxp_tutor ) :
+	?>
     <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="<?php echo esc_url( sxp_url( 'plans' ) ); ?>">View All</a></div><div class="card lessons">
 	<?php
 	if ( $sxp_own ) {
@@ -157,7 +166,13 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	}
 	?>
     </div></section>
-<?php endif; ?>
+	<?php
+endif;
+$sxp_plans = ob_get_clean();
+if ( ! $sxp_both ) {
+	echo $sxp_plans; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drawn and escaped just above.
+}
+?>
 <?php if ( $sxp_admin && ! $sxp_dir ) : ?>
     <section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>
 	<?php if ( $sxp_office ) : ?>
@@ -193,6 +208,11 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
     </section>
 	<?php endif; ?>
 <?php endif; ?>
+<?php
+if ( $sxp_both ) {
+	echo $sxp_plans; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drawn and escaped above.
+}
+?>
 <?php if ( $sxp_dir ) : ?>
     <section class="sec"><div class="sec-head"><h2><?php echo $sxp_shared ? 'Waiting For The VAs' : 'Waiting For The Office'; ?></h2></div>
 	<?php if ( $sxp_shared ? $sxp_theirs : $sxp_office ) : ?>
@@ -236,6 +256,10 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 		} else {
 			// As the mock's tutor Home: how many steps, and how many of them are hidden from learners (the eye).
 			$sxp_line = $sxp_course['steps'] ? $sxp_course['steps'] . ( 1 === $sxp_course['steps'] ? ' step' : ' steps' ) . ( $sxp_course['hidden'] ? ', ' . $sxp_course['hidden'] . ' hidden from learners' : '' ) . '.' : 'No lessons yet.';
+		}
+		// A Subject Advisor who also tutors has the subject's courses here: the ones they tutor say so.
+		if ( $sxp_both && ! empty( $sxp_course['teaches'] ) ) {
+			$sxp_line = 'You tutor this course. ' . $sxp_line;
 		}
 		?>
       <li class="as-row"><div class="ic" style="background:<?php echo esc_attr( $sxp_look['grad'] ); ?>"><?php echo esc_html( $sxp_look['letter'] ); ?></div><div><h3><?php echo esc_html( $sxp_course['title'] ); ?></h3><p><?php echo esc_html( $sxp_line ); ?></p></div>

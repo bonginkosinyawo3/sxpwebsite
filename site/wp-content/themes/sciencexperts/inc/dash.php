@@ -244,6 +244,7 @@ function sxp_dash_menu() {
 		// Class Plans is there for those who post them: a tutor and an administrator (inc/plans.php).
 		// Demo Reviews is there for a Subject Advisor and an administrator. The phone's bar holds four pages: Demo
 		// Reviews is one of them for a Subject Advisor, and under More for an administrator, who has Class Plans there.
+		// So it is for someone who is a Subject Advisor and a tutor (owner, 25 Dec), who has every page of both.
 		// The Task Log (owner, 19 Dec) is a tutor's and a Subject Advisor's own; an administrator has everyone's, as
 		// Task Logs. On a phone it is under More. The Year Planner (owner, 19 Dec) is everyone's on the team, under
 		// More on a phone as well.

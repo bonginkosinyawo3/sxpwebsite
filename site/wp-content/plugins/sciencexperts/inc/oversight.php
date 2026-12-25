@@ -254,10 +254,21 @@ function sxp_oversight_team() {
 		}
 	);
 	$group(
-		get_users( array( 'role' => sxp_advisor_role(), 'fields' => 'ID' ) ),
-		function ( $user ) {
+		sxp_advisor_ids(),
+		function ( $user ) use ( $known ) {
 			$subjects = sxp_advisor_subjects( (int) $user->ID );
-			return array( 'is' => 'Subject Advisor', 'can' => $subjects ? implode( ', ', $subjects ) : 'No subject ticked yet', 'own' => true );
+			$can      = $subjects ? implode( ', ', $subjects ) : 'No subject ticked yet';
+			if ( ! sxp_is_both( $user ) ) {
+				return array( 'is' => 'Subject Advisor', 'can' => $can, 'own' => true );
+			}
+			// Someone who is both (owner, 25 Dec): their subjects, then the courses they tutor.
+			$titles = array();
+			foreach ( sxp_tutor_course_keys( (int) $user->ID ) as $key ) {
+				if ( isset( $known[ $key ] ) ) {
+					$titles[] = (string) $known[ $key ]['title'];
+				}
+			}
+			return array( 'is' => 'Subject Advisor And Tutor', 'can' => $can . '. Tutors ' . ( $titles ? implode( ', ', $titles ) : 'no course yet' ), 'own' => true );
 		}
 	);
 	$group(

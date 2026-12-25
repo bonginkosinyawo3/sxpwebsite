@@ -246,9 +246,9 @@ function sxp_atp_may_ask( $user, $key, $plan ) {
  */
 function sxp_atp_writers( $key ) {
 	$ids = array();
-	foreach ( (array) get_users( array( 'role' => sxp_advisor_role() ) ) as $user ) {
-		if ( sxp_team_advises( $user, $key ) ) {
-			$ids[] = (int) $user->ID;
+	foreach ( sxp_advisor_ids() as $id ) {
+		if ( sxp_team_advises( $id, $key ) ) {
+			$ids[] = $id;
 		}
 	}
 	if ( $ids ) {

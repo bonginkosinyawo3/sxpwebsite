@@ -448,9 +448,10 @@ function sxp_office_setup() {
 	}
 
 	$bare = array();
-	foreach ( (array) get_users( array( 'role' => sxp_advisor_role() ) ) as $advisor ) {
-		if ( ! sxp_advisor_subjects( $advisor->ID ) ) {
-			$bare[ (int) $advisor->ID ] = $advisor->display_name;
+	foreach ( sxp_advisor_ids() as $id ) {
+		$advisor = get_userdata( $id );
+		if ( $advisor && ! sxp_advisor_subjects( $id ) ) {
+			$bare[ $id ] = $advisor->display_name;
 		}
 	}
 	if ( $bare ) {
@@ -458,7 +459,7 @@ function sxp_office_setup() {
 			'title'  => sxp_office_count( count( $bare ), 'Subject Advisor Has No Subject', 'Subject Advisors Have No Subject' ),
 			'line'   => sxp_office_names( $bare ) . '. Without a subject ticked on their profile they get no demo videos to review and no Teams link.',
 			'button' => 1 === count( $bare ) ? 'Open Profile' : 'Open Users',
-			'link'   => 1 === count( $bare ) ? admin_url( 'user-edit.php?user_id=' . (int) array_key_first( $bare ) ) : admin_url( 'users.php?role=' . sxp_advisor_role() ),
+			'link'   => 1 === count( $bare ) ? admin_url( 'user-edit.php?user_id=' . (int) array_key_first( $bare ) ) : admin_url( 'users.php' ),
 		);
 	}
 	return $rows;

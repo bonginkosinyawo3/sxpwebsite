@@ -111,7 +111,7 @@ function sxp_resource_grant( $has, $asks, $args = array(), $user = null ) {
 	// A director, and a VA (inc/va.php): every resource.
 	if ( ! empty( $has['manage_options'] ) || ( is_object( $user ) && in_array( sxp_va_role(), (array) ( $user->roles ?? array() ), true ) ) ) {
 		$reach = 'all';
-	} elseif ( ! empty( $has['edit_tutor_course'] ) || ( is_object( $user ) && in_array( sxp_advisor_role(), (array) ( $user->roles ?? array() ), true ) ) ) {
+	} elseif ( ! empty( $has['edit_tutor_course'] ) || ( is_object( $user ) && array_intersect( sxp_advisor_roles(), (array) ( $user->roles ?? array() ) ) ) ) {
 		$reach = 'own';
 	}
 	foreach ( sxp_resource_rights( $reach ) as $right ) {

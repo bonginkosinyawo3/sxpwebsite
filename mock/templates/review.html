@@ -38,9 +38,9 @@
 // 18 Dec): Approved, Not Approved or Resubmit Video. A VA sees it, and does not record it.
 // The applicant is told the outcome only, never the ratings or the comments.
 (function(){
-  const id=+new URLSearchParams(location.search).get('id'), F=TEAM.F, esc=TEAM.esc, sa=TEAM.role==='sa', box=document.getElementById('rv');
+  const id=+new URLSearchParams(location.search).get('id'), F=TEAM.F, esc=TEAM.esc, sa=TEAM.isSA, box=document.getElementById('rv');
   let A=TEAM.app(id);
-  if(!A||!A.video||(sa&&A.subject!==SXP.team.sa.subject)){ location.replace('reviews.html'); return; }
+  if(!A||!A.video||(sa&&!TEAM.advises.includes(A.subject))){ location.replace('reviews.html'); return; }
   const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   document.getElementById('rv-name').textContent=A.name;
   const video=`<div class="rv-video"><div class="player"><img src="img/recording-lesson.png" alt=""><div class="play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cap">Demo lesson, 14 min</div></div></div>`;

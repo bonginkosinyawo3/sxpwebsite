@@ -116,7 +116,7 @@
     if(e.target.closest('#mk-all')){ const held=K.mine().filter(x=>x.assess===id&&K.state(x)==='held'); if(!held.length)return;
       held.forEach(x=>K.set(x.id,{held:false,returned:now})); one(); DASH.toast(held.length===1?'The marked script was returned. The learner was emailed.':`${held.length} marked scripts were returned. The learners were emailed.`); }
   });
-  if(a&&a.kind==='assignment'&&(role==='director'||K.mine().some(x=>x.assess===id)||A(id).subject===(role==='sa'?SXP.team.sa.subject:SXP.team.tutor.subjects[0])))one(); else lists();
+  if(a&&a.kind==='assignment'&&(role==='director'||K.mine().some(x=>x.assess===id)||(TEAM.isSA||TEAM.isTutor?[...TEAM.advises,...TEAM.tutors]:[SXP.team.tutor.subjects[0]]).includes(A(id).subject)))one(); else lists();
 })();
 </script>
 </body>

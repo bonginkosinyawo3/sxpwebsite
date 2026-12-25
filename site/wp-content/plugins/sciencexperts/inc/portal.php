@@ -37,6 +37,7 @@ function sxp_is_team( $user ) {
  * What a team member is, for the line under their greeting, as the mock's: Director, Virtual Assistant,
  * Payments Virtual Assistant,
  * "Life Sciences Subject Advisor", or a tutor's one course ("CAPS Grade 11 Life Sciences"; "Tutor" with more or none).
+ * Someone who is both a Subject Advisor and a tutor (owner, 25 Dec): "Life Sciences Subject Advisor And Tutor".
  *
  * @param int|WP_User $user An account, or its number.
  */
@@ -53,7 +54,8 @@ function sxp_team_title( $user ) {
 	}
 	if ( sxp_is_advisor( $user ) ) {
 		$subjects = sxp_advisor_subjects( $user->ID );
-		return 1 === count( $subjects ) ? sxp_team_subject( $subjects[0] ) . ' Subject Advisor' : 'Subject Advisor';
+		$word     = sxp_is_both( $user ) ? 'Subject Advisor And Tutor' : 'Subject Advisor';
+		return 1 === count( $subjects ) ? sxp_team_subject( $subjects[0] ) . ' ' . $word : $word;
 	}
 	$keys = sxp_tutor_course_keys( $user->ID );
 	$id   = 1 === count( $keys ) ? (int) sxp_course_id( $keys[0] ) : 0;
@@ -309,16 +311,20 @@ function sxp_team_tutor_lms_url() {
 
 /**
  * May the person logged in open WP Admin? Administrators and Subject Advisors may. A tutor may unless Tutor LMS
- * is set to keep its instructors out (sxp_tutors_kept_out()).
+ * is set to keep its instructors out (sxp_tutors_kept_out()). Tutor LMS goes by its instructor role, so someone
+ * who is a Subject Advisor and a tutor is kept out with the tutors.
  */
 function sxp_team_in_admin() {
 	if ( ! is_user_logged_in() ) {
 		return false;
 	}
-	if ( current_user_can( 'sxp_office' ) || sxp_is_advisor( get_current_user_id() ) ) {
+	if ( current_user_can( 'sxp_office' ) ) {
 		return true;
 	}
-	return sxp_is_tutor( get_current_user_id() ) && ! sxp_tutors_kept_out();
+	if ( sxp_is_tutor( get_current_user_id() ) ) {
+		return ! sxp_tutors_kept_out();
+	}
+	return sxp_is_advisor( get_current_user_id() );
 }
 
 /**
@@ -370,8 +376,8 @@ function sxp_team_item_url( $kind, $id ) {
  *
  * @return array[] Each: id, key, title, subject, published, steps (how many it has, the hidden ones too), hidden
  *                 (how many of them its tutor has hidden from learners), open (where the team's view of it starts,
- *                 or '' when it has nothing to show yet) and edit (its course builder, or '' for someone who may
- *                 not change it).
+ *                 or '' when it has nothing to show yet), edit (its course builder, or '' for someone who may
+ *                 not change it) and teaches (is the person a tutor of this course?).
  */
 function sxp_team_courses( $user_id ) {
 	$known   = sxp_courses_expected();
@@ -393,6 +399,7 @@ function sxp_team_courses( $user_id ) {
 			'hidden'    => count( array_filter( array_column( $steps, 'hidden' ) ) ),
 			'open'      => $steps ? (string) get_permalink( $steps[0]['id'] ) : '',
 			'edit'      => sxp_team_edit_url( $id ),
+			'teaches'   => sxp_team_teaches( (int) $user_id, $key ),
 		);
 	}
 	return $courses;

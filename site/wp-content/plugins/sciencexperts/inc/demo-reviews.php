@@ -217,8 +217,9 @@ function sxp_demo_may_see( $user_id, $record ) {
  */
 function sxp_demo_advisors( $subject ) {
 	$found = array();
-	foreach ( (array) get_users( array( 'role' => sxp_advisor_role() ) ) as $user ) {
-		if ( in_array( $subject, sxp_advisor_subjects( $user->ID ), true ) ) {
+	foreach ( sxp_advisor_ids() as $id ) {
+		$user = get_userdata( $id );
+		if ( $user && in_array( $subject, sxp_advisor_subjects( $id ), true ) ) {
 			$found[] = $user;
 		}
 	}

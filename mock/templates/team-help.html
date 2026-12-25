@@ -87,11 +87,17 @@
   ];
   const director=[
     ['How do I make someone a VA?','Choose WP Admin under Shortcuts on your Home page, then Users. Give the account the role Virtual Assistant. For a VA who works with payments, tick Payments on the account as well.'],
+    ['How do I make someone a Subject Advisor and a tutor?','Choose WP Admin under Shortcuts on your Home page, then Users. Give the account the role Subject Advisor And Tutor and save it. Then tick their subjects and their courses on the same screen. They get one dashboard with both sets of work. For someone who is only a Subject Advisor, the role is Subject Advisor.'],
     ['Where do I see what the VAs did?','Open Overview, then Activity. It lists what was done with money and with people\'s records, who did it and when.'],
     ['Where are the totals?','Open Overview. Only the directors see the totals: a VA and a Payments VA do not.']
   ];
+  // Someone who is a Subject Advisor and a tutor (owner, 25 Dec): both lists as one, each question once
+  const drop=['How do I join my live lesson?','Where is my signed tutor agreement?','How do I log my hours and get paid?'];
+  const bothQ=[['How do I join a live lesson?',tutor[0][1]],sa[0],...tutor.filter(q=>q!==account&&!drop.includes(q[0])),
+    ['How do I log my work and get paid?','Open Task Log and choose Add Line for each lesson or task. Your lessons as a tutor and your tasks as a Subject Advisor go in the same log. A demo review that you submit adds its own line. Submit the month by the 3rd of the next month, and the invoice goes with it. The admin team approves it, or sends it back with a comment. The month says Paid once the payment is made.'],
+    sa.find(q=>q[0]==='How do I add an event to the planner?'),account];
   const office=va.concat(role==='va'?[]:money,role==='director'?director:[],[account]);
-  document.getElementById('faq').innerHTML=(role==='tutor'?tutor:role==='sa'?sa:office).map(q=>`<details class="fold"><summary><span>${q[0]}</span>${DOWN}</summary><div class="ans"><p>${q[1]}</p></div></details>`).join('');
+  document.getElementById('faq').innerHTML=(role==='tutor'?tutor:role==='both'?bothQ:role==='sa'?sa:office).map(q=>`<details class="fold"><summary><span>${q[0]}</span>${DOWN}</summary><div class="ans"><p>${q[1]}</p></div></details>`).join('');
   // A tutor's documents (owner, 23 Dec): the agreement they signed, as a PDF with the details filled in, each signature in
   // its place and the initials at the bottom of every page, and the policies that go with it.
   if(role==='tutor'){ const A=TEAM.app(101), S=window.SXP_AGREEMENT_SAMPLE, g=S.signed(A);

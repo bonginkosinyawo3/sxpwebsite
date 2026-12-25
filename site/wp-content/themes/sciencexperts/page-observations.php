@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
 $sxp_me       = get_current_user_id();
 $sxp_director = current_user_can( 'manage_options' );
 $sxp_writer   = $sxp_director || sxp_is_advisor( $sxp_me );
+// Someone who is a Subject Advisor and a tutor (owner, 25 Dec): their reports, and the observations of their own lessons.
+$sxp_both     = ! $sxp_director && sxp_is_both( $sxp_me );
 $sxp_form     = sxp_observe_form();
 $sxp_known    = sxp_courses_expected();
 $sxp_here     = sxp_observe_page_url();
@@ -93,7 +95,7 @@ if ( ! $sxp_one ) :
 		$sxp_said = (string) reset( $sxp_errs );
 	}
 	get_header( 'dash' );
-	sxp_dash_topbar( 'Observations', ! $sxp_writer ? 'The lesson observations the directors shared with you.' : ( $sxp_director ? 'The Subject Advisors\' reports on each tutor\'s live lessons.' : 'Your reports to the directors on the live lessons of your subject.' ) );
+	sxp_dash_topbar( 'Observations', ! $sxp_writer ? 'The lesson observations the directors shared with you.' : ( $sxp_director ? 'The Subject Advisors\' reports on each tutor\'s live lessons.' : ( $sxp_both ? 'Your reports to the directors on the live lessons of your subject, and the observations of your own lessons.' : 'Your reports to the directors on the live lessons of your subject.' ) ) );
 	?>
   <div class="narrow" id="list"<?php echo '' !== $sxp_said ? ' data-said="' . esc_attr( $sxp_said ) . '"' : ''; ?>>
 	<?php
@@ -143,8 +145,8 @@ if ( ! $sxp_one ) :
 			$sxp_section( $sxp_director ? 'Reports' : 'Submitted', $sxp_rows, $sxp_none, true );
 		}
 		// A Subject Advisor who also tutors has their own lessons observed too.
-		if ( $sxp_about ) {
-			$sxp_section( 'Your Observations', $sxp_own( $sxp_about ), '', true );
+		if ( $sxp_about || $sxp_both ) {
+			$sxp_section( 'Your Observations', $sxp_own( $sxp_about ), 'No observation has been shared with you yet.', true );
 		}
 	}
 	?>

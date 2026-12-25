@@ -66,6 +66,9 @@ function build() {
   const fileOf = f => ({ file: crypto.createHash('md5').update('file' + (++fileNo)).digest('hex') + '.bin', ext: KINDS[f.t][0], type: KINDS[f.t][1], name: f.n });
   for (const [key, sh] of Object.entries(T.sheets)) {
     const [who, month] = key.split('|'), p = T.people.find(x => x.id === +who);
+    // The mock's Subject Advisor And Tutor joins its list of people only while a page is viewed as her (mock/README.md):
+    // her months are not part of what the office sees here.
+    if (!p) continue;
     kept.posts[++id] = { type: 'sxp_task_log', status: 'publish', title: `${p.name}, ${names[+month.slice(5) - 1]} ${month.slice(0, 4)}`, author: +who };
     kept.meta[id] = { _sxp_log_key: `${who}-${month}`, _sxp_log_month: month, _sxp_log: {
       kind: p.kind, next: sh.lines.reduce((n, l) => Math.max(n, l.id), 0) + 1, submitted: at(sh.submitted), changed: at(sh.changed), rates: null, signed: sh.submitted ? (p.details || p).name : '', again: !!sh.again, refs: sh.lines.filter(l => l.auto).map(l => 'review-104-' + at(l.at)),

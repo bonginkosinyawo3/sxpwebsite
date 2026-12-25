@@ -205,6 +205,11 @@
 #      its words when a newer one is uploaded; a shorter agreement asks for less; Your Documents on Help; and a
 #      deleted application takes its signatures along (agreement-cases.js). The signing itself in a browser, with
 #      drawn signatures and the signed PDF read: compare-applicant.js
+#  47. Someone who is a Subject Advisor and a tutor (owner, 25 Dec), with the role Subject Advisor And Tutor: who is
+#      both and what they are called; their Home and menu, with the Subject Advisor's and the tutor's as before; the
+#      one Task Log and invoice; a demo review's line; the planner's events for both groups; Observations; Help; the
+#      directors' list of the team; and what choosing each role under Users does to the tutor's side in Tutor LMS
+#      (both-cases.js)
 # Needs php, python3, node with Playwright, and pdfinfo, pdftotext and pdfimages (poppler-utils) to read the Task
 # Log's, the Year Planner's and the signed agreement's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.
@@ -281,6 +286,7 @@ node "$HERE/planner-cases.js" "$THEME" "$OUT/planner-cases" || true
 node "$HERE/nudge-cases.js" "$THEME" "$OUT/nudge-cases" || true
 node "$HERE/settings-cases.js" "$THEME" "$OUT/settings-cases" || true
 node "$HERE/agreement-cases.js" "$THEME" "$OUT/agreement-cases" || true
+node "$HERE/both-cases.js" "$THEME" "$OUT/both-cases" || true
 node "$HERE/render-dash.js" "$THEME" "$ROOT" || true
 
 (cd "$REPO/mock" && python3 -m http.server 8765 > /dev/null 2>&1 &)

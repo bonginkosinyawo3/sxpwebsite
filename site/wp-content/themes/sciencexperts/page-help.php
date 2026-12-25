@@ -74,14 +74,15 @@ if ( sxp_dash_is_team() ) {
 		}
 		if ( current_user_can( 'manage_options' ) ) {
 			$sxp_questions[] = array( array(), 'How do I make someone a VA?', 'Choose WP Admin under Shortcuts on your Home page, then Users. Give the account the role Virtual Assistant. For a VA who works with payments, tick Payments on the account as well.' );
+			$sxp_questions[] = array( array(), 'How do I make someone a Subject Advisor and a tutor?', 'Choose WP Admin under Shortcuts on your Home page, then Users. Give the account the role Subject Advisor And Tutor and save it. Then tick their subjects and their courses on the same screen. They get one dashboard with both sets of work. For someone who is only a Subject Advisor, the role is Subject Advisor.' );
 			if ( function_exists( 'sxp_oversight_page_url' ) ) {
 				$sxp_questions[] = array( array(), 'Where do I see what the VAs did?', 'Open Overview, then Activity. It lists what was done with money and with people\'s records, who did it and when.' );
 				$sxp_questions[] = array( array(), 'Where are the totals?', 'Open Overview. Only the directors see the totals: a VA and a Payments VA do not.' );
 			}
 		}
 		$sxp_questions[] = $sxp_account;
-	} elseif ( function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() ) ) {
-		$sxp_questions = array(
+	} else {
+		$sxp_sa_q    = array(
 			array( array( 'reviews' ), 'How do I review a demo video?', 'Open Demo Reviews and choose Start Review. Rate each part, add your comments and your recommendation, then choose Submit Review. A review is due five days after the video comes in.' ),
 			array( array(), 'How do I join a live lesson of my subject?', $sxp_join ),
 			array( array(), 'How do I see who is in a class?', 'Choose Class List beside the course on your Home page. It shows each learner, how many steps of the course they have done, and for how many of the live lessons of the last 14 days they pressed Join. The site cannot see who stayed in a lesson on Teams.' ),
@@ -89,8 +90,7 @@ if ( sxp_dash_is_team() ) {
 			array( array( 'planner' ), 'How do I add an event to the planner?', 'Open Planner and choose Add Event. Say who it is for, and add a meeting link, files or tasks if it needs them. Everyone it is for gets an email.' ),
 			$sxp_account,
 		);
-	} else {
-		$sxp_questions = array(
+		$sxp_tutor_q = array(
 			array( array(), 'How do I join my live lesson?', $sxp_join ),
 			array( array( 'plans' ), 'How do I post a class plan?', 'Open Class Plans and choose Add Plan beside the lesson. Learners see the topic in their list of live lessons, and the whole plan in Class Details.' ),
 			array( array(), 'Who is in my class?', 'Choose Class List beside the course on your Home page. It shows each learner, how many steps of the course they have done, and for how many of the live lessons of the last 14 days they pressed Join. The site cannot see who stayed in a lesson on Teams.' ),
@@ -104,6 +104,30 @@ if ( sxp_dash_is_team() ) {
 			array( array( 'tasklog' ), 'How do I log my hours and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Submit the month by the 3rd of the next month, and the invoice goes with it. The admin team approves it, or sends it back with a comment. The month says Paid once the payment is made.' ),
 			$sxp_account,
 		);
+		$sxp_advises = function_exists( 'sxp_is_advisor' ) && sxp_is_advisor( get_current_user_id() );
+		if ( $sxp_advises && function_exists( 'sxp_is_both' ) && sxp_is_both( get_current_user_id() ) ) {
+			// Someone who is a Subject Advisor and a tutor (owner, 25 Dec): both lists as one, each question once,
+			// as the mock's team-help.html. Joining and the Task Log are said once, for both sets of work.
+			$sxp_once      = array( 'How do I join my live lesson?', 'How do I log my hours and get paid?' );
+			$sxp_questions = array(
+				array( array(), 'How do I join a live lesson?', $sxp_join ),
+				$sxp_sa_q[0],
+			);
+			foreach ( $sxp_tutor_q as $sxp_one ) {
+				if ( $sxp_one !== $sxp_account && ! in_array( $sxp_one[1], $sxp_once, true ) ) {
+					$sxp_questions[] = $sxp_one;
+				}
+			}
+			$sxp_questions[] = array( array( 'tasklog' ), 'How do I log my work and get paid?', 'Open Task Log and choose Add Line for each lesson or task. Your lessons as a tutor and your tasks as a Subject Advisor go in the same log. A demo review that you submit adds its own line. Submit the month by the 3rd of the next month, and the invoice goes with it. The admin team approves it, or sends it back with a comment. The month says Paid once the payment is made.' );
+			foreach ( $sxp_sa_q as $sxp_one ) {
+				if ( 'How do I add an event to the planner?' === $sxp_one[1] ) {
+					$sxp_questions[] = $sxp_one;
+				}
+			}
+			$sxp_questions[] = $sxp_account;
+		} else {
+			$sxp_questions = $sxp_advises ? $sxp_sa_q : $sxp_tutor_q;
+		}
 	}
 }
 // A tutor's documents (owner, 23 Dec): the agreement they signed on the site, as a PDF with the details filled in, each
