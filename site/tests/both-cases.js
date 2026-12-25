@@ -42,8 +42,8 @@ const part = (html, from, to) => { const a = html.indexOf(from); const b = a < 0
 const menu = html => [...part(html, '<nav aria-label="Dashboard">', '</nav>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
 const foot = html => [...part(html, '<div class="side-foot">', '</div>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
 // the headings of a page's sections, in order
-const heads = html => [...part(html, '<main', '</main>').matchAll(/<div class="sec-head"><h2>([^<]*)<\/h2>/g)].map(m => un(m[1]));
-const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => s.includes(`<h2>${title}</h2>`)) || ''; };
+const heads = html => [...part(html, '<main', '</main>').matchAll(/<div class="sec-head"><h2>([^<]*?)(?: <span class="tk-n">\d+<\/span>)?<\/h2>/g)].map(m => un(m[1]));
+const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => (s.includes(`<h2>${title}</h2>`) || s.includes(`<h2>${title} <span class="tk-n">`))) || ''; };
 const rows = sec => [...sec.matchAll(/<li class="as-row"><div class="ic[^"]*"[^>]*>([^<]*)<\/div><div><h3>([^<]*)<\/h3><p>([^<]*)<\/p>/g)].map(m => `${un(m[2])}: ${un(m[3])}`);
 const faq = html => [...html.matchAll(/<summary><span>([^<]*)<\/span>/g)].map(m => un(m[1]));
 const invoice = html => [...part(html, '<table class="tl-table">', '</tbody>').matchAll(/<tr><td>([^<]*)<\/td><td>([^<]*)<\/td><td class="rate">([^<]*)<\/td><td>([^<]*)<\/td><\/tr>/g)].map(m => `${un(m[1])} | ${m[2]} | ${m[3]} | ${m[4]}`);
@@ -93,18 +93,18 @@ let v = visit('dashboard', ['user=both']);
 let t = text(v.html);
 expect(/Good afternoon, Khanyi/.test(t) && /Life Sciences Subject Advisor And Tutor/.test(t), `the greeting and what she is: ${t.slice(0, 200)}`);
 same(heads(v.html), ['Upcoming Live Lessons', 'Awaiting Your Action', 'Class Plans', 'My Courses', 'Shortcuts'], 'the sections of her Home, in order');
-expect(/<div id="home">/.test(v.html), 'her Home is as wide as a tutor\'s');
+expect(/<div class="tk-two" id="home">/.test(v.html), 'her Home is as wide as a tutor\'s');
 let mine = rows(section(v.html, 'My Courses'));
 same(mine.map(r => r.split(':')[0]), ['CAPS Grade 11 Life Sciences', 'CAPS Grade 12 Life Sciences'], 'her courses');
 expect(/^CAPS Grade 11 Life Sciences: You tutor this course\. \d+ steps/.test(mine[0]) && !/You tutor/.test(mine[1]), `the one she tutors says so, the other does not: ${JSON.stringify(mine)}`);
-same(menu(v.html), 'home,plans,reviews,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources', 'her menu has the tutor\'s pages and the Subject Advisor\'s');
+same(menu(v.html), 'home,reviews,plans,marking,atp,observations,planner,tasklog,courses,timetable,announcements,resources', 'her menu has the tutor\'s pages and the Subject Advisor\'s');
 same(foot(v.html), 'help,tutorlms,logout', 'and Help, Go To Tutor LMS and Log Out');
 let short = [...section(v.html, 'Shortcuts').matchAll(/<a class="btn btn-ghost" href="[^"]*">([^<]*)<\/a>/g)].map(m => m[1]);
 expect(short.includes('Go To Tutor LMS') && short.includes('Quiz Attempts') && short.includes('Demo Reviews'), `her shortcuts: ${short.join()}`);
 expect(!/Registrations|Payments|Overview|WP Admin|Settings/.test(short.join()), `nothing of the office's is among them: ${short.join()}`);
 // the Subject Advisor and the tutor beside her are as before
 v = visit('dashboard', ['user=advisor']);
-same([heads(v.html).includes('Class Plans'), /You tutor this course/.test(v.html), /<div class="narrow" id="home">/.test(v.html), menu(v.html).includes('plans'), menu(v.html).includes('reviews'), /Mathematics Subject Advisor/.test(text(v.html))],
+same([heads(v.html).includes('Class Plans'), /You tutor this course/.test(v.html), /<div class="narrow tk-two" id="home">/.test(v.html), menu(v.html).includes('plans'), menu(v.html).includes('reviews'), /Mathematics Subject Advisor/.test(text(v.html))],
   [false, false, true, false, true, true], 'the Subject Advisor has no class plans and the narrow Home');
 v = visit('dashboard', ['user=tutor']);
 same([heads(v.html).includes('Class Plans'), /You tutor this course/.test(v.html), menu(v.html).includes('reviews'), menu(v.html).includes('plans')], [true, false, false, true], 'the tutor has class plans and no demo reviews');

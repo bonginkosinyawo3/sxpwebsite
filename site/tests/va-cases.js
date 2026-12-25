@@ -40,8 +40,8 @@ const text = html => un(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(
 const part = (html, from, to) => { const a = html.indexOf(from); const b = a < 0 ? -1 : html.indexOf(to, a + from.length); return a < 0 ? '' : html.slice(a, b < 0 ? undefined : b); };
 const menu = html => [...part(html, '<nav aria-label="Dashboard">', '</nav>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
 const foot = html => [...part(html, '<div class="side-foot">', '</div>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
-const heads = html => [...part(html, '<div', '</main>').matchAll(/<section class="sec"><div class="sec-head"><h2>([^<]*)<\/h2>/g)].map(m => un(m[1]));
-const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => s.includes(`<h2>${title}</h2>`)) || ''; };
+const heads = html => [...part(html, '<div', '</main>').matchAll(/<section class="sec"><div class="sec-head"><h2>([^<]*?)(?: <span class="tk-n">\d+<\/span>)?<\/h2>/g)].map(m => un(m[1]));
+const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => (s.includes(`<h2>${title}</h2>`) || s.includes(`<h2>${title} <span class="tk-n">`))) || ''; };
 // a row of a waiting list: its count, heading, line and button
 const waits = sec => [...sec.matchAll(/<li class="as-row(?: no-ic)?">(?:<div class="ic n">(\d+)<\/div>|<div class="ic"[^>]*>[^<]*<\/div>)?<div><h3>([^<]*)<\/h3><p>([^<]*)<\/p><\/div>\s*<div class="act"><a class="([^"]*)" href="([^"]*)">([^<]*)<\/a><\/div><\/li>/g)].map(m => `${m[1] || '-'} | ${un(m[2])} | ${un(m[3])} | ${m[6]} [${m[4]}] ${un(m[5])}`);
 const shortcuts = html => [...section(html, 'Shortcuts').matchAll(/<a class="btn btn-ghost" href="([^"]*)">([^<]*)<\/a>/g)].map(m => un(m[2]));
@@ -107,7 +107,7 @@ same(a, [true, true, false, false, true], 'whose task logs each may see');
 begin('a VA\'s Home', M.site);
 let v = visit('dashboard', ['user=va']);
 expect(/Zanele/.test(text(v.html)) && text(v.html).includes('Virtual Assistant') && !text(v.html).includes('Payments Virtual Assistant'), 'the greeting and what a VA is called');
-same(menu(v.html), 'home,reviews,planner,atp,courses,live,timetable,announcements,resources', 'a VA\'s menu');
+same(menu(v.html), 'home,reviews,atp,planner,courses,live,timetable,announcements,resources', 'a VA\'s menu');
 expect(!/tutorlms/.test(foot(v.html)), `a VA is offered Tutor LMS: ${foot(v.html)}`);
 same(waits(section(v.html, 'Awaiting Your Action')), [
   '1 | New Tutor Application | Read it, then choose Shortlisted or Not Shortlisted. | Open Applications [btn] /wp-admin/edit.php?post_type=sxp_application',
@@ -124,7 +124,7 @@ expect(!/Edit In Tutor LMS/.test(v.html), 'a VA is offered Edit In Tutor LMS');
 begin('a Payments VA\'s Home', M.site);
 v = visit('dashboard', ['user=pva']);
 expect(text(v.html).includes('Payments Virtual Assistant'), 'what a Payments VA is called');
-same(menu(v.html), 'home,reviews,payments,tasklog,planner,atp,courses,live,timetable,announcements,resources', 'a Payments VA\'s menu');
+same(menu(v.html), 'home,reviews,payments,tasklog,atp,planner,courses,live,timetable,announcements,resources', 'a Payments VA\'s menu');
 expect(/<a data-key="tasklog"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Task Logs<\/a>/.test(v.html), 'Task Logs in a Payments VA\'s menu');
 a = waits(section(v.html, 'Awaiting Your Action')).map(x => x.split(' | ')[1]);
 same(a, ['Proofs Of Payment To Check', 'New Tutor Application', 'Tutor Dashboard To Open', 'Task Log To Approve', 'Package Payment Failed', 'Registered With No Package'], 'what waits for a Payments VA: both kinds of rows');
@@ -139,8 +139,8 @@ a = waits(section(v.html, 'Waiting For The VAs'));
 same(a.map(x => x.split(' | ')[1]), ['Proofs Of Payment To Check', 'New Tutor Application', 'Tutor Dashboard To Open', 'Task Log To Approve', 'Package Payment Failed', 'Registered With No Package'], 'what waits for the VAs');
 expect(a.every(x => / \[btn btn-ghost\] /.test(x)), `a VA's row has a quiet button on a director's Home: ${JSON.stringify(a)}`);
 expect(/then choose Confirm(?:ed by Staff| Payment)\. Waiting for 3 days\. \|/.test(a[0]) && /New today\. \|/.test(a[1]) && /Waiting since yesterday\. \|/.test(a[2]) && /Waiting for 2 days\. \|/.test(a[4]), `how long each has waited: ${JSON.stringify(a)}`);
-expect(!/<h2>Waiting For The Office<\/h2>/.test(v.html), 'Waiting For The Office beside Waiting For The VAs');
-expect(/<h2>Awaiting Your Action<\/h2>/.test(v.html) && v.html.indexOf('<h2>Awaiting Your Action</h2>') < v.html.indexOf('<h2>Waiting For The VAs</h2>'), 'a director\'s own list comes first');
+expect(!/<h2>Waiting For The Office(?: <span class="tk-n">\d+<\/span>)?<\/h2>/.test(v.html), 'Waiting For The Office beside Waiting For The VAs');
+expect(/<h2>Awaiting Your Action(?: <span class="tk-n">\d+<\/span>)?<\/h2>/.test(v.html) && v.html.indexOf('<h2>Awaiting Your Action') < v.html.indexOf('<h2>Waiting For The VAs'), 'a director\'s own list comes first');
 a = shortcuts(v.html);
 expect(a[0] === 'Go To Tutor LMS' && a.includes('Settings') && a[a.length - 1] === 'WP Admin', `a director's shortcuts: ${JSON.stringify(a)}`);
 // with no Payments VA, the money's rows are a director's own
@@ -152,7 +152,7 @@ same(a.map(x => x.split(' | ')[1]), ['Proofs Of Payment To Check', 'Task Log To 
 expect(/ \[btn\] /.test(a[0]) && /Waiting for 3 days\./.test(a[0]), `a director's own row keeps its button: ${a[0]}`);
 // with no VA at all the list is the office's, as before 23 Dec
 v = visit('dashboard', ['user=staff', 'key=test']);
-expect(/<h2>Waiting For The Office<\/h2>/.test(v.html) && !/Waiting For The VAs/.test(v.html), 'with no VA, the list is the office\'s');
+expect(/<h2>Waiting For The Office(?: <span class="tk-n">\d+<\/span>)?<\/h2>/.test(v.html) && !/Waiting For The VAs/.test(v.html), 'with no VA, the list is the office\'s');
 same(waits(section(v.html, 'Waiting For The Office')).length, 6, 'the office\'s rows with no VA');
 
 // ---------- the pages a VA is kept off, and the ones they read ----------

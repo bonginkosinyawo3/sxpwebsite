@@ -38,7 +38,7 @@ const part = (html, from, to) => { const a = html.indexOf(from); const b = a < 0
 const menu = html => [...part(html, '<nav aria-label="Dashboard">', '</nav>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
 const foot = html => [...part(html, '<div class="side-foot">', '</div>').matchAll(/<a data-key="([^"]*)" href="([^"]*)"/g)].map(m => m[1] === 'logout' ? (/^\/wp-login\.php\?action=logout/.test(m[2]) ? 'logout' : `logout ${un(m[2])}`) : `${m[1]} ${un(m[2])}`).join(' | ');
 // a section of the team's Home, by its heading
-const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => s.includes(`<h2>${title}</h2>`)) || ''; };
+const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => (s.includes(`<h2>${title}</h2>`) || s.includes(`<h2>${title} <span class="tk-n">`))) || ''; };
 const rows = sec => [...sec.matchAll(/<li class="as-row"><div class="ic"[^>]*>([^<]*)<\/div><div><h3>([^<]*)<\/h3><p>([^<]*)<\/p><\/div>\s*<div class="act[^"]*">([\s\S]*?)<\/div><\/li>/g)].map(m => ({
   letter: m[1], name: un(m[2]), line: un(m[3]),
   links: [...m[4].matchAll(/<a class="([^"]*)" (?:href="([^"]*)"|aria-disabled="true")>([^<]*)<\/a>/g)].map(a => `${a[3]} [${a[1]}] ${a[2] ? un(a[2]) : 'off'}`),
@@ -105,28 +105,28 @@ const firstStep = id => M.site.posts[stepsOf(M, 'lesson', id)[0]].link;
 let v = visit('dashboard', ['user=staff']);
 expect(/rendered dash-team\.php/.test(v.log) && /not to be saved as a copy/.test(v.log) && /data-role="team"/.test(v.html), `an administrator's Home: ${v.log.slice(0, 80)}`);
 expect(/<h1>Good afternoon, Site<\/h1>\s*<p class="sub">Administrator<\/p>/.test(v.html), 'the greeting and what the administrator is');
-expect(menu(v.html) === 'home,plans,reviews,payments,tasklog,planner,marking,atp,observations,overview,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,reviews,payments,tasklog,plans,marking,atp,observations,planner,overview,courses,live,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /wp-admin/admin.php?page=tutor | logout', `an administrator's menu: ${menu(v.html)}; ${foot(v.html)}`);
 expect(/<a data-key="live" href="\/live-lessons\/"><svg[\s\S]*?<\/svg>Live Lessons<\/a>/.test(v.html), 'Live Lessons is not in an administrator\'s menu');
 expect(/<a data-key="tutorlms" href="[^"]*"><svg[\s\S]*?<\/svg>Go To Tutor LMS<\/a>/.test(v.html), 'Go To Tutor LMS is not in the menu');
 let r = rows(section(v.html, 'My Courses'));
 expect(r.length === 3 && r[0].name === 'CAPS Grade 11 Mathematics' && /^\d+ steps\.$/.test(r[0].line) && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-mathematics | Edit In Tutor LMS [edit-link] ${BUILDER(MA)} | Open Course [btn] ${firstStep(MA)}`, `an administrator's first course: ${JSON.stringify(r[0])}`);
 expect(r[2] && r[2].name === 'CAPS Grade 12 Mathematics' && r[2].line === 'Not published yet. Learners cannot see it.' && r[2].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a course that is not published yet: ${JSON.stringify(r[2])}`);
-expect(/<h2>My Courses<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
+expect(/<h2>My Courses(?: <span class="tk-n">\d+<\/span>)?<\/h2><a href="\/my-courses\/">View All<\/a>/.test(v.html), 'View All beside My Courses');
 let s = shortcuts(v.html);
 expect(s.join(' | ') === ['Go To Tutor LMS /wp-admin/admin.php?page=tutor', 'Quiz Attempts /wp-admin/admin.php?page=tutor_quiz_attempts', 'Post Announcement /wp-admin/post-new.php?post_type=sxp_announcement', 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource', 'Edit Timetable /wp-admin/edit.php?post_type=sxp_registration&page=sxp-timetable', 'Demo Reviews /demo-reviews/', 'Payments /payments/', 'Task Logs /task-log/', 'Overview /overview/', 'Registrations /wp-admin/edit.php?post_type=sxp_registration', 'Tutor Applications /wp-admin/edit.php?post_type=sxp_application', 'Settings /wp-admin/edit.php?post_type=sxp_registration&page=sxp-settings', 'WP Admin /wp-admin/'].join(' | '), `an administrator's shortcuts: ${JSON.stringify(s)}`);
 // nothing of a learner's Home: no tour, no Account Settings or Subscription in the profile menu. The next live lesson
 // of any course comes first, with View All and Join On Teams, which cannot be pressed yet and carries no link
 // (owner, 19 Dec: administrators "see and access everything, so courses, meeting links, timetables, everything")
-expect(/<div class="narrow" id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><a href="\/live-lessons\/">View All<\/a><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>The next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html) && !/<h2>Class Plans<\/h2>/.test(v.html), "the next live lesson on an administrator's Home, before joining opens");
+expect(/<div class="narrow tk-two" id="home">\s*<div class="tk-cols">\s*<div class="tk-rail">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><a href="\/live-lessons\/">View All<\/a><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>The next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html) && !/<h2>Class Plans<\/h2>/.test(v.html), "the next live lesson on an administrator's Home, before joining opens");
 // the profile circle: the team's own Account Settings (22 Dec), and no Subscription, which is a family's
 expect(!/sxp-tour|data-tour|tour-link/.test(v.html) && !/Subscription/.test(v.html) && /<a role="menuitem" href="\/account-settings\/"><svg[^>]*>.*?<\/svg>Account Settings<\/a>/.test(v.html) && /role="menuitem" href="[^"]*logout[^"]*"/.test(v.html), "an administrator's Home has a learner's things");
 // with nothing waiting, an administrator who may decide is told so. The list has no View All (23 Dec, as the mock):
 // a director's rows are of more than one kind (reviews to decide, refunds to approve)
-expect(/<h2>Awaiting Your Action<\/h2><\/div>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
+expect(/<h2>Awaiting Your Action(?: <span class="tk-n">\d+<\/span>)?<\/h2><\/div>/.test(v.html) && /<div class="card ann-none">You are all caught up\.<\/div>/.test(v.html), 'what waits, with nothing waiting');
 
 v = visit('dashboard', ['user=tutor']);
 expect(/rendered dash-team\.php/.test(v.log) && /<h1>Good afternoon, Sipho<\/h1>\s*<p class="sub">Tutor<\/p>/.test(v.html), "a tutor's Home");
-expect(menu(v.html) === 'home,plans,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
+expect(menu(v.html) === 'home,plans,marking,atp,observations,planner,tasklog,courses,timetable,announcements,resources' && foot(v.html) === 'help /help/ | tutorlms /dashboard/my-courses | logout', `a tutor's menu: ${menu(v.html)}; ${foot(v.html)}`);
 r = rows(section(v.html, 'My Courses'));
 expect(r.map(x => x.name).join() === 'CAPS Grade 11 Life Sciences,CAPS Grade 12 Mathematics' && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-life-sciences | Edit In Tutor LMS [edit-link] ${BUILDER(LS)} | Open Course [btn] ${firstStep(LS)}` && r[1].links.join(' | ') === `Edit In Tutor LMS [edit-link] ${BUILDER(M.draft)} | Open Course [btn] off`, `a tutor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
@@ -141,7 +141,7 @@ r = rows(section(v.html, 'My Courses'));
 expect(r.length === 1 && r[0].name === 'CAPS Grade 11 Life Sciences' && r[0].links.join(' | ') === `Class List [edit-link] /my-courses/?class=caps-11-life-sciences | Open Course [btn] ${firstStep(LS)}`, `a Subject Advisor's courses: ${JSON.stringify(r)}`);
 s = shortcuts(v.html);
 expect(s.join(' | ') === 'Add Resource /wp-admin/post-new.php?post_type=sxp_resource | Demo Reviews /demo-reviews/', `a Subject Advisor's shortcuts: ${JSON.stringify(s)}`);
-expect(/<h2>Awaiting Your Action<\/h2>/.test(v.html) && /You are all caught up\./.test(v.html), "a Subject Advisor's list of what waits");
+expect(/<h2>Awaiting Your Action(?: <span class="tk-n">\d+<\/span>)?<\/h2>/.test(v.html) && /You are all caught up\./.test(v.html), "a Subject Advisor's list of what waits");
 // a second tutor, listed on one course, is called by it; a tutor listed on none is told how courses get here
 v = visit('dashboard', ['user=tutor2']);
 expect(/<p class="sub">CAPS Grade 11 Mathematics<\/p>/.test(v.html) && rows(section(v.html, 'My Courses')).length === 1, 'a tutor with one course');
@@ -294,7 +294,7 @@ const video = stepsOf(M, 'lesson', M.ids['Life Sciences']).find(id => /Next Live
 expect(!!video && TEAMS.test(visit('live-lessons', ['user=learner'], '2027-02-09T17:50').html), 'the learner has no link at 17:50, so this story proves nothing');
 // the lesson's own tutor: the next live lesson on Home, as the mock's tutor Home, then every page that shows it
 v = visit('dashboard', ['user=tutor'], '2027-02-09T17:50');
-expect(/<div id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && /title="Opens in Microsoft Teams"/.test(v.html), "a tutor's Home while the lesson can be joined");
+expect(/<div class="tk-two" id="home">\s*<div class="tk-cols">\s*<div class="tk-rail">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && /title="Opens in Microsoft Teams"/.test(v.html), "a tutor's Home while the lesson can be joined");
 expect(rows(section(v.html, 'My Courses')).length === 2 && shortcuts(v.html).length === 3, "a tutor's Home lost its courses or shortcuts");
 v = visit('dashboard', ['user=tutor']);
 expect(/<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>Your next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html), "a tutor's Home before joining opens");
@@ -304,7 +304,7 @@ v = visit(`step:${video}`, ['user=tutor'], '2027-02-09T17:50');
 expect(/<div class="live"><div><b>Next Live Lesson: [^<]+<\/b><span[^>]*>[^<]*<\/span><\/div>/.test(v.html) && links(v.html) === 1, 'the next live lesson under a recording, for its tutor');
 // the subject's Subject Advisor: the same, with no class plans
 v = visit('dashboard', ['user=advisor'], '2027-02-09T17:50');
-expect(/<div class="narrow" id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && !/<h2>Class Plans<\/h2>/.test(v.html), "a Subject Advisor's Home while the lesson can be joined");
+expect(/<div class="narrow tk-two" id="home">\s*<div class="tk-cols">\s*<div class="tk-rail">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>Your next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && !/<h2>Class Plans<\/h2>/.test(v.html), "a Subject Advisor's Home while the lesson can be joined");
 v = visit('dashboard', ['user=advisor']);
 expect(/<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p[^>]*>Your next live lesson is today, 18:00 to 19:30<br>Start joining from 17:45, in 3 h 35 min<\/p><\/div>\s*<a class="btn" aria-disabled="true" title="Opens in Microsoft Teams"><svg[\s\S]*?<\/svg>Join On Teams<\/a><\/section>/.test(v.html) && !/teams\.microsoft\.com/.test(v.html), "a Subject Advisor's Home before joining opens");
 v = visit('live-lessons', ['user=advisor'], '2027-02-09T17:50');
@@ -313,7 +313,7 @@ v = visit(`step:${video}`, ['user=advisor'], '2027-02-09T17:50');
 expect(links(v.html) === 1, 'the next live lesson under a recording, for the Subject Advisor');
 // an administrator: the same on every course's lessons, with View All on Home and Live Lessons in the menu
 v = visit('dashboard', ['user=staff'], '2027-02-09T17:50');
-expect(/<div class="narrow" id="home">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><a href="\/live-lessons\/">View All<\/a><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>The next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && /title="Opens in Microsoft Teams"/.test(v.html) && !/<h2>Class Plans<\/h2>/.test(v.html), "an administrator's Home at 17:50");
+expect(/<div class="narrow tk-two" id="home">\s*<div class="tk-cols">\s*<div class="tk-rail">\s*<div class="sec-head"><h2>Upcoming Live Lessons<\/h2><a href="\/live-lessons\/">View All<\/a><\/div>\s*<section class="next"><div><h2>CAPS Grade 11 Life Sciences<\/h2>\s*<p>The next live lesson is today, 18:00 to 19:30<br>You can join now<\/p><\/div>/.test(v.html) && links(v.html) === 1 && /title="Opens in Microsoft Teams"/.test(v.html) && !/<h2>Class Plans<\/h2>/.test(v.html), "an administrator's Home at 17:50");
 v = visit('live-lessons', ['user=staff'], '2027-02-09T17:50');
 expect(lessonRows(v.html)[0] === 'caps-11-life-sciences link' && links(v.html) === 2 && /data-role="team"/.test(v.html) && menu(v.html).split(',').includes('live'), `Upcoming Live Lessons for an administrator: ${JSON.stringify(lessonRows(v.html))}, ${links(v.html)} links`);
 // every course of the year is in an administrator's list, each lesson with Join, and none says "your tutor"
@@ -445,7 +445,7 @@ const SETUP = [
 ];
 expect(JSON.stringify(waits(section(v.html, 'Set-Up To Finish'))) === JSON.stringify(SETUP), `what is not set up: ${JSON.stringify(waits(section(v.html, 'Set-Up To Finish')), null, 1)}`);
 // the sections sit after the reviews and before My Courses
-expect(v.html.indexOf('<h2>Awaiting Your Action</h2>') < v.html.indexOf('<h2>Waiting For The Office</h2>') && v.html.indexOf('<h2>Waiting For The Office</h2>') < v.html.indexOf('<h2>Set-Up To Finish</h2>') && v.html.indexOf('<h2>Set-Up To Finish</h2>') < v.html.indexOf('<h2>My Courses</h2>'), 'the order of the sections on an administrator\'s Home');
+expect(v.html.indexOf('<h2>Awaiting Your Action') < v.html.indexOf('<h2>Waiting For The Office') && v.html.indexOf('<h2>Waiting For The Office') < v.html.indexOf('<h2>Set-Up To Finish') && v.html.indexOf('<h2>Set-Up To Finish') < v.html.indexOf('<h2>My Courses'), 'the order of the sections on an administrator\'s Home');
 // with the Paystack key saved, package payments are on; in January the first day of lessons is asked for
 v = visit('dashboard', ['user=staff', 'key=test'], '2027-01-20T10:00');
 a = waits(section(v.html, 'Set-Up To Finish')).map(x => x.split(' | ')[1]);
@@ -460,7 +460,7 @@ expect(JSON.stringify(a) === '[[701,702]]', `the registrations with a proof to c
 M = team(X => { X.site.options.sxp_settings = { notify_email: 'office@example.com', packages_on: '1', first_day: '2027-01-18' }; });
 begin('nothing waits for the office', M.site);
 v = visit('dashboard', ['user=staff', 'key=test']);
-expect(/<h2>Waiting For The Office<\/h2><\/div>\s*<div class="card ann-none">Nothing is waiting for the office\.<\/div>/.test(v.html), 'the office\'s list with nothing waiting');
+expect(/<h2>Waiting For The Office(?: <span class="tk-n">\d+<\/span>)?<\/h2><\/div>\s*<div class="card ann-none">Nothing is waiting for the office\.<\/div>/.test(v.html), 'the office\'s list with nothing waiting');
 a = waits(section(v.html, 'Set-Up To Finish')).map(x => x.split(' | ')[1]);
 expect(JSON.stringify(a) === JSON.stringify(['The Tutor Agreement Is Not Uploaded', '20 Courses Are Not Published']), `what is left to set up: ${JSON.stringify(a)}`);
 
@@ -480,7 +480,7 @@ expect(plansToPost === 3 && JSON.stringify(r) === JSON.stringify([
   '3 | Class Plans To Post | For your live lessons of the next seven days. The first is on Tuesday 9 February at 18:00. | Open Class Plans [btn] /class-plans/',
   '1 | Task Log Sent Back | Your task log for January 2027 was not approved. Read the comment, change it, and submit it again. | Open Task Log [btn] /task-log/?month=2027-01',
 ]), `what waits for a tutor (${plansToPost} plans to post): ${JSON.stringify(r, null, 1)}`);
-expect(v.html.indexOf('<h2>Awaiting Your Action</h2>') < v.html.indexOf('<h2>Class Plans</h2>'), 'what waits is not above Class Plans');
+expect(v.html.indexOf('<h2>Awaiting Your Action') < v.html.indexOf('<h2>Class Plans</h2>'), 'what waits is not above Class Plans');
 // the row opens the month it is about
 expect(/<h2[^>]*>January 2027<\/h2>|>January 2027</.test(visit('task-log', ['user=tutor', 'get=month:2027-01']).html), 'the Task Log did not open on January');
 v = visit('dashboard', ['user=tutor2']);
@@ -499,7 +499,7 @@ M = team();
 begin('nothing waits for a tutor', M.site);
 // (in the middle of the year's break in lessons there is no plan to post)
 const none = visit('dashboard', ['user=tutor'], '2027-06-30T14:10');
-expect(/<h2>Awaiting Your Action<\/h2><\/div>\s*(<ul|<div class="card ann-none">You are all caught up\.<\/div>)/.test(none.html), 'the tutor\'s list did not draw');
+expect(/<h2>Awaiting Your Action(?: <span class="tk-n">\d+<\/span>)?<\/h2><\/div>\s*(<ul|<div class="card ann-none">You are all caught up\.<\/div>)/.test(none.html), 'the tutor\'s list did not draw');
 
 // ---------- a tutor's courses, ticked on their profile in WP Admin (22 Dec) ----------
 M = team();
@@ -565,5 +565,48 @@ M = team(X => { Object.keys(X.site.posts).forEach(id => { if (X.site.posts[id].t
 begin('a class with no learners', M.site);
 v = visit('my-courses', ['user=tutor', 'get=class:caps-11-life-sciences']);
 expect(/<h2>0 Learners<\/h2>/.test(v.html) && /<div class="card ann-none">No learner is in this class yet\.<\/div>/.test(v.html) && listOf(v.html).length === 0, 'an empty class says so');
+
+// ---------- the team's look (owner, 25 Dec: "Put the trial look on the website") ----------
+M = team();
+begin("the team's look", M.site);
+const tk = html => /<body class="[^"]*\bdash tk"/.test(html);
+// the links that start a group of the menu
+const gaps = html => [...part(html, '<nav aria-label="Dashboard">', '</nav>').matchAll(/<a data-key="([^"]*)"[^>]*>/g)].filter(m => /class="[^"]*\bnav-gap\b/.test(m[0])).map(m => m[1]).join();
+// a list's count beside its heading, and what its rows add up to: the number in a row's square, or one
+const counted = (html, title) => { const sec = section(html, title), n = (sec.match(/<h2>[^<]* <span class="tk-n">(\d+)<\/span><\/h2>/) || [])[1];
+  const sum = [...sec.matchAll(/<li class="as-row[^"]*">(?:<div class="ic n">(\d+)<\/div>)?/g)].reduce((t, m) => t + (+m[1] > 0 ? +m[1] : 1), 0);
+  return [n === undefined ? null : +n, sum]; };
+// who has it: the team on every page but the course page; a learner and a parent never
+for (const [who, page, has] of [['staff', 'dashboard', true], ['tutor', 'dashboard', true], ['advisor', 'dashboard', true], ['tutor', 'my-courses', true], ['tutor', 'timetable', true], ['tutor', 'announcements', true],
+  ['tutor', 'resources', true], ['tutor', 'account-settings', true], ['tutor', 'help', true], ['tutor', `step:${stepsOf(M, 'lesson', M.ids['Life Sciences'])[0]}`, false], ['learner', 'dashboard', false], ['parent', 'dashboard', false]]) {
+  const h = visit(page, [`user=${who}`]).html;
+  expect(/<body /.test(h) && tk(h) === has, `${who} on ${page}: the look is ${tk(h) ? 'on' : 'off'}`);
+  if (!has) expect(gaps(h) === '' || /cpage/.test(h), `${who} on ${page}: a menu with no groups has no gaps: ${gaps(h)}`);
+}
+// the menu's groups: Home; the people and the money; teaching; the year; the classroom
+v = visit('dashboard', ['user=staff']);
+expect(gaps(v.html) === 'reviews,plans,planner,courses', `a director's groups start at: ${gaps(v.html)}`);
+expect(gaps(visit('dashboard', ['user=tutor']).html) === 'plans,planner,courses', "a tutor's groups");
+expect(gaps(visit('dashboard', ['user=advisor']).html) === 'reviews,marking,planner,courses', "a Subject Advisor's groups: Demo Reviews stands alone once");
+// a group of one joins the group of one before it: a VA's Demo Reviews, ATPs and Planner are one group
+expect(gaps(visit('dashboard', ['user=va', 'vas=on']).html) === 'reviews,courses' && menu(visit('dashboard', ['user=va', 'vas=on']).html).startsWith('home,reviews,atp,planner,courses'), `a VA's groups: ${gaps(visit('dashboard', ['user=va', 'vas=on']).html)}`);
+expect(gaps(visit('dashboard', ['user=pva', 'vas=on']).html) === 'reviews,atp,courses', `a Payments VA's groups: ${gaps(visit('dashboard', ['user=pva', 'vas=on']).html)}`);
+expect(/<a data-key="home" href="[^"]*" class="active">/.test(v.html), 'the open page is marked, and Home starts no group');
+// Home is written in the order a phone reads it: the next lesson, the lists, then the month's numbers and the shortcuts
+const order = ['<div class="narrow tk-two" id="home">', '<div class="tk-cols">', '<div class="tk-rail">', '<section class="next', '<div class="tk-main">', 'Set-Up To Finish', '<h2>My Courses', '<div class="tk-rail">', 'View Overview', '<h2>Shortcuts</h2>'];
+let at = -1;
+expect(order.every(x => { at = v.html.indexOf(x, at + 1); return at >= 0; }), "a director's Home: the next lesson, the lists, then the month and the shortcuts");
+expect(v.html.split('<div class="tk-rail">').length === 3 && v.html.split('<div class="tk-main">').length === 2, 'two boxes beside one');
+const tHome = visit('dashboard', ['user=tutor']).html;
+expect(/<div class="tk-two" id="home">/.test(tHome) && tHome.indexOf('<h2>Class Plans</h2>') > tHome.indexOf('<div class="tk-main">') && tHome.indexOf('<h2>Class Plans</h2>') < tHome.lastIndexOf('<div class="tk-rail">'), "a tutor's class plans are among the lists");
+// each list's heading says how much is in it; an empty list's says nothing
+for (const title of ['Awaiting Your Action', 'Waiting For The Office', 'Set-Up To Finish', 'My Courses']) {
+  const [n, sum] = counted(v.html, title);
+  expect(sum > 0 ? n === sum : n === null, `the count beside ${title}: ${n}, and its rows add up to ${sum}`);
+}
+expect(counted(v.html, 'My Courses')[0] === rows(section(v.html, 'My Courses')).length && !/tk-n/.test(section(v.html, 'Shortcuts')), 'one for each course, and no count beside Shortcuts');
+const [tn, tsum] = counted(tHome, 'Awaiting Your Action');
+expect(tsum > 0 ? tn === tsum : tn === null && /<h2>Awaiting Your Action<\/h2><\/div>\s*<div class="card ann-none">/.test(tHome), `a tutor's count: ${tn}, and the rows add up to ${tsum}`);
+expect(!/tk-cols|tk-n|nav-gap/.test(visit('dashboard', ['user=learner']).html), "a learner's Home has none of it");
 
 console.log(`team portal cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);

@@ -34,7 +34,7 @@ const sentTo = v => (v.html.match(/^REDIRECT (.*)$/m) || [])[1] || '';
 const un = s => s.replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#038;/g, '&');
 const part = (html, from, to) => { const a = html.indexOf(from); const b = a < 0 ? -1 : html.indexOf(to, a + from.length); return a < 0 ? '' : html.slice(a, b < 0 ? undefined : b); };
 const menu = html => [...part(html, '<nav aria-label="Dashboard">', '</nav>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
-const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => s.includes(`<h2>${title}</h2>`)) || ''; };
+const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => (s.includes(`<h2>${title}</h2>`) || s.includes(`<h2>${title} <span class="tk-n">`))) || ''; };
 const heads = html => [...html.matchAll(/<section class="sec"><div class="sec-head"><h2>([^<]*)<\/h2>(?:<a href="([^"]*)">([^<]*)<\/a>)?/g)].map(m => un(m[1]) + (m[3] ? ` (${m[3]} ${un(m[2])})` : ''));
 const tabs = html => [...part(html, 'class="pl-seg pay-seg"', '</div>').matchAll(/<a href="([^"]*)"( aria-current="true")?>([^<]*)<\/a>/g)].map(m => `${m[3]}${m[2] ? '*' : ''} ${un(m[1])}`).join(' | ');
 const nums = sec => [...sec.matchAll(/<div><b>([^<]*)<\/b><span>([^<]*)<\/span><\/div>/g)].map(m => `${m[1]} ${un(m[2])}`);

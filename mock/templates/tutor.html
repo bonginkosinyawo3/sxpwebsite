@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="dash.css">
 </head>
-<body class="dash" data-force-role="tutor">
+<body class="dash tk" data-force-role="tutor">
 <div class="app">
 {{team-side}}
 <main class="content">
@@ -38,6 +38,7 @@
 
   // ----- the applicant -----
   function applicant(){
+    box.classList.remove('tk-two');   // the applicant's page is its own two cards, not Home's columns
     const A=TEAM.app(ID), again=!!(A.outcome&&A.outcome.what==='Resubmit Video'), no=!!(A.outcome&&A.outcome.what==='Not Approved'), yes=!!(A.outcome&&A.outcome.what==='Approved');
     // each stage: its name, when it was done, and the line it carries while it is the one being waited for
     let stages=[
@@ -188,12 +189,11 @@
     const courses=me.subjects.map(s=>{ const c=SXP.courses[s], all=DASH.courseLessons(s,true), hid=all.filter(x=>x.hidden).length;
       return `<li class="as-row"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L(s)}</h3><p>${all.length} steps${hid?`, ${hid} hidden from learners`:''}.</p></div>
         <div class="act two"><a class="edit-link" href="class-list.html?subject=${encodeURIComponent(s)}&as=tutor">Class List</a><a class="edit-link" href="#" data-lms>Edit In Tutor LMS</a><a class="btn" href="course.html?subject=${encodeURIComponent(s)}&as=tutor">Open Course</a></div></li>`; }).join('');
-    box.innerHTML=`${TEAM.nextLesson(next)}
-      ${TEAM.tutorWaits()}
+    TEAM.home(box,TEAM.nextLesson(next),`${TEAM.tutorWaits()}
       <section class="sec"><div class="sec-head"><h2>Class Plans</h2><a href="class-plans.html">View All</a></div><div class="card lessons">${rows||'<div class="empty">No Live Lessons In The Next 7 Days</div>'}</div></section>
-      <section class="sec"><div class="sec-head"><h2>My Courses</h2></div><ul class="card as-rows">${courses}</ul></section>
-      ${TEAM.shortcuts()}
-      <p class="mock-tools">Mock only. <button type="button" data-stage="shortlisted">Go Back To The Application</button> to see the applicant's page again.</p>${TEAM.tools()}`;
+      <section class="sec"><div class="sec-head"><h2>My Courses</h2></div><ul class="card as-rows">${courses}</ul></section>`,
+      TEAM.shortcuts(),
+      `<p class="mock-tools">Mock only. <button type="button" data-stage="shortlisted">Go Back To The Application</button> to see the applicant's page again.</p>${TEAM.tools()}`);
     if(new URLSearchParams(location.search).get('welcome'))DASH.toast('Your tutor dashboard is open.');
   }
 

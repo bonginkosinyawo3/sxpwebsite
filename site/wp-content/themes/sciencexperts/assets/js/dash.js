@@ -23,6 +23,10 @@
   // A link or button that is switched off does nothing
   document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
 
+  // A menu taller than the screen scrolls by itself (dash.css): it opens with the page you are on in view.
+  (function(){ const side=document.querySelector('.side'), on=side&&side.querySelector('a.active'); if(!on||side.scrollHeight<=side.clientHeight)return;
+    const top=on.getBoundingClientRect().bottom-side.getBoundingClientRect().bottom; if(top>0)side.scrollTop=top+24; })();
+
   // Profile circle: opens the account menu
   document.querySelectorAll('.avatar').forEach(btn=>{
     const menu=btn.parentElement.querySelector('.acct-menu'); if(!menu)return;

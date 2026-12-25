@@ -253,34 +253,42 @@ function sxp_dash_menu() {
 		// Payments (23 Dec) is a Payments VA's and a director's, under More on a phone. Overview is a director's.
 		// The ATPs (23 Dec) are everyone's on the team, under More on a phone. Observations (23 Dec) are a tutor's, a
 		// Subject Advisor's and a director's, under More on a phone.
+		// Since 25 Dec the menu is in the groups of the team's look (owner: "Put the trial look on the website"), told
+		// apart by a little space, in the mock's order: Home; the people and the money (Demo Reviews, Payments, and Task
+		// Logs for those who approve them); teaching (Class Plans, Marking, ATPs, Observations); the year (Planner, a
+		// person's own Task Log, Overview). The pages the mock's team menu does not have are a fifth group, last, where
+		// they were (Proposed): My Courses, Live Lessons, Timetable, Announcements, Resources. The fifth value of each
+		// link is its group; sxp_dash_menu_gaps() says which links start one.
+		$logs = current_user_can( 'sxp_payments' );
+		$log  = sxp_dash_tasklog() ? array(
+			'tasklog'       => array( $logs ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', $logs ? 1 : 3 ),
+		) : array();
 		return array(
-			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>' ),
-		) + ( sxp_dash_plans() ? array(
-			'plans'         => array( 'Class Plans', 'Plans', sxp_url( 'plans' ), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' ),
-		) : array() ) + ( sxp_dash_reviews() ? array(
-			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>' ),
+			'home'          => array( 'Home', 'Home', sxp_dash_home_url(), '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 0 ),
+		) + ( sxp_dash_reviews() ? array(
+			'reviews'       => array( 'Demo Reviews', sxp_dash_plans() ? '' : 'Reviews', sxp_url( 'reviews' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/>', 1 ),
 		) : array() ) + ( sxp_dash_payments() ? array(
-			'payments'      => array( 'Payments', '', sxp_url( 'payments' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>' ),
-		) : array() ) + ( sxp_dash_tasklog() ? array(
-			'tasklog'       => array( current_user_can( 'sxp_payments' ) ? 'Task Logs' : 'Task Log', '', sxp_url( 'tasklog' ), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' ),
-		) : array() ) + ( sxp_dash_planner() ? array(
-			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>' ),
+			'payments'      => array( 'Payments', '', sxp_url( 'payments' ), '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>', 1 ),
+		) : array() ) + ( $logs ? $log : array() ) + ( sxp_dash_plans() ? array(
+			'plans'         => array( 'Class Plans', 'Plans', sxp_url( 'plans' ), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', 2 ),
 		) : array() ) + ( sxp_dash_marking() ? array(
-			'marking'       => array( 'Marking', '', sxp_url( 'marking' ), '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>' ),
+			'marking'       => array( 'Marking', '', sxp_url( 'marking' ), '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', 2 ),
 		) : array() ) + ( sxp_dash_atp() ? array(
-			'atp'           => array( 'ATPs', '', sxp_url( 'atp' ), '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>' ),
+			'atp'           => array( 'ATPs', '', sxp_url( 'atp' ), '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', 2 ),
 		) : array() ) + ( sxp_dash_observe() ? array(
-			'observations'  => array( 'Observations', '', sxp_url( 'observations' ), '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>' ),
-		) : array() ) + ( sxp_dash_overview() ? array(
-			'overview'      => array( 'Overview', '', sxp_url( 'overview' ), '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' ),
+			'observations'  => array( 'Observations', '', sxp_url( 'observations' ), '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', 2 ),
+		) : array() ) + ( sxp_dash_planner() ? array(
+			'planner'       => array( 'Planner', '', sxp_url( 'planner' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>', 3 ),
+		) : array() ) + ( $logs ? array() : $log ) + ( sxp_dash_overview() ? array(
+			'overview'      => array( 'Overview', '', sxp_url( 'overview' ), '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 3 ),
 		) : array() ) + array(
-			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>' ),
+			'courses'       => array( 'My Courses', 'Courses', sxp_url( 'courses' ), '<path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/>', 4 ),
 		) + ( current_user_can( 'sxp_office' ) ? array(
-			'live'          => array( 'Live Lessons', '', sxp_url( 'live' ), '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>' ),
+			'live'          => array( 'Live Lessons', '', sxp_url( 'live' ), '<path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/>', 4 ),
 		) : array() ) + array(
-			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' ),
-			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>' ),
-			'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>' ),
+			'timetable'     => array( 'Timetable', 'Timetable', sxp_url( 'timetable' ), '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', 4 ),
+			'announcements' => array( 'Announcements', '', sxp_url( 'announcements' ), '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>', 4 ),
+			'resources'     => array( 'Resources', '', sxp_url( 'resources' ), '<path d="M4 7a2 2 0 012-2h4l2 2.5h6a2 2 0 012 2V17a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>', 4 ),
 		);
 	}
 	if ( sxp_dash_is_parent() ) {
@@ -367,8 +375,9 @@ function sxp_dash_menu_page() {
  * @param string $key   The page's name in sxp_dash_menu().
  * @param array  $item  From sxp_dash_menu().
  * @param bool   $short True for the phone's bar, which shows the shorter name under the icon.
+ * @param bool   $gap   True for a link that starts a group of the team's menu: it stands a little apart.
  */
-function sxp_dash_menu_link( $key, $item, $short = false ) {
+function sxp_dash_menu_link( $key, $item, $short = false, $gap = false ) {
 	list( $name, $bar_name, $url, $icon ) = $item;
 	$label = $short ? '<span>' . esc_html( $bar_name ) . '</span>' : esc_html( $name );
 	// How many announcements are new: a number beside Announcements, and nowhere else (inc/news.php).
@@ -381,9 +390,49 @@ function sxp_dash_menu_link( $key, $item, $short = false ) {
 	if ( '' === $url ) {
 		$attrs .= ' aria-disabled="true"';
 	} else {
-		$attrs .= ' href="' . esc_url( $url ) . '"' . ( sxp_dash_menu_page() === $key ? ' class="active"' : '' );
+		$attrs .= ' href="' . esc_url( $url ) . '"';
 	}
+	$class  = trim( ( '' !== $url && sxp_dash_menu_page() === $key ? 'active' : '' ) . ( $gap ? ' nav-gap' : '' ) );
+	$attrs .= '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '';
 	echo '<a' . $attrs . '>' . $svg . $label . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
+}
+
+/**
+ * The links of a menu that start a group, for the team's look: the first of each group but the menu's first. A group
+ * of one link joins the group of one before it, so that no link stands alone twice in a row (a VA's Demo Reviews,
+ * ATPs and Planner are one group). A menu whose links name no group has none. The mock's partials/team-side.html
+ * works out the same.
+ *
+ * @param array $menu From sxp_dash_menu().
+ * @return string[] The links' names.
+ */
+function sxp_dash_menu_gaps( $menu ) {
+	$groups = array();
+	foreach ( $menu as $key => $item ) {
+		$group = isset( $item[4] ) ? (int) $item[4] : 0;
+		$last  = count( $groups ) - 1;
+		if ( $last < 0 || $groups[ $last ]['group'] !== $group ) {
+			$groups[] = array(
+				'group' => $group,
+				'keys'  => array(),
+			);
+			++$last;
+		}
+		$groups[ $last ]['keys'][] = $key;
+	}
+	$gaps = array();
+	$one  = false;
+	foreach ( $groups as $at => $group ) {
+		if ( 0 === $at ) {
+			continue;
+		}
+		$alone = 1 === count( $group['keys'] );
+		if ( ! ( $alone && $one ) ) {
+			$gaps[] = $group['keys'][0];
+		}
+		$one = $alone;
+	}
+	return $gaps;
 }
 
 /**
@@ -396,9 +445,11 @@ function sxp_dash_side() {
   <a href="<?php echo esc_url( sxp_dash_home_url() ); ?>" aria-label="Dashboard home"><img class="logo" src="<?php sxp_img( 'logo.svg' ); ?>" alt="ScienceXperts eTutoring"></a>
   <nav aria-label="Dashboard">
 	<?php
-	foreach ( sxp_dash_menu() as $key => $item ) {
+	$menu = sxp_dash_menu();
+	$gaps = sxp_dash_menu_gaps( $menu );
+	foreach ( $menu as $key => $item ) {
 		echo '    ';
-		sxp_dash_menu_link( $key, $item );
+		sxp_dash_menu_link( $key, $item, false, in_array( $key, $gaps, true ) );
 		echo "\n";
 	}
 	?>

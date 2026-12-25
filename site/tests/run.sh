@@ -210,6 +210,10 @@
 #      one Task Log and invoice; a demo review's line; the planner's events for both groups; Observations; Help; the
 #      directors' list of the team; and what choosing each role under Users does to the tutor's side in Tutor LMS
 #      (both-cases.js)
+#  48. The team's look (owner, 25 Dec: "Put the trial look on the website"): who has it (the team and an applicant
+#      on every page but the course page; a learner and a parent never), the menu's groups for each role, Home in
+#      the order a phone reads it, and the count beside each list's heading (team-cases.js); the pages' boxes
+#      against the mock's, which carries the same look (the compare-*.js of the team's pages)
 # Needs php, python3, node with Playwright, and pdfinfo, pdftotext and pdfimages (poppler-utils) to read the Task
 # Log's, the Year Planner's and the signed agreement's PDF.
 # Uses ports 8765 and 8771 for the length of the run, and 8793 for the formula checks.

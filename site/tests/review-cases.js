@@ -99,13 +99,13 @@ const TODAY = sast(new Date(2027, 1, 9, 14, 10));
 let M = school();
 begin('who gets Demo Reviews', M.site);
 let v = open('advisor'), r, l;
-same([menu(v.html), bar(v.html)], ['home,reviews,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources', 'home,reviews,courses,timetable'], "a Subject Advisor's menu and phone bar");
+same([menu(v.html), bar(v.html)], ['home,reviews,marking,atp,observations,planner,tasklog,courses,timetable,announcements,resources', 'home,reviews,courses,timetable'], "a Subject Advisor's menu and phone bar");
 expect(/<h1>Demo Reviews<\/h1>/.test(v.html) && /<a data-key="reviews" href="\/demo-reviews\/"[^>]*class="[^"]*active/.test(v.html.replace(/class="([^"]*)" (data-key="reviews" href="\/demo-reviews\/")/g, '$2 class="$1"')) && /assets\/js\/review\.js/.test(v.html), 'the page, its mark in the menu, or its script');
 v = open('staff');
-same([menu(v.html), bar(v.html)], ['home,plans,reviews,payments,tasklog,planner,marking,atp,observations,overview,courses,live,timetable,announcements,resources', 'home,plans,courses,timetable'], "an administrator's menu and phone bar");
+same([menu(v.html), bar(v.html)], ['home,reviews,payments,tasklog,plans,marking,atp,observations,planner,overview,courses,live,timetable,announcements,resources', 'home,plans,courses,timetable'], "an administrator's menu and phone bar");
 expect(/<h1>Demo Reviews<\/h1>/.test(v.html) && /<a[^>]*data-more[^>]*>/.test(v.html) && /class="active" href="#more"/.test(v.html), 'More is not marked on a phone for an administrator');
 v = open(`made${BOTH}`);
-same([menu(v.html), bar(v.html), /<h1>Demo Reviews<\/h1>/.test(v.html)], ['home,plans,reviews,tasklog,planner,marking,atp,observations,courses,timetable,announcements,resources', 'home,plans,courses,timetable', true], 'a tutor who is also a Subject Advisor');
+same([menu(v.html), bar(v.html), /<h1>Demo Reviews<\/h1>/.test(v.html)], ['home,reviews,plans,marking,atp,observations,planner,tasklog,courses,timetable,announcements,resources', 'home,plans,courses,timetable', true], 'a tutor who is also a Subject Advisor');
 for (const [who, name] of [['tutor', 'a tutor'], ['learner', 'a learner'], ['parent', 'a parent'], [`made${APPLICANT}`, 'an applicant']]) {
   same(sentTo(open(who)), '/dashboard/', `${name} who asks for Demo Reviews is sent`);
   same(sentTo(open(who, 104)), '/dashboard/', `${name} who asks for one review is sent`);
@@ -361,7 +361,7 @@ expect(/<h3>CAPS Grade 11 Life Sciences<\/h3>/.test(v.html), "the new tutor's Ho
 // ---------- Home leads here ----------
 M = school(X => { withDirector(X); X.site.meta[104]._sxp_review_draft = JSON.stringify({ ratings: [4, 0, 0, 0, 0], notes: ['', '', '', '', ''], rec: -1, comment: '' }); });
 begin('Home leads here', M.site);
-const waits = (who, title) => { const h = visit('dashboard', [`user=${who}`]).html, s = h.split('<section class="sec">').slice(1).map(x => x.split('</section>')[0]).find(x => x.includes(`<h2>${title}</h2>`)) || ''; return [(s.match(/<a href="([^"]*)">View All<\/a>/) || [])[1], ...[...s.matchAll(/<h3>([^<]*)<\/h3><p>([^<]*)<\/p><\/div>\s*<div class="act">(?:<a class="([^"]*)" href="([^"]*)">([^<]*)<\/a>)?/g)].map(x => `${un(x[1])}: ${un(x[2])} [${x[5] || ''}|${x[3] || ''}|${un(x[4] || '')}]`), /<a class="btn btn-ghost" href="\/demo-reviews\/">Demo Reviews<\/a>/.test(h)]; };
+const waits = (who, title) => { const h = visit('dashboard', [`user=${who}`]).html, s = h.split('<section class="sec">').slice(1).map(x => x.split('</section>')[0]).find(x => (x.includes(`<h2>${title}</h2>`) || x.includes(`<h2>${title} <span class="tk-n">`))) || ''; return [(s.match(/<a href="([^"]*)">View All<\/a>/) || [])[1], ...[...s.matchAll(/<h3>([^<]*)<\/h3><p>([^<]*)<\/p><\/div>\s*<div class="act">(?:<a class="([^"]*)" href="([^"]*)">([^<]*)<\/a>)?/g)].map(x => `${un(x[1])}: ${un(x[2])} [${x[5] || ''}|${x[3] || ''}|${un(x[4] || '')}]`), /<a class="btn btn-ghost" href="\/demo-reviews\/">Demo Reviews<\/a>/.test(h)]; };
 same(waits('advisor', 'Awaiting Your Action'), ['/demo-reviews/', 'Mpho Sithole, application 97: Gr. 12 CAPS Life Sciences Tutor. Review the demo video. It was due Sunday 7 February. [Start Review|btn|/demo-reviews/?id=97]', 'Kagiso Molefe, application 104: Gr. 10 CAPS Life Sciences Tutor. Review the demo video. Due Friday 12 February, in 3 days. [Continue Review|btn|/demo-reviews/?id=104]', true], "a Subject Advisor's Home");
 // no View All for an administrator (23 Dec, as the mock): the list holds more than reviews
 same(waits('staff', 'Waiting For A Director'), [null, 'Anele Zulu, application 98: Gr. 12 IEB Life Sciences Tutor. Reviewed on Thursday 4 February at 19:10: 23 out of 25. A director decides the final outcome. [View Review|btn btn-ghost|/demo-reviews/?id=98]', true], "an administrator's Home");

@@ -214,7 +214,7 @@ const expect = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringif
     await mockAt('tutor.html');
     await t.goto(THEME + 'dashboard/');
     // (what waits, above Class Plans since 22 Dec, depends on each side's task logs: team-cases.js checks it)
-    const top = p => p.evaluate(() => [...document.querySelectorAll('#home > section.sec')].filter(s => s.querySelector('h2').textContent !== 'Class Plans').forEach(s => s.remove()));
+    const top = p => p.evaluate(() => [...document.querySelectorAll('#home section.sec')].filter(s => s.querySelector('h2').firstChild.textContent.trim() !== 'Class Plans').forEach(s => s.remove()));
     await top(m); await top(t);
     await same(`${at} the tutor's Home`, m, t, '#home');
     await looks(`${at} the tutor's Home`, m, t, ['#home .sec-head h2', '#home .sec-head a', '.next', '.next h2', '.next p', '.next .btn', '.lesson .when b', '.lesson .when span', '.lesson h3', '.lesson p', '.lesson .btn']);

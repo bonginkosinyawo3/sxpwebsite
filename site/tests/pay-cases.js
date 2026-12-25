@@ -36,8 +36,8 @@ const un = s => s.replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp
 const text = html => un(html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const part = (html, from, to) => { const a = html.indexOf(from); const b = a < 0 ? -1 : html.indexOf(to, a + from.length); return a < 0 ? '' : html.slice(a, b < 0 ? undefined : b); };
 const menu = html => [...part(html, '<nav aria-label="Dashboard">', '</nav>').matchAll(/<a data-key="([^"]*)"/g)].map(m => m[1]).join();
-const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => s.includes(`<h2>${title}</h2>`)) || ''; };
-const heads = html => [...html.matchAll(/<section class="sec"><div class="sec-head"><h2>([^<]*)<\/h2>/g)].map(m => un(m[1]));
+const section = (html, title) => { const all = html.split('<section class="sec">').slice(1).map(s => s.split('</section>')[0]); return all.find(s => (s.includes(`<h2>${title}</h2>`) || s.includes(`<h2>${title} <span class="tk-n">`))) || ''; };
+const heads = html => [...html.matchAll(/<section class="sec"><div class="sec-head"><h2>([^<]*?)(?: <span class="tk-n">\d+<\/span>)?<\/h2>/g)].map(m => un(m[1]));
 // the page's own part, and the form that is open over it
 const page = html => part(html, '<div class="narrow" id="pay"', '</main>');
 const sheet = html => part(html, 'id="pay-sheet"', '</body>');
@@ -90,7 +90,7 @@ function office(more = () => {}) {
 begin('who gets the page', office().site);
 {
   const pva = visit('payments', [as(PVA)]).html;
-  same(menu(pva), 'home,reviews,payments,tasklog,planner,atp,courses,live,timetable,announcements,resources', 'a Payments VA has Payments in the menu, before Task Logs');
+  same(menu(pva), 'home,reviews,payments,tasklog,atp,planner,courses,live,timetable,announcements,resources', 'a Payments VA has Payments in the menu, before Task Logs');
   expect(/<h1>Payments<\/h1>/.test(pva), 'the page is headed Payments');
   same(tabs(pva), 'To Check 2* | Behind 1 | Refunds | History', 'the four parts, with what waits in each');
   const dir = visit('payments', [as(STAFF)]).html;

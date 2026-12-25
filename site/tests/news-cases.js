@@ -215,7 +215,7 @@ expect(p.length === 2 && p.map(x => x.title).join('|') === want.slice(0, 2).map(
 expect(JSON.stringify(p[0].text) === JSON.stringify(want[0].body) && p[0].tile === 'L' && p[0].line === 'The ScienceXperts team, today at 11:40' && !p[0].important && p[0].button === '', `the first one on Home: ${JSON.stringify([p[0].text.length, p[0].tile, p[0].line, p[0].button])}`);
 expect(count(v.html) === 3, `the number beside Announcements on Home: ${count(v.html)}`);
 expect(!/data-ann-count/.test((v.html.match(/<nav class="tabbar"[\s\S]*?<\/nav>/) || [''])[0]), "the phone's bar carries a number");
-expect(v.html.indexOf('id="news"') > v.html.indexOf('class="next"') && v.html.indexOf('id="news"') < v.html.indexOf('<h2>My Courses</h2>'), 'Announcements is not between the next lesson and My Courses');
+expect(v.html.indexOf('id="news"') > v.html.indexOf('class="next"') && v.html.indexOf('id="news"') < v.html.indexOf('<h2>My Courses'), 'Announcements is not between the next lesson and My Courses');
 // the number is on every dashboard page, and looking at Home does not clear it
 for (const slug of ['my-courses', 'timetable', 'live-lessons', 'help', 'dashboard']) {
   v = visit(slug, ['user=learner']);

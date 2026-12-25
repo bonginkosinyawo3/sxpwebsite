@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="dash.css">
 </head>
-<body class="dash">
+<body class="dash tk">
 <div class="app">
 {{team-side}}
 <main class="content">
@@ -47,7 +47,8 @@
   const late=all.filter(a=>a.late).sort((a,b)=>a.due-b.due);
   const lateSec=late.length?`<section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
       ${list(late.map(a=>row(a,`${a.position}. The ${a.subject} Subject Advisor's review was due ${TEAM.day(a.due)}.`,'')))}</section>`:'';
-  let html=TEAM.nextLesson(TEAM.lessons(7)[0]);
+  const top=TEAM.nextLesson(TEAM.lessons(7)[0]);
+  let html='';
   if(sa){
     const todo=all.filter(a=>a.state==='review').sort((a,b)=>a.due-b.due);
     const rows=todo.map(a=>row(a,`${a.position}. Review the demo video. ${TEAM.due(a)}`,a.draft?'Continue Review':'Start Review'));
@@ -77,7 +78,8 @@
     if(obs.length)rows.push(`<li class="as-row"><div class="ic n">${obs.length}</div><div><h3>${obs.length===1?'Observation Report To Read':'Observation Reports To Read'}</h3><p>${obs.length===1?`${esc(obs[0].by)} observed ${esc(obs[0].tutor)}'s lesson of ${TEAM.observe.day(obs[0].lesson)}.`:'The Subject Advisors submitted them.'}</p></div><div class="act"><a class="btn" href="observations.html">Open Observations</a></div></li>`);
     html+=`<section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>${list(rows)}</section>${lateSec}${TEAM.theirs()}`;
   } else html+=TEAM.yours()+lateSec;
-  box.innerHTML=html+TEAM.shortcuts()+TEAM.tools();
+  // the month's numbers and the shortcuts sit beside the lists on a wide screen, and under them on a narrower one
+  TEAM.home(box,top,html,(dir?TEAM.month():'')+TEAM.shortcuts(),TEAM.tools());
 })();
 </script>
 </body>

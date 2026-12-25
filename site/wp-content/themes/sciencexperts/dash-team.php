@@ -26,6 +26,11 @@
  *   long its oldest item has waited, then Set-Up To Finish (what is not set up yet, and why it matters).
  * - While no account has the role Virtual Assistant, the directors do the office's work themselves, so the list
  *   is theirs, as Waiting For The Office.
+ *
+ * Since 25 Dec Home has the team's look (owner: "Put the trial look on the website"). It is written in the order a
+ * phone reads it: the next live lesson, then the lists, then the month's numbers and the shortcuts. From a wide
+ * laptop assets/css/dash.css sets the first and the last in a column beside the lists (.tk-cols, .tk-rail, .tk-main).
+ * The heading of each list says how much is in it (.tk-n). The mock builds the same in partials/team-scripts.html.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -119,11 +124,23 @@ $sxp_row = function ( $row ) {
 	echo '        <div class="act">' . ( '' !== $row['button'] ? '<a class="btn' . ( $row['ghost'] ? ' btn-ghost' : '' ) . '" href="' . esc_url( $row['link'] ) . '">' . esc_html( $row['button'] ) . '</a>' : '' ) . '</div></li>' . "\n";
 };
 
+// How much is in a list, beside its heading (the team's look, 25 Dec): the numbers in its rows' squares, or one for
+// each row. Nothing for an empty list.
+$sxp_n = function ( $rows ) {
+	$sxp_sum = 0;
+	foreach ( (array) $rows as $sxp_each ) {
+		$sxp_sum += ( is_array( $sxp_each ) && isset( $sxp_each['count'] ) && (int) $sxp_each['count'] > 0 ) ? (int) $sxp_each['count'] : 1;
+	}
+	return $sxp_sum ? ' <span class="tk-n">' . $sxp_sum . '</span>' : '';
+};
+
 get_header( 'dash' );
 sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sxp_team_title( $sxp_me ) );
 ?>
-  <div<?php echo $sxp_tutor ? '' : ' class="narrow"'; ?> id="home">
+  <div class="<?php echo $sxp_tutor ? '' : 'narrow '; ?>tk-two" id="home">
+  <div class="tk-cols">
 <?php if ( $sxp_joins ) : ?>
+  <div class="tk-rail">
     <div class="sec-head"><h2>Upcoming Live Lessons</h2><?php echo $sxp_admin ? '<a href="' . esc_url( sxp_url( 'live' ) ) . '">View All</a>' : ''; ?></div>
 	<?php
 	if ( $sxp_next ) :
@@ -139,9 +156,11 @@ sxp_dash_topbar( $sxp_greet . ( '' !== $sxp_first ? ', ' . $sxp_first : '' ), sx
 	<?php else : ?>
     <section class="next none"><div><h2>No Live Lessons In The Next 7 Days</h2></div></section>
 	<?php endif; ?>
+  </div>
 <?php endif; ?>
+  <div class="tk-main">
 <?php if ( is_array( $sxp_mine ) && $sxp_tutor ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>
+    <section class="sec"><div class="sec-head"><h2>Awaiting Your Action<?php echo $sxp_n( $sxp_mine ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2></div>
 	<?php if ( $sxp_mine ) : ?>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_mine ); ?>
@@ -174,7 +193,7 @@ if ( ! $sxp_both ) {
 }
 ?>
 <?php if ( $sxp_admin && ! $sxp_dir ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Awaiting Your Action</h2></div>
+    <section class="sec"><div class="sec-head"><h2>Awaiting Your Action<?php echo $sxp_n( $sxp_office ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2></div>
 	<?php if ( $sxp_office ) : ?>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_office ); ?>
@@ -184,14 +203,14 @@ if ( ! $sxp_both ) {
 	<?php endif; ?>
     </section>
 	<?php if ( $sxp_waiting && $sxp_waiting['late'] ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
+    <section class="sec"><div class="sec-head"><h2>Reviews Running Late<?php echo $sxp_n( $sxp_waiting['late'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2></div>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_waiting['late'] ); ?>
       </ul>
     </section>
 	<?php endif; ?>
 <?php elseif ( $sxp_waiting ) : ?>
-    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_waiting['title'] ); ?></h2><?php echo $sxp_dir ? '' : '<a href="' . esc_url( $sxp_waiting['all'] ) . '">View All</a>'; // a director's rows are of more than one kind (reviews, refunds), so the mock gives the list no one page to lead to. ?></div>
+    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_waiting['title'] ); ?><?php echo $sxp_n( $sxp_waiting['rows'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2><?php echo $sxp_dir ? '' : '<a href="' . esc_url( $sxp_waiting['all'] ) . '">View All</a>'; // a director's rows are of more than one kind (reviews, refunds), so the mock gives the list no one page to lead to. ?></div>
 	<?php if ( $sxp_waiting['rows'] ) : ?>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_waiting['rows'] ); ?>
@@ -201,7 +220,7 @@ if ( ! $sxp_both ) {
 	<?php endif; ?>
     </section>
 	<?php if ( $sxp_waiting['late'] ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Reviews Running Late</h2></div>
+    <section class="sec"><div class="sec-head"><h2>Reviews Running Late<?php echo $sxp_n( $sxp_waiting['late'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2></div>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_waiting['late'] ); ?>
       </ul>
@@ -214,7 +233,7 @@ if ( $sxp_both ) {
 }
 ?>
 <?php if ( $sxp_dir ) : ?>
-    <section class="sec"><div class="sec-head"><h2><?php echo $sxp_shared ? 'Waiting For The VAs' : 'Waiting For The Office'; ?></h2></div>
+    <section class="sec"><div class="sec-head"><h2><?php echo $sxp_shared ? 'Waiting For The VAs' : 'Waiting For The Office'; ?><?php echo $sxp_n( $sxp_shared ? $sxp_theirs : $sxp_office ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2></div>
 	<?php if ( $sxp_shared ? $sxp_theirs : $sxp_office ) : ?>
       <ul class="card as-rows">
 		<?php array_map( $sxp_row, $sxp_shared ? $sxp_theirs : $sxp_office ); ?>
@@ -224,7 +243,7 @@ if ( $sxp_both ) {
 	<?php endif; ?>
     </section>
 	<?php if ( $sxp_setup ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish</h2></div>
+    <section class="sec"><div class="sec-head"><h2>Set-Up To Finish<?php echo $sxp_n( $sxp_setup ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2></div>
       <ul class="card as-rows">
 		<?php foreach ( $sxp_setup as $sxp_one ) : ?>
       <li class="as-row no-ic"><div><h3><?php echo esc_html( $sxp_one['title'] ); ?></h3><p><?php echo esc_html( $sxp_one['line'] ); ?></p></div>
@@ -233,17 +252,8 @@ if ( $sxp_both ) {
       </ul>
     </section>
 	<?php endif; ?>
-	<?php if ( $sxp_month ) : ?>
-    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_month['title'] ); ?></h2><a href="<?php echo esc_url( $sxp_month['link'] ); ?>">View Overview</a></div>
-      <div class="card nums">
-		<?php foreach ( $sxp_month['nums'] as $sxp_one ) : ?>
-        <div><b><?php echo esc_html( $sxp_one[0] ); ?></b><span><?php echo esc_html( $sxp_one[1] ); ?></span></div>
-		<?php endforeach; ?>
-      </div>
-    </section>
-	<?php endif; ?>
 <?php endif; ?>
-    <section class="sec"><div class="sec-head"><h2>My Courses</h2><?php echo $sxp_courses ? '<a href="' . esc_url( sxp_url( 'courses' ) ) . '">View All</a>' : ''; ?></div>
+    <section class="sec"><div class="sec-head"><h2>My Courses<?php echo $sxp_n( $sxp_courses ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a number in our own markup. ?></h2><?php echo $sxp_courses ? '<a href="' . esc_url( sxp_url( 'courses' ) ) . '">View All</a>' : ''; ?></div>
 <?php if ( ! $sxp_courses ) : ?>
       <div class="card ann-none"><?php echo esc_html( sxp_dash_no_courses() ); ?></div>
 <?php else : ?>
@@ -268,15 +278,30 @@ if ( $sxp_both ) {
       </ul>
 <?php endif; ?>
     </section>
-<?php if ( $sxp_links ) : ?>
-    <section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div>
-      <div class="card shortcuts">
-	<?php foreach ( $sxp_links as $sxp_link ) : ?>
-        <a class="btn btn-ghost" href="<?php echo esc_url( $sxp_link[1] ); ?>"><?php echo esc_html( $sxp_link[0] ); ?></a>
-	<?php endforeach; ?>
+  </div>
+<?php if ( $sxp_month || $sxp_links ) : ?>
+  <div class="tk-rail">
+	<?php if ( $sxp_month ) : ?>
+    <section class="sec"><div class="sec-head"><h2><?php echo esc_html( $sxp_month['title'] ); ?></h2><a href="<?php echo esc_url( $sxp_month['link'] ); ?>">View Overview</a></div>
+      <div class="card nums">
+		<?php foreach ( $sxp_month['nums'] as $sxp_one ) : ?>
+        <div><b><?php echo esc_html( $sxp_one[0] ); ?></b><span><?php echo esc_html( $sxp_one[1] ); ?></span></div>
+		<?php endforeach; ?>
       </div>
     </section>
+	<?php endif; ?>
+	<?php if ( $sxp_links ) : ?>
+    <section class="sec"><div class="sec-head"><h2>Shortcuts</h2></div>
+      <div class="card shortcuts">
+		<?php foreach ( $sxp_links as $sxp_link ) : ?>
+        <a class="btn btn-ghost" href="<?php echo esc_url( $sxp_link[1] ); ?>"><?php echo esc_html( $sxp_link[0] ); ?></a>
+		<?php endforeach; ?>
+      </div>
+    </section>
+	<?php endif; ?>
+  </div>
 <?php endif; ?>
+  </div>
   </div>
 <?php
 get_footer( 'dash' );

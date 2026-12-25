@@ -198,7 +198,10 @@ const RATES = [4, 5, 4, 3, 5];
     // change to answer, a refund to approve, the office's rows): the mock shows samples and the site its own, so
     // their words are checked by team-cases.js and va-cases.js. Here the first row with a count is held against the
     // mock's for its look, and then those rows are left out of the word for word comparison.
-    const top = p => p.evaluate(() => [...document.querySelectorAll('#home > section.sec')].filter(s => !/^(Awaiting Your Action|Reviews Running Late)$/.test(s.querySelector('h2').textContent)).forEach(s => s.remove()));
+    const top = p => p.evaluate(() => [...document.querySelectorAll('#home section.sec')].filter(s => !/^(Awaiting Your Action|Reviews Running Late)$/.test(s.querySelector('h2').firstChild.textContent.trim())).forEach(s => s.remove()));
+    // the count beside a list's heading (the team's look, 25 Dec): the first one's look and where it sits by its heading. The number
+    // itself is the mock's samples against the site's own rows, so the counts are then taken out with the counted rows
+    const count = p => p.evaluate(() => { const n = document.querySelector('#home .sec-head h2 .tk-n'); if (!n) return null; const s = getComputedStyle(n), h = n.parentElement.getBoundingClientRect(), r = n.getBoundingClientRect(), before = n.previousSibling.textContent; return [s.color, s.backgroundColor, s.fontSize, s.fontWeight, s.borderRadius, s.paddingLeft, s.paddingRight, s.marginLeft, Math.round(r.height), Math.round(r.top - h.top), / $/.test(before), n.parentElement.firstChild.textContent.trim()]; });
     const office = async (label, setup) => {
       await looks(`${label}, the office's rows`, m, t, ['#home .as-row:first-child .ic.n', '#home .as-row:first-child .ic.n + div h3', '#home .as-row:first-child .ic.n + div p'].concat(setup ? ['#home .as-row.no-ic:first-child h3', '#home .as-row.no-ic:first-child p', '#home .as-row.no-ic:first-child .btn'] : []));
       // the first row of each list sits as the mock's does: the square, the words and the button, each where the mock has it.
@@ -208,8 +211,8 @@ const RATES = [4, 5, 4, 3, 5];
       if (JSON.stringify(bm) !== JSON.stringify(bt)) errors.push(`${label}, the office's rows sit differently: mock ${JSON.stringify(bm)} | theme ${JSON.stringify(bt)}`);
       if (w === 1440 || w === 390) { await t.screenshot({ path: `${out}/home-office-${w}.png`, fullPage: true }); }
     };
-    const counted = p => p.evaluate(() => { document.querySelectorAll('#home .as-row').forEach(r => r.querySelector('.ic.n') && r.remove()); document.querySelectorAll('#home > section.sec').forEach(s => { const l = s.querySelector('ul.as-rows'); if (l && !l.children.length) s.remove(); }); });
-    const home = async (label, as) => { await mock(`team.html?as=${as}`); await live('dashboard/'); if (as !== 'sa') await office(label, as === 'director'); await top(m); await top(t); await counted(m); await counted(t); await same(label, m, t, '#home'); await looks(label, m, t, ['#home .sec-head h2', '#home .sec-head a', '#home .as-row h3', '#home .as-row p']); };
+    const counted = p => p.evaluate(() => { document.querySelectorAll('#home .as-row').forEach(r => r.querySelector('.ic.n') && r.remove()); document.querySelectorAll('#home section.sec').forEach(s => { const l = s.querySelector('ul.as-rows'); if (l && !l.children.length) s.remove(); }); document.querySelectorAll('#home .tk-n').forEach(n => n.remove()); });
+    const home = async (label, as) => { await mock(`team.html?as=${as}`); await live('dashboard/'); if (as !== 'sa') await office(label, as === 'director'); await top(m); await top(t); { const cm = await count(m), ct = await count(t); if (!cm || JSON.stringify(cm) !== JSON.stringify(ct)) errors.push(`${label}, the count beside a heading: mock ${JSON.stringify(cm)} | theme ${JSON.stringify(ct)}`); } await counted(m); await counted(t); await same(label, m, t, '#home'); await looks(label, m, t, ['#home .sec-head h2', '#home .sec-head a', '#home .as-row h3', '#home .as-row p']); };
 
     // ================= a Subject Advisor =================
     who = `made${SA}`;

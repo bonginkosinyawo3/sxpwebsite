@@ -122,17 +122,17 @@ const TODO = ['To Mark: Kabelo Dlamini | Handed in on Sunday 7 February at 20:05
 let M = team();
 begin('who gets the page', M.site);
 let v = visit('marking', [as(TUTOR)]);
-expect(menu(v.html).includes('planner,marking,atp,observations'), `a tutor's menu: ${menu(v.html)}`);
+expect(menu(v.html).includes('marking,atp,observations,planner'), `a tutor's menu: ${menu(v.html)}`);
 same([h1(v.html), sub(v.html)], ['Marking', 'The assignments your learners handed in.'], "a tutor's page");
 same(lists(v.html), [`To Mark: Comparing body plans | ${LS}. 3 to mark. | Mark`, 'Returned: (No marked scripts returned yet.)'], "a tutor's lists");
 expect(v.html.includes(`href="/marking/?id=${WORK}"`), 'the row does not lead to the assignment');
 v = visit('marking', [as(TUTOR2)]);
 same(lists(v.html), [`To Mark: Number patterns investigation | ${MA}. 1 to mark. | Mark`, `Returned: Quadratic equations and inequalities | ${MA}. 1 returned. | View(ghost)`], "the other tutor's lists");
 v = visit('marking', [as(ADVISOR)]);
-expect(menu(v.html).includes('planner,marking,atp,observations'), `a Subject Advisor's menu: ${menu(v.html)}`);
+expect(menu(v.html).includes('marking,atp,observations,planner'), `a Subject Advisor's menu: ${menu(v.html)}`);
 same(lists(v.html), [`To Mark: Comparing body plans | ${LS}. 3 to mark. | Mark`, 'Returned: (No marked scripts returned yet.)'], "a Subject Advisor's lists");
 v = visit('marking', [as(STAFF)]);
-expect(menu(v.html).includes('planner,marking,atp,observations'), `a director's menu: ${menu(v.html)}`);
+expect(menu(v.html).includes('marking,atp,observations,planner'), `a director's menu: ${menu(v.html)}`);
 same(sub(v.html), 'The assignments learners handed in, in every course.', "a director's page");
 // the assignment waiting longest first
 same(lists(v.html), [`To Mark: Number patterns investigation | ${MA}. 1 to mark. | Mark`, `To Mark: Comparing body plans | ${LS}. 3 to mark. | Mark`, `Returned: Quadratic equations and inequalities | ${MA}. 1 returned. | View(ghost)`], "a director's lists");
