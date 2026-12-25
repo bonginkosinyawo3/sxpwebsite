@@ -1422,7 +1422,7 @@ body.tk .content{padding:44px clamp(28px,3.6vw,56px) 120px;max-width:1240px}
 body.tk .topbar{margin-bottom:38px}
 body.tk .topbar h1{font-size:clamp(28px,2.6vw,36px);color:var(--tl-navy);letter-spacing:-.012em}
 body.tk .topbar .sub{font-size:16px;margin-top:6px}
-body.tk .avatar{width:44px;height:44px;font-size:17px;background:#6670e9}
+body.tk .avatar{width:44px;height:44px;font-size:17px;background:#878fe7}
 body.tk .sec{margin-bottom:48px}
 body.tk .sec-head{margin-bottom:18px}
 body.tk .sec h2,body.tk .sec-head h2{font-size:21px;color:var(--tl-navy);letter-spacing:-.005em}
@@ -1430,9 +1430,10 @@ body.tk .sec-head a{font-size:15px;color:var(--blue);transition:color .2s var(--
 body.tk .sec-head a:hover{color:var(--tl-navy);text-decoration:underline;text-underline-offset:4px}
 body.tk .sec h2 .tk-n{display:inline-block;vertical-align:2px;margin-left:5px;min-width:26px;height:24px;padding:0 7px;border-radius:8px;background:#e4ecf8;color:var(--deep);font:700 14px/24px var(--font-dash);font-style:normal;text-align:center;letter-spacing:0}
 
-/* the one highlighted box: slimmer, and a little deeper than the live one so its white words read easily. The owner asked
-   for the purple "just a bit more pastel" (23 Dec): it now sits about halfway between the first trial and the live box */
-body.tk section.next{padding:34px 38px;margin-bottom:48px;gap:24px;background:linear-gradient(135deg,#585be0 0%,#6670e9 100%);box-shadow:0 12px 28px -22px rgba(88,91,224,.42)}
+/* the one highlighted box: slimmer than the live one. The owner asked for the purple "just a bit more pastel" (23 Dec) and
+   then "more pastel" (25 Dec): it is now a soft, nearly flat lavender, lighter and less saturated than the live box, and
+   no lighter than white words of this size can bear (about 3 to 1). Do not deepen it for contrast */
+body.tk section.next{padding:34px 38px;margin-bottom:48px;gap:24px;background:linear-gradient(135deg,#7c80e1 0%,#878fe7 100%);box-shadow:0 12px 28px -22px rgba(124,128,225,.4)}
 body.tk .next h2{font-size:clamp(22px,2.2vw,27px);color:#fff}
 body.tk .next p{opacity:1;font-size:16px;line-height:1.6;margin-top:10px}
 body.tk .next .btn{min-height:48px;padding:0 22px;font-size:16px;border-radius:12px;color:#4d50d2}
