@@ -644,18 +644,25 @@ function sxp_dash_topics_url( $key ) {
 }
 
 /**
- * The picture on a course's card (owner, 26 Dec): the one the course was given in Tutor LMS (its featured image), or
- * its subject's stand-in photo. The style sheet washes either in the subject's colour, so any photo fits.
+ * The picture on a course's card (owner, 26 Dec): the course's own banner, drawn in its subject's colour and
+ * kept in the theme under the course's key (assets/img/courses/caps-11-mathematics.jpg). A course with no banner of
+ * its own, such as a new subject, takes the picture it was given in Tutor LMS (its featured image) or its subject's
+ * stand-in photo: the style sheet washes either of those in the subject's colour.
  *
  * @param array $course One of sxp_learner_courses().
+ * @return array The picture's address, and whether it is a banner (shown as it is) and not a photo to wash.
  */
 function sxp_dash_course_pic( $course ) {
+	$file = 'assets/img/courses/' . sanitize_title( (string) ( $course['key'] ?? '' ) ) . '.jpg';
+	if ( ! empty( $course['key'] ) && file_exists( get_theme_file_path( $file ) ) ) {
+		return array( get_theme_file_uri( $file ), true );
+	}
 	$own = function_exists( 'get_the_post_thumbnail_url' ) ? (string) get_the_post_thumbnail_url( (int) $course['id'], 'medium_large' ) : '';
 	if ( '' !== $own ) {
-		return $own;
+		return array( $own, false );
 	}
 	$look = sxp_subject_look( $course['subject'] );
-	return get_theme_file_uri( 'assets/img/' . $look['pic'] );
+	return array( get_theme_file_uri( 'assets/img/' . $look['pic'] ), false );
 }
 
 /**
@@ -685,6 +692,7 @@ function sxp_dash_course_cards( $courses, $button, $live = false, $resume = fals
 		if ( $next ) {
 			sxp_live_drawn( $next );
 		}
+		$pic  = sxp_dash_course_pic( $course );
 		$when = $next ? '<div class="fact">' . $cam . '<span>Next live lesson <b>' . esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ) . '</b></span></div>' : '';
 		$team = sxp_dash_is_team();
 		if ( $team ) {
@@ -701,7 +709,7 @@ function sxp_dash_course_cards( $courses, $button, $live = false, $resume = fals
 		}
 		?>
     <article class="card course has-cv" style="--sub:<?php echo esc_attr( $look['colour'] ); ?>">
-      <a class="cv" <?php echo $course['total'] ? 'href="' . esc_url( $topics ) . '"' : ''; ?> tabindex="-1" aria-hidden="true"><img src="<?php echo esc_url( sxp_dash_course_pic( $course ) ); ?>" alt="" loading="lazy"></a>
+      <a class="cv<?php echo $pic[1] ? ' art' : ''; ?>" <?php echo $course['total'] ? 'href="' . esc_url( $topics ) . '"' : ''; ?> tabindex="-1" aria-hidden="true"><img src="<?php echo esc_url( $pic[0] ); ?>" alt="" loading="lazy"></a>
       <div class="cbody">
         <h3><?php echo $course['total'] ? '<a href="' . esc_url( $topics ) . '">' . esc_html( $course['title'] ) . '</a>' : esc_html( $course['title'] ); ?></h3>
         <div class="facts"><?php echo '' !== $fact ? '<div class="fact">' . $doc . '<span>' . $fact . '</span></div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above, each part escaped. ?>

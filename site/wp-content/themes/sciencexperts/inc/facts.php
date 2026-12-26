@@ -118,8 +118,8 @@ function sxp_subject_look( $subject ) {
 	);
 	// A subject with no colour of its own yet takes the main blue.
 	$pair = isset( $colours[ $subject ] ) ? $colours[ $subject ] : array( '#19578f', '#2a72b2' );
-	// The photo on a course's card until the course is given a picture of its own in Tutor LMS (owner, 26 Dec).
-	// Stand-ins for now: the style sheet washes any photo in the subject's colour.
+	// The photo on the card of a course that has no banner of its own (assets/img/courses) and no picture in Tutor LMS:
+	// the style sheet washes it in the subject's colour. The year's courses all have a banner (owner, 26 Dec).
 	$pics = array(
 		'Mathematics'       => 'plan-caps-2.jpg',
 		'Physical Sciences' => 'plan-caps-3.jpg',

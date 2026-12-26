@@ -85,9 +85,13 @@ body.dash .course .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:
    It has no progress: the topics' cards carry that. The photo is made grey and multiplied into the colour, so any photo
    takes its subject's colour. */
 .courses .course.has-cv,.course.has-cv{padding:0;gap:0;overflow:hidden}
-.course .cv{display:block;position:relative;aspect-ratio:5/2;background:var(--sub,#2a72b2);overflow:hidden;isolation:isolate;flex:none}
+.course .cv{display:block;position:relative;aspect-ratio:16/9;background:var(--sub,#2a72b2);overflow:hidden;isolation:isolate;flex:none}
 .course .cv::before{content:"";position:absolute;inset:0;background:#fff;opacity:.22}
 .course .cv img{position:relative;display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(1.15);mix-blend-mode:multiply;opacity:.9}
+/* The course's own programme picture (owner, 26 Dec) comes ready in its subject's colour: shown whole, as it is */
+.course .cv.art{background:#f3f6fc}
+.course .cv.art::before{display:none}
+.course .cv.art img{filter:none;mix-blend-mode:normal;opacity:1}
 .course .cbody{display:flex;flex-direction:column;gap:18px;padding:26px 30px 28px;flex:1}
 .courses.big .course .cbody{padding:28px 32px 30px;gap:20px}
 .course h3 a{color:inherit}

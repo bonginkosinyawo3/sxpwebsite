@@ -15,7 +15,10 @@
 - CAPS/IEB price cards put white text on light periwinkle/lavender, which is hard to read.
 - Five different buttons on the home page all lead to the same Register page.
 - Facts that conflict or are missing (schedule, IEB prices, 1-on-1): see TBD in `context/offer.md`.
-- **The programmes' pictures (owner, 26 Dec: the course pictures should be like those on the Wix programmes, not the plans').** The "Our Programs" page shows "No available programs" to a visitor: the programmes show to logged-in members only, so their pictures are not on file. The owner has been asked for a screenshot or the pictures.
+- **The programmes' pictures (owner, 26 Dec: the course pictures should be like those on the Wix programmes, not the plans').** The "Our Programs" page shows "No available programs" to a visitor: the programmes show to logged-in members only. The owner sent the pictures the same day; they are filed in `assets/programme-pictures/`:
+  - `2027/`: 25 class programme pictures, one for each class ("2027 CAPS Grade 11 Maths.jpg"). All the same design in the brand's blue and teal: the logo on top in the middle, the subject's name in heavy dark type ("Maths" for Mathematics), a dark blue pill with "Grade 11 · CAPS", the year, pale motifs of the subject at the sides (an R and columns, a globe, a helix, an atom, curves, maths signs) and a blue and teal stripe along the foot. The owner then asked for a redesign (`context/design-style.md`, Learner dashboard, The banners), so these are the reference, not what the site shows.
+  - `team/`: 4 team programme pictures (Tutors 2026, Subject Advisors 2026, Marketing 2026, Admin): the logo beside the team's name and the year in bright turquoise or purple on white. **Not used anywhere on the site yet**: the site has no team programmes (asked the owner, 26 Dec).
+  - The 25 pictures include three classes the catalogue in `context/offer.md` does not list (see the open point there).
 
 ## Older Wix version (owner's preferred reference; screenshots in `assets/reference-sites/wix-old-*.webp`, revision of 29 Nov 2026)
 This is the version to draw the home page from. What it shows:

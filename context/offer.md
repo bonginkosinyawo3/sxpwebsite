@@ -44,6 +44,8 @@ Each class = curriculum + grade + subject. The plan form only offers the subject
 | IEB | 11 | Mathematics, Physical Sciences |
 | IEB | 10 | Mathematics, Physical Sciences |
 
+**Open point (noticed by Claude, 26 Dec 2026; TBD):** the owner's 25 class programme pictures for 2027 (`assets/programme-pictures/2027/`) include three classes this table does not list: **CAPS Grade 10 Geography, CAPS Grade 11 Economics and IEB Grade 11 Life Sciences**. The site still offers the 22 classes above; the owner has been asked whether the three are offered in 2027. Their banners are already drawn, so adding them needs only the catalogue, the plan form and the courses.
+
 A package fits a grade only when the grade has at least as many subjects as the package holds. So the IEB 3 subjects package fits Grade 12 only: IEB Grades 10 and 11 have 2 subjects (noticed by Claude on 10 Dec 2026). The plan form switches those two grade buttons off for that package and says why; the wording is **Proposed** (`STATUS.md`).
 
 Payment: **Paystack**, recurring monthly by card (owner, 9 Dec 2026: the Paystack account is set up and the site starts with it; the choice before was PayFast). How it connects: `plan/tech-stack.md`.

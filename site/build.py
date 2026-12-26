@@ -13,6 +13,7 @@ mock's own scripts. This script copies them into the theme, so a change is made 
   mock/partials/dash-viewer.html -> theme/assets/js/viewer.js (the file viewer: the first script only, as it is)
   mock/fonts/*                -> theme/assets/fonts/         (only the files styles.css names)
   mock/img/<IMAGES>           -> theme/assets/img/           (large PNGs become WebP)
+  mock/img/courses/*.jpg      -> theme/assets/img/courses/   (the courses' banners, drawn by assets/programme-pictures/banners.js)
   mock/vendor/<VENDOR>        -> theme/assets/js/vendor/     (other people's scripts a page loads when it needs them)
 The copies are committed. Do not edit them in the theme. Theme-only styles go in assets/css/wp.css.
 """
@@ -176,6 +177,20 @@ def main():
         else:
             shutil.copyfile(src, dst)
             print('copied', name)
+
+    # The courses' banners (owner, 26 Dec): every one in the mock's folder, the same bytes in the theme.
+    banners = os.path.join(MOCK, 'img', 'courses')
+    for name in sorted(n for n in os.listdir(banners) if n.endswith('.jpg')):
+        src, dst = os.path.join(banners, name), os.path.join(ASSETS, 'img', 'courses', name)
+        same = os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src) and open(dst, 'rb').read() == open(src, 'rb').read()
+        if check:
+            if not same:
+                behind.append(os.path.relpath(dst, HERE))
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if not same:
+            shutil.copyfile(src, dst)
+            print('copied', 'courses/' + name)
 
     if check:
         if behind:

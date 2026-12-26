@@ -135,9 +135,10 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
         const line = await t.evaluate(() => { const e = document.querySelector('.courses .card.empty'); return e ? [e.textContent.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.parentElement.getBoundingClientRect().width)] : null; });
         if (!line || line[0] !== 'Your courses will show here once your package is active.') errors.push(`${label} the line for no courses: ${JSON.stringify(line)}`);
       } else {
-        const cards = await t.evaluate(() => [...document.querySelectorAll('.course')].map(c => { const b = c.querySelector('.btn'), s = getComputedStyle(b); return [c.querySelector('h3').textContent, c.querySelector('.foot span').textContent, b.getAttribute('aria-disabled') || '', s.pointerEvents, c.querySelectorAll('.bar').length, Math.round(c.querySelector('.cv img').getBoundingClientRect().height)]; }));
-        // a card has its picture and no progress (owner, 26 Dec); a course with no steps says so and its button is off
-        if (cards.length !== 4 || cards[1][1] !== 'No lessons yet' || cards[1][2] !== 'true' || cards[1][3] !== 'none' || cards.some(c => c[4] !== 0 || c[5] < 100) || cards[0][1] !== '1 topic') errors.push(`${label} the cards: ${JSON.stringify(cards)}`);
+        const cards = await t.evaluate(() => [...document.querySelectorAll('.course')].map(c => { const b = c.querySelector('.btn'), s = getComputedStyle(b); return [c.querySelector('h3').textContent, c.querySelector('.foot span').textContent, b.getAttribute('aria-disabled') || '', s.pointerEvents, c.querySelectorAll('.bar').length, Math.round(c.querySelector('.cv img').getBoundingClientRect().height), (i => { const r = i.getBoundingClientRect(), st = getComputedStyle(i); return [i.naturalWidth, st.filter, st.mixBlendMode, Math.abs(r.width / r.height - 16 / 9) < 0.02].join(' '); })(c.querySelector('.cv img'))]; }));
+        // a card has its picture and no progress (owner, 26 Dec); a course with no steps says so and its button is off.
+        // The picture is the course's own banner (owner, 26 Dec): loaded, shown whole at 16 to 9, and not washed.
+        if (cards.length !== 4 || cards[1][1] !== 'No lessons yet' || cards[1][2] !== 'true' || cards[1][3] !== 'none' || cards.some(c => c[4] !== 0 || c[5] < 100 || c[6] !== '1200 none normal true') || cards[0][1] !== '1 topic') errors.push(`${label} the cards: ${JSON.stringify(cards)}`);
       }
       if (w === 1440 || w === 390) await t.screenshot({ path: `${out}/${page.replace('.html', '')}-${w}.png`, fullPage: true });
     }

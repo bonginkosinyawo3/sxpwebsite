@@ -185,7 +185,7 @@ window.DASH = (function(){
     const L=SXP.learner, c=SXP.courses[s], lessons=courseLessons(s), cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
     const topics=new Set(lessons.map(l=>l.ti)).size, at='topics.html?subject='+encodeURIComponent(s), go=o.resume?'course.html?subject='+encodeURIComponent(s):at;
     return `<article class="card course has-cv" style="--sub:${c.colour}">
-      <a class="cv" href="${at}" tabindex="-1" aria-hidden="true"><img src="${c.pic}" alt="" loading="lazy"></a>
+      <a class="cv${/^img\/courses\//.test(c.pic)?' art':''}" href="${at}" tabindex="-1" aria-hidden="true"><img src="${c.pic}" alt="" loading="lazy"></a>
       <div class="cbody">
         <h3><a href="${at}">${L.curric} Grade ${L.grade} ${s}</a></h3>
         <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b>${cur.topic}</b></span></div>
@@ -396,7 +396,7 @@ window.DASH = (function(){
     const L=SXP.learner, c=SXP.courses[s], lessons=courseLessons(s), cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
     const topics=new Set(lessons.map(l=>l.ti)).size, at='topics.html?subject='+encodeURIComponent(s), go=o.resume?'course.html?subject='+encodeURIComponent(s):at;
     return `<article class="card course has-cv" style="--sub:${c.colour}">
-      <a class="cv" href="${at}" tabindex="-1" aria-hidden="true"><img src="${c.pic}" alt="" loading="lazy"></a>
+      <a class="cv${/^img\/courses\//.test(c.pic)?' art':''}" href="${at}" tabindex="-1" aria-hidden="true"><img src="${c.pic}" alt="" loading="lazy"></a>
       <div class="cbody">
         <h3><a href="${at}">${L.curric} Grade ${L.grade} ${s}</a></h3>
         <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b>${cur.topic}</b></span></div>

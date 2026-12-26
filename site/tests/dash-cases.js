@@ -34,7 +34,8 @@ const unescape = s => s.replace(/&#039;/g, "'").replace(/&amp;/g, '&').replace(/
 // at the foot (how many topics; a card has no progress), the button and where it leads, and where the name leads
 const cards = html => [...html.matchAll(/<article class="card course has-cv" style="--sub:([^"]*)">([\s\S]*?)<\/article>/g)].map(m => ({
   colour: m[1],
-  pic: (m[2].match(/<a class="cv" [^>]*><img src="([^"]*)" alt="" loading="lazy"><\/a>/) || [])[1] || '',
+  pic: (m[2].match(/<a class="cv(?: art)?" [^>]*><img src="([^"]*)" alt="" loading="lazy"><\/a>/) || [])[1] || '',
+  art: /<a class="cv art" /.test(m[2]),   // the course's own banner, shown as it is (owner, 26 Dec)
   title: unescape((m[2].match(/<h3>(?:<a href="[^"]*">)?([^<]*)/) || [])[1] || ''),
   topic: unescape((m[2].match(/Working through <b>([^<]*)<\/b>/) || [])[1] || ''),
   bar: /class="bar"/.test(m[2]),
@@ -85,7 +86,7 @@ for (const [i, s] of ['Mathematics', 'Life Sciences'].entries()) {
   expect(c[i] && c[i].foot === `${n} topics` && !c[i].bar && !/lessons done/.test(v.html), `${s}: foot "${c[i] && c[i].foot}", a bar ${c[i] && c[i].bar}, expected "${n} topics" and no progress on the card`);
   expect(c[i] && c[i].button === 'Continue' && /\/step\/\d+\/$/.test(c[i].link) && c[i].head === `/my-courses/?course=caps-11-${s.toLowerCase().replace(/ /g, '-')}`, `${s}: Continue leads to "${c[i] && c[i].link}", the name to "${c[i] && c[i].head}"`);
   expect(c[i] && c[i].topic === topicAt(s, done), `${s}: working through "${c[i] && c[i].topic}", expected "${topicAt(s, done)}"`);
-  expect(c[i] && c[i].colour === mock.SXP.courses[s].colour && c[i].pic.endsWith('/assets/' + mock.SXP.courses[s].pic), `${s}: the picture is "${c[i] && c[i].pic}" in ${c[i] && c[i].colour}, the mock has ${mock.SXP.courses[s].pic} in ${mock.SXP.courses[s].colour}`);
+  expect(c[i] && c[i].colour === mock.SXP.courses[s].colour && c[i].pic.endsWith('/assets/' + mock.SXP.courses[s].pic) && c[i].art && /^img\/courses\/caps-11-[a-z-]+\.jpg$/.test(mock.SXP.courses[s].pic) && fs.existsSync(path.join(theme, 'assets', mock.SXP.courses[s].pic)), `${s}: the picture is "${c[i] && c[i].pic}" (a banner: ${c[i] && c[i].art}) in ${c[i] && c[i].colour}, the mock has ${mock.SXP.courses[s].pic} in ${mock.SXP.courses[s].colour}`);
   expect(c[i] && c[i].button === 'Continue' && /^\/courses\/caps-11-[a-z-]+\/step\/\d+\/$/.test(c[i].link), `${s}: the button "${c[i] && c[i].button}" leads to "${c[i] && c[i].link}"`);
 }
 expect(/<section class="next none" data-tour-title="[^"]*" data-tour="[^"]*"><div><h2>No Live Lessons In The Next 7 Days<\/h2><p>Check your timetable for the full term\.<\/p><\/div><\/section>/.test(v.html), 'the line for no next live lesson is missing');
@@ -202,6 +203,8 @@ expect(c[1] && c[1].foot === 'No lessons yet' && !c[1].bar && c[1].topic === '' 
 expect(c[2] && c[2].foot === '2 topics' && c[2].topic === 'DNA <b>& RNA</b>', `drafts left out: ${JSON.stringify(c[2])}`);
 expect(!/<b>& RNA<\/b>/.test(v.html) && /DNA &lt;b&gt;&amp; RNA&lt;\/b&gt;/.test(v.html), 'a name with code in it is printed as code');
 expect(c[3] && c[3].foot === '1 topic' && c[3].topic === 'Number patterns' && c[3].colour === '#3f86dc', `nothing started: ${JSON.stringify(c[3])}`);
+// each course has its own banner, named by its curriculum, grade and subject (owner, 26 Dec)
+expect(c.map(x => x.art + ' ' + x.pic.replace(/^.*\/assets\//, '')).join() === ['caps-12-mathematics', 'caps-12-physical-sciences', 'caps-12-life-sciences', 'ieb-11-mathematics'].map(k => `true img/courses/${k}.jpg`).join(), `the banners: ${c.map(x => x.art + ' ' + x.pic)}`);
 
 // ===================== the course page: a lesson at its own address =====================
 const idOf = (site, title) => Number(Object.keys(site.posts).find(id => site.posts[id].title === title && site.posts[id].type !== 'attachment'));
