@@ -74,6 +74,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Focus: no glow. The outline gets slightly thicker and a lighter blue, with a quick smooth transition (0.2s).
 - A tap must never leave a coloured ring.
 - Every button does something visible. A button that is not ready is shaded and untappable.
+- **A text link that leads back has a small arrow before its words, and answers a tap** (owner, 26 Dec: "add a back symbol or a subtle one that helps indicate - to the text at the top left corner that is a hyper link for going back, also make it change coulour and under line when you tap"). Under the pointer or a tap the words turn from the main blue to the deep blue and are underlined. It holds for every back link in the dashboard: "My Courses" on a course's topics and on the Class List, "All Topics" on the course page, "All Task Logs", "Back to Dashboard", and "Back To …" on the assessment, review, observation and marking pages. The bordered "Back" buttons on the public pages are buttons and stay as they are.
 
 ## Icons and images
 - Clean line icons with rounded ends, in one style and size. Ticks are drawn icons, not text characters.

@@ -26,7 +26,7 @@ if ( $sxp_class_id ) :
 	sxp_dash_topbar( 'Class List', (string) get_the_title( $sxp_class_id ) );
 	?>
   <div class="narrow" id="class-list">
-    <a class="tl-back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>">My Courses</a>
+    <a class="tl-back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a>
     <section class="sec"><div class="sec-head"><h2><?php echo esc_html( 1 === count( $sxp_rows ) ? '1 Learner' : count( $sxp_rows ) . ' Learners' ); ?></h2></div>
 	<?php if ( ! $sxp_rows ) : ?>
       <div class="card ann-none">No learner is in this class yet.</div>
@@ -74,7 +74,7 @@ if ( $sxp_course ) :
 	get_header( 'dash' );
 	sxp_dash_topbar( (string) $sxp_course['title'] );
 	?>
-  <div class="topics-top"><a class="tl-back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><?php echo esc_html( sxp_dash_whose( 'My Courses', '{first}\'s Courses' ) ); ?></a><p><?php echo esc_html( $sxp_sub ); ?></p></div>
+  <div class="topics-top"><a class="tl-back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span><?php echo esc_html( sxp_dash_whose( 'My Courses', '{first}\'s Courses' ) ); ?></span></a><p><?php echo esc_html( $sxp_sub ); ?></p></div>
   <div class="courses topics" id="topics">
 	<?php
 	$sxp_n = 0;

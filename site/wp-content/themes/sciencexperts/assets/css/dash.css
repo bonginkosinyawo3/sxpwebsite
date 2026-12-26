@@ -103,7 +103,7 @@ body.dash .course .btn{min-height:48px;padding:0 22px;font-size:16px;box-shadow:
 .courses.topics .course h3{font-size:19px}
 .courses.topics .course .foot span{white-space:nowrap}
 .topics-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap;margin:0 0 20px}
-.topics-top .tl-back{margin:0}
+.topics-top .tl-back{margin:0 0 0 -4px}
 .topics-top p{color:var(--muted);font-size:15px}
 /* Hover (owner, 26 Dec): the card lifts a little and its name turns blue; the name itself is underlined under the pointer */
 @media (hover:hover){
@@ -538,8 +538,7 @@ body.dash .card.info{padding:12px 38px 34px}
 .info-list dd{margin:0;font-size:17px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .info-list dd.dots{letter-spacing:3px;font-size:15px}
 .info-foot{margin-top:28px}
-.backlink{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:15px;color:var(--blue);margin-bottom:22px;transition:color .2s ease}
-.backlink:hover{color:var(--deep);text-decoration:underline;text-underline-offset:3px}
+.backlink{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:15px;color:var(--blue);margin-bottom:22px}
 .backlink svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sheet-form .f-hint{font-size:14px;color:#8089a0;margin:7px 0 0;text-align:left;font-weight:400;max-width:none}
 [data-panel][hidden]{display:none}
@@ -752,7 +751,6 @@ body.dash .lesson-main .live.assess .btn{white-space:nowrap}
 
 /* ---------- Quiz and assignment page ---------- */
 .back-link{display:inline-flex;align-items:center;gap:4px;margin:0 0 18px -4px;color:var(--blue);font-weight:600;font-size:15px}
-.back-link:hover{color:var(--deep)}
 .back-link svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .as-list{display:grid;gap:20px}
 body.dash .card.as-card{padding:32px 36px 34px;border-radius:18px}
@@ -1073,7 +1071,12 @@ body.dash .shortcuts .btn{min-height:46px;padding:0 20px;font-size:16px;border-r
 .tl-month b{font-size:19px;color:var(--deep);min-width:168px;text-align:center}
 body.dash .tl-month .btn{min-width:46px;padding:0;gap:0}
 body.dash .tl-month .btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
-.tl-back{display:inline-block;margin:0 0 18px;font-size:15px;font-weight:600;color:var(--blue)}
+.tl-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 18px -4px;font-size:15px;font-weight:600;color:var(--blue)}
+.tl-back svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* Every text link that leads back (owner, 26 Dec): a small arrow before the words; under the pointer or a tap the
+   words turn the deep blue and are underlined. The four kinds of back link share this. */
+.backlink,.back-link,.tl-back,.rail .back{transition:color .2s ease}
+.backlink:hover,.backlink:active,.back-link:hover,.back-link:active,.tl-back:hover,.tl-back:active,.rail .back:hover,.rail .back:active{color:var(--deep);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
 .tl-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 34px;color:var(--muted);font-size:16px;line-height:1.5;max-width:none}
 body.dash .tl .sec-head .btn{min-height:44px;padding:0 20px;font-size:16px;border-radius:12px;box-shadow:none;align-self:center}
 body.dash .tl .btn-blue{background:var(--blue);color:#fff}

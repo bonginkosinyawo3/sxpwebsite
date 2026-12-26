@@ -177,7 +177,7 @@ sxp_dash_topbar( 'Task Log', $sxp_own ? '' : $sxp_owner->display_name . ', ' . s
 ?>
   <div class="tl" id="log"<?php echo '' !== $sxp_said ? ' data-said="' . esc_attr( $sxp_said ) . '"' : ''; ?>>
 <?php if ( ! $sxp_own ) : ?>
-    <a class="tl-back" href="<?php echo esc_url( sxp_url( 'tasklog', array( 'month' => $sxp_month ) ) ); ?>">All Task Logs</a>
+    <a class="tl-back" href="<?php echo esc_url( sxp_url( 'tasklog', array( 'month' => $sxp_month ) ) ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All Task Logs</a>
 <?php endif; ?>
 <?php $sxp_tools( true ); ?>
     <p class="tl-status"><?php echo 'open' === $sxp_state ? '' : '<span class="state ' . ( 'rejected' === $sxp_state ? 'wait' : 'ok' ) . '">' . ( 'rejected' === $sxp_state ? '' : $sxp_tick ) . ( 'approved' === $sxp_state ? ( $sxp_paid ? 'Paid' : 'Approved' ) : ( 'rejected' === $sxp_state ? 'Rejected' : 'Submitted' ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- written above. ?><span><?php echo esc_html( sxp_log_status( $sxp_sheet, $sxp_details, false, $sxp_own ) . ( 'rejected' === $sxp_state && $sxp_own ? ' Make the changes, then submit it again.' : '' ) ); ?></span></p>

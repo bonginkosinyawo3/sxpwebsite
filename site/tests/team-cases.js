@@ -247,7 +247,7 @@ expect(cards.length === 1 && !/Tutor LMS/.test(cards[0]) && /<div class="foot te
 // the course's topics for its tutor (owner, 26 Dec): what each topic holds, with no progress of their own
 v = visit('my-courses', ['user=tutor', 'get=course:caps-11-life-sciences']);
 const topicsPart = (v.html.split('<div class="courses topics" id="topics">')[1] || '').split('</main>')[0];
-expect(/<div class="topics-top"><a class="tl-back" href="\/my-courses\/">My Courses<\/a><p>\d+ topics\. \d+ lessons\. None hidden\.<\/p><\/div>/.test(v.html) && (topicsPart.match(/>Open Topic<\/a>/g) || []).length > 1 && !/class="bar"| done</.test(topicsPart) && /<body class="[^"]*\btk\b/.test(v.html), `the tutor's topics: ${text((v.html.match(/<div class="topics-top">[\s\S]*?<\/div>/) || [''])[0])}, ${(topicsPart.match(/>Open Topic<\/a>/g) || []).length} topics`);
+expect(/<div class="topics-top"><a class="tl-back" href="\/my-courses\/"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"\/><\/svg><span>My Courses<\/span><\/a><p>\d+ topics\. \d+ lessons\. None hidden\.<\/p><\/div>/.test(v.html) && (topicsPart.match(/>Open Topic<\/a>/g) || []).length > 1 && !/class="bar"| done</.test(topicsPart) && /<body class="[^"]*\btk\b/.test(v.html), `the tutor's topics: ${text((v.html.match(/<div class="topics-top">[\s\S]*?<\/div>/) || [''])[0])}, ${(topicsPart.match(/>Open Topic<\/a>/g) || []).length} topics`);
 // a course that is not the tutor's: the cards as always
 v = visit('my-courses', ['user=tutor', 'get=course:caps-11-mathematics']);
 expect(!/class="courses topics"/.test(v.html) && /<article class="card course has-cv"/.test(v.html), "another tutor's course shows its topics to this tutor");
@@ -548,7 +548,7 @@ const listOf = html => [...part(html, '<div class="narrow" id="class-list">', '<
 const lsAll = stepsOf(M, 'lesson', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length;
 v = visit('my-courses', ['user=tutor', 'get=class:caps-11-life-sciences']);
 let cl = listOf(v.html);
-expect(/<h1>Class List<\/h1>/.test(v.html) && /CAPS Grade 11 Life Sciences/.test(part(v.html, '<header class="topbar">', '</header>')) && /<a class="tl-back" href="\/my-courses\/">My Courses<\/a>/.test(v.html) && /<h2>3 Learners<\/h2>/.test(v.html), `a tutor's class list: the page (${text(part(v.html, '<header class="topbar">', '</ul>')).slice(0, 200)})`);
+expect(/<h1>Class List<\/h1>/.test(v.html) && /CAPS Grade 11 Life Sciences/.test(part(v.html, '<header class="topbar">', '</header>')) && /<a class="tl-back" href="\/my-courses\/"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"\/><\/svg>My Courses<\/a>/.test(v.html) && /<h2>3 Learners<\/h2>/.test(v.html), `a tutor's class list: the page (${text(part(v.html, '<header class="topbar">', '</ul>')).slice(0, 200)})`);
 // each with the sentence about live lessons too (who pressed Join: inc/joined.php, told in live-cases.js)
 const JOINED = ' Pressed Join for none of the 5 live lessons in the last 14 days.';
 expect(cl.length === 3 && cl[0] === 'B&lt; | Bongani &lt;b&gt;Cele&lt;/b&gt; | No steps done yet.' + JOINED && /^TN \| Thabo Nkosi \| \d+ of \d+ steps done\. /.test(cl[1]) && cl[1].endsWith(JOINED) && /^ZD \| zanele Dube \| \d+ of \d+ steps done\. /.test(cl[2]) && cl[2].endsWith(JOINED), `the learners by name, each with how far they are: ${JSON.stringify(cl)}`);

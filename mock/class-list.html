@@ -73,7 +73,7 @@ g.forEach(function(l,i){if(!i)return;var o=l.a.length===1;if(!(o&&one))l.a[0].cl
     <div class="right"><button class="avatar" type="button" aria-label="Account">P</button></div>
   </header>
   <div class="narrow" id="class-list">
-    <a class="tl-back" id="cl-back" href="tutor.html">My Courses</a>
+    <a class="tl-back" id="cl-back" href="tutor.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a>
     <section class="sec"><div class="sec-head"><h2 id="cl-count"></h2></div><div id="cl-rows"></div></section>
     <div id="mock-foot"></div>
   </div>
@@ -100,6 +100,8 @@ g.forEach(function(l,i){if(!i)return;var o=l.a.length===1;if(!(o&&one))l.a[0].cl
 <script src="data.js"></script>
 <script>
 // Shared helpers for the dashboard mock
+// A tap shows a link's pressed look (the back links turn deep blue and underline): older iPhones only do so when something listens for touches
+document.addEventListener('touchstart',function(){},{passive:true});
 // Buttons marked aria-disabled (Join before the lesson opens) do nothing
 document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
 window.DASH = (function(){

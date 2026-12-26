@@ -558,7 +558,7 @@ v = open('staff', '2026-12', [], '2027-02-12T10:00');
 expect(month(v.html) === 'February 2027', `the list before anyone logged: ${month(v.html)}`);
 // one person's month: read, not changed
 v = open('staff', FEB, [`get=who:${TUTOR}`], '2027-02-12T10:00');
-expect(/<h1>Task Log<\/h1>/.test(v.html) && /<p class="sub">Sipho Mokoena, CAPS Grade 11 Life Sciences Tutor<\/p>/.test(v.html) && new RegExp(`<a class="tl-back" href="/task-log/\\?month=${FEB}">All Task Logs</a>`).test(v.html), `an administrator on a tutor's month: ${text(part(v.html, '<header class="topbar">', '</header>'))}`);
+expect(/<h1>Task Log<\/h1>/.test(v.html) && /<p class="sub">Sipho Mokoena, CAPS Grade 11 Life Sciences Tutor<\/p>/.test(v.html) && new RegExp(`<a class="tl-back" href="/task-log/\\?month=${FEB}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All Task Logs</a>`).test(v.html), `an administrator on a tutor's month: ${text(part(v.html, '<header class="topbar">', '</header>'))}`);
 same(can(v.html), ['Download PDF', 'All Task Logs', 'Reject', 'Approve'], "what an administrator can do on a tutor's submitted month");
 same(lines(v.html), ['2 Feb Tuesday | Live lesson | Human impact | 1.5 hours, R105.00', '4 Feb Thursday | Marking | Class test | 42 scripts, R160.00 | Edited on Thursday 11 February at 08:00'], "the tutor's lines, for an administrator");
 same(whose(v.html), 'From: Sipho J Mokoena, 14 Protea Road, Rondebosch, Cape Town, 7700. 076 555 0142. sipho@example.com. ID number ending 085. Pay to: Mr S Mokoena, Capitec, Savings account ending 0030, branch code 470010.', "the tutor's details, for an administrator");

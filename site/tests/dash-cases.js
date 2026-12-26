@@ -125,7 +125,7 @@ for (const [i, s] of ['Mathematics', 'Life Sciences'].entries()) {
   const key = `caps-11-${s.toLowerCase().replace(/ /g, '-')}`, course = mock.SXP.courses[s], done = mock.SXP.progress[s];
   v = visit('my-courses', ['tutor', 'user=learner', `get=course:${key}`]);
   const t = topicCards(v.html);
-  expect(greeting(v.html) === `CAPS Grade 11 ${s}` && /<div class="topics-top"><a class="tl-back" href="\/my-courses\/">My Courses<\/a><p>/.test(v.html) && cards(v.html).length === 0, `${s}'s topics: title "${greeting(v.html)}"`);
+  expect(greeting(v.html) === `CAPS Grade 11 ${s}` && /<div class="topics-top"><a class="tl-back" href="\/my-courses\/"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"\/><\/svg><span>My Courses<\/span><\/a><p>/.test(v.html) && cards(v.html).length === 0, `${s}'s topics: title "${greeting(v.html)}"`);
   expect((v.html.match(/<div class="topics-top">[\s\S]*?<p>([^<]*)<\/p>/) || [])[1] === `${course.topics.length} topics. ${done} of ${steps(s)} lessons done.`, `${s}'s topics: the line says "${(v.html.match(/<div class="topics-top">[\s\S]*?<p>([^<]*)<\/p>/) || [])[1]}"`);
   expect(t.map(x => x.title).join('|') === course.topics.map(x => x.t).join('|') && t.map(x => x.n).join() === course.topics.map((x, n) => n + 1).join() && t.every(x => x.grad === course.grad), `${s}'s topics: ${t.map(x => x.n + ' ' + x.title)}`);
   let before = 0;

@@ -1,6 +1,8 @@
 <script src="data.js"></script>
 <script>
 // Shared helpers for the dashboard mock
+// A tap shows a link's pressed look (the back links turn deep blue and underline): older iPhones only do so when something listens for touches
+document.addEventListener('touchstart',function(){},{passive:true});
 // Buttons marked aria-disabled (Join before the lesson opens) do nothing
 document.addEventListener('click',e=>{if(e.target.closest('[aria-disabled="true"]'))e.preventDefault();});
 window.DASH = (function(){
