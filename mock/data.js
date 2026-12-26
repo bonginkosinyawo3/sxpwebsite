@@ -139,8 +139,9 @@ SXP.timetable = [
 // Subject colours (owner, 9 Dec 2026): Mathematics blue, Physical Sciences purple, Life Sciences green, Accounting red,
 // Geography gold, Economics pink. The values are in context/brand.md (keep the two in step). colour is the timetable square,
 // grad the course square. Economics has no course in the mock yet: #d9619e, linear-gradient(150deg,#d9619e,#dc6ea6).
+// pic is the picture on the course's card (owner, 26 Dec): a stand-in photo for now, washed in the subject's colour by dash.css.
 SXP.courses = {
-  'Mathematics': { tutor:'Sipho M.', colour:'#3f86dc', grad:'linear-gradient(150deg,#3f86dc,#4e90df)', short:'M', topics:[
+  'Mathematics': { tutor:'Sipho M.', colour:'#3f86dc', grad:'linear-gradient(150deg,#3f86dc,#4e90df)', short:'M', pic:'img/plan-caps-2.jpg', topics:[
     { t:'Exponents and surds', lessons:['Laws of exponents','Rational exponents','Simplifying surds','Practice set 1',{ assess:'m-q1' }] },
     { t:'Equations and inequalities', lessons:['Quadratic equations','Completing the square','Nature of roots','Quadratic inequalities','Simultaneous equations',{ assess:'m-a1' }] },
     { t:'Number patterns', lessons:['Quadratic sequences','Practice set 2',{ assess:'m-a2' }] },
@@ -150,7 +151,7 @@ SXP.courses = {
     { t:'Euclidean geometry', lessons:['Circle theorems 1 to 3','Circle theorems 4 to 7','Proofs practice'] },
     { t:'Finance, growth and decay', lessons:['Simple and compound growth','Depreciation','Timelines'] }
   ]},
-  'Life Sciences': { tutor:'Lerato K.', colour:'#3d9f70', grad:'linear-gradient(150deg,#3d9f70,#4da77b)', short:'L', topics:[
+  'Life Sciences': { tutor:'Lerato K.', colour:'#3d9f70', grad:'linear-gradient(150deg,#3d9f70,#4da77b)', short:'L', pic:'img/plan-ieb-2.jpg', topics:[
     { t:'Biodiversity of microorganisms', lessons:['Viruses and bacteria','Protists and fungi','Diseases and immunity'] },
     { t:'Biodiversity of plants', lessons:['Bryophytes to angiosperms','Plant reproduction'] },
     { t:'Biodiversity of animals', lessons:SXP_ANIMAL_STEPS },
@@ -162,7 +163,7 @@ SXP.courses = {
     { t:'Population ecology', lessons:['Population size','Interactions'] },
     { t:'Human impact on the environment', lessons:['Atmosphere and climate','Water and food security','Solid waste'] }
   ]},
-  'Physical Sciences': { tutor:'Ayanda D.', colour:'#8a63d2', grad:'linear-gradient(150deg,#8a63d2,#936fd6)', short:'P', topics:[
+  'Physical Sciences': { tutor:'Ayanda D.', colour:'#8a63d2', grad:'linear-gradient(150deg,#8a63d2,#936fd6)', short:'P', pic:'img/plan-caps-3.jpg', topics:[
     { t:'Vectors in two dimensions', lessons:['Resultant of perpendicular vectors','Resolving a vector into components','Practice set 1'] },
     { t:"Newton's laws", lessons:['Different kinds of forces','Force diagrams and free body diagrams',"Newton's first and second laws","Newton's third law",'Universal gravitation'] },
     { t:'Atomic combinations', lessons:['Chemical bonds','Molecular shape','Electronegativity and polarity'] },
@@ -174,14 +175,14 @@ SXP.courses = {
     { t:'Electric circuits', lessons:["Ohm's law",'Power and energy'] },
     { t:'Types of reactions', lessons:['Acids and bases','Redox reactions'] }
   ]},
-  'Geography': { tutor:'Zanele P.', colour:'#b98a2e', grad:'linear-gradient(150deg,#b98a2e,#bf933f)', short:'G', topics:[
+  'Geography': { tutor:'Zanele P.', colour:'#b98a2e', grad:'linear-gradient(150deg,#b98a2e,#bf933f)', short:'G', pic:'img/plan-ieb-1.jpg', topics:[
     { t:'The atmosphere', lessons:["The Earth's energy balance",'Global air circulation',"Africa's weather and climate",'Droughts and desertification'] },
     { t:'Geomorphology', lessons:['Horizontally layered rocks','Inclined strata','Massive igneous rocks','Slopes','Mass movements'] },
     { t:'Development geography', lessons:['The concept of development','Frameworks for development','Trade and development','Development aid'] },
     { t:'Resources and sustainability', lessons:['Using resources','Soil and soil erosion','Conventional energy sources','Non-conventional energy sources'] },
     { t:'Geographical skills and techniques', lessons:['Mapwork skills','Topographic maps','Aerial photographs','Introducing GIS'] }
   ]},
-  'Accounting': { tutor:'Kagiso R.', colour:'#d85a5a', grad:'linear-gradient(150deg,#d85a5a,#db6767)', short:'A', topics:[
+  'Accounting': { tutor:'Kagiso R.', colour:'#d85a5a', grad:'linear-gradient(150deg,#d85a5a,#db6767)', short:'A', pic:'img/plan-caps-4.jpg', topics:[
     { t:'Reconciliations', lessons:['Bank reconciliation','Debtors reconciliation','Creditors reconciliation'] },
     { t:'Fixed assets', lessons:['Buying and depreciating assets','Asset disposal','The fixed asset note'] },
     { t:'Partnerships', lessons:['Year-end adjustments','Final accounts','Income statement','Balance sheet and notes','Analysis and interpretation'] },

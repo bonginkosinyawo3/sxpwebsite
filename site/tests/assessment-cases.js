@@ -71,10 +71,12 @@ v = visit('help', ['user=learner']);
 expect(/How do I hand in an assignment\?/.test(v.html), 'Help does not show how to hand in an assignment');
 v = visit('x', ['user=learner', 'ask=sxp_dash_is_built:assessments', 'ask=sxp_dash_is_built:assessment']);
 expect(JSON.stringify(asked(v)) === '[true,true]', `built: ${JSON.stringify(asked(v))}`);
-// My Courses counts the same steps done as before: the quiz and the two assignments handed in
-v = visit('my-courses', ['user=learner']);
-const counts = [...v.html.matchAll(/<span>(\d+) of (\d+) lessons done<\/span>/g)].map(m => m[1]);
-expect(counts.join() === '14,6', `My Courses counts: ${counts}`);
+// Each course's topics count the same steps done as before: the quiz and the two assignments handed in
+// (owner, 26 Dec: the count moved from the course's card to the course's topics)
+const counted = () => [...visit('my-courses', ['user=learner']).html.matchAll(/<h3><a href="\/my-courses\/\?course=([a-z0-9-]+)">/g)]
+  .map(m => (visit('my-courses', ['user=learner', `get=course:${m[1]}`]).html.match(/<p>\d+ topics?\. (\d+ of \d+) lessons done\.<\/p>/) || [])[1] || '');
+const counts = counted().map(x => x.split(' ')[0]);
+expect(counts.join() === '14,6', `the courses' topics count: ${counts}`);
 
 // ---------- times Tutor LMS wrote on a site that keeps GMT ----------
 S = siteFromMock();
@@ -148,9 +150,8 @@ expect(done.length === 7 && done.every(x => !x.hidden && !x.earlier) && !/as-mor
 // a quiz started and left is not handed in, here or on the course page; Tutor LMS's own check says it was attempted
 v = visit('x', ['user=learner', `ask=sxp_quiz_sent:${idOf(site, 'Started and left')},${LEARNER}`, `ask=sxp_quiz_sent:${idOf(site, 'Started again')},${LEARNER}`, `ask=sxp_quiz_sent:${idOf(site, 'Waiting for the tutor')},${LEARNER}`]);
 expect(JSON.stringify(asked(v)) === '[false,true,true]', `handed in: ${JSON.stringify(asked(v))}`);
-v = visit('my-courses', ['user=learner']);
-const steps = [...v.html.matchAll(/<span>(\d+) of (\d+) lessons done<\/span>/g)].map(m => `${m[1]} of ${m[2]}`);
-expect(steps.join() === '0 of 9,7 of 8', `My Courses counts: ${steps}`);
+const steps = counted();
+expect(steps.join() === '0 of 9,7 of 8', `the courses' topics count: ${steps}`);
 // which attempt gives a quiz's mark follows Tutor LMS's setting
 for (const [method, mark] of [['last_attempt', '2 out of 5'], ['first_attempt', '3 out of 5'], ['average_grade', '3.33 out of 5'], ['highest_grade', '5 out of 5']]) {
   const s = JSON.parse(fs.readFileSync(db, 'utf8'));

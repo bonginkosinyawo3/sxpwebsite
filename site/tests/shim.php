@@ -1017,6 +1017,11 @@ function get_permalink( $id ) {
 function wp_basename( $path, $suffix = '' ) {
 	return urldecode( basename( str_replace( array( '%2F', '%5C' ), '/', urlencode( (string) $path ) ), $suffix ) );
 }
+// A post's featured image: a course's picture, when the test's data gives the course one ('pic').
+function get_the_post_thumbnail_url( $id, $size = 'post-thumbnail' ) {
+	global $shim;
+	return $shim['db']['posts'][ is_object( $id ) ? $id->ID : $id ]['pic'] ?? false;
+}
 function get_the_title( $id ) {
 	global $shim;
 	return $shim['db']['posts'][ is_object( $id ) ? $id->ID : $id ]['title'] ?? '';

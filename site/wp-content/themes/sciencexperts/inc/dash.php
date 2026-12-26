@@ -635,46 +635,80 @@ function sxp_dash_tour_first() {
 }
 
 /**
- * Prints a learner's course cards, as on the mock's Home and My Courses.
+ * The address of a course's topics (owner, 26 Dec): My Courses with the course named, as the mock's topics.html.
+ *
+ * @param string $key The course's key, such as caps-11-mathematics.
+ */
+function sxp_dash_topics_url( $key ) {
+	return sxp_url( 'courses', array( 'course' => (string) $key ) );
+}
+
+/**
+ * The picture on a course's card (owner, 26 Dec): the one the course was given in Tutor LMS (its featured image), or
+ * its subject's stand-in photo. The style sheet washes either in the subject's colour, so any photo fits.
+ *
+ * @param array $course One of sxp_learner_courses().
+ */
+function sxp_dash_course_pic( $course ) {
+	$own = function_exists( 'get_the_post_thumbnail_url' ) ? (string) get_the_post_thumbnail_url( (int) $course['id'], 'medium_large' ) : '';
+	if ( '' !== $own ) {
+		return $own;
+	}
+	$look = sxp_subject_look( $course['subject'] );
+	return get_theme_file_uri( 'assets/img/' . $look['pic'] );
+}
+
+/**
+ * Prints a person's course cards, as on the mock's Home and My Courses (owner, 26 Dec): the course's picture in its
+ * subject's colour, its name and the way in. The picture and the name open the course's topics. A card has no
+ * progress: the topics' cards carry it.
  *
  * @param array[] $courses From sxp_learner_courses().
  * @param string  $button  The words on each card's button: "Continue" on Home, "View Course" on My Courses.
  * @param bool    $live    True to say on each card when the course's next live lesson is, as My Courses does.
+ * @param bool    $resume  True for a button that goes straight on with the step the learner is at, as Home's
+ *                         "Continue" does. Otherwise the button opens the course's topics too.
  */
-function sxp_dash_course_cards( $courses, $button, $live = false ) {
+function sxp_dash_course_cards( $courses, $button, $live = false, $resume = false ) {
 	if ( ! $courses ) {
 		echo '<div class="card empty">' . esc_html( sxp_dash_no_courses() ) . '</div>';
 		return;
 	}
+	$doc = '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg>';
+	$cam = '<svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>';
 	foreach ( $courses as $course ) {
-		$look = sxp_subject_look( $course['subject'] );
-		$pct  = $course['total'] ? (int) round( $course['done'] / $course['total'] * 100 ) : 0;
-		$next = $live ? sxp_live_next_in( $course['key'] ) : null;
+		$look   = sxp_subject_look( $course['subject'] );
+		$topics = sxp_dash_topics_url( $course['key'] );
+		$go     = $resume ? $course['link'] : $topics;
+		$count  = (int) ( $course['topics'] ?? 0 );
+		$next   = $live ? sxp_live_next_in( $course['key'] ) : null;
 		if ( $next ) {
 			sxp_live_drawn( $next );
 		}
-		if ( sxp_dash_is_team() ) {
-			// The team has no progress to show: the card says how much the course holds, and leads into Tutor LMS.
-			$edit = sxp_team_edit_url( $course['id'] );
-			$for  = (int) $course['total'] - (int) $course['hidden']; // a step hidden with the eye is not one for learners
+		$when = $next ? '<div class="fact">' . $cam . '<span>Next live lesson <b>' . esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ) . '</b></span></div>' : '';
+		$team = sxp_dash_is_team();
+		if ( $team ) {
+			// The team has no progress of their own: the card says how much the course holds, and leads into Tutor LMS.
+			$edit  = sxp_team_edit_url( $course['id'] );
+			$for   = (int) $course['total'] - (int) $course['hidden']; // a step hidden with the eye is not one for learners
 			$class = function_exists( 'sxp_class_list_url' ); // the class list (22 Dec): who is in the course
-			?>
-    <article class="card course">
-      <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
-      <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span><?php echo $course['total'] ? '<b>' . (int) $for . '</b> ' . ( 1 === $for ? 'lesson' : 'lessons' ) . ' for learners' : 'No lessons yet'; ?></span></div>
-      <?php if ( $next ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b><?php echo esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ); ?></b></span></div><?php endif; ?></div>
-      <div class="foot team"><?php echo $class ? '<a class="edit-link" href="' . esc_url( sxp_class_list_url( $course['key'] ) ) . '">Class List</a>' : ''; ?><?php echo '' !== $edit ? '<a class="edit-link" href="' . esc_url( $edit ) . '">Edit In Tutor LMS</a>' : ( $class ? '' : '<span></span>' ); ?><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
-    </article>
-			<?php
-			continue;
+			$fact  = $course['total'] ? '<b>' . (int) $for . '</b> ' . ( 1 === $for ? 'lesson' : 'lessons' ) . ' for learners' : 'No lessons yet';
+			$foot  = '<div class="foot team">' . ( $class ? '<a class="edit-link" href="' . esc_url( sxp_class_list_url( $course['key'] ) ) . '">Class List</a>' : '' )
+				. ( '' !== $edit ? '<a class="edit-link" href="' . esc_url( $edit ) . '">Edit In Tutor LMS</a>' : ( $class ? '' : '<span></span>' ) );
+		} else {
+			$fact = '' !== $course['topic'] ? 'Working through <b>' . esc_html( $course['topic'] ) . '</b>' : '';
+			$foot = '<div class="foot"><span>' . ( $course['total'] ? esc_html( $count . ( 1 === $count ? ' topic' : ' topics' ) ) : 'No lessons yet' ) . '</span>';
 		}
 		?>
-    <article class="card course">
-      <a class="head" href="<?php echo esc_url( $course['link'] ); ?>"><div class="ic" style="background:<?php echo esc_attr( $look['grad'] ); ?>"><?php echo esc_html( $look['letter'] ); ?></div><div><h3><?php echo esc_html( $course['title'] ); ?></h3></div></a>
-      <div class="facts"><?php if ( '' !== $course['topic'] ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b><?php echo esc_html( $course['topic'] ); ?></b></span></div><?php endif; ?>
-      <?php if ( $next ) : ?><div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b><?php echo esc_html( sxp_live_day_in_words( $next['start'] ) . ' at ' . $next['start']->format( 'H:i' ) ); ?></b></span></div><?php endif; ?></div>
-      <div class="bar" aria-label="<?php echo esc_attr( $pct ); ?>% complete"><i style="width:<?php echo esc_attr( $pct ); ?>%"></i></div>
-      <div class="foot"><span><?php echo $course['total'] ? esc_html( $course['done'] . ' of ' . $course['total'] . ' lessons done' ) : 'No lessons yet'; ?></span><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $course['link'] ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
+    <article class="card course has-cv" style="--sub:<?php echo esc_attr( $look['colour'] ); ?>">
+      <a class="cv" <?php echo $course['total'] ? 'href="' . esc_url( $topics ) . '"' : ''; ?> tabindex="-1" aria-hidden="true"><img src="<?php echo esc_url( sxp_dash_course_pic( $course ) ); ?>" alt="" loading="lazy"></a>
+      <div class="cbody">
+        <h3><?php echo $course['total'] ? '<a href="' . esc_url( $topics ) . '">' . esc_html( $course['title'] ) . '</a>' : esc_html( $course['title'] ); ?></h3>
+        <div class="facts"><?php echo '' !== $fact ? '<div class="fact">' . $doc . '<span>' . $fact . '</span></div>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above, each part escaped. ?>
+
+        <?php echo $when; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above, escaped. ?></div>
+        <?php echo $foot; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above, each part escaped. ?><a class="btn btn-blue" <?php echo $course['total'] ? 'href="' . esc_url( $go ) . '"' : 'aria-disabled="true"'; ?>><?php echo esc_html( $button ); ?></a></div>
+      </div>
     </article>
 		<?php
 	}
@@ -902,7 +936,7 @@ add_action(
 	'wp_head',
 	function () {
 		if ( 'course' === sxp_dash_page() ) {
-			echo '<noscript><style>.topic ul{display:grid;gap:2px}.icon-btn.focus-btn,.menu-btn,.icon-btn.topics-btn,body.cpage .side{display:none}@media (max-width:900px){.rail{display:block}}</style></noscript>' . "\n";
+			echo '<noscript><style>.topic ul{display:grid;gap:2px}.icon-btn.focus-btn,.menu-btn,.icon-btn.topics-btn,body.cpage .side{display:none}@media (max-width:900px){.rail{position:static;width:auto;transform:none;visibility:visible;border-radius:0;box-shadow:none;border-bottom:1px solid #eef2f8}.rail-x{display:none}}</style></noscript>' . "\n";
 		}
 	}
 );

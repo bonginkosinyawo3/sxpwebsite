@@ -62,6 +62,8 @@ function draw(slug, file, site, args = [], before = []) {
 // the mock's "now" is a Tuesday at 14:10, so its greeting is "Good afternoon"
 draw('dashboard', 'dash-home.html', siteFromMock().site);
 draw('my-courses', 'dash-courses.html', siteFromMock().site);
+// a course's topics (owner, 26 Dec): what a course's card opens, held against the mock's topics.html
+draw('my-courses', 'dash-topics.html', siteFromMock().site, ['get=course:caps-11-mathematics']);
 draw('dashboard', 'dash-home-none.html', empty(), ['hour=8']);
 draw('my-courses', 'dash-courses-none.html', empty());
 

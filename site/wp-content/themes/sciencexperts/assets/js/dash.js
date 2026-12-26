@@ -73,7 +73,23 @@
       });
     }
     const tb=document.getElementById('topics-btn'), rail=document.getElementById('topics');
-    if(tb&&rail)tb.addEventListener('click',()=>{const open=rail.classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
+    // On a phone the topic list is a drawer that slides in from the right (owner, 26 Dec): the Topics button opens it;
+    // the cross, the dimmed page behind it and Escape close it.
+    const rx=document.getElementById('rail-x'), rbg=document.getElementById('rail-bg');
+    const drawer=on=>{ if(!rail||!tb)return; rail.classList.toggle('open',on); tb.setAttribute('aria-expanded',on); if(on&&rx)rx.focus(); };
+    if(tb&&rail)tb.addEventListener('click',()=>drawer(!rail.classList.contains('open')));
+    if(rbg)rbg.addEventListener('click',()=>drawer(false));
+    if(rx)rx.addEventListener('click',()=>{drawer(false);tb.focus();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rail&&rail.classList.contains('open')){drawer(false);tb.focus();}});
+    // On a laptop the button in the list's top corner folds the topic list away and brings it back (owner, 26 Dec).
+    // The choice is kept on the device, so the next lesson opens the same way.
+    const rb=document.getElementById('rail-btn');
+    if(rb){
+      const fold=off=>{ document.body.classList.toggle('rail-off',off); rb.setAttribute('aria-expanded',!off); rb.setAttribute('aria-label',off?'Show the topic list':'Hide the topic list'); rb.title=off?'Show Topics':'Hide Topics'; };
+      let folded=false; try{ folded=localStorage.getItem('sxp-rail')==='off'; }catch(e){}
+      fold(folded);
+      rb.addEventListener('click',()=>{ folded=!folded; fold(folded); try{ localStorage.setItem('sxp-rail',folded?'off':'on'); }catch(e){} });
+    }
     // The dashboard menu waits off the screen: it takes no part in the page until it is opened
     const side=document.querySelector('.side'), mb=document.getElementById('menu-btn'), mbg=document.getElementById('menu-bg'), sc=document.querySelector('.side-close');
     const menu=on=>{document.body.classList.toggle('nav-open',on); if(side)side.inert=!on;};

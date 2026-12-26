@@ -168,8 +168,9 @@ const posts = html => [...html.matchAll(/<article class="card post" id="a\d+">[\
 expect(posts(p.html).join(' | ') === 'Calculator needed on Friday | Term 1 test dates', `the announcements: ${posts(p.html).join(' | ')}`);
 expect(/data-key="announcements" href="\/announcements\/"><svg[^>]*>[\s\S]*?<\/svg>Announcements<span class="count" data-ann-count aria-label="2 new">2<\/span>/.test(p.html), 'the number of new announcements is not 2');
 // the courses: View Course, the next live lesson, no Continue
-const cards = html => [...html.matchAll(/<article class="card course">[\s\S]*?<h3>([^<]*)<\/h3>[\s\S]*?<div class="foot"><span>([^<]*)<\/span><a class="btn btn-blue" href="[^"]*">([^<]*)<\/a>/g)].map(m => `${m[1]}: ${m[2]}, ${m[3]}`);
-expect(cards(p.html).join(' | ') === 'CAPS Grade 11 Mathematics: 14 of 31 lessons done, View Course | CAPS Grade 11 Life Sciences: 6 of 27 lessons done, View Course', `the course cards: ${cards(p.html).join(' | ')}`);
+// a course's card (owner, 26 Dec): its picture, its name, how many topics and the way in; no progress on the card
+const cards = html => [...html.matchAll(/<article class="card course has-cv" style="--sub:#[0-9a-f]{6}">\s*<a class="cv" href="([^"]*)"[^>]*><img [^>]*><\/a>[\s\S]*?<h3><a href="[^"]*">([^<]*)<\/a><\/h3>[\s\S]*?<div class="foot"><span>([^<]*)<\/span><a class="btn btn-blue" href="([^"]*)">([^<]*)<\/a>/g)].map(m => `${m[2]}: ${m[3]}, ${m[5]}${m[1] === m[4] ? '' : ' (the picture and the button lead to different places)'}`);
+expect(cards(p.html).join(' | ') === 'CAPS Grade 11 Mathematics: 8 topics, View Course | CAPS Grade 11 Life Sciences: 10 topics, View Course' && !/class="bar"|lessons done/.test(p.html.split('<div class="courses"')[1].split('</section>')[0]), `the course cards: ${cards(p.html).join(' | ')}`);
 expect((p.html.match(/Next live lesson <b>/g) || []).length === 2, 'the cards do not say when the next live lesson is');
 // once joining is open, and during the lesson: still no link anywhere on the page, and no asking again every minute
 for (const now of ['2027-02-09T17:50', '2027-02-09T18:20']) {
@@ -207,6 +208,9 @@ expect(/data-role="learner"/.test(p.html) && h1(p.html) === 'Good afternoon, Tha
 begin('the parent\'s other pages', mockSite());
 p = asParent('my-courses');
 expect(h1(p.html) === "Thabo's Courses" && cards(p.html).length === 2 && /class="active"[^>]*>|data-key="courses" href="\/my-courses\/" class="active"/.test(p.html), `My Courses: "${h1(p.html)}", ${cards(p.html).length} cards`);
+// a course's topics for a parent (owner, 26 Dec): the learner's progress, topic by topic; the way back names the learner
+p = asParent('my-courses', ['get=course:caps-11-mathematics']);
+expect(h1(p.html) === 'CAPS Grade 11 Mathematics' && /<div class="topics-top"><a class="tl-back" href="\/my-courses\/">Thabo&#039;s Courses<\/a><p>8 topics\. 14 of 31 lessons done\.<\/p><\/div>/.test(p.html) && (p.html.match(/<article class="card course">/g) || []).length === 8 && (p.html.match(/>Open Topic<\/a>/g) || []).length === 8, `a course's topics for a parent: "${h1(p.html)}", ${(p.html.match(/<article class="card course">/g) || []).length} topics`);
 p = asParent('timetable');
 expect(h1(p.html) === 'Timetable For The Week' && /<p>Thabo&#039;s subjects are in bold\.<\/p>/.test(p.html) && /<span class="sr">Thabo&#039;s subject<\/span>/.test(p.html), 'the timetable\'s words for a parent');
 expect(/This is the timetable for every subject in Thabo&#039;s grade\. Lessons run on Microsoft Teams, and learners can join 15 to 20 minutes before a lesson starts\. The timetable is set by the ScienceXperts admin team; you will see changes here as soon as they are made\./.test(p.html), 'the timetable\'s note for a parent');

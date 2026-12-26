@@ -52,7 +52,7 @@ if ( $sxp_next ) :
   <section class="sec" data-tour-title="Your Courses" data-tour="Each subject you chose is a course. Open one to watch recordings, download notes and track your progress.">
     <div class="sec-head"><h2>My Courses</h2></div>
     <div class="courses">
-<?php sxp_dash_course_cards( $sxp_courses, 'Continue' ); ?>
+<?php sxp_dash_course_cards( $sxp_courses, 'Continue', false, true ); ?>
     </div>
   </section>
 

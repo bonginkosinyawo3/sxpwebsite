@@ -177,6 +177,22 @@ window.DASH = (function(){
     if(!list.some(l=>l.status==='current')){const n=list.find(l=>l.status==='todo'); if(n)n.status='current';}
     return list;
   }
+  // A course's card (owner, 26 Dec): its picture in the subject's colour, its name and the way in. The picture and the name
+  // open the course's topics (topics.html). o.button is the button's words; o.resume sends the button straight to the lesson
+  // the learner is at ("Continue" on Home); o.live is when the next live lesson is, in words. No progress: the topics show it.
+  function courseCard(s,o){
+    const L=SXP.learner, c=SXP.courses[s], lessons=courseLessons(s), cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1];
+    const topics=new Set(lessons.map(l=>l.ti)).size, at='topics.html?subject='+encodeURIComponent(s), go=o.resume?'course.html?subject='+encodeURIComponent(s):at;
+    return `<article class="card course has-cv" style="--sub:${c.colour}">
+      <a class="cv" href="${at}" tabindex="-1" aria-hidden="true"><img src="${c.pic}" alt="" loading="lazy"></a>
+      <div class="cbody">
+        <h3><a href="${at}">${L.curric} Grade ${L.grade} ${s}</a></h3>
+        <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b>${cur.topic}</b></span></div>
+        ${o.live?`<div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b>${o.live}</b></span></div>`:''}</div>
+        <div class="foot"><span>${topics} ${topics===1?'topic':'topics'}</span><a class="btn btn-blue" href="${go}">${o.button}</a></div>
+      </div>
+    </article>`;
+  }
   // Quizzes and assignments: what the learner has submitted. Kept in the browser in the mock; on the real site it is saved to the learner's account.
   const assess=(function(){
     const KEY='sxp-assess-v1'; let got={}; try{ got=JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){}
@@ -246,7 +262,7 @@ window.DASH = (function(){
       readAll(){ const u=this.unread(); if(u.length){ u.forEach(a=>mine()[a.id]=1); keep(); } },
       reset(){ seen={}; try{ localStorage.removeItem(KEY); }catch(e){} document.dispatchEvent(new Event('sxp:ann')); } };
   })();
-  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,team:!!team,face,toast,ann,assess,hidden};
+  return {now,upcoming,lessonOn,saveFile,warmSave,fileRow,MOCK_PICK,time,dayLabel,relative,joinable,opens,until,JOIN_MIN,courseLessons,courseCard,DAYS,MONTHS,MONTHS_LONG,money,longDate,dayMonth,role,me,team:!!team,face,toast,ann,assess,hidden};
 })();
 
 // Role: the parent sees the same pages with their own menu and wording

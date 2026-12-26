@@ -451,7 +451,7 @@ function sxp_course_view( $course_id, $user_id ) {
  * A person's courses as the dashboard shows them.
  *
  * @return array[] Each: id, key (the course's key, such as caps-11-mathematics), title, curric (as people read it: CAPS),
- *                 grade, subject, total (steps), done (steps finished),
+ *                 grade, subject, total (steps), done (steps finished), topics (how many topics hold those steps),
  *                 hidden (how many of the steps are hidden from learners: only the team is given those),
  *                 topic (the topic of the first step not yet finished, or of the last step when all are),
  *                 link (that step's address, or the course's own when it has no steps yet).
@@ -473,6 +473,7 @@ function sxp_learner_courses( $user_id ) {
 			'grade'   => (string) $course['grade'],
 			'subject' => $course['subject'],
 			'total'   => count( $view['steps'] ),
+			'topics'  => count( array_unique( array_column( $view['steps'], 'topic_id' ) ) ),
 			'hidden'  => count( array_filter( array_column( $view['steps'], 'hidden' ) ) ),
 			'done'    => $view['done'],
 			'topic'   => $next ? $next['topic'] : '',

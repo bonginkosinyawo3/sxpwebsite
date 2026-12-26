@@ -160,7 +160,7 @@ const expect = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringif
     const at = `${w}`;
     who = `made${WHO}`; put();
     const both = async f => { await f(m); await f(t); };
-    const topics = async on => { if (phone) await both(async p => { if ((await p.evaluate(() => document.getElementById('topics').classList.contains('open'))) !== on) await p.click('#topics-btn'); }); };
+    const topics = async on => { if (phone) await both(async p => { if ((await p.evaluate(() => document.getElementById('topics').classList.contains('open'))) !== on) { await p.click(on ? '#topics-btn' : '#rail-x'); await p.waitForTimeout(450); } }); };   // the drawer (owner, 26 Dec): the Topics button opens it, its cross closes it
     const toast = p => p.evaluate(() => { const x = document.querySelector('.toast.show'); return x ? x.textContent : ''; });
 
     // ----- the course as its tutor sees it -----

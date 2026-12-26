@@ -204,7 +204,7 @@ expect(/<div class="card empty">No Live Lessons In The Next Two Weeks<\/div>/.te
 
 // ---------- My Courses ----------
 begin('My Courses', mock.site);
-const facts = html => [...html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(a => ({ title: plain((a[1].match(/<h3>([^<]*)<\/h3>/) || ['', ''])[1]), facts: [...a[1].matchAll(/<div class="fact">([\s\S]*?)<\/div>/g)].map(f => plain(f[1])) }));
+const facts = html => [...html.matchAll(/<article class="card course has-cv"[^>]*>([\s\S]*?)<\/article>/g)].map(a => ({ title: plain((a[1].match(/<h3>(?:<a [^>]*>)?([^<]*)/) || ['', ''])[1]), facts: [...a[1].matchAll(/<div class="fact">([\s\S]*?)<\/div>/g)].map(f => plain(f[1])) }));
 let f = facts(visit('my-courses', '2027-02-09T14:10'));
 expect(f.map(x => `${x.title}: ${x.facts[1] || 'none'}`).join('; ') === 'CAPS Grade 11 Mathematics: Next live lesson on Fri 12 Feb at 19:50; CAPS Grade 11 Life Sciences: Next live lesson today at 18:00', `the cards: ${f.map(x => `${x.title}: ${x.facts[1] || 'none'}`).join('; ')}`);
 h = visit('my-courses', '2027-02-09T17:50');

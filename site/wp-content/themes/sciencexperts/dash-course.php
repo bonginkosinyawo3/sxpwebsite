@@ -2,6 +2,9 @@
 /**
  * The course page: one lesson, with the course's topics beside it. Shown at the lesson's own address in
  * Tutor LMS, to a learner enrolled in the course (see inc/dash.php for who gets this page).
+ * The look (owner, 26 Dec): the lesson is one calm column and the topic list sits back. On a laptop the button in
+ * the list's top corner folds the list away and brings it back; on a phone the list is a drawer that the Topics
+ * button slides in from the right, and the bottom bar steps aside. All Topics leads back to the course's topics.
  * The mock: mock/course.html. There one page holds the whole course and changes the step in place; here
  * every step has an address of its own, so the topic list, Previous and Next are links.
  *
@@ -83,11 +86,16 @@ foreach ( $sxp_steps as $sxp_at => $sxp_step ) {
 	$sxp_topics[ $sxp_step['topic_id'] ]['steps'][ $sxp_at ] = $sxp_step;
 }
 
+// The course's colour and letter at the head of the topic list, and the way back to its topics (owner, 26 Dec).
+$sxp_ckey = (string) get_post_meta( $sxp_view['id'], '_sxp_course_key', true );
+$sxp_look = sxp_subject_look( function_exists( 'sxp_courses_expected' ) && isset( sxp_courses_expected()[ $sxp_ckey ] ) ? sxp_courses_expected()[ $sxp_ckey ]['subject'] : '' );
+$sxp_back = '' !== $sxp_ckey ? sxp_dash_topics_url( $sxp_ckey ) : sxp_url( 'courses' );
+
 get_header( 'dash', array( 'course' => true ) );
 ?>
-<aside class="rail" id="topics">
-  <div class="rail-top"><a class="back" href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
-  <h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1>
+<aside class="rail" id="topics" aria-label="Topics">
+  <div class="rail-top"><a class="back" href="<?php echo esc_url( $sxp_back ); ?>"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All Topics</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="menu-btn rail-btn" type="button" id="rail-btn" aria-expanded="true" aria-controls="topic-list" aria-label="Hide the topic list" title="Hide Topics"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="arrow" d="M15.5 9.5L13 12l2.5 2.5"/></svg></button></div>
+  <div class="rail-head"><span class="sq" style="background:<?php echo esc_attr( $sxp_look['grad'] ); ?>"><?php echo esc_html( $sxp_look['letter'] ); ?></span><h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1><button class="rail-x" type="button" id="rail-x" aria-label="Close the topic list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="topic-list">
 <?php if ( $sxp_team ) : ?>
     <div class="prog team"><span><?php echo esc_html( $sxp_total . ( 1 === $sxp_total ? ' lesson. ' : ' lessons. ' ) . ( $sxp_hid ? $sxp_hid . ' hidden from learners.' : 'None hidden.' ) ); ?></span><?php echo '' !== $sxp_edit ? '<a class="edit-link" href="' . esc_url( $sxp_edit ) . '">Add Step</a>' : ''; ?></div>
@@ -114,10 +122,11 @@ foreach ( $sxp_topics as $sxp_topic ) :
 <?php endforeach; ?>
   </div>
 </aside>
+<div class="rail-bg" id="rail-bg"></div>
 <main class="content">
   <div class="course-top">
+    <a class="cbar-back" href="<?php echo esc_url( $sxp_back ); ?>" aria-label="All Topics"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
     <div>
-      <div class="crumb"><a href="<?php echo esc_url( sxp_dash_home_url() ); ?>">Dashboard</a> › <a href="<?php echo esc_url( sxp_url( 'courses' ) ); ?>">My Courses</a></div>
       <h1 class="ctitle"><?php echo esc_html( $sxp_view['title'] ); ?></h1>
     </div>
     <div class="tools">

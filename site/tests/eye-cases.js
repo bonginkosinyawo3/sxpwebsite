@@ -192,10 +192,9 @@ begin('a step hidden and shown again', school());
     same(around(v.html), [link(named('Body plans')), link(over)], `${who}: Previous and Next around the open step`);
     same(around(page(over, who).html), [link(at), link(after)], `${who}: Previous and Next pass over hidden steps`);
     expect(!text(v.html).includes('Body plans class slides') && !text(v.html).includes('Body plans quiz'), `${who}: a hidden step is named on the course page`);
-    for (const slug of ['dashboard', 'my-courses']) {
-      const t = text(visit(slug, [`user=${who}`]).html);
-      expect(t.includes(`6 of ${ls.length - 3} lessons done`) && !t.includes(`of ${ls.length} lessons`), `${who}: the count on ${slug}: ${(t.match(/\d+ of \d+ lessons done/g) || []).join()}`);
-    }
+    // the course's topics (owner, 26 Dec: the count moved there from the course's card): the hidden steps are not counted or named
+    const tp = text(visit('my-courses', [`user=${who}`, 'get=course:caps-11-life-sciences']).html);
+    expect(tp.includes(`6 of ${ls.length - 3} lessons done`) && !tp.includes(`of ${ls.length} lessons`), `${who}: the count on the course's topics: ${(tp.match(/\d+ of \d+ lessons done/g) || []).join()}`);
     const t = marks(who);
     expect(!t.includes('Body plans quiz') && !t.includes('Comparing body plans'), `${who}: a hidden quiz or assignment is on Assessments`);
   }
@@ -221,8 +220,10 @@ begin('a step hidden and shown again', school());
 
   // the step the learner is at, hidden: they are at the one after it
   begin('the step the learner is at, hidden', school(hide(at)));
-  v = visit('my-courses', ['user=learner']);
-  expect(v.html.includes(`href="${link(slides)}"`) && !v.html.includes(`href="${link(at)}"`), 'where View Course leads when the step the learner is at is hidden');
+  v = visit('dashboard', ['user=learner']);
+  expect(v.html.includes(`href="${link(slides)}"`) && !v.html.includes(`href="${link(at)}"`), 'where Continue leads when the step the learner is at is hidden');
+  v = visit('my-courses', ['user=learner', 'get=course:caps-11-life-sciences']);
+  expect(v.html.includes(`href="${link(slides)}"`) && !v.html.includes(`href="${link(at)}"`), 'where the topic leads when the step the learner is at is hidden');
 
   // every step hidden: the course has nothing for learners yet
   begin('every step hidden', school(hide(...ls)));

@@ -238,7 +238,7 @@ want.forEach((a, i) => {
 expect(p.filter(x => x.files.length).map(x => x.title).join('|') === "Before tonight's class", `the ones with files: ${p.filter(x => x.files.length).map(x => x.title)}`);
 expect(p.map(x => x.line.replace('The ScienceXperts team, ', '')).join('|') === 'today at 11:40|today at 08:15|yesterday|Sunday 7 February [Sun 7 Feb]|Friday 5 February [Fri 5 Feb]|Thursday 4 February [Thu 4 Feb]|Wednesday 3 February [Wed 3 Feb]|Monday 18 January [Mon 18 Jan]', `when each was posted: ${p.map(x => x.line.replace('The ScienceXperts team, ', '')).join('|')}`);
 // Open Course leads to where the learner is in that course
-const maths = (visit('my-courses', ['user=learner']).html.match(/<a class="head" href="([^"]*)"><div class="ic"[^>]*>M<\/div>/) || [])[1];
+const maths = (visit('dashboard', ['user=learner']).html.match(/<article class="card course has-cv" style="--sub:#3f86dc">[\s\S]*?<a class="btn btn-blue" href="([^"]*)">Continue<\/a>/) || [])[1];
 expect(maths && p[3].button === `href="${maths}" Open Course` && p[4].button === `href="${maths}" Open Course`, `Open Course leads to "${p[3].button}", the course's card to "${maths}"`);
 const seventh = p[6].id;
 expect(new RegExp(`<div class="ann-more"><button class="quiet" type="submit" form="ann-earlier" id="ann-more">Show Earlier Announcements</button></div>`).test(v.html) && new RegExp(`<form id="ann-earlier" method="get" action="/announcements/#a${seventh}" hidden><input type="hidden" name="earlier" value="1"></form>`).test(v.html), 'the button for the earlier ones, or the form it sends');

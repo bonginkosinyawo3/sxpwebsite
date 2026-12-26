@@ -89,24 +89,46 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
       if (name === 'file') for (const p of [m, t]) await p.waitForFunction(() => { const z = document.getElementById('fv-zoom'); return z && !z.hidden; }, null, { timeout: 30000 });
       await same(errors, `${w} ${name}`, m, t);
       await t.screenshot({ path: `${out}/course-${name}-${w}.png`, fullPage: true });
-      for (const sel of ['.rail h1', '.rail .prog span', '.topic>button', '.topic>button .n', '.topic li a', '.lesson-head h2', '.where', '.prose p', '.prose h3', '.prose li', '.resources a', '.resources .ft', '.lesson-nav .btn', '.course-top h1', '.crumb a', '.icon-btn', '.player']) {
+      for (const sel of ['.rail h1', '.rail .prog span', '.topic>button', '.topic>button .n', '.topic li a', '.lesson-head h2', '.where', '.prose p', '.prose h3', '.prose li', '.resources a', '.resources .ft', '.lesson-nav .btn', '.course-top h1', '.cbar-back', '.rail-head .sq', '.rail-btn', '.lesson-main .live', '.icon-btn', '.player']) {
         const a = await look(m, sel), c = await look(t, sel);
         if (JSON.stringify(a) !== JSON.stringify(c)) { const i = a.findIndex((x, k) => x !== c[k]); errors.push(`${w} ${name} the look of ${sel} differs (${a.length} against ${c.length}): mock ${JSON.stringify(a[Math.max(i, 0)])} | theme ${JSON.stringify(c[Math.max(i, 0)])}`); }
       }
 
-      // the topic list: on a phone it opens with the Topics button; a topic opens and closes
+      // the topic list (owner, 26 Dec): on a phone it is a drawer that the Topics button slides in from the right, and
+      // the bottom bar steps aside; a topic opens and closes
+      const drawn = () => t.evaluate(() => { const r = document.getElementById('topics'), b = r.getBoundingClientRect(); return [r.classList.contains('open'), document.getElementById('topics-btn').getAttribute('aria-expanded'), Math.round(innerWidth - b.right), b.left > 20 && b.width > 280, getComputedStyle(r).visibility]; });
       if (phone) {
-        await m.click('#topics-btn'); await t.click('#topics-btn');
+        for (const pg of [m, t]) { const bar = await pg.evaluate(() => [getComputedStyle(document.querySelector('.tabbar')).display, getComputedStyle(document.querySelector('.course-top')).position, document.querySelector('.cbar-back').getClientRects().length]); if (JSON.stringify(bar) !== '["none","sticky",1]') errors.push(`${w} ${name} ${pg === m ? 'mock' : 'theme'}: the bar on top and the bottom bar: ${JSON.stringify(bar)}`); }
+        if (JSON.stringify(await drawn()) !== JSON.stringify([false, 'false', await t.evaluate(() => -Math.round(document.getElementById('topics').getBoundingClientRect().width * 1.04)), true, 'hidden'])) errors.push(`${w} ${name} the closed drawer: ${JSON.stringify(await drawn())}`);
+        await m.click('#topics-btn'); await t.click('#topics-btn'); await m.waitForTimeout(450); await t.waitForTimeout(450);
         await same(errors, `${w} ${name} topics open`, m, t);
-        if (name === 'text' && w === 390) await t.screenshot({ path: `${out}/course-topics-${w}.png`, fullPage: true });
-        if (await t.evaluate(() => document.getElementById('topics-btn').getAttribute('aria-expanded') !== 'true' || !/Hide Topics/.test(document.getElementById('topics-btn').textContent))) errors.push(`${w} ${name} the Topics button does not say the list is open`);
+        if (name === 'text' && w === 390) await t.screenshot({ path: `${out}/course-topics-${w}.png` });
+        if (JSON.stringify(await drawn()) !== JSON.stringify([true, 'true', 0, true, 'visible']) || await t.evaluate(() => document.activeElement.id !== 'rail-x')) errors.push(`${w} ${name} the open drawer: ${JSON.stringify(await drawn())}`);
+        // Escape and the dimmed page behind the drawer close it, on the live page
+        await t.keyboard.press('Escape'); await t.waitForTimeout(400);
+        if ((await drawn())[0] || await t.evaluate(() => document.activeElement.id !== 'topics-btn')) errors.push(`${w} ${name} Escape does not close the drawer and go back to its button`);
+        await t.click('#topics-btn'); await t.waitForTimeout(400); await t.mouse.click(10, h - 60); await t.waitForTimeout(400);
+        if ((await drawn())[0]) errors.push(`${w} ${name} a tap beside the drawer does not close it`);
+        await t.click('#topics-btn'); await t.waitForTimeout(450);
       }
       await m.click('.topic:nth-of-type(5)>button'); await t.click('.topic:nth-of-type(5)>button');
       await same(errors, `${w} ${name} a second topic open`, m, t);
       await m.click('.topic.open>button'); await t.click('.topic.open>button');
       await same(errors, `${w} ${name} a topic closed`, m, t);
-      if (phone) { await m.click('#topics-btn'); await t.click('#topics-btn'); if (await t.evaluate(() => getComputedStyle(document.getElementById('topics')).display !== 'none')) errors.push(`${w} ${name} the Topics button does not hide the list again`); }
+      if (phone) { await m.click('#rail-x'); await t.click('#rail-x'); await m.waitForTimeout(450); await t.waitForTimeout(450); if ((await drawn())[0] || (await drawn())[4] !== 'hidden') errors.push(`${w} ${name} the cross does not close the drawer: ${JSON.stringify(await drawn())}`); }
       for (const pg of [m, t]) await pg.evaluate(() => scrollTo(0, 0));
+
+      // on a laptop the button in the list's top corner folds the topic list away and brings it back (owner, 26 Dec)
+      if (!phone) {
+        const folded = () => t.evaluate(() => [document.body.classList.contains('rail-off'), document.getElementById('rail-btn').getAttribute('aria-expanded'), document.getElementById('rail-btn').getAttribute('aria-label'), Math.round(document.getElementById('topics').getBoundingClientRect().width), document.querySelectorAll('.topic li a').length && [...document.querySelectorAll('.topic>button')].filter(e => e.getClientRects().length).length]);
+        const before = await folded();
+        await m.click('#rail-btn'); await t.click('#rail-btn'); await m.waitForTimeout(450); await t.waitForTimeout(450);
+        await same(errors, `${w} ${name} topic list folded away`, m, t);
+        if (name === 'video' && w === 1440) await t.screenshot({ path: `${out}/course-folded-${w}.png` });
+        if (JSON.stringify(await folded()) !== JSON.stringify([true, 'false', 'Show the topic list', 66, 0])) errors.push(`${w} ${name} the folded list: ${JSON.stringify(await folded())}`);
+        await m.click('#rail-btn'); await t.click('#rail-btn'); await m.waitForTimeout(450); await t.waitForTimeout(450);
+        if (JSON.stringify(await folded()) !== JSON.stringify(before) || before[0] || before[3] !== 300) errors.push(`${w} ${name} the list brought back: ${JSON.stringify(await folded())}, before ${JSON.stringify(before)}`);
+      }
 
       // the dashboard menu: a drawer on a laptop, the bar and More on a phone
       if (!phone) {
@@ -122,22 +144,20 @@ const look = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].f
         if (await t.evaluate(() => document.body.classList.contains('nav-open'))) errors.push(`${w} ${name} a click beside the menu does not close it`);
         await t.click('#menu-btn'); await t.click('.side-close');
         if (await t.evaluate(() => document.body.classList.contains('nav-open'))) errors.push(`${w} ${name} the cross does not close the menu`);
-      } else {
-        await m.click('.tabbar [data-more]'); await t.click('.tabbar [data-more]');
-        await same(errors, `${w} ${name} more`, m, t, '.more-sheet');
-        await t.keyboard.press('Escape'); await m.keyboard.press('Escape');
-        const bar = await t.evaluate(() => [...document.querySelectorAll('.tabbar a.active')].map(a => a.dataset.key).join());
-        if (bar !== 'courses') errors.push(`${w} ${name} the bar marks ${bar}`);
       }
 
       // Full Screen: the topic list steps aside, the button says how to come back
-      const fb = phone ? '.course-top .focus-btn' : '.focus-btn.desk';
+      // (laptops only: on a phone the lesson already fills the screen, and the button is not shown)
+      const fb = '.focus-btn.desk';
+      if (phone) { if (await t.evaluate(() => [...document.querySelectorAll('.focus-btn')].some(e => e.getClientRects().length))) errors.push(`${w} ${name} Full Screen shows on a phone`); }
+      else {
       await m.click(fb); await t.click(fb);
       await same(errors, `${w} ${name} full screen`, m, t);
       if (name === 'video' && (w === 1440 || w === 390)) await t.screenshot({ path: `${out}/course-full-${w}.png` });
       if (await t.evaluate(fb => !document.body.classList.contains('focus') || document.querySelector(fb).textContent.trim() !== 'Exit Full Screen', fb)) errors.push(`${w} ${name} Full Screen does not switch on`);
       await m.click(fb); await t.click(fb);
       if (await t.evaluate(() => document.body.classList.contains('focus'))) errors.push(`${w} ${name} Full Screen does not switch off`);
+      }
 
       // what only the live page has: every step is a link to its own address, and Mark As Complete is Tutor LMS's form
       const live = await t.evaluate(() => ({

@@ -118,10 +118,21 @@ function sxp_subject_look( $subject ) {
 	);
 	// A subject with no colour of its own yet takes the main blue.
 	$pair = isset( $colours[ $subject ] ) ? $colours[ $subject ] : array( '#19578f', '#2a72b2' );
+	// The photo on a course's card until the course is given a picture of its own in Tutor LMS (owner, 26 Dec).
+	// Stand-ins for now: the style sheet washes any photo in the subject's colour.
+	$pics = array(
+		'Mathematics'       => 'plan-caps-2.jpg',
+		'Physical Sciences' => 'plan-caps-3.jpg',
+		'Life Sciences'     => 'plan-ieb-2.jpg',
+		'Accounting'        => 'plan-caps-4.jpg',
+		'Geography'         => 'plan-ieb-1.jpg',
+		'Economics'         => 'plan-ieb-3.jpg',
+	);
 	return array(
 		'letter' => strtoupper( substr( (string) $subject, 0, 1 ) ),
 		'grad'   => 'linear-gradient(150deg,' . $pair[0] . ',' . $pair[1] . ')',
 		'colour' => $pair[0], // the small square beside the subject in the timetable
+		'pic'    => isset( $pics[ $subject ] ) ? $pics[ $subject ] : 'plan-caps-1.jpg',
 	);
 }
 

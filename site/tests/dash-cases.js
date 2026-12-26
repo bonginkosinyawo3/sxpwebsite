@@ -30,17 +30,29 @@ function visit(slug, args = []) {
 const expect = (ok, what) => { if (!ok) errors.push(`${story}: ${what}`); };
 const sentTo = v => (v.html.match(/^REDIRECT (.*)$/m) || [])[1] || '';
 const unescape = s => s.replace(/&#039;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-// the course cards of a page: title, topic, the bar's width, the line at the foot, the button and where it leads
-const cards = html => [...html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(m => ({
-  title: unescape((m[1].match(/<h3>([^<]*)<\/h3>/) || [])[1] || ''),
-  letter: (m[1].match(/<div class="ic" style="background:([^"]*)">([^<]*)<\/div>/) || [])[2] || '',
+// the course cards of a page (owner, 26 Dec): the picture and the subject's colour over it, the title, the topic, the line
+// at the foot (how many topics; a card has no progress), the button and where it leads, and where the name leads
+const cards = html => [...html.matchAll(/<article class="card course has-cv" style="--sub:([^"]*)">([\s\S]*?)<\/article>/g)].map(m => ({
+  colour: m[1],
+  pic: (m[2].match(/<a class="cv" [^>]*><img src="([^"]*)" alt="" loading="lazy"><\/a>/) || [])[1] || '',
+  title: unescape((m[2].match(/<h3>(?:<a href="[^"]*">)?([^<]*)/) || [])[1] || ''),
+  topic: unescape((m[2].match(/Working through <b>([^<]*)<\/b>/) || [])[1] || ''),
+  bar: /class="bar"/.test(m[2]),
+  foot: (m[2].match(/<div class="foot"><span>([^<]*)<\/span>/) || [])[1] || '',
+  button: (m[2].match(/<a class="btn btn-blue" [^>]*>([^<]*)<\/a>/) || [])[1] || '',
+  off: /<a class="btn btn-blue" aria-disabled="true">/.test(m[2]),
+  link: (m[2].match(/<a class="btn btn-blue" href="([^"]*)"/) || [])[1] || '',
+  head: unescape((m[2].match(/<h3><a href="([^"]*)">/) || [])[1] || ''),
+}));
+// a course's topics, at My Courses with the course named: each topic's card, in the design the course cards had
+const topicCards = html => [...html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(m => ({
+  n: (m[1].match(/<div class="ic" style="background:[^"]*">(\d+)<\/div>/) || [])[1] || '',
   grad: (m[1].match(/<div class="ic" style="background:([^"]*)">/) || [])[1] || '',
-  topic: unescape((m[1].match(/Working through <b>([^<]*)<\/b>/) || [])[1] || ''),
+  title: unescape((m[1].match(/<h3>([^<]*)<\/h3>/) || [])[1] || ''),
+  holds: ((m[1].match(/<div class="fact"><svg[\s\S]*?<\/svg><span>([\s\S]*?)<\/span><\/div>/) || [])[1] || '').replace(/<\/?b>/g, ''),
   bar: (m[1].match(/<div class="bar" aria-label="(\d+)% complete"><i style="width:(\d+)%">/) || []).slice(1).join(','),
   foot: (m[1].match(/<div class="foot"><span>([^<]*)<\/span>/) || [])[1] || '',
-  button: (m[1].match(/<a class="btn btn-blue" [^>]*>([^<]*)<\/a>/) || [])[1] || '',
-  off: /<a class="btn btn-blue" aria-disabled="true">/.test(m[1]),
-  link: (m[1].match(/<a class="btn btn-blue" href="([^"]*)"/) || [])[1] || '',
+  link: (m[1].match(/<a class="btn btn-blue" href="([^"]*)">Open Topic<\/a>/) || [])[1] || '',
   head: (m[1].match(/<a class="head" href="([^"]*)"/) || [])[1] || '',
 }));
 const menu = (html, where) => { const part = (html.match(where === 'bar' ? /<nav class="tabbar"[\s\S]*?<\/nav>/ : /<aside class="side">[\s\S]*?<\/aside>/) || [''])[0];
@@ -69,10 +81,12 @@ let c = cards(v.html);
 expect(c.length === 2 && c[0].title === 'CAPS Grade 11 Mathematics' && c[1].title === 'CAPS Grade 11 Life Sciences', `the cards: ${JSON.stringify(c.map(x => x.title))}`);
 for (const [i, s] of ['Mathematics', 'Life Sciences'].entries()) {
   const total = steps(s), done = mock.SXP.progress[s], pct = Math.round(done / total * 100);
-  expect(c[i] && c[i].foot === `${done} of ${total} lessons done` && c[i].bar === `${pct},${pct}`, `${s}: foot "${c[i] && c[i].foot}", bar ${c[i] && c[i].bar}, expected ${done} of ${total} and ${pct}%`);
+  const n = mock.SXP.courses[s].topics.length;
+  expect(c[i] && c[i].foot === `${n} topics` && !c[i].bar && !/lessons done/.test(v.html), `${s}: foot "${c[i] && c[i].foot}", a bar ${c[i] && c[i].bar}, expected "${n} topics" and no progress on the card`);
+  expect(c[i] && c[i].button === 'Continue' && /\/step\/\d+\/$/.test(c[i].link) && c[i].head === `/my-courses/?course=caps-11-${s.toLowerCase().replace(/ /g, '-')}`, `${s}: Continue leads to "${c[i] && c[i].link}", the name to "${c[i] && c[i].head}"`);
   expect(c[i] && c[i].topic === topicAt(s, done), `${s}: working through "${c[i] && c[i].topic}", expected "${topicAt(s, done)}"`);
-  expect(c[i] && c[i].letter === mock.SXP.courses[s].short && c[i].grad === mock.SXP.courses[s].grad, `${s}: the square shows "${c[i] && c[i].letter}" on ${c[i] && c[i].grad}, the mock has "${mock.SXP.courses[s].short}" on ${mock.SXP.courses[s].grad}`);
-  expect(c[i] && c[i].button === 'Continue' && /^\/courses\/caps-11-[a-z-]+\/step\/\d+\/$/.test(c[i].link) && c[i].head === c[i].link, `${s}: the button "${c[i] && c[i].button}" leads to "${c[i] && c[i].link}", the heading to "${c[i] && c[i].head}"`);
+  expect(c[i] && c[i].colour === mock.SXP.courses[s].colour && c[i].pic.endsWith('/assets/' + mock.SXP.courses[s].pic), `${s}: the picture is "${c[i] && c[i].pic}" in ${c[i] && c[i].colour}, the mock has ${mock.SXP.courses[s].pic} in ${mock.SXP.courses[s].colour}`);
+  expect(c[i] && c[i].button === 'Continue' && /^\/courses\/caps-11-[a-z-]+\/step\/\d+\/$/.test(c[i].link), `${s}: the button "${c[i] && c[i].button}" leads to "${c[i] && c[i].link}"`);
 }
 expect(/<section class="next none" data-tour-title="[^"]*" data-tour="[^"]*"><div><h2>No Live Lessons In The Next 7 Days<\/h2><p>Check your timetable for the full term\.<\/p><\/div><\/section>/.test(v.html), 'the line for no next live lesson is missing');
 expect(/<div class="card lessons"><div class="empty">No live lessons in the next 7 days\.<\/div><\/div>/.test(v.html), 'the line for no live lessons this week is missing');
@@ -103,7 +117,35 @@ for (const [hour, words] of [[0, 'Good morning'], [11, 'Good morning'], [12, 'Go
 v = visit('my-courses', ['tutor', 'user=learner']);
 c = cards(v.html);
 expect(greeting(v.html) === 'My Courses' && who(v.html) === undefined && /<div class="courses big">/.test(v.html), `My Courses: title "${greeting(v.html)}"`);
-expect(c.length === 2 && c.every(x => x.button === 'View Course') && c[0].foot === `${mock.SXP.progress.Mathematics} of ${steps('Mathematics')} lessons done`, `My Courses cards: ${JSON.stringify(c.map(x => [x.title, x.button, x.foot]))}`);
+expect(c.length === 2 && c.every(x => x.button === 'View Course' && !x.bar && x.link === x.head) && c[0].foot === `${mock.SXP.courses.Mathematics.topics.length} topics` && c[0].link === '/my-courses/?course=caps-11-mathematics', `My Courses cards: ${JSON.stringify(c.map(x => [x.title, x.button, x.foot, x.link, x.head]))}`);
+// a course's topics (owner, 26 Dec): what View Course opens. One card for each topic, with the topic's own progress.
+const homeLinks = cards(visit('dashboard', ['tutor', 'user=learner']).html).map(x => x.link);
+for (const [i, s] of ['Mathematics', 'Life Sciences'].entries()) {
+  const key = `caps-11-${s.toLowerCase().replace(/ /g, '-')}`, course = mock.SXP.courses[s], done = mock.SXP.progress[s];
+  v = visit('my-courses', ['tutor', 'user=learner', `get=course:${key}`]);
+  const t = topicCards(v.html);
+  expect(greeting(v.html) === `CAPS Grade 11 ${s}` && /<div class="topics-top"><a class="tl-back" href="\/my-courses\/">My Courses<\/a><p>/.test(v.html) && cards(v.html).length === 0, `${s}'s topics: title "${greeting(v.html)}"`);
+  expect((v.html.match(/<div class="topics-top">[\s\S]*?<p>([^<]*)<\/p>/) || [])[1] === `${course.topics.length} topics. ${done} of ${steps(s)} lessons done.`, `${s}'s topics: the line says "${(v.html.match(/<div class="topics-top">[\s\S]*?<p>([^<]*)<\/p>/) || [])[1]}"`);
+  expect(t.map(x => x.title).join('|') === course.topics.map(x => x.t).join('|') && t.map(x => x.n).join() === course.topics.map((x, n) => n + 1).join() && t.every(x => x.grad === course.grad), `${s}'s topics: ${t.map(x => x.n + ' ' + x.title)}`);
+  let before = 0;
+  for (const [n, topic] of course.topics.entries()) {
+    const all = topic.lessons.length, d = Math.max(0, Math.min(all, done - before)), pct = Math.round(d / all * 100);
+    expect(t[n] && t[n].foot === `${d} of ${all} done` && t[n].bar === `${pct},${pct}`, `${s}, ${topic.t}: "${t[n] && t[n].foot}", bar ${t[n] && t[n].bar}, expected ${d} of ${all} and ${pct}%`);
+    expect(t[n] && t[n].link === t[n].head && /\/step\/\d+\/$/.test(t[n].link) && (d > 0 && d < all || done === before && d === 0 ? t[n].link === homeLinks[i] : true), `${s}, ${topic.t}: Open Topic leads to "${t[n] && t[n].link}"`);
+    const tests = topic.lessons.filter(l => l.assess).length;
+    expect(t[n] && t[n].holds.startsWith(`${all - tests} lesson`) && (tests ? /, 1 (quiz|assignment)$/.test(t[n].holds) : !/,/.test(t[n].holds)), `${s}, ${topic.t}: holds "${t[n] && t[n].holds}"`);
+    before += all;
+  }
+  expect(new Set(t.map(x => x.link)).size === t.length, `${s}'s topics lead to ${new Set(t.map(x => x.link)).size} different steps`);
+  m = menu(v.html, 'side');
+  expect(m.filter(x => x.active).map(x => x.key).join() === 'courses', `${s}'s topics mark ${m.filter(x => x.active).map(x => x.key)} as open`);
+}
+// a course that is not the learner's, or no course at all: the cards as always
+for (const key of ['caps-12-geography', 'nothing', '']) {
+  v = visit('my-courses', ['tutor', 'user=learner', `get=course:${key}`]);
+  expect(greeting(v.html) === 'My Courses' && cards(v.html).length === 2 && topicCards(v.html).length === 0, `My Courses asked for "${key}": "${greeting(v.html)}", ${cards(v.html).length} cards`);
+}
+v = visit('my-courses', ['tutor', 'user=learner']);
 m = menu(v.html, 'side');
 expect(m.filter(x => x.active).map(x => x.key).join() === 'courses', `My Courses marks ${m.filter(x => x.active).map(x => x.key)} as open`);
 expect(!/No Live Lessons|Good (morning|afternoon|evening)/.test(v.html), 'My Courses shows parts of Home');
@@ -120,7 +162,7 @@ for (const who of ['staff', 'tutor']) {
   expect(/rendered dash-team\.php/.test(v.log) && /data-role="team"/.test(v.html), `${who} do not get the team's Home: "${v.html.slice(0, 60)}"`);
   v = visit('my-courses', ['tutor', `user=${who}`]);
   const none = /<div class="card empty">Your courses will show here once you are listed on a published course\.<\/div>/.test(v.html);
-  expect(greeting(v.html) === 'My Courses' && (who === 'staff' ? (v.html.match(/<article class="card course">/g) || []).length === 2 && !none : none && !/<article class="card course">/.test(v.html)) && !/once your package is active/.test(v.html), `${who} on My Courses: "${greeting(v.html)}", ${(v.html.match(/<article class="card course">/g) || []).length} cards`);
+  expect(greeting(v.html) === 'My Courses' && (who === 'staff' ? (v.html.match(/<article class="card course has-cv"/g) || []).length === 2 && !none : none && !/<article class="card course/.test(v.html)) && !/once your package is active/.test(v.html), `${who} on My Courses: "${greeting(v.html)}", ${(v.html.match(/<article class="card course">/g) || []).length} cards`);
 }
 
 // ---------- a learner with nothing yet ----------
@@ -155,11 +197,11 @@ v = visit('dashboard', ['tutor', 'user=learner', 'hour=20']);
 c = cards(v.html);
 expect(c.map(x => x.title).join() === 'CAPS Grade 12 Mathematics,CAPS Grade 12 Physical Sciences,CAPS Grade 12 Life Sciences,IEB Grade 11 Mathematics', `the cards: ${c.map(x => x.title)}`);
 expect(who(v.html) === undefined, `two grades, and the line under the greeting says "${who(v.html)}"`);
-expect(c[0] && c[0].foot === '3 of 3 lessons done' && c[0].bar === '100,100' && c[0].topic === 'Functions' && c[0].button === 'Continue' && c[0].link !== '', `all finished: ${JSON.stringify(c[0])}`);
-expect(c[1] && c[1].foot === 'No lessons yet' && c[1].bar === '0,0' && c[1].topic === '' && c[1].off && c[1].link === '' && c[1].letter === 'P', `no steps yet: ${JSON.stringify(c[1])}`);
-expect(c[2] && c[2].foot === '1 of 3 lessons done' && c[2].bar === '33,33' && c[2].topic === 'DNA <b>& RNA</b>', `drafts left out: ${JSON.stringify(c[2])}`);
+expect(c[0] && c[0].foot === '2 topics' && !c[0].bar && c[0].topic === 'Functions' && c[0].button === 'Continue' && c[0].link !== '', `all finished: ${JSON.stringify(c[0])}`);
+expect(c[1] && c[1].foot === 'No lessons yet' && !c[1].bar && c[1].topic === '' && c[1].off && c[1].link === '' && c[1].head === '' && c[1].colour === '#8a63d2', `no steps yet: ${JSON.stringify(c[1])}`);
+expect(c[2] && c[2].foot === '2 topics' && c[2].topic === 'DNA <b>& RNA</b>', `drafts left out: ${JSON.stringify(c[2])}`);
 expect(!/<b>& RNA<\/b>/.test(v.html) && /DNA &lt;b&gt;&amp; RNA&lt;\/b&gt;/.test(v.html), 'a name with code in it is printed as code');
-expect(c[3] && c[3].foot === '0 of 1 lessons done' && c[3].topic === 'Number patterns' && c[3].letter === 'M', `nothing started: ${JSON.stringify(c[3])}`);
+expect(c[3] && c[3].foot === '1 topic' && c[3].topic === 'Number patterns' && c[3].colour === '#3f86dc', `nothing started: ${JSON.stringify(c[3])}`);
 
 // ===================== the course page: a lesson at its own address =====================
 const idOf = (site, title) => Number(Object.keys(site.posts).find(id => site.posts[id].title === title && site.posts[id].type !== 'attachment'));
@@ -250,7 +292,9 @@ l = lesson(v.html); r = rail(v.html);
 expect(l.done && l.form === '' && r.prog === '7 of 27 lessons done|26', `after Mark As Complete: done ${l.done}, ${r.prog}`);
 v = visit('dashboard', ['tutor', 'user=learner']);
 c = cards(v.html);
-expect(c[1] && c[1].foot === '7 of 27 lessons done' && c[1].link === at(SLIDES) && c[1].topic === 'Biodiversity of animals', `Home after Mark As Complete: ${JSON.stringify(c[1])}`);
+expect(c[1] && c[1].link === at(SLIDES) && c[1].topic === 'Biodiversity of animals', `Home after Mark As Complete: ${JSON.stringify(c[1])}`);
+v = visit('my-courses', ['tutor', 'user=learner', 'get=course:caps-11-life-sciences']);
+expect(/<p>\d+ topics\. 7 of 27 lessons done\.<\/p>/.test(v.html), 'the topics page after Mark As Complete says 7 of 27');
 
 // ---------- who is left with Tutor LMS's own page ----------
 const strayTopic = next.id++, strayLesson = next.id++;
@@ -347,7 +391,7 @@ for (const [slug, more, to, what] of [
 }
 
 begin("Tutor LMS's own screens, a learner", closedSite);
-v = visit('my-courses', ['tutor', 'user=learner']);
+v = visit('dashboard', ['tutor', 'user=learner']);                      // Home's Continue goes on with the step the learner is at
 const lifeCard = cards(v.html).find(x => x.title === 'CAPS Grade 11 Life Sciences');
 for (const [slug, more, to, what] of [
   ['list:courses', [], '/my-courses/', 'the list of every course'],
@@ -379,7 +423,7 @@ expect(/class="live assess"/.test(v.html), `a quiz ends at "${ends(v)}"`);
 
 // courses the learner is not in, or that have nothing to open
 begin("Tutor LMS's own screens, a learner and the odd courses", odd);
-v = visit('my-courses', ['tutor', 'user=learner']);
+v = visit('dashboard', ['tutor', 'user=learner']);                      // Home's Continue goes on with the step the learner is at
 const doneCard = cards(v.html).find(x => x.title === 'CAPS Grade 12 Mathematics');
 for (const [title, to, what] of [
   ['CAPS Grade 12 Mathematics', doneCard.link, 'a course with every step finished'],
@@ -393,10 +437,12 @@ for (const [title, to, what] of [
   expect(ends(v) === to, `${what}: ends at "${ends(v)}", expected "${to}"`);
 }
 expect(/^\/courses\/caps-12-mathematics\/step\/\d+\/$/.test(doneCard.link), `a finished course opens at "${doneCard.link}"`);
-// the heading of a course with no steps leads to the course's own address, which comes back to My Courses
+// a course with no steps has nothing to open: its name is plain words and its button is off; asking for its topics gives the cards
 v = visit('my-courses', ['tutor', 'user=learner']);
 const noSteps = cards(v.html).find(x => x.title === 'CAPS Grade 12 Physical Sciences');
-expect(noSteps && noSteps.head === '/courses/caps-12-physical-sciences/', `a course with no steps has its heading leading to "${noSteps && noSteps.head}"`);
+expect(noSteps && noSteps.head === '' && noSteps.off && noSteps.link === '', `a course with no steps: its name leads to "${noSteps && noSteps.head}", its button to "${noSteps && noSteps.link}"`);
+v = visit('my-courses', ['tutor', 'user=learner', 'get=course:caps-12-physical-sciences']);
+expect(greeting(v.html) === 'My Courses' && topicCards(v.html).length === 0, `the topics of a course with no steps: "${greeting(v.html)}"`);
 v = visit(`step:${idOf(odd, 'A Sample Course')}`, ['tutor']);
 expect(ends(v) === 'TUTOR', `not logged in, a course that is not one of the year's ends at "${ends(v)}"`);
 

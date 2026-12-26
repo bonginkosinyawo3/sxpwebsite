@@ -15,6 +15,7 @@
 - CAPS/IEB price cards put white text on light periwinkle/lavender, which is hard to read.
 - Five different buttons on the home page all lead to the same Register page.
 - Facts that conflict or are missing (schedule, IEB prices, 1-on-1): see TBD in `context/offer.md`.
+- **The programmes' pictures (owner, 26 Dec: the course pictures should be like those on the Wix programmes, not the plans').** The "Our Programs" page shows "No available programs" to a visitor: the programmes show to logged-in members only, so their pictures are not on file. The owner has been asked for a screenshot or the pictures.
 
 ## Older Wix version (owner's preferred reference; screenshots in `assets/reference-sites/wix-old-*.webp`, revision of 29 Nov 2026)
 This is the version to draw the home page from. What it shows:

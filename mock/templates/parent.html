@@ -66,17 +66,7 @@
       box.className='next none'; box.innerHTML='<div><h2>No Live Lessons In The Next 7 Days</h2><p>The timetable shows the full term.</p></div>';
     }
     const cg=document.getElementById('courses'); cg.innerHTML='';
-    L.subjects.forEach(s=>{
-      const c=SXP.courses[s], lessons=DASH.courseLessons(s), done=lessons.filter(l=>l.status==='done').length, pct=Math.round(done/lessons.length*100);
-      const cur=lessons.find(l=>l.status==='current')||lessons[lessons.length-1], nl=up.find(u=>u.subject===s);
-      cg.insertAdjacentHTML('beforeend',`<article class="card course">
-        <a class="head" href="course.html?subject=${encodeURIComponent(s)}"><div class="ic" style="background:${c.grad}">${c.short}</div><div><h3>${L.curric} Grade ${L.grade} ${s}</h3></div></a>
-        <div class="facts"><div class="fact"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 7h8M8 11h8M8 15h5"/></svg><span>Working through <b>${cur.topic}</b></span></div>
-        ${nl?`<div class="fact"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg><span>Next live lesson <b>${near(nl.start)} at ${DASH.time(nl.start)}</b></span></div>`:''}</div>
-        <div class="bar" aria-label="${pct}% complete"><i style="width:${pct}%"></i></div>
-        <div class="foot"><span>${done} of ${lessons.length} lessons done</span><a class="btn btn-blue" href="course.html?subject=${encodeURIComponent(s)}">View Course</a></div>
-      </article>`);
-    });
+    L.subjects.forEach(s=>{ const nl=up.find(u=>u.subject===s); cg.insertAdjacentHTML('beforeend',DASH.courseCard(s,{button:'View Course',live:nl?`${near(nl.start)} at ${DASH.time(nl.start)}`:''})); });
     const st=A.state, n=st.subjects.length, plan=A.plan, price=DASH.money(plan&&plan.price), month=B.due.what.split(' ')[0];
     const line=st.cancelled?(st.pay==='paid'?`Cancelled. ${L.first} keeps access until ${DASH.longDate(B.periodEnd)}.`:'Cancelled.')
       :st.pay==='paid'?`${price} per month. The next payment is on ${DASH.longDate(B.next)}.`

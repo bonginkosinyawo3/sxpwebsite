@@ -238,12 +238,19 @@ begin('the course page for the team', M.site);
 const lsLessons = stepsOf(M, 'lesson', M.ids['Life Sciences']), maLessons = stepsOf(M, 'lesson', M.ids['Mathematics']);
 const QUIZ = stepsOf(M, 'tutor_quiz', M.ids['Mathematics'])[0], WORK = stepsOf(M, 'tutor_assignments', M.ids['Mathematics'])[0];
 v = visit('my-courses', ['user=tutor']);
-let cards = [...v.html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(m => m[1]);
-expect(cards.length === 1 && /<h3>CAPS Grade 11 Life Sciences<\/h3>/.test(cards[0]) && new RegExp(`<span><b>${lsLessons.length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length}</b> lessons for learners</span>`).test(cards[0]), `a tutor's card: ${text(cards[0] || '')}`);
-expect(cards[0] && cards[0].includes(`<div class="foot team"><a class="edit-link" href="/my-courses/?class=caps-11-life-sciences">Class List</a><a class="edit-link" href="${BUILDER(M.ids['Life Sciences']).replace(/&/g, '&amp;')}">Edit In Tutor LMS</a><a class="btn btn-blue" href="`) && /">View Course<\/a><\/div>\s*$/.test(cards[0]) && !/class="bar"|lessons done|Working through/.test(cards[0]), `the card's foot: ${(cards[0] || '').slice(-260)}`);
+let cards = [...v.html.matchAll(/<article class="card course has-cv" style="--sub:#3d9f70">([\s\S]*?)<\/article>/g)].map(m => m[1]);
+expect(cards.length === 1 && /<h3><a href="\/my-courses\/\?course=caps-11-life-sciences">CAPS Grade 11 Life Sciences<\/a><\/h3>/.test(cards[0]) && /<a class="cv" href="\/my-courses\/\?course=caps-11-life-sciences" tabindex="-1" aria-hidden="true"><img src="[^"]*\/assets\/img\/plan-ieb-2\.jpg" alt="" loading="lazy"><\/a>/.test(cards[0]) && new RegExp(`<span><b>${lsLessons.length + stepsOf(M, 'tutor_quiz', M.ids['Life Sciences']).length + stepsOf(M, 'tutor_assignments', M.ids['Life Sciences']).length}</b> lessons for learners</span>`).test(cards[0]), `a tutor's card: ${text(cards[0] || '')}`);
+expect(cards[0] && cards[0].includes(`<div class="foot team"><a class="edit-link" href="/my-courses/?class=caps-11-life-sciences">Class List</a><a class="edit-link" href="${BUILDER(M.ids['Life Sciences']).replace(/&/g, '&amp;')}">Edit In Tutor LMS</a><a class="btn btn-blue" href="/my-courses/?course=caps-11-life-sciences">View Course</a></div>`) && /">View Course<\/a><\/div>\s*<\/div>\s*$/.test(cards[0]) && !/class="bar"|lessons done|Working through/.test(cards[0]), `the card's foot: ${(cards[0] || '').slice(-260)}`);
 v = visit('my-courses', ['user=advisor']);
-cards = [...v.html.matchAll(/<article class="card course">([\s\S]*?)<\/article>/g)].map(m => m[1]);
+cards = [...v.html.matchAll(/<article class="card course has-cv" style="--sub:#3d9f70">([\s\S]*?)<\/article>/g)].map(m => m[1]);
 expect(cards.length === 1 && !/Tutor LMS/.test(cards[0]) && /<div class="foot team"><a class="edit-link" href="\/my-courses\/\?class=caps-11-life-sciences">Class List<\/a><a class="btn btn-blue"/.test(cards[0]), "a Subject Advisor's card offers Edit In Tutor LMS");
+// the course's topics for its tutor (owner, 26 Dec): what each topic holds, with no progress of their own
+v = visit('my-courses', ['user=tutor', 'get=course:caps-11-life-sciences']);
+const topicsPart = (v.html.split('<div class="courses topics" id="topics">')[1] || '').split('</main>')[0];
+expect(/<div class="topics-top"><a class="tl-back" href="\/my-courses\/">My Courses<\/a><p>\d+ topics\. \d+ lessons\. None hidden\.<\/p><\/div>/.test(v.html) && (topicsPart.match(/>Open Topic<\/a>/g) || []).length > 1 && !/class="bar"| done</.test(topicsPart) && /<body class="[^"]*\btk\b/.test(v.html), `the tutor's topics: ${text((v.html.match(/<div class="topics-top">[\s\S]*?<\/div>/) || [''])[0])}, ${(topicsPart.match(/>Open Topic<\/a>/g) || []).length} topics`);
+// a course that is not the tutor's: the cards as always
+v = visit('my-courses', ['user=tutor', 'get=course:caps-11-mathematics']);
+expect(!/class="courses topics"/.test(v.html) && /<article class="card course has-cv"/.test(v.html), "another tutor's course shows its topics to this tutor");
 // a lesson of the tutor's own course: our course page, with Add Step and Edit Step, and nothing a learner does
 const CURRICULUM = id => `${BUILDER(id).replace(/&/g, '&amp;')}#/curriculum`;
 v = visit(`step:${lsLessons[0]}`, ['user=tutor']);

@@ -9,19 +9,20 @@
 </head>
 <body class="dash cpage">
 <div class="app">
-  <aside class="rail" id="topics">
-    <div class="rail-top"><a class="back" href="courses.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>My Courses</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
-    <h1 class="ctitle">Course</h1>
+  <aside class="rail" id="topics" aria-label="Topics">
+    <div class="rail-top"><a class="back" href="topics.html" data-topics><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All Topics</a><button class="menu-btn" type="button" id="menu-btn" aria-label="Open the dashboard menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="menu-btn rail-btn" type="button" id="rail-btn" aria-expanded="true" aria-controls="topic-list" aria-label="Hide the topic list" title="Hide Topics"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="arrow" d="M15.5 9.5L13 12l2.5 2.5"/></svg></button></div>
+    <div class="rail-head"><span class="sq" data-sq></span><h1 class="ctitle">Course</h1><button class="rail-x" type="button" id="rail-x" aria-label="Close the topic list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="topic-list"></div>
   </aside>
+  <div class="rail-bg" id="rail-bg"></div>
   <main class="content">
     <div class="course-top">
+      <a class="cbar-back" href="topics.html" data-topics aria-label="All Topics"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
       <div>
-        <div class="crumb"><a href="dashboard.html">Dashboard</a> › <a href="courses.html">My Courses</a></div>
         <h1 class="ctitle">Course</h1>
       </div>
       <div class="tools">
-        <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
+        <button class="icon-btn topics-btn" type="button" id="topics-btn" aria-expanded="false" aria-controls="topics"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Topics</button>
         <button class="icon-btn focus-btn" type="button"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full Screen</span></button>
       </div>
     </div>
@@ -53,7 +54,12 @@
   const openT=new Set();                                         // topics that are open in the list
   document.title=`${subject} — ScienceXperts eTutoring (mock)`;
   document.querySelectorAll('.ctitle').forEach(e=>e.textContent=`${L.curric} Grade ${L.grade} ${subject}`);
-  const nl=DASH.upcoming(7).find(u=>u.subject===subject); const tb=document.getElementById('topics-btn');
+  // The course's colour and letter at the head of the topic list, and the way back to the course's topics (owner, 26 Dec)
+  document.querySelectorAll('[data-sq]').forEach(e=>{e.textContent=c.short;e.style.background=c.grad;});
+  const back=()=>document.querySelectorAll('[data-topics]').forEach(a=>a.href=`topics.html?subject=${encodeURIComponent(subject)}${tutor?'&as=tutor':''}`); back();
+  const nl=DASH.upcoming(7).find(u=>u.subject===subject); const tb=document.getElementById('topics-btn'), rail=document.getElementById('topics');
+  // On a phone the topic list is a drawer that slides in from the right (owner, 26 Dec); the Topics button opens it
+  const drawer=on=>{ rail.classList.toggle('open',on); tb.setAttribute('aria-expanded',on); if(on)document.getElementById('rail-x').focus(); };
   const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const TICK='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   // The small sign beside each step in the topic list says what kind of step it is
@@ -84,7 +90,7 @@
     });
     const box=document.getElementById('topic-list'); box.innerHTML=h;
     box.querySelectorAll('.topic>button').forEach(b=>b.addEventListener('click',()=>{const t=b.parentElement, ti=Number(t.dataset.t); t.classList.toggle('open')?openT.add(ti):openT.delete(ti);}));
-    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',link(lessons[cur].i));if(innerWidth<=900){document.getElementById('topics').classList.remove('open');tb.setAttribute('aria-expanded',false);tb.lastChild.textContent='Topics';}window.scrollTo({top:0});}));
+    box.querySelectorAll('li a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cur=Number(a.dataset.l);render();history.replaceState(null,'',link(lessons[cur].i));drawer(false);window.scrollTo({top:0});}));
   }
   // ----- the parts a tutor can put on a page, in the tutor's own order -----
   const text=list=>`<div class="prose">${list.map(x=>typeof x==='string'?`<p>${esc(x)}</p>`:x.h?`<h3>${esc(x.h)}</h3>`:`<ul>${x.ul.map(i=>`<li><b>${esc(i[0])}</b> ${esc(i[1])}</li>`).join('')}</ul>`).join('')}</div>`;
@@ -145,17 +151,26 @@
       renderTopics(); const again=document.querySelector(`${b.classList.contains('eye')?'.eye':'.eye-btn'}[data-eye="${pos}"]`); if(again)again.focus();
       DASH.toast(l.hidden?'This step is hidden from learners.':'Learners can see this step again.'); return; }
     // Mock only: change between the learner's view and the tutor's view of this course
-    if(e.target.closest('[data-view]')){ const at=lessons[cur].i; tutor=!tutor; load(at); render(); history.replaceState(null,'',link(lessons[cur].i)); window.scrollTo({top:0}); }
+    if(e.target.closest('[data-view]')){ const at=lessons[cur].i; tutor=!tutor; load(at); render(); back(); history.replaceState(null,'',link(lessons[cur].i)); window.scrollTo({top:0}); }
   });
   // Mock only: on a file step, a file picked from the device takes the step's place, as a tutor's upload would
   DASH.onPick=f=>{const l=lessons[cur]; if(l.kind!=='file')return false; l.picked=f; l.title=f.name; render(); return true;};
   render();
-  tb.addEventListener('click',()=>{const open=document.getElementById('topics').classList.toggle('open');tb.setAttribute('aria-expanded',open);tb.lastChild.textContent=open?'Hide Topics':'Topics';});
+  tb.addEventListener('click',()=>drawer(!rail.classList.contains('open')));
+  document.getElementById('rail-bg').addEventListener('click',()=>drawer(false));
+  document.getElementById('rail-x').addEventListener('click',()=>{drawer(false);tb.focus();});
+  // On a laptop the button in the list's top corner folds the topic list away and brings it back (owner, 26 Dec).
+  // The choice is kept on the device, so the next lesson opens the same way.
+  const rb=document.getElementById('rail-btn');
+  const fold=off=>{ document.body.classList.toggle('rail-off',off); rb.setAttribute('aria-expanded',!off); rb.setAttribute('aria-label',off?'Show the topic list':'Hide the topic list'); rb.title=off?'Show Topics':'Hide Topics'; };
+  let folded=false; try{ folded=localStorage.getItem('sxp-rail')==='off'; }catch(e){}
+  fold(folded);
+  rb.addEventListener('click',()=>{ folded=!folded; fold(folded); try{ localStorage.setItem('sxp-rail',folded?'off':'on'); }catch(e){} });
   const menu=on=>document.body.classList.toggle('nav-open',on);
   document.getElementById('menu-btn').addEventListener('click',()=>menu(true));
   document.getElementById('menu-bg').addEventListener('click',()=>menu(false));
   document.querySelector('.side-close').addEventListener('click',()=>menu(false));
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);if(rail.classList.contains('open')){drawer(false);tb.focus();}}});
   const fbs=[...document.querySelectorAll('.focus-btn')]; const setFb=on=>fbs.forEach(b=>b.querySelector('span').textContent=on?'Exit Full Screen':'Full Screen');
   fbs.forEach(fb=>fb.addEventListener('click',()=>{const on=document.body.classList.toggle('focus');setFb(on);
     if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();}));
