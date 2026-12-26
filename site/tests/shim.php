@@ -380,7 +380,7 @@ function apply_filters( $hook, $value, ...$more ) {
 		}
 	}
 	// The filters the stand-in runs as WordPress would, in the order of their priority.
-	if ( in_array( $hook, array( 'the_title', 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'tutor_allow_course_enrollment', 'lostpassword_url', 'tutor_lostpassword_url', 'wp_mail', 'wp_mail_from_name', 'password_change_email', 'email_change_email' ), true ) ) {
+	if ( in_array( $hook, array( 'get_site_icon_url', 'the_title', 'template_include', 'show_admin_bar', 'wp_sitemaps_post_types', 'wp_sitemaps_taxonomies', 'wp_sitemaps_add_provider', 'image_editor_output_format', 'retrieve_password_message', 'retrieve_password_title', 'wp_new_user_notification_email', 'tutor_allow_course_enrollment', 'lostpassword_url', 'tutor_lostpassword_url', 'wp_mail', 'wp_mail_from_name', 'password_change_email', 'email_change_email' ), true ) ) {
 		$by_priority = $shim['filter_order'][ $hook ] ?? array();
 		ksort( $by_priority );
 		foreach ( $by_priority as $fns ) {
@@ -1831,6 +1831,45 @@ function wp_max_upload_size() {
 	return 64 * MB_IN_BYTES;
 }
 // A file in the media library: its address, or false when there is no such file.
+// The site's icon, as WordPress works it out and prints it (wp-includes/general-template.php): the icon chosen in
+// WP Admin (the option site_icon names its attachment), then whatever a filter answers.
+function wp_get_attachment_image_url( $id, $size = 'thumbnail' ) {
+	return wp_get_attachment_url( $id );
+}
+function get_site_icon_url( $size = 512, $url = '', $blog_id = 0 ) {
+	$site_icon_id = (int) get_option( 'site_icon' );
+	if ( $site_icon_id ) {
+		$attachment_url = wp_get_attachment_image_url( $site_icon_id, $size >= 512 ? 'full' : array( $size, $size ) );
+		if ( $attachment_url ) {
+			$url = $attachment_url;
+		}
+	}
+	return apply_filters( 'get_site_icon_url', $url, $size, $blog_id );
+}
+function has_site_icon( $blog_id = 0 ) {
+	return (bool) get_site_icon_url( 512, '', $blog_id );
+}
+function wp_site_icon() {
+	if ( ! has_site_icon() ) {
+		return;
+	}
+	$icon_32 = get_site_icon_url( 32 );
+	if ( $icon_32 ) {
+		echo '<link rel="icon" href="' . esc_url( $icon_32 ) . '" sizes="32x32" />' . "\n";
+	}
+	$icon_192 = get_site_icon_url( 192 );
+	if ( $icon_192 ) {
+		echo '<link rel="icon" href="' . esc_url( $icon_192 ) . '" sizes="192x192" />' . "\n";
+	}
+	$icon_180 = get_site_icon_url( 180 );
+	if ( $icon_180 ) {
+		echo '<link rel="apple-touch-icon" href="' . esc_url( $icon_180 ) . '" />' . "\n";
+	}
+	$icon_270 = get_site_icon_url( 270 );
+	if ( $icon_270 ) {
+		echo '<meta name="msapplication-TileImage" content="' . esc_url( $icon_270 ) . '" />' . "\n";
+	}
+}
 function wp_get_attachment_url( $id ) {
 	global $shim;
 	$post = $shim['db']['posts'][ $id ] ?? null;
@@ -2639,6 +2678,8 @@ function wp_head() {
 	}
 	// What the theme itself adds to the head, after the styles (as WordPress orders them).
 	do_action( 'wp_head' );
+	// The site's icon, which WordPress prints last in the head.
+	wp_site_icon();
 }
 function wp_body_open() {
 	global $shim;

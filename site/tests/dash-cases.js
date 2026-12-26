@@ -581,5 +581,31 @@ for (const user of ['staff', 'tutor']) {
   expect(tourButton(v.html) === 'none' && !/sxp-tour|data-tour/.test(v.html) && Object.keys(kept).filter(id => kept[id].sxp_tour_seen).join() === String(LEARNER), `the tour for a ${user}: button "${tourButton(v.html)}", kept for ${Object.keys(kept).filter(id => kept[id].sxp_tour_seen)}`);
 }
 
+// --- The site's icon (owner, 26 Dec): our logo in its blue outline wherever WordPress prints an icon ---
+// With no icon chosen in WP Admin every page's head names ours by size; one chosen there comes first.
+const iconOf = html => ({
+  tab: (html.match(/<link rel="icon" href="([^"]*)" sizes="32x32" \/>/) || [])[1], big: (html.match(/<link rel="icon" href="([^"]*)" sizes="192x192" \/>/) || [])[1],
+  touch: (html.match(/<link rel="apple-touch-icon" href="([^"]*)" \/>/) || [])[1], tile: (html.match(/<meta name="msapplication-TileImage" content="([^"]*)" \/>/) || [])[1],
+});
+const iconSite = siteFromMock().site;
+begin('the site icon', iconSite);
+for (const [slug, args] of [['dashboard', ['tutor', 'user=learner']], ['log-in', []], ['about-us', []]]) {
+  const i = iconOf(visit(slug, args).html);
+  const ours = [i.tab, i.big, i.touch, i.tile].map(u => (u || '').replace(/^.*\/assets\/img\/icons\//, '')).join();
+  expect(ours === 'icon-32.png,icon-192.png,icon-180.png,icon-512.png' && /\/assets\/img\/icons\/icon-32\.png$/.test(i.tab || ''), `${slug}: the head's icons are ${JSON.stringify(i)}`);
+}
+for (const f of ['icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png']) {
+  // each is a PNG of the side its name gives (bytes 16 to 23 of a PNG hold its width and height)
+  const file = path.join(theme, 'assets', 'img', 'icons', f), side = +f.match(/\d+/)[0];
+  const png = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.alloc(24);
+  expect(png.readUInt32BE(16) === side && png.readUInt32BE(20) === side, `${f} is ${png.readUInt32BE(16)} by ${png.readUInt32BE(20)}`);
+}
+const chosen = JSON.parse(JSON.stringify(iconSite));
+chosen.posts[99001] = { type: 'attachment', status: 'inherit', title: 'our-own-icon', url: '/wp-content/uploads/2027/01/our-own-icon.png' };
+chosen.options.site_icon = 99001;
+begin('a site icon chosen in WP Admin', chosen);
+v = visit('dashboard', ['tutor', 'user=learner']);
+expect(Object.values(iconOf(v.html)).every(u => u === '/wp-content/uploads/2027/01/our-own-icon.png'), `the chosen icon does not come first: ${JSON.stringify(iconOf(v.html))}`);
+
 console.log(`dashboard cases: ${stories} stories, ${visits} visits, errors ${JSON.stringify(errors, null, 1)}`);
 process.exit(errors.length ? 1 : 0);

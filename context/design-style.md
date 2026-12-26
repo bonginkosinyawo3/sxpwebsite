@@ -64,7 +64,7 @@ Read this before styling anything. When a new preference appears, add it here in
 - Text over photos gets a subtle shadow so it stays readable.
 
 ## Corners and edges
-- Soft edges. Buttons are rounded rectangles with squarish corners (12px), never pills.
+- Soft edges. Buttons are rounded rectangles with squarish corners, never pills: 12px on the public pages and the log in page, **10px in the dashboard** (owner, 26 Dec: "the dashboard buttons, decrease the edge/corner curvature just a bit"). One value sets it for every dashboard button (`body.dash{--r-btn:10px}` in `mock/dash.css`); the larger button in the learner's highlighted box went from 14px to 12px and the team's small shortcut buttons from 10px to 8px, each one step down like the rest.
 - Cards 14 to 18px. **The owner asked for the corners "just a bit" squarer (26 Dec):** "reduce the corner roundness just a bit for the courses and modules, as well as the blobs and boxes on the dashboard". Dashboard cards and the highlighted box went from 22px to 18px (the team's pages from 18px to 16px); course cards and topic cards from 16px to 14px. Buttons stay 12px.
 - Icon tiles and menu boxes have softened corners.
 
@@ -212,7 +212,7 @@ Read this before styling anything. When a new preference appears, add it here in
 ## Emails with a design (23 Dec; the look is Claude's, **Proposed**, waiting for the owner's eye)
 - The owner asked for the welcome email to be designed "if you are able to design it well" (23 Dec). It is the only designed email so far; the others stay plain text. A new designed email uses the same frame (`inc/mail-design.php` in the plugin).
 - The frame: our logo, centred, on a white sheet with rounded corners over the dashboard's pale background. One big heading in the deep blue. Arial, as on the public pages, because a mail app loads no fonts. Body text at 16px, never smaller than 14px.
-- The site's rules hold: rounded rectangles and never pills, no small label above a heading, no middle dots, no red, no green, buttons in the main blue with 12px corners (the second button outlined).
+- The site's rules hold: rounded rectangles and never pills, no small label above a heading, no middle dots, no red, no green, buttons in the main blue with the dashboard's 10px corners (the second button outlined).
 - **One highlighted box in an email**, in the dashboard's highlight colours, for the one thing the reader must not miss. In the welcome email it is the charge day.
 - Steps in order are numbered in pale blue rounded squares, with the amount on the right in the deep blue.
 - No picture but the logo, and the email reads the same when a mail app leaves pictures out. Always light, also in a mail app's dark mode where the app allows it. Every designed email goes with a plain text copy that says the same.

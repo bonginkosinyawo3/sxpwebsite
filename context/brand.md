@@ -18,6 +18,13 @@ Last consolidated: 2026-12-07.
 - Vector file taken from the live site: `assets/logo-from-wix.svg` (graduation cap over an open book, "ScienceXperts" wordmark, "eTutoring Programme" tagline).
 - The owner may still send an original file; if so, it replaces this one.
 
+## Site icon (owner, 26 Dec)
+The small picture a browser tab, a bookmark and a phone's home screen show for the site. The owner's words: "the sciencexperts.co.za website still has wordpress icon, change that to ours with an outline blue border slightly curved corners", then "the logo must include our name as well".
+- **As built:** the whole logo (cap, pages, "ScienceXperts", "eTutoring Programme") on white, inside an outline in the main blue with slightly curved corners.
+- **One exception, Proposed:** a browser tab shows the icon 16 pixels wide, where the name is too small to read and turns into a grey smudge. That one size shows the cap and pages alone, larger, in the same blue outline. Bookmarks, the home screen of an iPhone, iPad or Android phone, and WP Admin show the logo with the name.
+- Drawn from `mock/img/logo.svg` by `assets/site-icon.js` (its first lines say how to run it); the four sizes live in the theme's `assets/img/icons/`. How the site uses them: `site/README.md`.
+- The directors can still choose another icon in WP Admin (Settings, General, Site Icon): one chosen there comes first.
+
 ## Logo colours (exact, from the SVG)
 | Name | Hex | Used in logo for |
 |---|---|---|
@@ -94,7 +101,7 @@ The first colour proposal (`assets/palette-proposal-v1.png`) is kept as history 
 ## Shape values (as built)
 | Element | Corner radius |
 |---|---|
-| Buttons, small controls | 12px |
+| Buttons, small controls | 12px on public pages and Log In, 10px in the dashboard (owner, 26 Dec) |
 | Public cards and form panels | 18px |
 | Dashboard cards | 22px |
 | Course cards | 16px |
