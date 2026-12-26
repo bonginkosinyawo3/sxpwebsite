@@ -78,6 +78,7 @@ Read this before styling anything. When a new preference appears, add it here in
 
 ## Icons and images
 - Clean line icons with rounded ends, in one style and size. Ticks are drawn icons, not text characters.
+- **Icons are our own drawings, not another company's** (owner, 26 Dec, of the Parent, Learner and Team icons in the Log In menu: "these icons are from another company's website, change the design to make our own - give me option sets first to choose from (5 or more) then i'll decide which one to take"). Seven option sets, A to G, are drawn and shown to the owner: `assets/login-icons/options.png` (drawn by `assets/login-icons/options.js`, which holds each icon). **Waiting for the owner's choice; nothing on the site has changed yet.** The chosen set goes in all three places the icons show: the Log In menu, the phone menu's three choices and the switch on the Log In page.
 - How To Join, step 3: a small tick sits on the top right shoulder of the circle, and the three splash lines sit close above the circle with a clear gap from the tick. Both are tied to the circle so they sit the same on phone and laptop. Keep decorations like this small and close to what they decorate.
 - Decorative marks must look clean, cute and organised, never scattered. When the owner sends a sketch, match its colours and opacity.
 - Photos come from the current site. Plan cards carry them with the subject count over the photo and a subtle shadow.
